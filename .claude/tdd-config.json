@@ -1,0 +1,26 @@
+{
+  "workdir": ".",
+  "source_dir": "src",
+  "tests_dir": "tests",
+  "test_command": "npm test",
+  "test_summary_command": "npx vitest run --reporter=dot",
+  "mutation_command": "npm run mutation",
+  "mutation_show_command": "node scripts/show-mutant.mjs {mutant}",
+  "static_command": "npm run typecheck && npm run lint && npm run layers",
+  "verify_command": "npm run verify",
+  "shot_command": "",
+  "start_command": "",
+  "setup_docs": "WORKFLOW.md",
+  "acceptance_dir": "acceptance",
+  "design_mcp_server": "",
+  "design_file_key": "",
+  "design_reference_doc": "",
+  "locked_config": [
+    "tsconfig.json",
+    "vitest.config.ts",
+    "eslint.config.js",
+    ".dependency-cruiser.cjs",
+    ".secretlintrc.json",
+    "stryker.config.json"
+  ]
+}

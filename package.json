@@ -1,0 +1,37 @@
+{
+  "name": "beautyfact",
+  "version": "0.0.0",
+  "description": "Turns Markdown SDD artifacts into readable HTML with an offline parser.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings=0",
+    "layers": "depcruise src --config .dependency-cruiser.cjs",
+    "secrets": "secretlint \"**/*\"",
+    "test:coverage": "vitest run --coverage --sequence.shuffle",
+    "audit:deps": "npm audit --omit=dev --audit-level=high && npm audit signatures",
+    "verify": "npm run typecheck && npm run lint && npm run layers && npm run secrets && npm run test:coverage && npm run audit:deps",
+    "mutation": "stryker run"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@secretlint/secretlint-rule-preset-recommend": "13.1.0",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/typescript-checker": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
+    "@types/node": "26.6.6",
+    "@vitest/coverage-v8": "5.1.0",
+    "dependency-cruiser": "18.7.2",
+    "eslint": "10.14.0",
+    "fast-check": "4.10.2",
+    "secretlint": "13.1.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.1",
+    "vitest": "5.1.0"
+  }
+}

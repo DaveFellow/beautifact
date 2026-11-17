@@ -1,0 +1,14 @@
+.beautyfact/
+
+# Claude Code personal overrides
+.claude/settings.local.json
+
+# TDD pipeline state and test lock (local)
+.claude/tdd/
+
+# Tooling output
+node_modules/
+coverage/
+reports/
+.stryker-tmp/
+dist/

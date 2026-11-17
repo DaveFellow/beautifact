@@ -1,0 +1,253 @@
+// The commands that read pages, ids, and history: identify, index, status, diff, and the feature export.
+import { lstat, readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { loadConfig } from './config.js';
+import { gherkinSteps, ownText, parseDocument, type Doc } from './document.js';
+import { insideRoot, linkedPart, MAX_BYTES, outsideLine, pushOnce, readSource, symlinkLine, writeGuarded } from './files.js';
+import { listVersions, readVersion, versionPath } from './history.js';
+import { freshId } from './ids.js';
+import { loadRegistry, randomId, saveRegistry } from './registry.js';
+import { scanWatched } from './scan.js';
+import type { Block, Node } from './model.js';
+import { cleanLine, plainText, sha256 } from './text.js';
+import type {
+  CommandOutput,
+  DiffKind,
+  DiffOptions,
+  DiffResult,
+  FileOptions,
+  IdentifyOptions,
+  RootOptions,
+  StalePage,
+  StatusResult,
+} from './types.js';
+
+const historyLine = (file: string, version: string): string => symlinkLine(versionPath(file, version), 'is not a readable regular file, or sits under a symlink, so it is not read');
+
+
+/** A usable id: letters, digits, `_` and `-`, starting with a letter or digit, so it can never read as a citation or an event. */
+const ID_TOKEN = /^[A-Za-z0-9][\w-]{0,63}$/;
+
+/** `bf identify <file…>`: writes a free id into each typed hint that has none. Prints `wrote: <file> <id>` per change. */
+export async function identify(options: IdentifyOptions): Promise<CommandOutput> {
+  const files = options.files.map((file) => insideRoot(options.root, file));
+  const refused = files.findIndex((file) => file === undefined);
+  if (refused >= 0) return { ok: false, lines: [outsideLine(options.files[refused] as string)] };
+  const loaded = await loadConfig(options.root);
+  if ('line' in loaded) return { lines: [loaded.line] };
+  const { config } = loaded;
+  const registry = await loadRegistry(options.root);
+  const newId = options.newId ?? randomId;
+  const lines: string[] = [];
+  const seen = new Set<string>();
+  pushOnce(lines, registry.warning, seen);
+  let changed = false;
+  try {
+    for (const file of files as string[]) {
+      try {
+        const source = await readSource(options.root, file);
+        if ('line' in source) {
+          lines.push(source.line);
+          continue;
+        }
+        const text = source.bytes.toString('utf8');
+        const doc = parseDocument(text, config);
+        const scan = await scanWatched(options.root, config, file);
+        const inFile = new Set(doc.blocks.flatMap((block) => (block.id === undefined ? [] : [block.id])));
+        const rows = text.split('\n');
+        const wrote: string[] = [];
+        const pending: [string, { title: string; file: string; status: 'active' }][] = [];
+        for (const block of doc.blocks) {
+          let id = block.id;
+          if (id === undefined) {
+            id = freshId(newId, (candidate) => !ID_TOKEN.test(candidate) || registry.ids.has(candidate) || scan.owners.has(candidate) || inFile.has(candidate));
+            inFile.add(id);
+            const row = rows[block.hint.line] as string;
+            rows[block.hint.line] = `${row.slice(0, block.hint.idAt)} ${id}${row.slice(block.hint.idAt)}`;
+            wrote.push(`wrote: ${file} ${id}`);
+          }
+          if (!registry.ids.has(id)) pending.push([id, { title: block.title, file, status: 'active' }]);
+        }
+        // The source passed the real-path check, so it is written where it really is. Ids count only once it is written.
+        if (rows.join('\n') !== text) await writeFile(join(options.root, file), rows.join('\n'));
+        for (const [id, entry] of pending) registry.ids.set(id, entry);
+        changed = changed || pending.length > 0;
+        for (const line of wrote) lines.push(line);
+      } catch (error) {
+        lines.push(`E-identify ${JSON.stringify(file)} ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+  } finally {
+    try {
+      const skipped = changed ? await saveRegistry(options.root, registry) : undefined;
+      pushOnce(lines, skipped, seen);
+    } catch (error) {
+      lines.push(`E-identify "beautyfact/ids.json" cannot be written (${error instanceof Error ? error.message : String(error)})`);
+    }
+  }
+  return { lines };
+}
+
+/** `bf index`: one `<id> <title>` line per block. */
+export async function index(options: RootOptions): Promise<CommandOutput> {
+  const registry = await loadRegistry(options.root);
+  const lines = [...registry.ids].filter(([, entry]) => entry.status === 'active').map(([id, entry]) => `${id} ${entry.title}`);
+  return { lines: registry.warning === undefined ? lines : [registry.warning, ...lines] };
+}
+
+// The `.html` pages under `beautyfact/docs`, sorted. A symlinked page or page folder is not entered: it adds a warning instead.
+async function pageFiles(root: string, warnings: string[]): Promise<string[]> {
+  const pages: string[] = [];
+  const linked = await linkedPart(root, 'beautyfact/docs');
+  if (linked !== undefined) {
+    warnings.push(symlinkLine(linked, 'is a symlink, so it is not read'));
+    return pages;
+  }
+  const walk = async (folder: string): Promise<void> => {
+    const entries = await readdir(join(root, folder), { withFileTypes: true }).catch(() => []);
+    for (const entry of entries.sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      const path = `${folder}/${entry.name}`;
+      if (entry.isSymbolicLink()) {
+        const target = await stat(join(root, path)).catch(() => undefined);
+        if (target?.isDirectory() === true || entry.name.endsWith('.html')) warnings.push(symlinkLine(path, 'is a symlink, so it is not read'));
+      } else if (entry.isDirectory()) await walk(path);
+      else if (entry.isFile() && entry.name.endsWith('.html')) pages.push(path);
+    }
+  };
+  await walk('beautyfact/docs');
+  return pages.sort();
+}
+
+async function pageStatus(root: string, page: string, stale: StalePage[], warnings: string[]): Promise<void> {
+  const info = await stat(join(root, page));
+  if (info.size > MAX_BYTES) {
+    warnings.push(symlinkLine(page, 'is larger than 5 MB, so it is skipped'));
+    return;
+  }
+  const html = await readFile(join(root, page), 'utf8');
+  const stored = /<meta name="bf-source" content="([^"]*)">/.exec(html)?.[1];
+  const source = stored === undefined ? undefined : insideRoot(root, stored);
+  if (source === undefined) {
+    warnings.push(symlinkLine(page, stored === undefined ? 'has no stored source path, so it is skipped' : 'stores a source path outside the project root, so it is skipped'));
+    return;
+  }
+  const hash = /<meta name="bf-source-hash" content="([^"]*)">/.exec(html)?.[1];
+  if (hash === undefined) {
+    warnings.push(symlinkLine(page, 'has no source hash, so it is skipped'));
+    return;
+  }
+  if ((await lstat(join(root, source)).catch(() => undefined)) === undefined) return;
+  const current = await readSource(root, source);
+  if ('line' in current) warnings.push(current.line);
+  else if (sha256(current.bytes) !== hash) stale.push({ source, page });
+}
+
+/** `bf status`: the pages older than their source. */
+export async function status(options: RootOptions): Promise<StatusResult> {
+  const stale: StalePage[] = [];
+  const warnings: string[] = [];
+  for (const page of await pageFiles(options.root, warnings)) {
+    try {
+      await pageStatus(options.root, page, stale, warnings);
+    } catch (error) {
+      warnings.push(symlinkLine(page, `cannot be read (${error instanceof Error ? error.message : String(error)}), so it is skipped`));
+    }
+  }
+  return { stale, warnings };
+}
+
+interface Snapshot {
+  text: string;
+  style: string;
+}
+
+function snapshotOf(doc: Doc): Map<string, Snapshot> {
+  const snapshots = new Map<string, Snapshot>();
+  for (const block of doc.blocks) {
+    const { hint } = block;
+    const style = JSON.stringify([block.type, hint.variant, hint.mods, hint.events, hint.cites]);
+    if (block.id !== undefined) snapshots.set(block.id, { text: ownText(block.children), style });
+  }
+  return snapshots;
+}
+
+/** `bf diff <file>`: classifies each block id between two versions. */
+export async function diff(options: DiffOptions): Promise<DiffResult> {
+  const file = insideRoot(options.root, options.file);
+  if (file === undefined) return { ok: false, error: outsideLine(options.file), blocks: {} };
+  if (options.from !== undefined && !/^v\d{4}$/.test(options.from)) {
+    return { ok: false, error: `E-bad-version ${JSON.stringify(options.from)} is not a version such as v0001`, blocks: {} };
+  }
+  const source = await readSource(options.root, file);
+  if ('line' in source) return { skipped: source.line, blocks: {} };
+  const loaded = await loadConfig(options.root);
+  if ('line' in loaded) return { skipped: loaded.line, blocks: {} };
+  const { config } = loaded;
+  const current = source.bytes;
+  const linked = await linkedPart(options.root, `beautyfact/history/${file}`);
+  if (linked !== undefined) return { skipped: symlinkLine(linked, 'is a symlink, so it is not read'), blocks: {} };
+  const versions = await listVersions(options.root, file);
+  if (options.from !== undefined && !versions.includes(options.from)) {
+    return { ok: false, error: `E-bad-version ${JSON.stringify(options.from)} is not a saved version of ${file}`, blocks: {} };
+  }
+  const latest = versions.at(-1);
+  const latestBytes = latest === undefined ? undefined : await readVersion(options.root, file, latest);
+  if (latest !== undefined && latestBytes === undefined) return { skipped: historyLine(file, latest), blocks: {} };
+  const latestIsCurrent = latestBytes?.equals(current) ?? false;
+  const base = options.from ?? versions.at(-1 - Number(latestIsCurrent));
+  const baseBytes = base === undefined ? Buffer.alloc(0) : await readVersion(options.root, file, base);
+  if (base !== undefined && baseBytes === undefined) return { skipped: historyLine(file, base), blocks: {} };
+  const before = snapshotOf(parseDocument((baseBytes as Buffer).toString('utf8'), config));
+  const after = snapshotOf(parseDocument(current.toString('utf8'), config));
+  const blocks = Object.create(null) as Record<string, DiffKind>;
+  for (const [id, now] of after) {
+    const old = before.get(id);
+    if (old === undefined) blocks[id] = 'added';
+    else if (old.text !== now.text) blocks[id] = 'changed';
+    else if (old.style !== now.style) blocks[id] = 'style-only';
+  }
+  for (const id of before.keys()) {
+    if (!after.has(id)) blocks[id] = 'removed';
+  }
+  return { blocks };
+}
+
+/** The acceptance blocks of a document, each with the heading that names its scenario. */
+function acceptanceBlocks(doc: Doc): { name: string; block: Block }[] {
+  const found: { name: string; block: Block }[] = [];
+  let heading = '';
+  const walk = (nodes: Node[]): void => {
+    for (const node of nodes) {
+      if (node.kind === 'heading') heading = plainText(node.text);
+      else if (node.kind === 'list') node.items.forEach(walk);
+      else if (node.kind === 'block') {
+        const { block } = node;
+        walk(block.children.slice(0, 1));
+        if (block.config.fields !== undefined) found.push({ name: heading, block });
+        walk(block.children.slice(1));
+      }
+    }
+  };
+  walk(doc.nodes);
+  return found;
+}
+
+/** `bf export --feature <file>`: writes `beautyfact/features/<name>.feature`. */
+export async function exportFeature(options: FileOptions): Promise<CommandOutput> {
+  const file = insideRoot(options.root, options.file);
+  if (file === undefined) return { ok: false, lines: [outsideLine(options.file)] };
+  const source = await readSource(options.root, file);
+  if ('line' in source) return { lines: [source.line] };
+  const loaded = await loadConfig(options.root);
+  if ('line' in loaded) return { lines: [loaded.line] };
+  const doc = parseDocument(source.bytes.toString('utf8'), loaded.config);
+  const name = file.replace(/\.md$/, '').split('/').join('-');
+  const out = [`Feature: ${name}`];
+  for (const { name: heading, block } of acceptanceBlocks(doc)) {
+    out.push('', `  Scenario: ${heading.replace(/^Scenario:\s*/i, '')}`);
+    for (const step of gherkinSteps(block)) out.push(`    ${step.label} ${step.text}`);
+  }
+  const path = `beautyfact/features/${name}.feature`;
+  const skipped = await writeGuarded(options.root, path, `${out.map(cleanLine).join('\n')}\n`);
+  return { lines: [skipped ?? `wrote: ${path}`] };
+}

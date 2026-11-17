@@ -1,0 +1,444 @@
+# Spec · beautyfact: readable HTML for SDD artifacts
+
+## 1. Summary
+
+beautyfact is the library. The installed skill in this repo is the previous version and moves to a legacy repo. The command and the hint prefix are `bf`. Everything the tool owns lives in the `beautyfact/` directory.
+
+AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML comments) that name what a block is. An offline parser turns them into structured HTML for humans, so writing costs about the same as Markdown. It works with any SDD framework, or none, and never becomes one.
+
+```text
+ beautyfact (agnostic formatter)
+ ├── Source: Markdown + hints   AI writes it; any framework or none
+ ├── Config: beautyfact/config.json  types, mods, mode, watch paths
+ ├── Parser (offline)           hints · lint · IDs · diff
+ │   ├──▶ beautyfact/docs/**/*.html  readable pages + UI hooks
+ │   ├──▶ legend + skill        for the AI
+ │   └──▶ beautyfact/history/    versions
+ ├── Wizard + hooks             auto or manual conversion
+ └── CSS + JS library           look and behavior (later phase)
+```
+
+- 🎯 Hints add about 5–10% tokens over the same plain Markdown (RNF-01).
+- 🎯 Conversion costs the AI 0 tokens (RNF-02).
+- 🎯 bf never changes the source files, except `bf identify`, so framework commands keep working (RNF-05).
+
+## 2. Scope
+
+```text
+ IN                                OUT
+ ────────────────────────────────  ─────────────────────────────
+ Markdown + hint syntax            Being an SDD framework/workflow
+ Framework adapters                Changing framework files or cmds
+ Offline parser + CLI              AI writing HTML directly
+ JSON config + setup wizard        Visual design and UI (§8)
+ Lint with auto-fix                Server, hosting, sync
+ Stable IDs, history, diff         Non-SDD documents (v1)
+ HTML output with UI hooks
+ Skill, always-on line, hooks
+ .feature export
+```
+
+- Frameworks in v1: OpenSpec and Spec Kit adapters, plus "none" (proposal).
+- Platforms: parser on any OS with a JS runtime (proposal). Agent hooks in this phase: Claude Code and Cursor.
+
+## 3. Main flow
+
+### 🔄 Auto mode
+```text
+ AI writes or edits a Markdown artifact (+ hints)
+          │
+          ▼
+ Hook: ¿watched path? ── no ──▶ nothing happens
+          │
+         yes
+          ▼
+ Parser: hints ──▶ blocks
+          │
+          ▼
+ Lint + auto-fix (in the output only)
+          │
+          ▼
+ Snapshot ──▶ history/, write beautyfact/docs/<source path>.html
+          │
+          ▼
+ Issues ──▶ shown to the user, never to the AI
+```
+
+### 🧙 Setup wizard
+```text
+ bf init
+    │
+    ▼
+ Detect openspec/ · .specify/
+    │
+    ▼
+ Confirm framework (or none) ──▶ watch patterns
+    │
+    ▼
+ Mode: Auto or Manual
+    │
+    ▼
+ Write beautyfact/config.json, skill, AGENTS.md line, hooks
+```
+
+- Manual mode: the user (or the AI on request) runs `bf build <file>`; stale pages are flagged.
+- Secondary: the AI asks for `bf index` to reference IDs; the user asks for a diff by ID.
+
+## 4. Functional requirements
+
+### 📝 Source format
+- RF-01 The source is plain Markdown and stays valid, readable Markdown for any tool or framework. [M]
+- RF-02 A hint `<!-- bf:type/variant.mod id -->` on its own line types the next element. A heading takes a hint only as the first line under it, and the hint types that whole section (to the next heading of the same or higher level), heading included. A hint above a heading is ignored, unless it is also the first line under another heading. A hint above any other element types that element. `/variant` selects a variant. `.mod` are modifiers. The `id` is optional. A bare token in a hint is always the block's own ID; a citation always has `^`, `~`, or `>` (RF-07). The AI writes one only on a block it cites, and uses the same ID in the citation. `bf identify` gives every other typed block a free random ID (RF-47). In an OpenSpec spec delta, the hint goes under the heading: archive copies a requirement from the `### Requirement:` line, so a hint above that heading is not kept. `openspec validate --strict` ignores a closed hint. [M]
+- RF-03 Modifiers `.mod` add classes; only those whitelisted for the type are valid. A base-less hint `<!-- bf:.mod -->` styles the element without changing its type. Priority is one of `.must`, `.should`, `.could`, or `.wont`. A requirement carries at most one. With several, the highest wins (`must`, `should`, `could`, `wont`, in that order) and only that class is kept. None is allowed. Neither case is reported. The default practice check applies to `.must` only. A base-less hint works only inside a typed block, against that block's `mods`. Outside a block it is a warning, and nothing is applied. [M]
+- RF-04 Each variant carries its own events. Every event has `name`, `on` (the trigger), and `call` (the action). `call` may name a child function, such as `button.open`. A child function has no trigger. It runs because the parent event calls it. A variant may list no events. A half pair is reported and not guessed. The hint selects the variant with `/`, never with a dot, so a modifier such as `.warn` cannot be read as a variant. One event in the hint names only the action, `|openModal`. The parser finds that event, copies `on`, and follows `call`. Several events name both sides: `|click:openModal|hover:preview|focus:highlight`. A bare action among several, or an action that matches more than one event, is reported and not guessed. The parser writes `data-on` and `data-call` on the block, and `data-part` and `data-fn` on the child. The script that runs the call is UI backlog (RF-46). [M]
+- RF-05 Every hinted element is its own block. It nests inside the nearest hinted block that contains it, by heading level or by containment (for example inside a list item), and renders inside it. When no hinted block contains it, it is top-level. No extra markers. [M]
+- RF-06 In an `ac` block, list items starting with a bold Gherkin label (`**Given**`, `**When**`, `**Then**`, `**And**`, `**But**`, any case) fill those fields: one When, one or more Then. Rendered as `<dl>` with `data-field`. [M]
+- RF-07 A citation sits in the hint, separated by a space. `^m4q1` depends on that block. `~m4q1` only mentions it. `>m4q1` builds it: a task builds a requirement. A citation always needs `^`, `~`, or `>`; a bare token is the block's own ID, never a citation. The page records a citation as a data attribute: `data-depends`, `data-mentions`, or `data-builds`. It adds no visible sentence, and the prose does not carry the words. An ID that matches no block is reported. [M]
+- RF-08 A hint inside a code fence, in inline code or not on its own line is plain text. [M]
+- RF-09 A `diagram` type holds Mermaid or SVG source. The parser emits it as escaped text, never live markup, and validates nothing visual. Script and handler text stays text: the page has no script element or event-handler attribute from the Markdown. A later component renders it. [S]
+
+### 🧭 Adapters
+- RF-10 Every block has a type hint. A block with no hint stays untyped and is reported. The parser does not infer a type. A typed block with no ID is the normal state until `bf identify` runs, and it is not an error. [M]
+- RF-11 OpenSpec and Spec Kit files follow the same rule. A `### Requirement:` or `#### Scenario:` heading without a hint stays untyped. For a requirement, put the hint on the first line under the heading so `openspec archive` keeps it. [M]
+- RF-12 Each adapter lists the framework files that need human approval, used as the default watch patterns. OpenSpec: the proposal, design, tasks, and spec deltas of a change. Spec Kit: `specs/*/{spec,plan,tasks}.md`. [M]
+
+### ⚙️ Config and legend
+- RF-13 One JSON config (`beautyfact/config.json`) defines types (tag, classes, variants and the events each one carries (`name`, `on`, `call`), child functions, allowed modifiers, fields), the `practice` list, mode, framework and watch patterns. `framework` is absent when none is chosen. A type name or child tag must match `^[a-z][a-z0-9-]*$` and is never `script`, `style`, `iframe`, `object`, or `embed`. For a type with an invalid tag, the parser reports the config line, renders that type's blocks as a plain `div` with the type's classes, and still writes the page. A child with an invalid tag is reported the same way and renders as a plain `div`. The build still exits with code 0. [M]
+- RF-14 The parser generates a compact AI legend from the config, listing every type, so the AI puts a type hint on every block, and an ID only on a block it cites. [M]
+- RF-48 `bf watch add <glob>` adds a pattern to `watch` in `beautyfact/config.json`. It is idempotent, prints one line, and works with or without a framework. The generated skill tells the agent to run it for an approval file that no pattern matches. [M]
+
+### 🔧 Parser
+- RF-15 `bf build` writes HTML to `beautyfact/docs/<source folders>/<name>.html`, the source's `.md` replaced by `.html` (`specs/auth/spec.md` ──▶ `beautyfact/docs/specs/auth/spec.html`). It never writes to source files. [M]
+- RF-16 The block ID is the one in the hint, when the hint has one. The parser reads it and records it in `beautyfact/ids.json`. It does not match a block by title or content. The first block with an ID keeps it. Each later duplicate, including a retired ID, is replaced on the page only with a free random ID, checked again until it is neither active nor retired. `ids.json` stores the replacement, and the next build reuses it for the same duplicate. `bf build` and lint never edit the source. A block with no ID is not an error and gets no `id` attribute on the page. An ID is retired only when it is the own ID of no block in any watched file; a citation never keeps an ID alive. A retired ID is never issued again. [M]
+- RF-17 Lint checks a missing hint, unknown types and modifiers, dangling hints, broken references (a citation to an unknown ID), and an `ac` without When or Then. A typed block with no ID is not checked. Unambiguous issues are fixed in the output, reported as `fixed:` lines, and the source is left untouched. A duplicate ID is one of those fixes: `fixed: k7m2 ──▶ a9qx`. A missing hint is not guessed. [M]
+- RF-18 Ambiguous issues leave the element untyped and are reported; the page still builds. A build that reports warnings or issues exits with code 0. [M]
+- RF-19 Before every rebuild, the previous source and page are saved in `beautyfact/history/`. [M]
+- RF-20 Diffs two versions by ID: added, changed, removed, style-only. [M]
+- RF-21 Each page embeds a JSON index (ID ──▶ title, file, status) covering other artifacts and removed IDs. [M]
+- RF-22 HTML carries stable, non-visual UI hooks: `data-route` on top-level blocks and artifacts, `id` on every block that has an ID, `data-ref` on every reference. [M]
+- RF-23 Each page stores its source hash; `bf status` lists pages older than their source. `bf status` skips, with one warning line, a page whose stored source path resolves outside the project root or that has no stored source path. It also skips, with one warning line, a page file that is or sits under a symlink, and a page that stores a source path but no source hash. When the pages folder or the tool directory is itself a symlink, `bf status` reads no page and prints one warning line. It never reads that file, and it exits with code 0. [M]
+- RF-24 Practice lint ships in this build. The default `practice` list is `must-task`, `task-done-when`, and `removed-reason`: a `.must` requirement without a task (a `steps` block that cites it with any mark: `^`, `~`, or `>`), a task without "done when", and a removed requirement without a reason. A rule that is not in the list does not run. The whole document is parsed first. One prompt then goes to a subagent, listing only the failing blocks or lines. The subagent rewrites only that delta, and any retry stays inside it. In slices 1-2 the parser reports and logs the failing lines; the subagent prompt that rewrites them is delivered by the agent hook (later slice). It runs on a small model such as Haiku or Composer. The parent receives the result. Hints are written in the first pass, with the artifact. A skill gives the sentence shapes that avoid the warnings. The page is still written, the command still succeeds, and the user is not stopped. The same lines are copied to `beautyfact/build.log`. [M]
+- RF-25 `bf index` prints `ID title`, one per line, for the AI. [S]
+- RF-26 Exports `ac` blocks as a Gherkin `.feature` file at `beautyfact/features/<source path without .md, folders joined by a dash>.feature`. [S]
+- RF-47 `bf identify <file…>` gives every typed block with no ID a free random ID, writes it into the source hint, and registers all IDs in `beautyfact/ids.json`. It prints one `wrote:` line per change. It is the one command that edits a source file, and it edits only hints. [M]
+- RF-49 Every report line and build-log line is one line with no control characters except tab. Text taken from a source or a path, such as a heading, an ID, or a file name, has control characters and terminal escape sequences removed before it is printed or logged. Control characters include bidi controls (U+061C, U+200E, U+200F, U+202A to U+202E, and U+2066 to U+2069), zero-width characters (U+200B to U+200D and U+FEFF), and the line and paragraph separators U+2028 and U+2029. Lines written to an exported feature file follow the same rule. [M]
+- RF-50 Bad input never stops a command. No content of a source, a page, `beautyfact/ids.json`, or the config makes a command throw or exit with a code other than 0. A file that cannot be processed is reported with one line, and the other files are still processed. A watched or named source that is not a regular file, or that is larger than 5 MB, is skipped with one warning line. An `ids.json` that is malformed or larger than 5 MB is treated as empty with one warning line, and is left byte-identical. When the config is absent, malformed, or a symlink, the command prints one warning line that names the config, writes nothing, and exits with code 0. `bf identify` still saves `ids.json` for the files it changed when another file is skipped. [M]
+
+### 🤖 Agent integration
+- RF-27 A skill, generated from the config, loads when the AI writes an SDD artifact: legend, hint rules ("a type hint on every block, and an ID only on a block you cite"), and the practice sentence shapes. A must-level requirement is cited by a task. A task states "done when". A removed requirement states a reason. [M]
+- RF-28 One always-loaded line in `AGENTS.md`/`CLAUDE.md`: put a bf type hint on every block, an ID only on a block you cite; never read `beautyfact/`. [M]
+- RF-29 Read guard: an agent permission rule denies reading `beautyfact/**` where the agent supports it. Claude Code and Cursor in this phase. [S]
+- RF-30 Auto hook: after an AI write to a watched path, runs `bf build` on that file silently. Structural issues go to the user and `beautyfact/build.log`, never back to the AI. Practice warnings are the exception: after the whole file is parsed, one prompt to a subagent lists only the failing blocks or lines, and that subagent updates only those. This phase hooks Claude Code (`PostToolUse` on `Write|Edit|MultiEdit`) and Cursor (`postToolUse` on `Write|StrReplace|Edit`, and `afterFileEdit`). [M]
+- RF-31 `bf watch` file watcher as an agent-agnostic fallback; it also catches shell writes such as `openspec archive`. [S]
+
+### 🧙 Wizard
+- RF-32 `bf init` detects frameworks by folder (`openspec/`, `.specify/`), asks to confirm the framework (or none) and the mode, then writes the config, skill, always-on line and hooks. [M]
+- RF-33 Two modes: Auto (watched artifacts rebuild on every write) and Manual (pages build only on request; stale pages flagged). [M]
+- RF-34 When a framework is found, the wizard states that bf never changes its files, so its commands and validation keep working. [M]
+- RF-35 `--framework`, `--mode` and `--yes` for non-interactive use; re-running re-syncs the skill and legend with the config. [S]
+
+## 5. Non-functional requirements
+
+- RNF-01 One hint per block adds about 5–10% tokens over the same plain Markdown, measured with `count_tokens` on a reference spec. About 20% is acceptable. Above that only when graphics need it.
+- RNF-02 Conversion adds 0 tokens to the parent's context. The HTML and the structural issues never reach it. The one exception is a single practice-fix prompt, sent to a subagent after the whole file is parsed, containing only the failing blocks or lines.
+- RNF-03 Always-on line ≤ 40 tokens; legend ≤ 400; skill ≤ 1,000 including the legend.
+- RNF-04 Fully offline: no network in the parser; pages open via `file://`. This phase writes one self-contained HTML file per source. Shared CSS and JS belong to the UI backlog. When they are added, pages link to them with relative URLs. A Markdown link or image target that starts with `//` renders as plain text, not a link or image, with one warning line that names the target, so a page opened from disk opens no network share.
+- RNF-05 Source files are byte-identical before and after any bf command, except `bf identify`, which adds IDs to hints only.
+- RNF-06 Same source + config ──▶ byte-identical HTML.
+- RNF-07 Build ≤ 500 ms per 1,000 blocks. A source with one 100,000-character line of any content, including a line that starts like a hint, a heading, or a code fence, also builds within 500 ms. A 100,000-character source made of any lines also builds within 500 ms. List nesting stops at 32 levels, and deeper list markers stay text. No source content makes a build fail: the page is written and the command exits with code 0. The hook adds ≤ 1 s per write (estimates, to validate).
+- RNF-08 Everything beautyfact owns lives in `beautyfact/`: config, IDs, pages, history, log. The tool writes only under `beautyfact/` (`bf identify` edits hints in the source). A source path outside the project root is refused with one error line, nothing is written, and the command exits with code 1. An absolute path inside the root is accepted. A source that is a symlink is built when its real path is inside the project root, and skipped with one warning line when it is outside; the other files still build. `bf identify`, `bf diff`, `bf export`, and `bf status` apply the same rule to a symlinked source, and `bf identify` never writes a skipped source. When a symlinked source's real path is inside the project root, `bf identify` writes the IDs into that real file, also when the source sits under a symlinked folder inside the root. A source whose real path cannot be resolved is skipped the same way. A write under `beautyfact/` is skipped with one warning line when its target, or any folder on its path below the project root, is a symlink, including a symlink whose target does not exist. This covers every file the tool writes: pages, history, `ids.json`, the config, feature files, and `beautyfact/build.log`. The other writes still happen. A file under `beautyfact/` that is, or sits under, a symlink is not read either, and is skipped with one warning line. A symlinked `ids.json` is treated as empty, and a symlinked config is treated as absent (RF-50). A history folder that is, or sits under, a symlink is not listed. These warnings exit with code 0. They go to the printed report and `beautyfact/build.log`; `bf hook` stays silent.
+
+Cost basis (estimates, a 40-block spec over 1 write + 10 edits + 3 reads, in input + 5 × output units):
+
+| Plain Markdown | Markdown + hints | AI writes HTML directly |
+| --- | --- | --- |
+| 43,000 | 44,970 (+5%) | 80,650 (+88%) |
+
+A type hint is about 6% of the plain file. An ID adds about 4% and appears only on a cited block. The table is the lifecycle cost of a file about 6% larger. Edits rarely touch a hint.
+
+## 6. Data model
+
+```text
+ Source (.md, any folder)
+ └── Document ── page beautyfact/docs/<path>.html, source hash
+      └──< Block
+           ├── type (from the hint), id, title
+           ├──< modifier, variant
+           ├──< field (given, when, then, and, but)
+           ├──< ref ──▶ Block.id
+           └──< Block (nested: nearest hinted block containing it)
+ ids.json   hint ID ──▶ block
+ history/ ──< Version (source + page snapshot)
+```
+
+```text
+ hint ID ──build──▶ active ──edit + build──▶ active (same ID)
+                    (recorded in ids.json)
+                       │
+                       └──own id of no block in any watched file──▶ removed (ID retired)
+```
+
+- IDs are unique per project and never reused once retired. The same hint ID is the same block after a title or body edit.
+- The first use of an ID is kept. A later duplicate is replaced until the new ID is free, and that replacement is reused on the next build. A block with no ID is normal until `bf identify` runs.
+- Every referenced ID must resolve to an active block, or lint warns "removed in vN".
+
+## 7. Contracts
+
+### ✍️ Source
+```markdown
+## Login
+<!-- bf:sec m4q1 -->
+
+### Requirement: Login lockout
+<!-- bf:req/card.must.warn k7m2|openModal ^m4q1 -->
+WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
+
+#### Scenario: Fifth failure
+<!-- bf:ac -->
+- **Given** 4 failed attempts
+- **When** the user fails once more
+- **Then** login is blocked and a **timer** is shown
+- **But** the failed-attempt counter is not reset
+
+### Tasks
+<!-- bf:steps t2n8 >k7m2 -->
+1. Add lockout counter
+2. Show the timer
+```
+
+- The ID in the hint is the block ID. Only blocks that are cited carry one: `m4q1` and `k7m2`. `bf identify` fills in the rest later. `^m4q1` depends on another requirement. On the task, `t2n8` is its own ID and `>k7m2` cites the requirement it builds; a citation always carries `^`, `~`, or `>`. `/card` is the variant, `.must` is the priority, `.warn` is a look, and `|openModal` is the one event, so the hint omits its trigger. The requirement hint sits under the heading so OpenSpec archive keeps it. No heading is typed without a hint. The «**Tasks**» heading is at the requirement's level, so the `steps` block is a sibling of the requirement and its `ac` block, not nested inside them.
+
+### 🧩 Config (`beautyfact/config.json`)
+```json
+{
+  "framework": "openspec",
+  "mode": "auto",
+  "practice": ["must-task", "task-done-when", "removed-reason"],
+  "watch": ["openspec/changes/*/{proposal,design,tasks}.md",
+            "openspec/changes/*/specs/**/spec.md"],
+  "types": {
+    "req": {
+      "tag": "article",
+      "class": ["card"],
+      "mods": ["wide", "warn", "must", "should", "could", "wont"],
+      "variants": {
+        "card": {
+          "events": [{ "name": "openModal", "on": "click", "call": "button.open" }],
+          "children": { "button": { "tag": "button", "functions": ["open"] } }
+        }
+      }
+    },
+    "ac":  { "tag": "dl", "fields": ["given", "when", "then", "and", "but"] }
+  }
+}
+```
+
+### 💻 CLI (names are proposals)
+- `bf init`: wizard; `bf build <file…>` or `--all`; `bf watch`; `bf watch add <glob>`; `bf status`.
+- `bf identify <file…>`: gives every typed block with no ID a free random ID. Prints `wrote: file ID` per change.
+- `bf legend` and `bf index`: AI context. `bf diff <file> --from <version>`, where the version must look like `v0001`; `bf export --feature <file>` writes `beautyfact/features/<source path without .md, folders joined by a dash>.feature`.
+- `bf hook`: called by the agent hook; reads the tool call from stdin, exits 0 always.
+- Exit codes: 0 for success and for every warning or issue. 1 for a refused path or a bad `--from`. `bf hook` always exits 0.
+- Fixes: one per line, `fixed: ID old→new`. Issues: `E-code ID message (candidates: …)`.
+
+### 🪝 Hooks (this phase)
+Claude Code:
+```json
+{
+  "hooks": { "PostToolUse": [{ "matcher": "Write|Edit|MultiEdit",
+    "hooks": [{ "type": "command", "command": "bf hook" }] }] },
+  "permissions": { "deny": ["Read(./beautyfact/**)"] }
+}
+```
+Cursor:
+```json
+{
+  "hooks": {
+    "postToolUse": [{ "matcher": "Write|StrReplace|Edit", "command": "bf hook" }],
+    "afterFileEdit": [{ "command": "bf hook" }]
+  }
+}
+```
+
+## 8. UI backlog (decide later)
+
+Not in this phase. Kept so this phase's hooks still fit the shell.
+
+- A shell holds a side menu. On a small screen the menu collapses. Each file is a top-level item, and each item opens a foldable submenu of that document's sections.
+- A framework creates the UI elements. The shell is part of that framework, not a separate page.
+- A section is a route and shows only that section, not the rest of the file.
+- The AI lays out each section with the components available to it, including graphics, diagrams, and columns.
+- A checkbox, an `ac`, or a similar block keeps its changed value.
+- A block changed in the latest update is marked.
+- The user can open the diff of one block.
+- RF-36 Subsections (nested blocks) are collapsible.
+- RF-38 Hovering or tapping a reference shows the target block in a popover, even if its route is hidden; "Open" routes to it.
+- RF-39 Traceability matrix (requirement ──▶ task ──▶ test) with gaps flagged.
+- RF-40 Live task progress · RF-41 Version picker with diff view · RF-42 Print shows everything expanded.
+- RF-43 Browser find reaches hidden routes (`hidden="until-found"`).
+- RF-44 Diagram rendering (Mermaid or vector), at build time or in the browser.
+- RF-45 A stale page (Manual mode) shows an "outdated" note.
+- RF-46 Component skill. Whoever codes a component, a person or an AI, gets this as a skill and as documentation. A variant event has `name`, `on`, and `call`. A child function has no trigger. The parser writes `data-on` and `data-call` on the block, and `data-part` and `data-fn` on the child. The author adds the function body to the shared script. The Markdown hint only names the event.
+- External request audit (backlog, not part of v1). Component scripts may open modals, change the route, and make requests, so a sandboxed frame is not an option. An automated audit lists the requests to external URLs found in each component when a doc's HTML is opened the first time. Each detected URL is compared with a URL trust JSON. A URL not in it is added to the trust list. The user can later move a URL from the trust list to a block list. Risks:
+  - ⚠️ A static scan finds only URLs written in the code. A script that builds the URL at runtime, hides it, or loads another script from a URL shows only the loader.
+  - ⚠️ Adding an unseen URL to the trust list trusts it by default. Suggested: an unseen URL starts pending and blocked, and becomes trusted only when the user accepts it. The block list is the user's override.
+  - ⚠️ Requests that are not `fetch`: image or CSS `url()` addresses that carry data, `sendBeacon`, form submits, WebSockets, and `import()`.
+- Connection warning (backlog, not part of v1). The first time a user opens a component that tries to connect to an external URL (`fetch` or any script), a modal shows each URL and lets the user accept the risk before the elements render. Until the user accepts, the component's requests are blocked. If the user rejects, they can accept manually in the config JSON. Blocking could work per request. Risks:
+  - ⚠️ Blocking at request time catches runtime-built URLs, so it is the main control and the audit is the helper.
+  - ⚠️ The browser can enforce it: the page can carry a Content-Security-Policy generated from the trust list (`connect-src`, `img-src`, `script-src`), so a blocked request fails without scanning.
+  - ⚠️ A sandboxed frame is not an option, because components must open modals and change the route; so blocking and the trust list are the only isolation.
+  - ⚠️ The prompt only protects the user if it shows every URL before anything renders and fails closed when the user dismisses it.
+- Incidents report (backlog, not part of v1). Today build issues, warnings, and errors go only to the command's printed report and to `beautyfact/build.log`. `bf hook` is silent, so a build an agent triggers shows the person nothing. A UI page lists them so the person can consult them. A critical security error shows a toast or highlights the page's menu link. Risks:
+  - ⚠️ The page reads what the build recorded. If the build stops before it writes the log, the page shows nothing new.
+  - ⚠️ A toast alone is easy to miss or dismiss. The highlight stays until the person opens the page.
+- Component list (backlog, not part of v1). `UI-COMPONENTS-BACKLOG.md` lists the proposed component for each use of a block. It found four open points:
+  - ⚠️ Spec Kit scenarios. Its template writes **Given**, **When**, and **Then** in one numbered line. RF-06 reads a label at the start of a list item, so the fields may not fill. Not tested yet (`SK-2`).
+  - ⚠️ Markdown with no node. Tables, images, blockquotes, and horizontal rules reach the page as text. A task checkbox reaches it as plain `[ ]` text. A component for them needs a parser node, or must read the raw text (`NEW-6`, `MD-9` to `MD-14`).
+  - ⚠️ Review state. An approval, a pass or fail answer, and a reviewer note cannot be written to the source. Where they are stored is not decided (`REV-5`, `REV-6`).
+  - ⚠️ Diagram node as a reference. A node that names a block ID could open that block's popover (RF-38). No rule covers it yet (`DF-5`).
+- 📌 The tool does not check the HTML validity of a page. For example, a section typed with a list tag holds its own heading (`<ol><h3>Tasks</h3><li>…</li></ol>`). Designers and UI developers decide whether they care and handle it themselves.
+- RNF-09 Keyboard-operable, ARIA on collapsibles, WCAG 2.2 AA contrast.
+- RNF-10 Hidden routes cost no layout; long routes use `content-visibility: auto`.
+- Criteria to write later: popover on a hidden block, deep link opens its route.
+
+## 9. Edge cases
+
+```text
+ Lint issue found
+        │
+        ▼
+ ¿Single obvious fix? ── no ──▶ element untyped + reported
+        │
+       yes
+        ▼
+ Fix in output + "fixed: ID old▶new" (source untouched)
+```
+
+- 🧱 A hint inside a code fence or inline code stays literal.
+- 🪧 A hint followed by nothing (end of file, blank section) is reported as dangling.
+- 🔤 Modifier `wde` renders as `wide`; two equally close candidates leave it unstyled.
+- 🐚 A shell write (e.g. `openspec archive`) skips the agent hook: `bf watch` rebuilds it, or `bf status` flags it.
+- 🙈 The AI trying to read `beautyfact/` is denied by the read guard where supported.
+- 🗑️ A deleted source moves its page to `history/`. Its IDs are retired once they are the own ID of no block in any watched file.
+- 🔖 A hint with only a modifier, outside any typed block, is a warning and applies nothing. The build still exits with code 0.
+
+## 10. Acceptance criteria
+
+- [ ] CA-01 · Build (RF-15, RF-16, RNF-05)
+  GIVEN Markdown with hints · WHEN `bf build` runs · THEN the page is written at `beautyfact/docs/<source path>.html` and each block that has an ID keeps the one in its hint · BUT the source file is unchanged
+- [ ] CA-02 · Missing hint (RF-10, RF-11)
+  GIVEN an OpenSpec delta with no hints · WHEN it is built · THEN requirements and scenarios stay untyped and the missing hints are reported
+- [ ] CA-03 · Hint types the block (RF-02, RF-10)
+  GIVEN `<!-- bf:req.warn k7m2 -->` as the first line under `### Requirement:` · WHEN it is built · THEN the block is a `req` with the `warn` class and the ID `k7m2`
+- [ ] CA-04 · Auto-fix (RF-17)
+  WHEN a hint uses modifier `wde` · THEN the page uses `wide` and one `fixed:` line is printed · BUT the source still says `wde`
+- [ ] CA-05 · Ambiguous issue (RF-18)
+  WHEN a modifier is equally close to two valid ones · THEN the element builds unstyled and the issue lists both · AND the build exits with code 0
+- [ ] CA-06 · Gherkin fields (RF-06)
+  GIVEN an `ac` with Given, When, two Then and But · WHEN it is built · THEN it renders as a `<dl>` with Given, When, Then, And, But in order
+- [ ] CA-07 · Stable IDs (RF-16, RF-20)
+  GIVEN a block hinted `k7m2` · WHEN its title and body change and the hint still says `k7m2` · THEN the ID stays `k7m2` and the diff shows it as changed
+- [ ] CA-08 · Silent auto hook (RF-30, RNF-02)
+  GIVEN Auto mode · WHEN the AI writes a watched file · THEN its page is rebuilt · BUT the AI receives no output
+- [ ] CA-09 · Unwatched file (RF-30)
+  GIVEN Auto mode · WHEN the AI writes a file outside the watch patterns · THEN nothing is built
+- [ ] CA-10 · Manual stale page (RF-23, RF-33)
+  GIVEN Manual mode and a built page · WHEN its source is edited · THEN `bf status` lists the page as stale
+- [ ] CA-11 · Wizard detection (RF-32, RF-34)
+  GIVEN a project with `openspec/` · WHEN `bf init` runs · THEN it proposes OpenSpec, states its files won't change, and writes the adapter's watch patterns
+- [ ] CA-12 · Framework untouched (RF-34, RNF-05)
+  GIVEN an OpenSpec project in Auto mode · WHEN a change is written and built · THEN `openspec validate` gives the same result as without bf
+- [ ] CA-13 · UI hooks (RF-21, RF-22)
+  WHEN a spec with nested sections and references is built · THEN every block that has an ID has an `id`, every reference a `data-ref`, every top-level block a `data-route`, and the JSON index is embedded
+- [ ] CA-14 · Read guard (RF-29)
+  GIVEN Claude Code or Cursor with the guard · WHEN the AI tries to read a file under `beautyfact/` · THEN the read is denied
+- [ ] CA-15 · Offline (RNF-04)
+  WHEN a page is opened via `file://` with no network · THEN it loads with all content and hooks
+- [ ] CA-16 · Cost (RNF-01)
+  WHEN the reference spec is token-counted with and without hints · THEN one hint per block is within 110% of plain Markdown
+- [ ] CA-17 · Duplicate ID (RF-16, RF-17)
+  GIVEN two blocks hinted `k7m2` · WHEN `bf build` runs · THEN the first keeps `k7m2` and the second gets a new ID that is not active or retired · AND one `fixed:` line reports the change · BUT both source hints still say `k7m2`
+- [ ] CA-18 · Identify (RF-47, RF-16, RNF-05)
+  GIVEN two typed blocks with no ID · WHEN `bf identify` runs · THEN each hint gets a free random ID, `ids.json` lists both, and one `wrote:` line is printed per change · BUT nothing else in the source changes
+- [ ] CA-19 · Build never writes IDs (RF-16, RF-10)
+  GIVEN a typed block with no ID · WHEN `bf build` runs · THEN no error is reported and the block has no `id` attribute · BUT the source is unchanged
+- [ ] CA-20 · Watch add (RF-48)
+  GIVEN a config with no pattern for `docs/plan.md` · WHEN `bf watch add docs/plan.md` runs twice · THEN `watch` lists the pattern once and each run prints one line
+- [ ] CA-21 · Diagram script (RF-09)
+  GIVEN a `diagram` block with an SVG that has a `<script>` element and an `onclick` attribute · WHEN it is built · THEN both appear as escaped text, and the page has no script element or event-handler attribute from the Markdown
+- [ ] CA-22 · Symlink outside the root (RNF-08)
+  GIVEN a watched source that is a symlink to a file outside the project root · WHEN `bf build --all` runs · THEN that file is skipped with one warning line, the other files build, and the command exits with code 0
+- [ ] CA-23 · Symlink inside the root (RNF-08)
+  GIVEN a source that is a symlink to a file inside the project root · WHEN `bf build` runs · THEN its page is built as it is for the target file
+- [ ] CA-24 · Write through a symlink (RNF-08)
+  GIVEN `beautyfact/build.log` is a symlink · WHEN `bf build` runs · THEN the link's target is unchanged, the page is written, and one warning line is printed
+- [ ] CA-25 · Status skips an outside source path (RF-23)
+  GIVEN a page whose stored source path points outside the project root · WHEN `bf status` runs · THEN it does not read that file, prints one warning line, and exits with code 0
+- [ ] CA-26 · Protocol-relative link or image (RNF-04)
+  GIVEN a source with the link `[x](//host/path)` or the image `![x](//host/path)` · WHEN it is built · THEN the page has no link or image to `//host/path`, the text `x` is shown, and one warning line that names `//host/path` is printed
+- [ ] CA-27 · Identify skips a symlink outside the root (RNF-08, RF-47)
+  GIVEN a source that is a symlink to a file outside the project root · WHEN `bf identify` runs on it · THEN the target file is unchanged, one warning line is printed, and the command exits with code 0
+- [ ] CA-28 · Export skips a symlink outside the root (RNF-08, RF-26)
+  GIVEN a source that is a symlink to a file outside the project root · WHEN `bf export --feature` runs on it · THEN no feature file is written for it, one warning line is printed, and the command exits with code 0
+- [ ] CA-29 · Diff skips a symlink outside the root (RNF-08, RF-20)
+  GIVEN a source that is a symlink to a file outside the project root · WHEN `bf diff` runs on it · THEN no history file is written, one warning line is printed, and the command exits with code 0
+- [ ] CA-30 · Status skips a symlink outside the root (RNF-08, RF-23)
+  GIVEN a page whose stored source path is a symlink to a file outside the project root · WHEN `bf status` runs · THEN it does not read the target, prints one warning line, and exits with code 0
+- [ ] CA-31 · Dangling symlink in `beautyfact/` is not followed (RNF-08)
+  GIVEN `beautyfact/ids.json` is a symlink to a path that does not exist · WHEN `bf build` runs · THEN nothing is created at the link's target, the page is written, and one warning line is printed
+- [ ] CA-32 · Symlinked `beautyfact/` folder is not followed (RNF-08, RF-19)
+  GIVEN `beautyfact/history/` is a symlink to a folder outside the project root · WHEN a built file is built again · THEN nothing is written into the link's target, the page is written, and one warning line is printed
+- [ ] CA-33 · Symlinked page still records IDs (RNF-08, RF-16)
+  GIVEN a page path is a symlink · WHEN `bf build` runs · THEN the link's target is unchanged, `ids.json` still lists the file's IDs, and one warning line is printed
+- [ ] CA-34 · Long line builds in time (RNF-07)
+  GIVEN a source with one 100,000-character line that starts like a hint, a heading, or a code fence · WHEN `bf build` runs · THEN the build finishes within 500 ms
+- [ ] CA-35 · Escape sequence in a heading is removed (RF-49)
+  GIVEN a heading with no hint that contains a terminal color escape sequence · WHEN `bf build` runs · THEN the report line and the build-log line that name the heading contain no escape character and still show the heading's visible text
+- [ ] CA-36 · Newline in a file name stays on one line (RF-49)
+  GIVEN a watched source whose file name contains a newline · WHEN a build reports a warning for it · THEN that warning is a single line in the output and in `beautyfact/build.log`
+- [ ] CA-37 · Identify writes through an inside symlink (RNF-08, RF-47)
+  GIVEN a source that is a symlink to a file inside the project root, with blocks that have no ID · WHEN `bf identify` runs on it · THEN the target file's hints gain the IDs, `ids.json` lists them, and the link is still a symlink
+- [ ] CA-38 · Symlinked history is not read (RNF-08, RF-20)
+  GIVEN a history version file that is a symlink to a file outside the project root · WHEN `bf diff` runs on that source · THEN the link's target is not read, one warning line is printed, and the command exits with code 0
+- [ ] CA-39 · Large source builds in time (RNF-07)
+  GIVEN a 100,000-character source made of many short lines, such as lines that each start with `[`, `- `, or `[a](//` · WHEN `bf build` runs · THEN the build finishes within 500 ms
+- [ ] CA-40 · Symlinked page is not read by status (RF-23, RNF-08)
+  GIVEN a page file under `beautyfact/` that is a symlink to a file outside the project root · WHEN `bf status` runs · THEN it does not read the target, prints one warning line, and exits with code 0
+- [ ] CA-41 · Page without a source hash is skipped (RF-23)
+  GIVEN a page that stores a source path but no source hash · WHEN `bf status` runs · THEN it skips that page with one warning line, lists the other stale pages, and exits with code 0
+- [ ] CA-42 · Bidi control in a file name is removed (RF-49)
+  GIVEN a watched source whose file name contains U+202E · WHEN a build reports a warning for it · THEN the warning line and the build-log line contain no bidi control
+- [ ] CA-43 · Control character stays out of the feature file (RF-49, RF-26)
+  GIVEN an `ac` block whose step text contains a terminal escape sequence · WHEN `bf export --feature` runs · THEN the feature file contains no escape character and still shows the step's visible text
+- [ ] CA-44 · Deeply nested list line still builds (RNF-07)
+  GIVEN a source with one 100,000-character line of repeated `- ` or `1. ` markers · WHEN `bf build` runs · THEN the page is written within 500 ms and the command exits with code 0
+- [ ] CA-45 · Symlinked id registry is not read (RNF-08, RF-50)
+  GIVEN `beautyfact/ids.json` is a symlink to a registry file outside the project root · WHEN `bf index` runs · THEN no ID or title from that file is printed, one warning line is printed, and the command exits with code 0
+- [ ] CA-46 · Symlinked config is not read (RNF-08, RF-50)
+  GIVEN `beautyfact/config.json` is a symlink to a config file outside the project root with a different watch list · WHEN `bf build --all` runs · THEN that file's watch list is not used, one warning line is printed, and the command exits with code 0
+- [ ] CA-47 · Symlinked pages folder is not read by status (RF-23, RNF-08)
+  GIVEN `beautyfact/docs/` is a symlink to a folder outside the project root that holds pages · WHEN `bf status` runs · THEN it reads no file in that folder, prints one warning line, and exits with code 0
+- [ ] CA-48 · Empty list item in an acceptance block builds (RF-50)
+  GIVEN an `ac` block that holds a list item with no text · WHEN `bf build` runs on that file and two others · THEN all three pages are written and the command exits with code 0
+- [ ] CA-49 · Huge counts still build (RF-50)
+  GIVEN a source that holds a list item followed by 1,000,000 blank lines, or 500,000 empty headings · WHEN `bf build` runs · THEN the page is written and the command exits with code 0
+- [ ] CA-50 · Source that is not a regular file is skipped (RF-50)
+  GIVEN a watched source that is a symlink to a folder inside the project root · WHEN `bf build` runs on another file · THEN that other file's page is written, and `bf build --all` prints one warning line for the folder link and exits with code 0
+- [ ] CA-51 · Oversized source is skipped (RF-50)
+  GIVEN a watched source larger than 5 MB · WHEN `bf build --all` runs · THEN that file gets no page and one warning line, the other files build, and the command exits with code 0
+- [ ] CA-52 · Malformed id registry is ignored (RF-50)
+  GIVEN `beautyfact/ids.json` holds text that is not valid JSON, or valid JSON of the wrong shape · WHEN `bf build` runs · THEN the page is written, one warning line is printed, the registry file's bytes are unchanged, and the command exits with code 0
+- [ ] CA-53 · Unusable config stops quietly (RF-50)
+  GIVEN `beautyfact/config.json` is absent or is not valid JSON · WHEN `bf build` runs · THEN one warning line names the config, nothing is written, and the command exits with code 0
+- [ ] CA-54 · Status goes on after an unreadable page source (RF-50, RF-23)
+  GIVEN one page whose stored source path is a folder and another page that is stale · WHEN `bf status` runs · THEN it prints one line for the first page, lists the second as stale, and exits with code 0
+- [ ] CA-55 · Identify keeps the registry when one file is skipped (RF-50, RF-47)
+  GIVEN two files, the second a symlink to a folder · WHEN `bf identify` runs on both · THEN the first file's new IDs are in its hints and in `ids.json`, one warning line is printed, and the command exits with code 0
+
+## 11. Open questions
+
+None.
+
+## 12. Backlog
+
+- Patch by ID. The AI edits one block by its ID instead of rewriting the Markdown file. Estimate: −58% tokens per one-block edit. After v1.

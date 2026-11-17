@@ -1,0 +1,60 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm test)",
+      "Bash(npm test *)",
+      "Bash(npx vitest run --reporter=dot)",
+      "Bash(npx vitest run --reporter=dot *)",
+      "Bash(python3 .claude/hooks/tests_lock.py *)",
+      "Bash(openspec)",
+      "Bash(openspec *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/tests_lock.py\" hook",
+            "onFailure": "block",
+            "statusMessage": "Checking the test lock"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/beautyfact_check.py\"",
+            "statusMessage": "Checking the beautyfact file"
+          }
+        ]
+      },
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/beautyfact_read_guard.py\"",
+            "statusMessage": "Checking for a beautyfact pair"
+          }
+        ]
+      },
+      {
+        "matcher": "Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/open_preview.py\"",
+            "async": true
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,135 @@
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { main } from '../../src/cli.js';
+import { build, type Config } from '../../src/index.js';
+import { attr, classes } from '../support/html.js';
+import { LOGIN_SOURCE, makeProject, pagePathFor, type Project, SHARED_CONFIG } from '../support/project.js';
+
+const CONFIG_PATH = 'beautyfact/config.json';
+const PAGE = pagePathFor('docs/login.md');
+const FORBIDDEN_TAGS = ['script', 'style', 'iframe', 'object', 'embed'];
+
+/** The §7 source plus a diagram block. */
+const DIAGRAM_SOURCE = `${LOGIN_SOURCE}
+<!-- bf:diagram d3k8 -->
+<svg viewBox="0 0 10 10"><rect width="10" height="10"/></svg>
+`;
+
+/** The shared config with the `diagram` type set to `tag` and `class: ["diagram"]`. */
+function diagramConfig(tag: string): Config {
+  return { ...SHARED_CONFIG, types: { ...SHARED_CONFIG.types, diagram: { tag, class: ['diagram'] } } };
+}
+
+/** The 1-based line number in `beautyfact/config.json` of the line that sets `"tag"` to `tag`. */
+function tagLine(project: Project, tag: string): number {
+  const lines = (project.text(CONFIG_PATH) ?? '').split('\n');
+  const index = lines.findIndex((line) => line.includes(`"tag": ${JSON.stringify(tag)}`));
+  expect(index, `config line with "tag": ${JSON.stringify(tag)}`).toBeGreaterThanOrEqual(0);
+  return index + 1;
+}
+
+/** True when the report line names the config file and that line number. */
+function namesConfigLine(line: string, lineNumber: number): boolean {
+  return line.includes(CONFIG_PATH) && new RegExp(`(^|\\D)${lineNumber}(\\D|$)`).test(line);
+}
+
+/** Runs `bf <argv…>` from the project root and resolves to the exit code. */
+function runCli(project: Project, argv: string[]): Promise<number> {
+  const ignore = (): void => undefined;
+  return main(argv, { cwd: project.root, out: ignore, err: ignore });
+}
+
+type Target = 'sec' | 'steps' | 'diagram' | 'req' | 'button';
+
+/** The id of the one block each type has in the diagram source. */
+const BLOCK_OF: Record<Exclude<Target, 'button'>, string> = { sec: 'm4q1', steps: 't2n8', diagram: 'd3k8', req: 'k7m2' };
+
+/** The shared config with one type tag, or the `req/card` child `button` tag, set to `tag`. */
+function configWithTag(target: Target, tag: string): Config {
+  const config = structuredClone(SHARED_CONFIG);
+  if (target === 'button') {
+    const button = config.types['req']?.variants?.['card']?.children?.['button'];
+    if (button) button.tag = tag;
+  } else {
+    const type = config.types[target];
+    if (type) type.tag = tag;
+  }
+  return config;
+}
+
+const invalidTag = fc.oneof(
+  fc.constantFrom(...FORBIDDEN_TAGS),
+  fc.constantFrom('Div', '1x', '-a', 'my tag', 'img onerror=x'),
+  fc.string({ maxLength: 8 }).filter((tag) => !/^[a-z][a-z0-9-]*$/.test(tag)),
+);
+
+describe('Config tags', () => {
+  it('T18.1 a type with the tag script is reported at its config line and renders as a plain div', async () => {
+    // Test T18.1 «Invalid tag is refused»: the report has a line that names `beautyfact/config.json`, the line number of `"tag": "script"`, and the type `diagram`; block `d3k8` is a plain `div` with the class `diagram`; `beautyfact/docs/docs/login.html` is written; the build reports success and exits with code 0
+    const project = makeProject({ 'docs/login.md': DIAGRAM_SOURCE }, diagramConfig('script'));
+    const lineNumber = tagLine(project, 'script');
+
+    const result = await build({ root: project.root, files: ['docs/login.md'] });
+
+    expect(
+      result.report.some((line) => namesConfigLine(line, lineNumber) && line.includes('diagram')),
+      `report line naming ${CONFIG_PATH}, line ${lineNumber}, and diagram`,
+    ).toBe(true);
+    const block = project.page().get('d3k8');
+    expect(block.tag).toBe('div');
+    expect(classes(block)).toContain('diagram');
+    expect(result.ok).toBe(true);
+    expect(await runCli(project, ['build', 'docs/login.md'])).toBe(0);
+  });
+
+  it('T18.2 any invalid type or child tag is reported, and its elements render as plain divs', async () => {
+    // Test T18.2 «Invalid tag is refused»: the report names that config line; the page is written, and a normal build succeeds; each element from that type or child is a plain `div`, and a type's blocks keep that type's `class` values
+    await fc.assert(
+      fc.asyncProperty(fc.constantFrom<Target>('sec', 'steps', 'diagram', 'req', 'button'), invalidTag, async (target, tag) => {
+        const config = configWithTag(target, tag);
+        const project = makeProject({ 'docs/login.md': DIAGRAM_SOURCE }, config);
+        const lineNumber = tagLine(project, tag);
+
+        const result = await build({ root: project.root, files: ['docs/login.md'] });
+
+        expect(result.report.some((line) => namesConfigLine(line, lineNumber)), `report names config line ${lineNumber}`).toBe(
+          true,
+        );
+        expect(result.ok).toBe(true);
+        const page = project.page();
+        if (target === 'button') {
+          const buttons = page.withAttr('data-part', 'button');
+          expect(buttons, 'the button child of k7m2').toHaveLength(1);
+          expect(buttons.map((element) => element.tag)).toEqual(['div']);
+        } else {
+          const block = page.get(BLOCK_OF[target]);
+          expect(block.tag).toBe('div');
+          expect(classes(block)).toEqual(expect.arrayContaining(config.types[target]?.class ?? []));
+        }
+      }),
+      { numRuns: 30 },
+    );
+  }, 60_000);
+
+  it('T18.3 a rebuild after the tag changes to script replaces the page and renders the diagram as a plain div', async () => {
+    // Test T18.3 «Invalid tag is refused»: the command exits with code 0; `beautyfact/docs/docs/login.html` no longer equals page P, and block `d3k8` in it is a plain `div` with the class `diagram`; the only `script` element on the new page is the parser's JSON index, with `type="application/json"`
+    const project = makeProject({ 'docs/login.md': DIAGRAM_SOURCE }, diagramConfig('figure'));
+    await runCli(project, ['build', 'docs/login.md']);
+    const pageP = project.bytes(PAGE);
+    project.writeConfig(diagramConfig('script'));
+
+    const code = await runCli(project, ['build', 'docs/login.md']);
+
+    expect(pageP, 'page P is written').toBeDefined();
+    expect(code).toBe(0);
+    expect(project.bytes(PAGE)).not.toEqual(pageP);
+    const page = project.page();
+    const block = page.get('d3k8');
+    expect(block.tag).toBe('div');
+    expect(classes(block)).toContain('diagram');
+    const scripts = page.elements().filter((element) => element.tag === 'script');
+    expect(scripts, 'script elements on the new page').toHaveLength(1);
+    expect(scripts.map((element) => attr(element, 'type'))).toEqual(['application/json']);
+    page.jsonIndex();
+  });
+});

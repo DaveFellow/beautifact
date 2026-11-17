@@ -2,8 +2,9 @@
 
 ## What to check
 
-- Three slices. Slice 1 is setup and delivers no requirement.
-- Slice 2 is the parser. Slice 3 is what a project installs.
+- Four slices. Slice 1 is setup and delivers no requirement.
+- Slice 2 is the parser. Slice 3 rebuilds a page when a watched file is written. Slice 4 is what a project installs.
+- Slices 3 and 4 were one slice until 2026-11-16. See `review.md` C9.
 - A requirement name here matches a `### Requirement:` heading, and each requirement appears once.
 
 ## 1. Slice 1 · Project setup
@@ -21,23 +22,35 @@
 ## 2. Slice 2 · Parser
 
 - **Status:** in progress
-- **Delivers:** `hints` › «Plain Markdown», «Hint types the block», «Heading nesting», «Literal hint», «No inferred type», «Modifiers», «Variant events», «Gherkin fields», «Citations», «Diagram source»; `adapters` › «Framework heading stays untyped», «Default watch list»; `config` › «One config», «Legend»; `parser` › «Build writes a page», «Stable ids», «Page hooks», «Offline build», «Auto-fix», «Ambiguous issue», «History», «Diff by id», «Embedded index», «Stale page», «Index command», «Practice warnings», «Feature export»
+- **Delivers:** `hints` › «Plain Markdown», «Hint types the block», «Block nesting», «Literal hint», «No inferred type», «Modifiers», «Variant events», «Gherkin fields», «Citations», «Diagram source»; `adapters` › «Framework heading stays untyped», «Default watch list»; `config` › «One config», «Legend», «Watch list command»; `parser` › «Command line», «Build writes a page», «Paths stay in the project», «Stable ids», «Page hooks», «Offline build», «Auto-fix», «Ambiguous issue», «History», «Diff by id», «Embedded index», «Stale page», «Index command», «Practice warnings», «Identify command», «Feature export», «Clean report lines», «Bad input never stops a command»
 - **Depends on:** Slice 1
 
-- [ ] 2.1 Parse the hint language: types, nesting, fences, modifiers, events, acceptance fields, citations, and diagram source.
-- [ ] 2.2 Load one config, emit the legend, and leave an unhinted framework heading untyped.
-- [ ] 2.3 Write the page, record ids, lint, and keep the build offline. The source bytes stay unchanged.
-- [ ] 2.4 Save history, diff by id, embed the index, report practice warnings, and export the feature file.
+- [x] 2.1 Parse the hint language: types, nesting, fences, modifiers, events, acceptance fields, citations, and diagram source.
+- [x] 2.2 Load one config, emit the legend, add a watch pattern, and leave an unhinted framework heading untyped.
+- [x] 2.3 Write the page, record ids, lint, and keep the build offline. The source bytes stay unchanged.
+- [x] 2.4 Add the identify command, the one that writes ids into hints. Save history, diff by id, embed the index, report practice warnings, and export the feature file.
 
-## 3. Slice 3 · Project install
+## 3. Slice 3 · Rebuild on write
 
 - **Status:** pending
-- **Delivers:** `agent` › «Generated skill», «Always-on line», «Read guard», «Silent hook», «File watcher»; `wizard` › «Detect framework», «Two modes», «Framework files unchanged», «Non-interactive init»
+- **Delivers:** `agent` › «Silent hook», «Practice fix prompt», «File watcher», «Rebuilds at the same time»; `wizard` › «Two modes»
 - **Depends on:** Slice 2
 
-- [ ] 3.1 Generate the skill and the one line, and install the read guard for Claude Code and Cursor.
-- [ ] 3.2 Rebuild a watched write with no agent output, and catch a shell write with the watcher.
-- [ ] 3.3 Detect a framework folder, write config, skill, line, and hooks, and re-sync the legend on a second run.
+- [ ] 3.1 Read a tool call from Claude Code or Cursor, rebuild a watched write with no agent output, and build nothing for any other input.
+- [ ] 3.2 Write one practice prompt that lists only the failing blocks, with source text cleaned and quoted.
+- [ ] 3.3 Watch the files written outside the hook: skip the tool directory, follow the symlink rule, and rebuild once per burst.
+- [ ] 3.4 Keep every id, history version, and log line when two rebuilds run at the same time.
+- [ ] 3.5 Rebuild in auto mode, and flag a stale page in manual mode.
+
+## 4. Slice 4 · Project install
+
+- **Status:** pending
+- **Delivers:** `agent` › «Generated skill», «Always-on line», «Read guard»; `wizard` › «Detect framework», «Framework files unchanged», «Non-interactive init»
+- **Depends on:** Slice 3
+
+- [ ] 4.1 Generate the skill and the one line, and write the read guard for Claude Code and Cursor.
+- [ ] 4.2 Detect a framework folder and write the config, the skill, the line, and the hooks, into the listed files only and without replacing what they hold.
+- [ ] 4.3 Run without questions from flags, and re-sync the skill and the legend on a second run.
 
 ## Workflow follow-up
 
@@ -48,4 +61,5 @@
 
 - [x] Slice 1 setup
 - [ ] Slice 2 parser
-- [ ] Slice 3 project install
+- [ ] Slice 3 rebuild on write
+- [ ] Slice 4 project install

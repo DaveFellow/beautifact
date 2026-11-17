@@ -9,7 +9,7 @@
   "static_command": "npm run typecheck && npm run lint && npm run layers",
   "verify_command": "npm run verify",
   "shot_command": "",
-  "start_command": "",
+  "start_command": "npm run build && node dist/bin.js",
   "setup_docs": "WORKFLOW.md",
   "acceptance_dir": "acceptance",
   "design_mcp_server": "",

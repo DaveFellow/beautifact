@@ -1,0 +1,139 @@
+// Writes one self-contained HTML page for a parsed source file.
+import type { Doc } from './document.js';
+import { gherkinStep } from './document.js';
+import { renderInline } from './markdown.js';
+import type { Block, BlockNode, Node } from './model.js';
+import { escapeHtml } from './text.js';
+
+export interface IndexEntry {
+  title: string;
+  file: string;
+  status: 'active' | 'removed';
+}
+
+export interface PageInput {
+  /** The source path, relative to the project root. */
+  source: string;
+  /** The SHA-256 of the source bytes. */
+  hash: string;
+  index: Record<string, IndexEntry>;
+}
+
+const RELATION = { '^': 'depends', '~': 'mentions', '>': 'builds' } as const;
+const CONTAINER: Record<string, string> = { ol: 'li', ul: 'li', dl: 'div' };
+
+const attrs = (pairs: [string, string | undefined][]): string =>
+  pairs.map(([name, value]) => (value === undefined || value === '' ? '' : ` ${name}="${escapeHtml(value)}"`)).join('');
+
+const classAttr = (classes: string[]): string => attrs([['class', classes.join(' ')]]);
+
+function renderItem(item: Node[]): string {
+  return item.map((node, index) => (index === 0 && node.kind === 'paragraph' ? renderInline(node.text) : renderNode(node))).join('');
+}
+
+function renderNodes(nodes: Node[]): string {
+  return nodes.map((node) => renderNode(node)).join('\n');
+}
+
+function renderNode(node: Node): string {
+  const cls = classAttr(node.classes);
+  switch (node.kind) {
+    case 'heading':
+      return `<h${node.level}${cls}>${renderInline(node.text)}</h${node.level}>`;
+    case 'paragraph':
+      return `<p${cls}>${renderInline(node.text)}</p>`;
+    case 'list': {
+      const tag = node.ordered ? 'ol' : 'ul';
+      return `<${tag}${cls}>${node.items.map((item) => `<li>${renderItem(item)}</li>`).join('')}</${tag}>`;
+    }
+    case 'code': {
+      const lang = node.lang === '' ? '' : ` class="language-${escapeHtml(node.lang)}"`;
+      return `<pre${cls}><code${lang}>${escapeHtml(node.text)}</code></pre>`;
+    }
+    case 'html':
+      return `<pre class="html">${escapeHtml(node.text)}</pre>`;
+    default:
+      return renderBlock((node as BlockNode).block);
+  }
+}
+
+function renderFields(block: Block, allowed: string[]): string {
+  return block.children
+    .map((node) => {
+      if (node.kind !== 'list') return `<div>${renderNode(node)}</div>`;
+      return node.items
+        .map((item) => {
+          const step = gherkinStep(item, allowed);
+          if (!step) return `<div><dd>${renderItem(item)}</dd></div>`;
+          const rest = [{ ...(item[0] as Node & { kind: 'paragraph' }), text: step.text }, ...item.slice(1)];
+          return `<div data-field="${step.field}"><dt>${step.label}</dt><dd>${renderItem(rest)}</dd></div>`;
+        })
+        .join('');
+    })
+    .join('');
+}
+
+function renderBody(block: Block): string {
+  const tag = block.config.tag;
+  if (block.config.fields !== undefined) return renderFields(block, block.config.fields);
+  if (tag !== 'ol' && tag !== 'ul') return renderNodes(block.children);
+  return block.children
+    .map((node) => (node.kind === 'list' ? node.items.map((item) => `<li>${renderItem(item)}</li>`).join('') : `<li>${renderNode(node)}</li>`))
+    .join('');
+}
+
+function renderBlock(block: Block): string {
+  const tag = block.config.tag;
+  const container = Object.hasOwn(CONTAINER, tag) ? CONTAINER[tag] : undefined;
+  const wrap = (html: string, extra: string): string =>
+    container === undefined ? html : `<${container}${extra}>${html}</${container}>`;
+  const cited = (mark: keyof typeof RELATION): string =>
+    block.cites.filter((cite) => cite.mark === mark).map((cite) => cite.id).join(' ');
+  const open = attrs([
+    ['id', block.pageId],
+    ['data-type', block.type],
+    ['data-variant', block.variant],
+    ['data-route', block.topLevel ? `${block.pageId ?? `line-${block.hint.line + 1}`}` : undefined],
+    ['data-on', block.on.join(' ')],
+    ['data-call', block.call.join(' ')],
+    ['data-depends', cited('^')],
+    ['data-mentions', cited('~')],
+    ['data-builds', cited('>')],
+  ]);
+  const refs = block.cites
+    .map((cite) => `<a${attrs([['data-ref', cite.id], ['data-rel', RELATION[cite.mark]], ['href', `#${cite.id}`]])} hidden></a>`)
+    .join('');
+  const parts = block.parts
+    .map((part) => {
+      const fn = part.functions.join(' ');
+      return `<${part.tag}${attrs([['data-part', part.part], ['data-fn', fn]])}>${escapeHtml(fn)}</${part.tag}>`;
+    })
+    .join('');
+  const refsHtml = refs === '' ? '' : wrap(refs, ' hidden');
+  const partsHtml = parts === '' ? '' : wrap(parts, '');
+  return `<${tag}${open}${classAttr(block.classes)}>${refsHtml}${renderBody(block)}${partsHtml}</${tag}>`;
+}
+
+/** The whole page. The same source and config always give the same bytes. */
+export function renderPage(doc: Doc, page: PageInput): string {
+  const h1 = doc.nodes.find((node) => node.kind === 'heading' && node.level === 1);
+  const title = h1?.kind === 'heading' ? h1.text.replace(/[`*]/g, '') : page.source;
+  const index = JSON.stringify(page.index).replace(/</g, '\\u003c');
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escapeHtml(title)}</title>
+<meta name="bf-source" content="${escapeHtml(page.source)}">
+<meta name="bf-source-hash" content="${page.hash}">
+</head>
+<body>
+<main data-route="${escapeHtml(page.source)}">
+${renderNodes(doc.nodes)}
+</main>
+<script type="application/json" id="bf-index">${index}</script>
+</body>
+</html>
+`;
+}

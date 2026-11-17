@@ -7,10 +7,14 @@
   "engines": {
     "node": ">=22"
   },
+  "bin": {
+    "bf": "dist/bin.js"
+  },
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint . --max-warnings=0",
+    "lint": "eslint . --max-warnings=0 --ignore-pattern dist/",
     "layers": "depcruise src --config .dependency-cruiser.cjs",
     "secrets": "secretlint \"**/*\"",
     "test:coverage": "vitest run --coverage --sequence.shuffle",
@@ -20,6 +24,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@fission-ai/openspec": "1.15.0",
     "@secretlint/secretlint-rule-preset-recommend": "13.1.0",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/typescript-checker": "10.1.1",

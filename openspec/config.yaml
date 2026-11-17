@@ -1,0 +1,37 @@
+schema: spec-driven
+
+# Project context, injected into every OpenSpec instruction.
+# OpenSpec skills and commands stay vanilla; project rules live here, in CLAUDE.md, and in .claude/rules/.
+context: |
+  Artifact language: English. UI copy language: English.
+  beautyfact is an offline formatter: agents write Markdown with small hints, and a parser writes readable HTML. It is not an SDD framework.
+  Untrusted input is the Markdown, including SVG and Mermaid copied into a diagram block. The parser makes no network call. The tool has no secrets.
+  Do not assume a design file, a UI framework, or a server. Node, TypeScript, npm, Vitest, fast-check, and Stryker are already chosen.
+  Behavior the user already approved is specs.md. This change's capability specs are the AI-facing compilation. The user reviews review.md, not specs.md again.
+  CLAUDE.md and .claude/rules/ (architecture.md, security.md, product.md) fix the stack, architecture, allowed dependencies, security baseline, and product rules. Do not choose another framework, library, or service.
+  Planning is ONE phase per change: the change holds the proposal, one design, every capability spec, and tasks.md as the slice map (each slice names the requirements it delivers). Slices are implementation-only; they never get their own proposal, spec, or design. Slice 1 of a new product is the project setup.
+  When the change compiles specs the user already approved elsewhere, the capability specs are AI-facing; the user reviews only a review.md listing changes and questions. Do not ask the user to re-review approved content.
+  Every change is named NNN-slug in openspec/changes/. A number in any form (1, 01, 001, one) means the change openspec/changes/NNN-*. Never create a second change for the same number.
+  OpenSpec is only the planning phase. A change is implemented exclusively through the /tdd pipeline, never through OpenSpec apply. When tasks.md is the artifact just written, planning is closed - report only what is ambiguous or blocking, and hand off to /tdd.
+  Writing rules for every artifact the user reviews (full rules in .claude/rules/writing.md) - open with a What to check list of at most 5 bullets; write entries with IDs and labeled lines, not prose; one fact per line of about 20 words; concrete project values; reduce redundancy unless completely necessary; group by what the user sees; close with a checkbox summary per group. Put project entities, UI labels, statuses, and requirement or scenario names in Spanish quotation marks («Order», «Checkout»). Keep backticks for code and exact technical values. Leave OpenSpec structural headers (### Requirement:, #### Scenario:) in their exact syntax.
+
+# Per-artifact rules, injected into the matching artifact's instructions.
+# Keep every rule in single quotes: an unquoted ": " makes OpenSpec silently ignore this whole file.
+rules:
+  proposal:
+    - 'Start with a status line - "**Status:** next | planned | deferred · **Depends on:** <change numbers or nothing>".'
+    - 'After the template sections (Why, What Changes, Capabilities, Impact), add Out of Scope; Draft Acceptance Criteria, one bullet per observable behavior written as "**Title:** when <input or situation>, then <observable result>"; Decisions, each with its rejected alternative; Open Questions. Write "(none yet)" in an empty section.'
+    - 'If the project has a design source, list the design node-ids of every screen, flow, and component the change touches.'
+  specs:
+    - 'Specify observable behavior only. Every scenario must be concrete enough to become one test with an observable input and expected output.'
+    - 'Describe the final behavior of the product. Never write transitional scenarios that exist only because a later slice is not built yet.'
+    - 'Quote UI copy exactly as the specs and design source give it. Note any disagreement between them in the review file.'
+    - 'Every threat in the design Security section has at least one scenario.'
+    - 'Do not name frameworks, libraries, folders, classes, or method signatures.'
+  design:
+    - 'The design inherits the stack, architecture, dependency policy, and security baseline in CLAUDE.md and .claude/rules/ and says so in its Context section. It records only decisions, rejected alternatives, risks, and boundaries, as decision entries (D-ids) per the writing rules, each marked as already approved or new.'
+    - 'If the project has a design source, include a section mapping each screen and component to its design node-ids, variants, and states.'
+    - 'Include a Security section for anything touching trust boundaries, files, archives, network, or secrets - inputs validated and threats addressed.'
+    - 'Do not add a framework, library, or service, and do not include a task breakdown.'
+  tasks:
+    - 'tasks.md is the slice map - one section per slice ("## N. Slice N · <name>") in build order, each with a "- **Status:** pending" line, a "- **Delivers:**" line naming the capability requirements it implements (`capability` › «Requirement»), a "- **Depends on:**" line, and implementation tasks as checkboxes. Every requirement in the specs is delivered by exactly one slice.'

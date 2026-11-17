@@ -1,0 +1,301 @@
+// A small Markdown block reader: headings, paragraphs, lists, fences, HTML, and hint lines.
+import { parseHintLine } from './hint.js';
+import type { Node } from './model.js';
+import { escapeHtml } from './text.js';
+
+export interface Line {
+  text: string;
+  /** Index of the line in the source file. */
+  no: number;
+  /** How many characters were cut off the start of the source line. */
+  col: number;
+}
+
+const FENCE = /^ {0,3}(`{3,}|~{3,})[ \t]*([^`\s]*)/;
+const HEADING_OPEN = /^ {0,3}(#{1,6})/;
+const isBlankChar = (char: string): boolean => char === ' ' || char === '\t';
+
+/** An ATX heading line as its level and text, found by scanning, so a long line never backtracks. */
+function parseHeading(text: string): { level: number; text: string } | undefined {
+  const open = HEADING_OPEN.exec(text);
+  if (!open) return undefined;
+  const level = (open[1] as string).length;
+  let start = open[0].length;
+  if (start < text.length && !isBlankChar(text.charAt(start))) return undefined;
+  while (start < text.length && isBlankChar(text.charAt(start))) start += 1;
+  let end = text.length;
+  while (end > start && isBlankChar(text.charAt(end - 1))) end -= 1;
+  let marks = end;
+  while (marks > start && text.charAt(marks - 1) === '#') marks -= 1;
+  if (marks < end && marks > start && isBlankChar(text.charAt(marks - 1))) {
+    end = marks;
+    while (end > start && isBlankChar(text.charAt(end - 1))) end -= 1;
+  }
+  return { level, text: text.slice(start, end) };
+}
+/** Lists nest this deep; a marker below that stays text. */
+const MAX_LIST_DEPTH = 32;
+const ITEM = /^( {0,3})([-*+]|\d{1,9}[.)])( *)/;
+const HTML_START = /^ {0,3}<[A-Za-z!?/]/;
+const COMMENT_START = /^ {0,3}<!--/;
+
+/** Splits source text into lines, dropping a leading byte order mark and each carriage return. */
+export function toLines(source: string): Line[] {
+  return source.split('\n').map((raw, no) => {
+    const bom = no === 0 && raw.startsWith('﻿') ? 1 : 0;
+    return { text: raw.slice(bom).replace(/\r$/, ''), no, col: bom };
+  });
+}
+
+const isBlank = (line: Line): boolean => line.text.trim() === '';
+const indentOf = (text: string): number => (/^ */.exec(text) as RegExpExecArray)[0].length;
+
+function dedent(line: Line, width: number): Line {
+  const cut = Math.min(width, indentOf(line.text));
+  return { text: line.text.slice(cut), no: line.no, col: line.col + cut };
+}
+
+function itemOf(text: string): { ordered: boolean; marker: string; width: number; rest: string; start: number } | undefined {
+  const match = ITEM.exec(text);
+  if (!match) return undefined;
+  const [prefix, indent, marker, gap] = match as unknown as [string, string, string, string];
+  const rest = text.slice(prefix.length);
+  if (gap === '' && rest !== '') return undefined;
+  const ordered = /\d/.test(marker);
+  return {
+    ordered,
+    marker: marker.slice(-1),
+    width: indent.length + marker.length + Math.max(1, Math.min(gap.length, 4)),
+    rest,
+    start: ordered ? parseInt(marker, 10) : 1,
+  };
+}
+
+/** True when a line cannot continue a paragraph. */
+function interrupts(text: string): boolean {
+  const item = itemOf(text);
+  return (
+    parseHeading(text) !== undefined ||
+    FENCE.test(text) ||
+    parseHintLine(text, 0) !== undefined ||
+    (item !== undefined && item.rest !== '' && (!item.ordered || item.start === 1))
+  );
+}
+
+function readFence(lines: Line[], at: number, match: RegExpExecArray): [Node, number] {
+  const fence = match[1] as string;
+  const first = lines[at] as Line;
+  const body: string[] = [];
+  let i = at + 1;
+  while (i < lines.length) {
+    const text = (lines[i] as Line).text;
+    const closing = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(text)?.[1];
+    if (closing !== undefined && closing[0] === fence[0] && closing.length >= fence.length) {
+      i += 1;
+      break;
+    }
+    body.push(text);
+    i += 1;
+  }
+  return [{ kind: 'code', lang: match[2] as string, text: body.join('\n'), line: first.no, classes: [] }, i];
+}
+
+/** Reads a raw HTML block: up to a blank line, or for an SVG up to its closing tag. */
+function readHtml(lines: Line[], at: number): [Node, number] {
+  const first = lines[at] as Line;
+  const svg = /^ {0,3}<svg\b/i.test(first.text);
+  const body: string[] = [];
+  let i = at;
+  while (i < lines.length && (svg || !isBlank(lines[i] as Line))) {
+    const text = (lines[i] as Line).text;
+    body.push(text);
+    i += 1;
+    if (svg && /<\/svg\s*>/i.test(text)) break;
+  }
+  return [{ kind: 'html', text: body.join('\n'), line: first.no, classes: [] }, i];
+}
+
+function readList(lines: Line[], at: number, depth: number): [Node, number] {
+  const first = lines[at] as Line;
+  const head = itemOf(first.text) as NonNullable<ReturnType<typeof itemOf>>;
+  const items: Node[][] = [];
+  let i = at;
+  while (i < lines.length) {
+    const line = lines[i] as Line;
+    const item = itemOf(line.text);
+    if (item?.ordered !== head.ordered || item.marker !== head.marker) break;
+    const cut = line.text.length - item.rest.length;
+    const body: Line[] = [{ text: item.rest, no: line.no, col: line.col + cut }];
+    i += 1;
+    while (i < lines.length) {
+      const next = lines[i] as Line;
+      if (isBlank(next)) {
+        let j = i;
+        while (j < lines.length && isBlank(lines[j] as Line)) j += 1;
+        if (j >= lines.length || indentOf((lines[j] as Line).text) < item.width) break;
+        for (let k = i; k < j; k += 1) body.push({ ...(lines[k] as Line), text: '' });
+        i = j;
+      } else if (indentOf(next.text) >= item.width) {
+        body.push(dedent(next, item.width));
+        i += 1;
+      } else if (!isBlank(lines[i - 1] as Line) && !interrupts(next.text) && !itemOf(next.text)) {
+        body.push({ ...next, text: next.text.trimStart(), col: next.col + (next.text.length - next.text.trimStart().length) });
+        i += 1;
+      } else break;
+    }
+    items.push(parseBlocks(body, depth + 1));
+    let j = i;
+    while (j < lines.length && isBlank(lines[j] as Line)) j += 1;
+    const following = j < lines.length ? itemOf((lines[j] as Line).text) : undefined;
+    if (following?.ordered === head.ordered && following.marker === head.marker) i = j;
+    else break;
+  }
+  return [{ kind: 'list', ordered: head.ordered, start: head.start, items, line: first.no, classes: [] }, i];
+}
+
+/** Reads the lines of one container into nodes. Hint lines stay in place as `hint` nodes. */
+export function parseBlocks(lines: Line[], depth = 0): Node[] {
+  const nodes: Node[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i] as Line;
+    const text = line.text;
+    if (isBlank(line)) {
+      i += 1;
+      continue;
+    }
+    const fence = FENCE.exec(text);
+    if (fence) {
+      const [node, next] = readFence(lines, i, fence);
+      nodes.push(node);
+      i = next;
+      continue;
+    }
+    const hint = parseHintLine(text, line.no);
+    if (hint) {
+      hint.idAt += line.col;
+      nodes.push({ kind: 'hint', hint, line: line.no, classes: [] });
+      i += 1;
+      continue;
+    }
+    const heading = parseHeading(text);
+    if (heading) {
+      nodes.push({ kind: 'heading', level: heading.level, text: heading.text, line: line.no, classes: [] });
+      i += 1;
+      continue;
+    }
+    if (depth < MAX_LIST_DEPTH && itemOf(text)) {
+      const [node, next] = readList(lines, i, depth);
+      nodes.push(node);
+      i = next;
+      continue;
+    }
+    if (COMMENT_START.test(text)) {
+      // An HTML comment that is not a hint is invisible, so it leaves no node.
+      while (i < lines.length && !(lines[i] as Line).text.includes('-->')) i += 1;
+      i += 1;
+      continue;
+    }
+    if (HTML_START.test(text)) {
+      const [node, next] = readHtml(lines, i);
+      nodes.push(node);
+      i = next;
+      continue;
+    }
+    const paragraph = [text.trim()];
+    i += 1;
+    while (i < lines.length && !isBlank(lines[i] as Line) && !interrupts((lines[i] as Line).text)) {
+      paragraph.push((lines[i] as Line).text.trim());
+      i += 1;
+    }
+    nodes.push({ kind: 'paragraph', text: paragraph.join('\n'), line: line.no, classes: [] });
+  }
+  return nodes;
+}
+
+const WEB_PREFIX = /^https?:\/\//;
+
+/** Next index of `search` at or after `from`, remembered so repeated asks over one line cost one pass. */
+class Finder {
+  private at = -2;
+  private readonly pattern: RegExp | undefined;
+  constructor(private readonly text: string, private readonly search: string | RegExp) {
+    this.pattern = typeof search === 'string' ? undefined : new RegExp(search.source, 'g');
+  }
+
+  next(from: number): number {
+    if (this.at === -1 || this.at >= from) return this.at;
+    if (this.pattern === undefined) this.at = this.text.indexOf(this.search as string, from);
+    else {
+      this.pattern.lastIndex = from;
+      this.at = this.pattern.exec(this.text)?.index ?? -1;
+    }
+    return this.at;
+  }
+}
+
+interface Inline {
+  /** Where the match ends. */
+  end: number;
+  html: string;
+}
+
+// The target between `start` and the closing parenthesis at `paren`, or undefined when it is not a safe link target.
+// `space` is the first whitespace at or after `start`. Only a target that is accepted is copied, so a long line of
+// rejected targets stays linear.
+function linkTarget(text: string, start: number, paren: number, space: number, bad: number): string | undefined {
+  const spaced = space >= 0 && space < paren;
+  const head = text.slice(start, start + 8);
+  const web = WEB_PREFIX.exec(head);
+  if (web) return paren - start > web[0].length && !spaced ? text.slice(start, paren) : undefined;
+  if (head.startsWith('#')) return spaced ? undefined : text.slice(start, paren);
+  if (paren === start || head.startsWith('//')) return undefined;
+  return bad < 0 || bad >= paren ? text.slice(start, paren) : undefined;
+}
+
+/** Renders inline Markdown to HTML: code, bold, and safe links. Raw HTML is shown as text. */
+export function renderInline(source: string): string {
+  const ticks = new Finder(source, '`');
+  const bold = new Finder(source, '**');
+  const closes = new Finder(source, ']');
+  const parens = new Finder(source, ')');
+  const spaces = new Finder(source, /\s/);
+  const bad = new Finder(source, /[^\w./-]/);
+  const breaks = new Finder(source, /[\n\r\u2028\u2029]/);
+  let out = '';
+  let last = 0;
+  let i = 0;
+  const found = (): Inline | undefined => {
+    const char = source.charAt(i);
+    if (char === '`') {
+      const end = ticks.next(i + 1);
+      return end > i + 1 ? { end: end + 1, html: `<code>${escapeHtml(source.slice(i + 1, end))}</code>` } : undefined;
+    }
+    if (char === '*' && source.charAt(i + 1) === '*') {
+      const end = bold.next(i + 3);
+      const broken = breaks.next(i + 2);
+      if (end < 0 || (broken >= 0 && broken < end)) return undefined;
+      return { end: end + 2, html: `<strong>${renderInline(source.slice(i + 2, end))}</strong>` };
+    }
+    if (char === '[') {
+      const close = closes.next(i + 1);
+      if (close <= i + 1 || source.charAt(close + 1) !== '(') return undefined;
+      const paren = parens.next(close + 2);
+      if (paren < 0) return undefined;
+      const target = linkTarget(source, close + 2, paren, spaces.next(close + 2), bad.next(close + 2));
+      if (target === undefined) return undefined;
+      return { end: paren + 1, html: `<a href="${escapeHtml(target)}">${renderInline(source.slice(i + 1, close))}</a>` };
+    }
+    return undefined;
+  };
+  while (i < source.length) {
+    const inline = found();
+    if (inline === undefined) i += 1;
+    else {
+      out += escapeHtml(source.slice(last, i)) + inline.html;
+      i = inline.end;
+      last = i;
+    }
+  }
+  return out + escapeHtml(source.slice(last));
+}

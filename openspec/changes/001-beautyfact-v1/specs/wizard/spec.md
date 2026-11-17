@@ -1,0 +1,57 @@
+<!-- AI-facing. Generated from specs.md. The user reviews review.md. -->
+
+# wizard Specification
+
+## Purpose
+
+Init detects a framework by its folder, confirms the framework and the mode, and writes the config, the skill, the always-on line, and the hooks.
+
+## ADDED Requirements
+
+### Requirement: Detect framework
+Init SHALL detect a framework by its folder, ask to confirm the framework or none, ask the mode, and then write the config, the skill, the always-on line, and the hooks. Init SHALL write only the files the design lists. It SHALL add to a file that already exists and SHALL NOT replace what that file holds. It SHALL NOT write through a symlink.
+
+#### Scenario: Framework folder is proposed
+- **WHEN** init runs in a project that contains a framework folder
+- **THEN** it proposes that framework and writes that adapter's watch list
+
+#### Scenario: Init keeps what a settings file already holds
+- **WHEN** init runs in a project whose agent settings file and always-loaded file already have content
+- **THEN** that content is still there, byte for byte, next to what init added
+
+#### Scenario: Init writes only its listed files
+- **WHEN** init finishes
+- **THEN** no file outside the design's list was created or changed
+
+#### Scenario: Init refuses a symlinked target
+- **WHEN** a file init would write is a symlink, or sits under one
+- **THEN** that file is not written, one warning line is printed, and the other files are written
+
+### Requirement: Two modes
+Auto mode SHALL rebuild a watched artifact on every write. Manual mode SHALL build a page only on request and SHALL flag a stale page.
+
+#### Scenario: Auto rebuilds a watched write
+- **WHEN** the mode is auto and a watched file is written
+- **THEN** the page is rebuilt
+
+#### Scenario: Manual flags a stale page
+- **WHEN** the mode is manual and a built source is edited without a build
+- **THEN** status lists the page as stale
+
+### Requirement: Framework files unchanged
+When a framework is found, init SHALL state that the tool never changes that framework's files, so its commands and validation keep working.
+
+#### Scenario: Init states the files stay untouched
+- **WHEN** init finds a framework
+- **THEN** its message says the framework files will not be changed
+
+### Requirement: Non-interactive init
+Init SHALL accept a framework flag, a mode flag, and a yes flag for non-interactive use. Running it again SHALL re-sync the skill and the legend with the config.
+
+#### Scenario: Yes flag writes without questions
+- **WHEN** init runs with a framework, a mode, and yes
+- **THEN** it writes the config, the skill, the line, and the hooks without asking
+
+#### Scenario: Second run re-syncs the legend
+- **WHEN** init runs again after the config gains a type
+- **THEN** the skill and the legend list that type

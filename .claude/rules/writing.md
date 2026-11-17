@@ -1,0 +1,36 @@
+---
+paths:
+  - "openspec/**"
+  - "acceptance/**"
+  - "*.md"
+---
+
+# Writing rules
+
+These rules apply to every generated artifact (proposals, designs, test plans, review files, acceptance checklists, guides, agent reports), so the user can read and check them quickly. AI-only files (marked as such in their header) follow only rules 2 and 4.
+
+1. **Open with «What to check»:** at most 5 bullets naming what needs the user's eyes. Everything else is reference.
+2. **Entries, not prose.**
+   - Each item is one entry with an **ID** and labeled lines, so the user can answer "approve D1–D6, change D7".
+   - Entry shapes:
+     - **Decision:** `- [ ] D3 🧭 «Order» storage`, then 📌 **Decision:**, ❌ **Rejected:**, 💡 **Why:**
+     - **Change to approved content:** `- [ ] C2 ✏️ «Checkout»`, then 📄 **Before:**, ✏️ **After:**, 💡 **Why:**
+     - **Question:** `- [ ] Q1 ❓ <question>`, then 🅰️ / 🅱️ options and ⭐ **Recommended:**
+     - **Test** (`test-plan` files): the scenario first, then 📥 **Input:** and 🎯 **Expected output:**. Exact shape in `.claude/agents/test-planner.md`.
+     - **Acceptance step:** `- [ ] A4 «Cancel order»`, then 👉 **Do:** and 👀 **You should see:**
+3. **Short lines:** one fact per line, about 20 words at most. The first time a technical term appears, gloss it in plain words: "idempotent (safe to repeat with the same result)".
+4. **Concrete project values beat abstractions:** «Order 1042», `200 items`, «Cancel order», never "an order", "the limit", "the button".
+5. **Reduce redundancy, unless it's completely necessary.** Prefer linking to the file that owns a fact over restating it.
+6. **Group by what the user sees** («Cart», «Checkout», «Order history»), not by code layer. At most about 7 entries per group.
+7. **One legend at the top when tags appear:** 🔵 `[logic]` · 🟠 `[ui]` · 🟣 `[e2e]` · ⚪ `[perf]` · 🔒 security.
+8. **Format:**
+   - Use a table only to compare several items with the same fields; otherwise use entries.
+   - Use a code block only for exact text the user must verify.
+9. **Close each file with a checkbox summary per group,** so its approval state is visible at a glance.
+
+## Notation
+
+- **«Spanish quotes»:** project entities and concepts («Order», «Customer»), UI labels, statuses, requirement and scenario names when referenced, and named values the user should recognize («EUR», «out of stock»).
+- **Backticks:** code and exact technical values: paths, commands, identifiers (`includeInGeneralTranscription`), URLs, literal values, IPC channels.
+- OpenSpec's structural headers (`### Requirement:`, `#### Scenario:`) keep their exact syntax.
+- After creating or rewriting a Markdown artifact, list it in the reply as a clickable link. A `PostToolUse` hook opens new ones in VS Code.

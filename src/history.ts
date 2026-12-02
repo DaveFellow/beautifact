@@ -1,7 +1,7 @@
 // `beautyfact/history/<source path>/vNNNN.md` and `.html`: what each build saw and wrote.
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { linkedPart, symlinkLine, writeGuarded } from './files.js';
+import { linkedPart, MAX_BYTES, symlinkLine, writeGuarded } from './files.js';
 
 const historyDir = (root: string, file: string): string => join(root, 'beautyfact/history', file);
 
@@ -23,7 +23,8 @@ export async function readVersion(root: string, file: string, version: string): 
   if ((await linkedPart(root, versionPath(file, version))) !== undefined) return undefined;
   const path = join(historyDir(root, file), `${version}.md`);
   try {
-    return (await stat(path)).isFile() ? await readFile(path) : undefined;
+    const info = await stat(path);
+    return info.isFile() && info.size <= MAX_BYTES ? await readFile(path) : undefined;
   } catch {
     return undefined;
   }

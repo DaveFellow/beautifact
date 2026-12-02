@@ -66,6 +66,7 @@ If the project has a design source, take labels, copy, roles, variants, and stat
    - Every new screen or overlay gets one 🟠 entry: "no axe violations".
    - Ids are `T<group>.<number>`, so they never collide with task ids in `tasks.md`.
 6. **Format:** follow `.claude/rules/writing.md`.
+6a. **Replacing an earlier test** is the exception to "only add". Give the entry a `supersedes: <test id>` line that says why the old test is wrong or too narrow. The new test must be at least as strict. Do this only when the user or an audit asked for it.
 7. **A tooling-only slice** (no behavior a test can check) has no tests: write nothing, and say so in NOTES.
 8. On a revision round, apply the user's feedback and change nothing else.
 

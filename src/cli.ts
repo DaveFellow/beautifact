@@ -2,8 +2,8 @@
 import { build, diff, exportFeature, identify, index, legend, status, watchAdd } from './index.js';
 import type { CommandOutput } from './types.js';
 import { loadConfig } from './config.js';
-import { watchedFiles } from './files.js';
-import { cleanLine } from './text.js';
+import { insideRoot, refusedWatchedLine, watchedFiles } from './files.js';
+import { cleanLine, errorMessage } from './text.js';
 
 export interface CliIo {
   /** The project folder that holds `beautyfact/`. */
@@ -13,11 +13,15 @@ export interface CliIo {
 }
 
 const USAGE =
-  'usage: bf build [--all | <file…>] | identify <file…> | legend | index | status | diff <file> [<version>] | export --feature <file> | watch add <glob>';
+  'usage: bf build [--all | <file…>] | identify <file…> | legend | index | status | diff <file> [--from <version>] | export --feature <file> | watch add <glob>';
 
 async function statusLines(root: string): Promise<string[]> {
   const result = await status({ root });
-  return [...(result.warnings ?? []), ...result.stale.map((page) => `stale: ${page.source} ${page.page}`)];
+  return [
+    ...(result.warnings ?? []),
+    ...result.stale.map((page) => `stale: ${page.source} ${page.page}`),
+    ...(result.orphans ?? []).map((page) => `orphan: ${page}`),
+  ];
 }
 
 /** Runs `bf <argv…>` and resolves to the process exit code. */
@@ -33,21 +37,25 @@ export async function main(argv: readonly string[], io: CliIo): Promise<number> 
   try {
     if (command === 'build') {
       let named = files;
+      let refused: string[] = [];
       if (args.includes('--all')) {
         const loaded = await loadConfig(root);
         if ('line' in loaded) {
           out(loaded.line);
           return 0;
         }
-        named = await watchedFiles(root, loaded.config.watch);
+        const watched = await watchedFiles(root, loaded.config.watch);
+        named = watched.filter((file) => insideRoot(root, file) !== undefined);
+        refused = watched.filter((file) => insideRoot(root, file) === undefined).map(refusedWatchedLine);
       }
       const result = await build({ root, files: named });
-      result.report.forEach(out);
+      refused.forEach(out);
+      result.report.forEach(result.ok ? out : err);
       return result.ok ? 0 : 1;
     }
     if (command === 'diff') {
-      const version = from ?? (second === '' ? undefined : second);
-      const result = await diff({ root, file: first, ...(version === undefined ? {} : { from: version }) });
+      if (files.length > 1) throw new Error(USAGE);
+      const result = await diff({ root, file: first, ...(from === undefined ? {} : { from }) });
       if (result.ok === false) {
         err(result.error ?? 'E-diff refused');
         return 1;
@@ -68,13 +76,13 @@ export async function main(argv: readonly string[], io: CliIo): Promise<number> 
       command === 'legend' ? (await legend({ root })).lines
       : command === 'index' ? (await index({ root })).lines
       : command === 'status' ? await statusLines(root)
-      : command === 'watch' ? (await watchAdd({ root, pattern: second })).lines
+      : command === 'watch' && first === 'add' ? (await watchAdd({ root, pattern: second })).lines
       : undefined;
     if (lines === undefined) throw new Error(USAGE);
     lines.forEach(out);
     return 0;
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = errorMessage(error);
     // A usage mistake exits 1; a command that fails on file content reports one line and exits 0.
     if (message === USAGE) {
       err(message);

@@ -19,7 +19,7 @@
     "secrets": "secretlint \"**/*\"",
     "test:coverage": "vitest run --coverage --sequence.shuffle",
     "audit:deps": "npm audit --omit=dev --audit-level=high && npm audit signatures",
-    "verify": "npm run typecheck && npm run lint && npm run layers && npm run secrets && npm run test:coverage && npm run audit:deps",
+    "verify": "node scripts/verify.mjs",
     "mutation": "stryker run"
   },
   "devDependencies": {

@@ -83,6 +83,9 @@ AI-facing files were compiled from `specs.md`. This is the only file to review.
 - [ ] N8 🆕 «Command line»
   - 📌 **New:** an unknown verb prints the usage line and exits 1. `diff` takes its version only as `--from <version>`. Lines with exit code 1 go to the error stream, all others to the standard output. One requirement, four scenarios.
   - 💡 **Why:** the code did all three with no scenario. It also took the version as a second argument, which `specs.md` never named. `SLICE-2-AUDIT.md` Q1, Q2, Q6.
+- [ ] N12 🆕 «Diff with no --from»
+  - 📌 **New:** with no `--from`, diff compares with the version before the latest one, or with the only version. One scenario.
+  - 💡 **Why:** the code and test T37.5 assumed it, and no spec named it. `SLICE-2-AUDIT.md` G3.
 - [ ] N9 🆕 «Orphan page»
   - 📌 **New:** status prints one `orphan:` line for a page whose source was deleted.
   - 💡 **Why:** it printed nothing. `SLICE-2-AUDIT.md` Q3.
@@ -134,5 +137,6 @@ AI-facing files were compiled from `specs.md`. This is the only file to review.
 - [ ] N9 «Orphan page»
 - [ ] N10 «Feature file name clash»
 - [ ] N11 «Legend content»
+- [ ] N12 «Diff with no --from»
 - [x] QR1 practice prompt delivery
 - [x] QR2 the 1 s check

@@ -1,6 +1,6 @@
 # UI components backlog
 
-For the later UI phase. This is brainstorming and research, approved as such on 2026-11-16. Nothing here is built or decided. It owns the component list only; behavior stays in [`specs.md`](specs.md).
+For the later UI phase. This is brainstorming and research, approved as such on 2026-11-16. Nothing here is built or decided. It owns the component list only. Decided behavior stays in [`specs.md`](specs.md). Deferred UI behavior is in [`UI-BACKLOG.md`](UI-BACKLOG.md).
 
 ## What to check
 
@@ -18,13 +18,13 @@ The spec fixes no closed list. Types live in `beautyfact/config.json` ([RF-13](s
 |---|---|---|
 | **A. Default types** | `sec`, `req`, `ac`, `steps`, `diagram` | [config.ts:15-31](src/config.ts#L15-L31) |
 | **B. Cross-cutting parts of any block** | untyped block, modifiers, variant events and child parts, citations, diff state, plain Markdown content | [RF-03](specs.md#L92), [RF-04](specs.md#L93), [RF-07](specs.md#L96), [RF-10](specs.md#L101), [RF-20](specs.md#L116) |
-| **C. Shell pieces** (not blocks, but they need components) | menu, routes, version picker, matrix, progress, stale note, incidents, connection warning | [§8 backlog](specs.md#L267-L302) |
+| **C. Shell pieces** (not blocks, but they need components) | menu, routes, version picker, matrix, progress, stale note, incidents, connection warning | [UI-BACKLOG.md](UI-BACKLOG.md) |
 | **D. Candidate types** (proposal) | `decision`, `note`, `scope`, `meta`, `question`, `table`, `code` | patterns in `design.md`, `tasks.md`, `specs.md` |
-| **E. Diagrams and graphics** | diagram kinds, the shared diagram frame, graphics built from page data | [RF-09](specs.md#L98), [RF-44](specs.md#L279) |
+| **E. Diagrams and graphics** | diagram kinds, the shared diagram frame, graphics built from page data | [RF-09](specs.md#L98), [RF-44](UI-BACKLOG.md#rf-44) |
 | **F. Framework formats** | OpenSpec and Spec Kit artifact parts | [RF-11](specs.md#L102), [RF-12](specs.md#L103) |
 | **G. More options per default type** | extra components for `sec`, `req`, `ac`, `steps`, `diagram` | same as group A |
 | **H. Other artifacts and plain Markdown** | review entries, spec patterns, Markdown elements | [`writing.md`](.claude/rules/writing.md), [`markdown.ts`](src/markdown.ts) |
-| **I. Navigation, review, and states** | finding, review workflow, states, keyboard and ARIA patterns | [§8 backlog](specs.md#L267-L302), [RNF-09](specs.md#L300) |
+| **I. Navigation, review, and states** | finding, review workflow, states, keyboard and ARIA patterns | [routes](UI-BACKLOG.md#routes), [RNF-09](UI-BACKLOG.md#rnf-09) |
 
 ## What a component receives
 
@@ -43,10 +43,10 @@ The parser writes these on the page today ([render.ts:94-109](src/render.ts#L94-
 
 | ID | Use | Component | Description | Examples |
 |---|---|---|---|---|
-| SEC-1 | Top-level section, which is a route ([§8](specs.md#L269)) | **Page / route view** | Shows one section alone, with title, breadcrumb, and its child blocks. | [Carbon Breadcrumb](https://carbondesignsystem.com/components/breadcrumb/usage/) · [Shoelace Breadcrumb](https://shoelace.style/components/breadcrumb) |
-| SEC-2 | Nested subsection, collapsible ([RF-36](specs.md#L274)) | **Accordion / disclosure** | Heading is the toggle and the body folds. Needs ARIA, expands on print (RF-42), and opens on browser find (RF-43). | [GOV.UK Accordion](https://design-system.service.gov.uk/components/accordion/) · [Shoelace Details](https://shoelace.style/components/details) · [Carbon Accordion](https://carbondesignsystem.com/components/accordion/usage/) |
+| SEC-1 | Top-level section, which is a route ([section route](UI-BACKLOG.md#section-route)) | **Page / route view** | Shows one section alone, with title, breadcrumb, and its child blocks. | [Carbon Breadcrumb](https://carbondesignsystem.com/components/breadcrumb/usage/) · [Shoelace Breadcrumb](https://shoelace.style/components/breadcrumb) |
+| SEC-2 | Nested subsection, collapsible ([RF-36](UI-BACKLOG.md#rf-36)) | **Accordion / disclosure** | Heading is the toggle and the body folds. Needs ARIA, expands on print (RF-42), and opens on browser find (RF-43). | [GOV.UK Accordion](https://design-system.service.gov.uk/components/accordion/) · [Shoelace Details](https://shoelace.style/components/details) · [Carbon Accordion](https://carbondesignsystem.com/components/accordion/usage/) |
 | SEC-3 | Sibling subsections that are alternatives (per framework, per platform) | **Tabs** | One panel visible at a time. | [Shoelace Tab Group](https://shoelace.style/components/tab-group) · [Carbon Tabs](https://carbondesignsystem.com/components/tabs/usage/) |
-| SEC-4 | Section the AI lays out in columns ([§8](specs.md#L270)) | **Grid / split layout** | Slots for main and aside, driven by `.wide`. | [Shoelace Split Panel](https://shoelace.style/components/split-panel) |
+| SEC-4 | Section the AI lays out in columns ([section layout](UI-BACKLOG.md#section-layout)) | **Grid / split layout** | Slots for main and aside, driven by `.wide`. | [Shoelace Split Panel](https://shoelace.style/components/split-panel) |
 | SEC-5 | Short «What to check» or summary section | **Inset / summary panel** | Visually set apart from the body and never collapsed. | [GOV.UK Inset text](https://design-system.service.gov.uk/components/inset-text/) · [Atlassian Section message](https://atlassian.design/components/section-message) |
 
 ### «req» (requirement)
@@ -68,9 +68,9 @@ The parser writes these on the page today ([render.ts:94-109](src/render.ts#L94-
 |---|---|---|---|---|
 | AC-1 | Given / When / Then / And / But rows ([RF-06](specs.md#L95)) | **Labelled definition list** | Keyword column (colour per `data-field`) and step text column. | [GOV.UK Summary list](https://design-system.service.gov.uk/components/summary-list/) · [Carbon Structured list](https://carbondesignsystem.com/components/structured-list/usage/) · [Ant Descriptions](https://ant.design/components/descriptions) |
 | AC-2 | Scenario read as a flow | **Vertical step timeline** | Given, When, Then as connected nodes, with And/But indented under their parent. | [Primer Timeline](https://primer.style/product/components/timeline/) · [Ant Timeline](https://ant.design/components/timeline) |
-| AC-3 | Manual acceptance, value kept ([§8](specs.md#L271)) | **Checkable scenario** | Checkbox or pass/fail toggle per scenario, with state persisted. | [GOV.UK Checkboxes](https://design-system.service.gov.uk/components/checkboxes/) · [Primer SegmentedControl](https://primer.style/product/components/segmented-control/) |
+| AC-3 | Manual acceptance, value kept ([kept value](UI-BACKLOG.md#kept-value)) | **Checkable scenario** | Checkbox or pass/fail toggle per scenario, with state persisted. | [GOV.UK Checkboxes](https://design-system.service.gov.uk/components/checkboxes/) · [Primer SegmentedControl](https://primer.style/product/components/segmented-control/) |
 | AC-4 | Several scenarios under one requirement | **Scenario accordion** | Title row with a status dot, steps folded. | [Ant Collapse](https://ant.design/components/collapse) |
-| AC-5 | One-line criterion (`GIVEN … · WHEN … · THEN …`, as in [§10](specs.md#L327)) | **Inline chip sentence** | Keywords as small chips inside one line. | [Material 3 Chips](https://m3.material.io/components/chips/overview) |
+| AC-5 | One-line criterion (`GIVEN … · WHEN … · THEN …`, as in [§10](specs.md#L288)) | **Inline chip sentence** | Keywords as small chips inside one line. | [Material 3 Chips](https://m3.material.io/components/chips/overview) |
 | AC-6 | Export to `.feature` ([RF-26](specs.md#L122)) | **Code view + copy** | Shows the Gherkin text with a copy button. | [Carbon Code snippet](https://carbondesignsystem.com/components/code-snippet/usage/) · [Shoelace Copy button](https://shoelace.style/components/copy-button) |
 | AC-7 | `ac` missing When or Then ([RF-17](specs.md#L113)) | **Incomplete state** | The missing row is shown as an empty, flagged slot. | [GOV.UK Error summary](https://design-system.service.gov.uk/components/error-summary/) |
 
@@ -80,14 +80,14 @@ The parser writes these on the page today ([render.ts:94-109](src/render.ts#L94-
 |---|---|---|---|---|
 | STP-1 | Numbered procedure | **Numbered step list** | Large numerals, one step per row. | [Ant Steps (vertical)](https://ant.design/components/steps) · [MUI Stepper](https://mui.com/material-ui/react-stepper/) |
 | STP-2 | Task checklist (`- [x] 1.1 …`), value kept | **Task list with checkboxes** | Row holds checkbox, number, text, and status. | [GOV.UK Task list](https://design-system.service.gov.uk/components/task-list/) · [Shoelace Checkbox](https://shoelace.style/components/checkbox) |
-| STP-3 | Live progress ([RF-40](specs.md#L277)) | **Progress bar or ring** | Done / total in the block header and in the menu. | [Shoelace Progress bar](https://shoelace.style/components/progress-bar) · [Shoelace Progress ring](https://shoelace.style/components/progress-ring) · [Primer ProgressBar](https://primer.style/product/components/progress-bar/) |
+| STP-3 | Live progress ([RF-40](UI-BACKLOG.md#rf-40)) | **Progress bar or ring** | Done / total in the block header and in the menu. | [Shoelace Progress bar](https://shoelace.style/components/progress-bar) · [Shoelace Progress ring](https://shoelace.style/components/progress-ring) · [Primer ProgressBar](https://primer.style/product/components/progress-bar/) |
 | STP-4 | Slices or phases that depend on each other | **Progress tracker** | Horizontal stages with a done / current / pending state. | [Atlassian Progress tracker](https://atlassian.design/components/progress-tracker) · [Carbon Progress indicator](https://carbondesignsystem.com/components/progress-indicator/usage/) |
 | STP-5 | Task with «done when» (`task-done-when`) | **Row with a secondary line** | «Done when» in its own slot under the task, flagged when missing. | [Carbon Structured list](https://carbondesignsystem.com/components/structured-list/usage/) |
 | STP-6 | Task that builds a requirement (`>id`, [RF-07](specs.md#L96)) | **«Builds» chip on the row** | Chip with the target ID that opens the reference popover. | [Shoelace Tag](https://shoelace.style/components/tag) · [Atlassian Tag](https://atlassian.design/components/tag) |
 
 ### «diagram»
 
-The parser emits the source as escaped text, and a component renders it ([RF-09](specs.md#L98), [RF-44](specs.md#L279)). The component must sanitize SVG itself.
+The parser emits the source as escaped text, and a component renders it ([RF-09](specs.md#L98), [RF-44](UI-BACKLOG.md#rf-44)). The component must sanitize SVG itself.
 
 | ID | Use | Component | Description | Examples |
 |---|---|---|---|---|
@@ -104,13 +104,13 @@ The parser emits the source as escaped text, and a component renders it ([RF-09]
 |---|---|---|---|---|---|
 | X-1 | **Untyped block** ([RF-10](specs.md#L101), [RF-18](specs.md#L114)) | Content with no hint, reported | **Plain prose + «untyped» marker** | Default typography with a discreet marker that links to the incident. | [Atlassian Inline message](https://atlassian.design/components/inline-message) |
 | X-2 | **Invalid-tag fallback** ([RF-13](specs.md#L106)) | Type renders as plain `div` | **Generic block frame** | Neutral container so a new type never looks broken. | [Carbon Tile](https://carbondesignsystem.com/components/tile/usage/) |
-| X-3 | **Citations** ([RF-07](specs.md#L96), [RF-38](specs.md#L275)) | `^` depends, `~` mentions, `>` builds | **Relation chips + hover card** | One chip style per relation. Hover or tap previews the target, and «Open» routes to it. | [Radix Hover Card](https://www.radix-ui.com/primitives/docs/components/hover-card) · [Carbon Toggletip](https://carbondesignsystem.com/components/toggletip/usage/) · [Carbon Popover](https://carbondesignsystem.com/components/popover/usage/) |
+| X-3 | **Citations** ([RF-07](specs.md#L96), [RF-38](UI-BACKLOG.md#rf-38)) | `^` depends, `~` mentions, `>` builds | **Relation chips + hover card** | One chip style per relation. Hover or tap previews the target, and «Open» routes to it. | [Radix Hover Card](https://www.radix-ui.com/primitives/docs/components/hover-card) · [Carbon Toggletip](https://carbondesignsystem.com/components/toggletip/usage/) · [Carbon Popover](https://carbondesignsystem.com/components/popover/usage/) |
 | X-4 | **Citations** | Incoming citations («cited by») | **Backlinks footer** | Built from the JSON index. | [Primer ActionList](https://primer.style/product/components/action-list/) |
 | X-5 | **Citations** | Broken or retired target ([line 183](specs.md#L183)) | **Dead-reference chip** | Struck-through chip reading «removed in vN». | [Primer StateLabel](https://primer.style/product/components/state-label/) |
 | X-6 | **ID** ([RF-22](specs.md#L118)) | Block has an `id` | **ID chip with copy link** | Copies the deep link on click. | [Shoelace Copy button](https://shoelace.style/components/copy-button) |
-| X-7 | **Diff state** ([RF-20](specs.md#L116), [§8](specs.md#L272-L273)) | added / changed / removed / style-only | **Change marker** | Gutter bar or label on the block. | [Primer Label](https://primer.style/product/components/label/) · [Carbon status indicators](https://carbondesignsystem.com/patterns/status-indicator-pattern/) |
+| X-7 | **Diff state** ([RF-20](specs.md#L116), [block diff](UI-BACKLOG.md#block-diff)) | added / changed / removed / style-only | **Change marker** | Gutter bar or label on the block. | [Primer Label](https://primer.style/product/components/label/) · [Carbon status indicators](https://carbondesignsystem.com/patterns/status-indicator-pattern/) |
 | X-8 | **Diff state** | Open the diff of one block | **Diff dialog** | Side-by-side or inline text diff. | [diff2html](https://diff2html.xyz/) · [Shoelace Split Panel](https://shoelace.style/components/split-panel) |
-| X-9 | **Events and child parts** ([RF-46](specs.md#L281)) | `data-part` + `data-fn` child | **Action button slot** | The parser writes the element. The component styles and wires it. | [Shoelace Button](https://shoelace.style/components/button) |
+| X-9 | **Events and child parts** ([RF-46](UI-BACKLOG.md#rf-46)) | `data-part` + `data-fn` child | **Action button slot** | The parser writes the element. The component styles and wires it. | [Shoelace Button](https://shoelace.style/components/button) |
 | X-10 | **Plain Markdown inside a block** | Paragraph, list, code fence, raw HTML shown as text | **Prose styles + code block** | Typography set, with copy on code. | [Carbon Code snippet](https://carbondesignsystem.com/components/code-snippet/usage/) |
 
 - The parser has no table node today. [`markdown.ts`](src/markdown.ts) knows heading, paragraph, list, code, and html.
@@ -120,13 +120,13 @@ The parser emits the source as escaped text, and a component renders it ([RF-09]
 
 | ID | Piece | Component | Description | Examples |
 |---|---|---|---|---|
-| SH-1 | Side menu of files and sections ([§8](specs.md#L267)) | **Collapsible nav tree** | Files at top level, sections as a foldable submenu, collapsing on small screens. | [Primer NavList](https://primer.style/product/components/nav-list/) · [Carbon UI shell left panel](https://carbondesignsystem.com/components/UI-shell-left-panel/usage/) · [Shoelace Tree](https://shoelace.style/components/tree) |
+| SH-1 | Side menu of files and sections ([side menu](UI-BACKLOG.md#side-menu)) | **Collapsible nav tree** | Files at top level, sections as a foldable submenu, collapsing on small screens. | [Primer NavList](https://primer.style/product/components/nav-list/) · [Carbon UI shell left panel](https://carbondesignsystem.com/components/UI-shell-left-panel/usage/) · [Shoelace Tree](https://shoelace.style/components/tree) |
 | SH-2 | In-section outline | **Anchor list** | Highlights the current block. | [Ant Anchor](https://ant.design/components/anchor) |
-| SH-3 | Traceability matrix ([RF-39](specs.md#L276)) | **Data table with gap cells** | Requirement, task, and test columns, with empty cells flagged. | [Carbon Data table](https://carbondesignsystem.com/components/data-table/usage/) · [Atlassian Dynamic table](https://atlassian.design/components/dynamic-table) |
-| SH-4 | Version picker + diff view ([RF-41](specs.md#L277)) | **Select or menu** | Lists `v0001…` and switches to diff mode. | [Shoelace Select](https://shoelace.style/components/select) · [Primer ActionMenu](https://primer.style/product/components/action-menu/) |
-| SH-5 | Stale page ([RF-45](specs.md#L280)) | **Page banner** | «Outdated» note at the top that stays until rebuild. | [GOV.UK Notification banner](https://design-system.service.gov.uk/components/notification-banner/) · [Polaris Banner](https://polaris.shopify.com/components/feedback-indicators/banner) |
-| SH-6 | Incidents report ([line 291](specs.md#L291)) | **Incident list + toast + menu badge** | List page of `fixed:` and `E-` lines, with a persistent badge on the menu link. | [GOV.UK Error summary](https://design-system.service.gov.uk/components/error-summary/) · [Shoelace Alert (toast)](https://shoelace.style/components/alert) · [Ant Badge](https://ant.design/components/badge) · [Primer CounterLabel](https://primer.style/product/components/counter-label/) |
-| SH-7 | Connection warning ([line 286](specs.md#L286)) | **Blocking consent modal** | Lists every URL before render and fails closed on dismiss. | [Carbon Modal](https://carbondesignsystem.com/components/modal/usage/) |
+| SH-3 | Traceability matrix ([RF-39](UI-BACKLOG.md#rf-39)) | **Data table with gap cells** | Requirement, task, and test columns, with empty cells flagged. | [Carbon Data table](https://carbondesignsystem.com/components/data-table/usage/) · [Atlassian Dynamic table](https://atlassian.design/components/dynamic-table) |
+| SH-4 | Version picker + diff view ([RF-41](UI-BACKLOG.md#rf-41)) | **Select or menu** | Lists `v0001…` and switches to diff mode. | [Shoelace Select](https://shoelace.style/components/select) · [Primer ActionMenu](https://primer.style/product/components/action-menu/) |
+| SH-5 | Stale page ([RF-45](UI-BACKLOG.md#rf-45)) | **Page banner** | «Outdated» note at the top that stays until rebuild. | [GOV.UK Notification banner](https://design-system.service.gov.uk/components/notification-banner/) · [Polaris Banner](https://polaris.shopify.com/components/feedback-indicators/banner) |
+| SH-6 | Incidents report ([incidents report](UI-BACKLOG.md#incidents-report)) | **Incident list + toast + menu badge** | List page of `fixed:` and `E-` lines, with a persistent badge on the menu link. | [GOV.UK Error summary](https://design-system.service.gov.uk/components/error-summary/) · [Shoelace Alert (toast)](https://shoelace.style/components/alert) · [Ant Badge](https://ant.design/components/badge) · [Primer CounterLabel](https://primer.style/product/components/counter-label/) |
+| SH-7 | Connection warning ([connection warning](UI-BACKLOG.md#connection-warning)) | **Blocking consent modal** | Lists every URL before render and fails closed on dismiss. | [Carbon Modal](https://carbondesignsystem.com/components/modal/usage/) |
 | SH-8 | Empty or missing route | **Empty state** | Shown for a deep link to a removed block. | [Primer Blankslate](https://primer.style/product/components/blankslate/) |
 
 ## D. Candidate types (proposal)
@@ -136,7 +136,7 @@ These patterns repeat in the project's artifacts but have no type. Today they wo
 | ID | Candidate | Seen in | Component | Description | Examples |
 |---|---|---|---|---|---|
 | NEW-1 | `decision` (Decision / Rejected / Why) | [design.md:31-33](openspec/changes/001-beautyfact-v1/design.md#L31-L33) | **Decision card with three slots** | Chosen option prominent, rejected muted, why as a footer. | [Atlassian Section message](https://atlassian.design/components/section-message) · [GOV.UK Summary list](https://design-system.service.gov.uk/components/summary-list/) |
-| NEW-2 | `note` with `/risk`, `/info`, `/pin` variants (⚠️ and 📌 lines) | [specs.md:283](specs.md#L283) | **Callout** | Icon, tone, and body. | [Primer Banner](https://primer.style/product/components/banner/) · [Shoelace Alert](https://shoelace.style/components/alert) · [Carbon Notification](https://carbondesignsystem.com/components/notification/usage/) |
+| NEW-2 | `note` with `/risk`, `/info`, `/pin` variants (⚠️ and 📌 lines) | [external request audit](UI-BACKLOG.md#external-request-audit) | **Callout** | Icon, tone, and body. | [Primer Banner](https://primer.style/product/components/banner/) · [Shoelace Alert](https://shoelace.style/components/alert) · [Carbon Notification](https://carbondesignsystem.com/components/notification/usage/) |
 | NEW-3 | `scope` (IN / OUT, Goals / Non-Goals) | [specs.md:26](specs.md#L27) | **Two-column do / don't panel** | Paired lists with opposite tones. | [Shoelace Split Panel](https://shoelace.style/components/split-panel) · [Carbon Structured list](https://carbondesignsystem.com/components/structured-list/usage/) |
 | NEW-4 | `meta` (Status / Delivers / Depends on) | [tasks.md:12-14](openspec/changes/001-beautyfact-v1/tasks.md#L12-L14) | **Key-value header strip** | Status as a state label, the rest as pairs. | [Ant Descriptions](https://ant.design/components/descriptions) · [GOV.UK Phase banner](https://design-system.service.gov.uk/components/phase-banner/) |
 | NEW-5 | `question` (Open Questions, 🟨 calls) | `design.md` «Open Questions» | **Question card with answer slot** | Open or answered state. | [GOV.UK Details](https://design-system.service.gov.uk/components/details/) · [Primer StateLabel](https://primer.style/product/components/state-label/) |
@@ -152,7 +152,7 @@ These patterns repeat in the project's artifacts but have no type. Today they wo
 
 | ID | SDD content | Diagram kind | Component notes | Examples |
 |---|---|---|---|---|
-| DK-1 | Main flow, wizard flow, lint flow ([§3](specs.md#L44), [§9](specs.md#L306)) | **Flowchart** | Replaces the ASCII flows. Decision nodes keep their yes / no labels. | [Mermaid Flowchart](https://mermaid.js.org/syntax/flowchart.html) |
+| DK-1 | Main flow, wizard flow, lint flow ([§3](specs.md#L44), [§9](specs.md#L267)) | **Flowchart** | Replaces the ASCII flows. Decision nodes keep their yes / no labels. | [Mermaid Flowchart](https://mermaid.js.org/syntax/flowchart.html) |
 | DK-2 | Hook, parser, and subagent exchange over time | **Sequence diagram** | One lane per actor (AI, hook, parser, user). | [Mermaid Sequence](https://mermaid.js.org/syntax/sequenceDiagram.html) |
 | DK-3 | ID lifecycle ([§6](specs.md#L174)) | **State diagram** | States «active» and «removed», with the build as the transition. | [Mermaid State](https://mermaid.js.org/syntax/stateDiagram.html) |
 | DK-4 | Data model ([§6](specs.md#L161)), Spec Kit «Key Entities» | **Entity or class diagram** | Entities as boxes with fields and relation lines. | [Mermaid ER](https://mermaid.js.org/syntax/entityRelationshipDiagram.html) · [Mermaid Class](https://mermaid.js.org/syntax/classDiagram.html) |
@@ -197,7 +197,7 @@ The AI does not write these. A component builds them from the data attributes an
 | GR-9 | Priority mix (must, should, could, wont) | **Segmented bar** | One bar split by priority. | [Carbon chart types](https://carbondesignsystem.com/data-visualization/chart-types/) |
 | GR-10 | Bullet emoji (🎯 📌 ⚠️ 🧱) | **Icon set** | Each emoji maps to one icon and tone. | [Octicons](https://primer.style/octicons/) · [Carbon pictograms](https://carbondesignsystem.com/elements/pictograms/library/) · [Shoelace Icon](https://shoelace.style/components/icon) |
 | GR-11 | Relations between two visible blocks | **Connector lines** | Draws a line from a task to its requirement on hover. | [LeaderLine](https://anseki.github.io/leader-line/) |
-| GR-12 | Traceability matrix ([RF-39](specs.md#L276)) | **Heat map** | Cell colour by coverage, gaps empty. | [Carbon Charts](https://charts.carbondesignsystem.com/) · [Ant Table](https://ant.design/components/table) |
+| GR-12 | Traceability matrix ([RF-39](UI-BACKLOG.md#rf-39)) | **Heat map** | Cell colour by coverage, gaps empty. | [Carbon Charts](https://charts.carbondesignsystem.com/) · [Ant Table](https://ant.design/components/table) |
 
 ## F. Framework formats
 
@@ -336,7 +336,7 @@ The entry shapes come from [`writing.md`](.claude/rules/writing.md). The rest re
 | ART-7 | Closing checkbox summary per group | **Approval summary bar** | Groups approved out of the total. | [GOV.UK Check answers](https://design-system.service.gov.uk/patterns/check-answers/) · [Atlassian Progress bar](https://atlassian.design/components/progress-bar) |
 | ART-8 | Tag legend (🔵 `[logic]`, 🟠 `[ui]`) | **Legend with filter chips** | The legend also filters the entries. | [Carbon Legends](https://carbondesignsystem.com/data-visualization/legends/) · [Material 3 Chips](https://m3.material.io/components/chips/overview) |
 | ART-9 | Spec IDs `RF-02`, `RNF-07`, `CA-03` with `[M]` or `[S]` | **Framework ID chip and priority letter** | The spec's own ID, shown beside the bf ID. | [Primer Token](https://primer.style/product/components/token/) · [Atlassian Lozenge](https://atlassian.design/components/lozenge) |
-| ART-10 | Edge-case bullets that start with an emoji ([§9](specs.md#L317)) | **Icon list** | The emoji becomes the row's icon (`GR-10`). | [Polaris List](https://polaris.shopify.com/components/lists/list) · [Carbon List](https://carbondesignsystem.com/components/list/usage/) |
+| ART-10 | Edge-case bullets that start with an emoji ([§9](specs.md#L280)) | **Icon list** | The emoji becomes the row's icon (`GR-10`). | [Polaris List](https://polaris.shopify.com/components/lists/list) · [Carbon List](https://carbondesignsystem.com/components/list/usage/) |
 | ART-11 | CLI contract lines ([§7](specs.md#L236)) | **Command reference rows** | Command, meaning, and a copy button. | [Carbon Code snippet (single line)](https://carbondesignsystem.com/components/code-snippet/usage/) · [Atlassian Code](https://atlassian.design/components/code) |
 | ART-12 | Config JSON example ([§7](specs.md#L212)) | **JSON tree viewer** | Keys fold and values keep their type colour. | [json-viewer](https://github.com/alenaksu/json-viewer) · [Shoelace Tree](https://shoelace.style/components/tree) |
 | ART-13 | Glossed term, «idempotent (safe to repeat)» | **Definition tooltip** | The gloss shows on hover or focus. | [Carbon Tooltip](https://carbondesignsystem.com/components/tooltip/usage/) · [Primer Tooltip](https://primer.style/product/components/tooltip/) |
@@ -401,7 +401,7 @@ The entry shapes come from [`writing.md`](.claude/rules/writing.md). The rest re
 | REV-7 | Copy feedback for the agent («change D7») | **Copy button with a confirmation** | Copies IDs and notes as text. | [Shoelace Copy button](https://shoelace.style/components/copy-button) · [Material 3 Snackbar](https://m3.material.io/components/snackbar/overview) · [Atlassian Flag](https://atlassian.design/components/flag) |
 | REV-8 | Light or dark | **Theme switch** | Follows the system until changed. | [Shoelace Switch](https://shoelace.style/components/switch) · [APG Switch](https://www.w3.org/WAI/ARIA/apg/patterns/switch/) |
 | REV-9 | First visit | **Tour** | Points at the menu, a citation, and the diff. | [Ant Tour](https://ant.design/components/tour) |
-| REV-10 | Print or expand all ([RF-42](specs.md#L277)) | **Page actions** | Two buttons in the page header. | [Carbon common actions](https://carbondesignsystem.com/patterns/common-actions/) |
+| REV-10 | Print or expand all ([RF-42](UI-BACKLOG.md#rf-42)) | **Page actions** | Two buttons in the page header. | [Carbon common actions](https://carbondesignsystem.com/patterns/common-actions/) |
 | REV-11 | Moving between routes | **Route transition** | A short cross-fade. Off under reduced motion. | [MDN View Transition API](https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API) |
 
 ### States every component needs
@@ -411,15 +411,15 @@ The entry shapes come from [`writing.md`](.claude/rules/writing.md). The rest re
 | ST-1 | Loading (diagram, graph) | **Skeleton or spinner** | Keeps the layout still. | [Shoelace Skeleton](https://shoelace.style/components/skeleton) · [Shoelace Spinner](https://shoelace.style/components/spinner) · [Primer Skeleton loaders](https://primer.style/product/components/skeleton-loaders/) · [Carbon loading pattern](https://carbondesignsystem.com/patterns/loading-pattern/) |
 | ST-2 | Empty (no tasks, «(none yet)») | **Empty state** | Says what is missing, never a blank box. | [Carbon empty states](https://carbondesignsystem.com/patterns/empty-states-pattern/) · [Atlassian Empty state](https://atlassian.design/components/empty-state) · [Polaris Empty state](https://polaris.shopify.com/components/layout-and-structure/empty-state) |
 | ST-3 | Error (untyped, broken citation, render failure) | **Inline message** | Beside the block, with a link to the incident. | [Primer InlineMessage](https://primer.style/product/components/inline-message/) · [APG Alert](https://www.w3.org/WAI/ARIA/apg/patterns/alert/) |
-| ST-4 | Hidden route that browser find can reach ([RF-43](specs.md#L278), [RNF-10](specs.md#L301)) | **Hidden until found** | No layout cost while hidden. | [MDN hidden](https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/hidden) · [MDN content-visibility](https://developer.mozilla.org/en-US/docs/Web/CSS/content-visibility) |
+| ST-4 | Hidden route that browser find can reach ([RF-43](UI-BACKLOG.md#rf-43), [RNF-10](UI-BACKLOG.md#rnf-10)) | **Hidden until found** | No layout cost while hidden. | [MDN hidden](https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/hidden) · [MDN content-visibility](https://developer.mozilla.org/en-US/docs/Web/CSS/content-visibility) |
 | ST-5 | Overflow (long title, wide code, 100 scenarios) | **Truncation and scroll rules** | One rule per slot. | [Carbon overflow content](https://carbondesignsystem.com/patterns/overflow-content/) |
 | ST-6 | Light and dark | **Theme tokens** | Every colour comes from a token. | [Carbon Themes](https://carbondesignsystem.com/elements/themes/overview/) · [Shoelace Themes](https://shoelace.style/getting-started/themes) · [MDN prefers-color-scheme](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-color-scheme) |
 | ST-7 | Narrow container (a card in a column) | **Container-based layout** | The card adapts to its own width. | [MDN Container queries](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_containment/Container_queries) |
-| ST-8 | Focus and pointer target ([RNF-09](specs.md#L300)) | **Focus ring and target size** | Visible focus, and targets of at least 24 px. | [WCAG Target size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) · [WCAG Focus not obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) |
+| ST-8 | Focus and pointer target ([RNF-09](UI-BACKLOG.md#rnf-09)) | **Focus ring and target size** | Visible focus, and targets of at least 24 px. | [WCAG Target size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) · [WCAG Focus not obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) |
 
 ### Keyboard and ARIA patterns
 
-The reference pattern for each component family ([RNF-09](specs.md#L300)).
+The reference pattern for each component family ([RNF-09](UI-BACKLOG.md#rnf-09)).
 
 | ID | Component family | Used by | Pattern |
 |---|---|---|---|

@@ -11,6 +11,9 @@ export function normalizePath(path: string): string {
 
 /** The path relative to the project root, or undefined when it resolves outside the root. */
 export function insideRoot(root: string, path: string): string | undefined {
+  // A backslash counts as a separator, and a path that keeps `.` or `..` is refused.
+  const plain = path.replace(/\\/g, '/');
+  if ((isAbsolute(path) ? plain : plain.replace(/^\.\//, '')).split('/').some((part) => part === '.' || part === '..')) return undefined;
   const rel = relative(resolve(root), resolve(root, path));
   if (rel === '' || rel === '..' || rel.startsWith('../') || rel.startsWith('..\\') || isAbsolute(rel)) return undefined;
   return normalizePath(rel);
@@ -18,7 +21,12 @@ export function insideRoot(root: string, path: string): string | undefined {
 
 /** The error line for a path that resolves outside the project root. */
 export function outsideLine(path: string): string {
-  return `E-path-outside-root ${JSON.stringify(path)} resolves outside the project root`;
+  return `E-path-outside-root "${path.replace(/"/g, '\\"')}" resolves outside the project root`;
+}
+
+/** The warning line for a watched file that resolves outside the project root, so it is skipped. */
+export function refusedWatchedLine(path: string): string {
+  return `W-path "${path.replace(/"/g, '\\"')}" resolves outside the project root, so it is skipped`;
 }
 
 /** The page path for a source path, both relative to the project root. */
@@ -133,6 +141,7 @@ export function symlinkLine(path: string, why: string): string {
 /** The first part of `path`, from the root down, that is a symlink, or undefined when none is. */
 export async function linkedPart(root: string, path: string): Promise<string | undefined> {
   const parts = normalizePath(path).split('/');
+  if (parts.some((part) => part === '.' || part === '..')) return normalizePath(path);
   for (let count = 1; count <= parts.length; count += 1) {
     const part = parts.slice(0, count).join('/');
     const stat = await lstat(join(root, part)).catch(() => undefined);

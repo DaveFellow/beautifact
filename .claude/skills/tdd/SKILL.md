@@ -23,7 +23,7 @@ You are the **orchestrator**. Each step runs in its own subagent with a fresh co
 
   Never pass your own opinions about how to test or implement.
 - **Never use the `fork` subagent type.** It inherits this context; use the named agents.
-- **Stop at every 🟨 gate** and wait for the user. The only exception is a pre-approved test plan (see Preferences).
+- **Stop at every 🟨 gate** and wait for the user. The only exceptions are a pre-approved test plan (see Preferences) and a clean red (step 2, Red and oracle).
 
 Commands and folders come from `.claude/tdd-config.json`. An empty command (`static_command`, `verify_command`, `shot_command`, `mutation_command`) means that check is skipped. Say so once per slice with a ⚠️ line.
 
@@ -73,18 +73,20 @@ Then run steps 1–4 for the current slice.
 
 1. Unlock: `unlock --keep-baseline` if a lock exists (earlier slices' tests stay protected); otherwise `unlock`. Save state phase `red`.
 2. Spawn **test-writer** with the change folder, slice, test plan file, and the exact test ids.
-3. If a baseline exists, run `verify --baseline`. A violation is 🟥 ***STOP***: red changed previously approved tests.
-4. Spawn **test-auditor** with the change folder, test plan file, test ids, and the test files from red's report. Give it nothing else from red's report.
+3. If a baseline exists, run `verify --baseline <files>`, where `<files>` are the test files of plan entries with a `supersedes:` line (none, if there are none). A violation is 🟥 ***STOP***: red changed previously approved tests, or a superseding test was weakened (a `WEAKENED:` line).
+4. Spawn **test-auditor** with the change folder, test plan file, test ids, and the test files from red's report. Give it nothing else from red's report. If any entry supersedes a test, also pass the superseded test ids and the output of `python3 .claude/hooks/tests_lock.py diff` verbatim.
 5. On `VERDICT: FAIL`, respawn test-writer with the auditor's FINDINGS verbatim, then audit again. After two failed rounds, 🟥 ***STOP*** and show the findings.
 6. Run `test_summary_command` from `workdir` yourself, and compare the failures with red's **MUST FAIL** line.
-7. 🟨 ***YOUR CALL*** — **this gate always stops.** Show:
-   - **Must fail: N files, M tests**
-   - the test summary
-   - red's STATIC result
-   - the audit verdict
-   - red's NOTES
+7. **Gate.** Red is **clean** when all of these hold: the audit verdict is PASS, `verify --baseline` passed (or no baseline exists), the failing tests match red's **MUST FAIL** line, red's STATIC result passed, red's NOTES say "none", and every superseding entry passed the `WEAKENED` check and the auditor judged it strengthened or equal.
+   - **Clean:** don't stop. Show one line: "Red clean: N files, M tests must fail, audit PASS", lock `<change>-slice-<N>-red`, save state phase `green`, and go on. The user may have asked for "refactor …" in any earlier message; if so, keep it for after green.
+   - **Not clean:** 🟨 ***YOUR CALL*** — show:
+     - **Must fail: N files, M tests**
+     - the test summary
+     - red's STATIC result
+     - the audit verdict
+     - red's NOTES
 
-   The user may add "refactor …" here for an optional cleanup after green. On approval: `lock <change>-slice-<N>-red`, then save state phase `green`.
+     The user may add "refactor …" here for an optional cleanup after green. On approval: lock and save state phase `green`.
 
 ### Green
 
@@ -113,7 +115,9 @@ No gate in this step: it either passes or comes back with something for the user
    - **security-auditor**
    - **design-auditor**, only if `design_mcp_server` is set and the slice has 🟠 `[ui]` entries; also pass the implementer's STORIES
 2. `VERDICT: BLOCKED` (the design server is down) → 🟧 ***YOU RUN***: ask the user to bring the design tool up, then rerun that auditor.
-3. **Any SPEC ISSUES** → 🟥 ***STOP***: show them, and hand off `/opsx:update <NNN>`. Code is not changed for a spec problem.
+3. **Any SPEC ISSUES:** code is not changed for a spec problem.
+   - **Autonomous:** if every issue meets `.claude/rules/autonomy.md`, edit the spec and design yourself, validate with `openspec validate`, log each decision in `.claude/tdd/slice-NN-decisions.md`, and start a return round from step 1.3 (new entries go through the test-planner). Don't stop.
+   - **Otherwise** 🟥 ***STOP***: show them, and hand off `/opsx:update <NNN>`.
 4. **Any BLOCKING:**
    - respawn the implementer with all blocking findings verbatim
    - then run VERIFY, `test_summary_command`, and `tests_lock.py verify`

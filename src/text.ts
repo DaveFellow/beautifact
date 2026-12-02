@@ -11,6 +11,11 @@ export function sha256(data: string | Uint8Array): string {
   return createHash('sha256').update(data).digest('hex');
 }
 
+/** The message of a caught value, for one report line. */
+export function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 const ESC = 0x1b;
 const BEL = 0x07;
 const inRange = (code: number, low: number, high: number): boolean => code >= low && code <= high;

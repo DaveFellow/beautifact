@@ -93,7 +93,7 @@ It runs every slice of the change in order, and resumes where it stopped if the 
   - 👀 **You see:** `test-plans/slice-NN-*.md`, the number of tests, and the coverage check.
   - ✅ **Approve when:** every 📥 Input and 🎯 Expected output is what you want tested, and nothing is missing.
   - ⏭️ **Skippable:** say "pre-approve test plans" at any prompt. It applies from the next slice, without interrupting the current one. Say "manual test plans again" to undo it. A plan with a coverage gap or open notes still stops.
-- [ ] G2 🔴 **Red**, which always stops
+- [ ] G2 🔴 **Red**, which stops only when it is not clean (audit PASS, baseline ok, failures match, STATIC ok, no NOTES, and any superseding test checked as not weakened)
   - 👀 **You see:** **Must fail: N files, M tests**, the test run, the static check, the oracle's verdict.
   - ✅ **Approve when:** M matches the plan, every failure is an assertion (not an import error), and the oracle passed.
   - 🔒 **Approving locks the tests.** Add "refactor …" here if you want a cleanup after green.

@@ -32,7 +32,7 @@ A build SHALL write one HTML page under `beautyfact/docs/`, in the same folders 
 - **THEN** the page is written within 500 ms and the command exits with code 0
 
 ### Requirement: Paths stay in the project
-The tool SHALL write only under the tool directory, except that the identify command edits hints in the source. A source path that resolves outside the project root SHALL be refused with one error line, nothing SHALL be written, and the command SHALL exit with code 1. An absolute path inside the root SHALL be accepted. A history version given to the diff command SHALL look like v0001. A source that is a symlink SHALL be built when its real path is inside the project root, and SHALL be skipped with one warning line when its real path is outside it; the other files SHALL still build. The identify, diff, export, and status commands SHALL apply the same rule to a symlinked source, and identify SHALL NOT write a skipped source. When a symlinked source's real path is inside the project root, identify SHALL write the ids into that real file, also when the source sits under a symlinked folder inside the root. A source whose real path cannot be resolved SHALL be skipped the same way. A write under the tool directory SHALL be skipped with one warning line when its target, or any folder on its path below the project root (the tool directory itself included), is a symlink, including a symlink whose target does not exist. This covers every file the tool writes: pages, history, the id registry, the config, feature files, and the build log. The other writes SHALL still happen. A file under the tool directory that is, or sits under, a symlink SHALL NOT be read either, and SHALL be skipped with one warning line. A path that is both read and written in one command SHALL get one warning line, not one per skipped read and write. A symlinked id registry SHALL be treated as empty, and a symlinked config SHALL be treated as absent (see «Bad input never stops a command»). A history folder that is, or sits under, a symlink SHALL NOT be listed. These warnings SHALL exit with code 0.
+The tool SHALL write only under the tool directory, except that the identify command edits hints in the source. A source path that resolves outside the project root SHALL be refused with one error line, nothing SHALL be written, and the command SHALL exit with code 1. An absolute path inside the root SHALL be accepted. A backslash in a source path SHALL count as a folder separator for these checks, and a path that still holds a `.` or `..` segment after them SHALL be refused, absolute paths and the source path a page stores included, so no path can skip the symlink checks below. A watched file these checks refuse SHALL be skipped with one warning line on the standard output while the other files build, and the command SHALL exit with code 0; a path the person names SHALL be refused with one error line and exit code 1. A page whose stored source path these checks refuse SHALL be skipped with one warning, and that path SHALL NOT be checked for existence. A history version given to the diff command SHALL look like v0001. A source that is a symlink SHALL be built when its real path is inside the project root, and SHALL be skipped with one warning line when its real path is outside it; the other files SHALL still build. The identify, diff, export, and status commands SHALL apply the same rule to a symlinked source, and identify SHALL NOT write a skipped source. When a symlinked source's real path is inside the project root, identify SHALL write the ids into that real file, also when the source sits under a symlinked folder inside the root. A source whose real path cannot be resolved SHALL be skipped the same way. A write under the tool directory SHALL be skipped with one warning line when its target, or any folder on its path below the project root (the tool directory itself included), is a symlink, including a symlink whose target does not exist. This covers every file the tool writes: pages, history, the id registry, the config, feature files, and the build log. The other writes SHALL still happen. A file under the tool directory that is, or sits under, a symlink SHALL NOT be read either, and SHALL be skipped with one warning line. A path that is both read and written in one command SHALL get one warning line, not one per skipped read and write. A symlinked id registry SHALL be treated as empty, and a symlinked config SHALL be treated as absent (see «Bad input never stops a command»). A history folder that is, or sits under, a symlink SHALL NOT be listed. The feature owner record `feature-sources.json` SHALL follow the same rules as the id registry: when it is linked, larger than 5 MB, malformed, or not an object whose values are all strings, it SHALL be treated as empty with one warning line, and SHALL NOT be followed. These warnings SHALL exit with code 0.
 
 #### Scenario: Symlink outside the root is skipped
 - **WHEN** a watched source is a symlink to a file outside the project root and a build of all files runs
@@ -90,6 +90,22 @@ The tool SHALL write only under the tool directory, except that the identify com
 - **WHEN** the config is a symlink to a config file outside the project root with a different watch list, and a build of all files runs
 - **THEN** that file's watch list is not used, one warning line is printed, and the command exits with code 0
 
+#### Scenario: Symlinked feature owner record is not read
+- **WHEN** `beautyfact/feature-sources.json` is a symlink to a file outside the project root and export runs
+- **THEN** that file is not read, it counts as empty, one warning line is printed, and the command exits with code 0
+
+#### Scenario: Backslash path cannot skip the symlink check
+- **WHEN** a watched file is named `n\..\L\x.md`, `beautyfact/docs/L` is a symlink to a folder outside the project root, and a build of all files runs
+- **THEN** nothing is written outside the project root, one warning line on the standard output names that file, the other files build, and the command exits with code 0
+
+#### Scenario: Absolute path with a dot segment is refused
+- **WHEN** a command is given the absolute path `<root>/a/../docs/login.md`, where `docs/login.md` exists
+- **THEN** it prints one error line on the error stream, writes nothing, and exits with code 1
+
+#### Scenario: Stored page source with a backslash dot segment is not checked
+- **WHEN** a page under the tool directory stores the source path `<root>/a\..\..\outside.md` and status runs
+- **THEN** status prints one warning line for that page, never checks whether that path exists, and exits with code 0
+
 #### Scenario: Path outside the root is refused
 - **WHEN** a command is given a source path that resolves outside the project root
 - **THEN** it prints one error line, writes nothing, and exits with code 1
@@ -143,18 +159,34 @@ An ambiguous issue SHALL leave the element untyped or unstyled and SHALL be repo
 - **WHEN** a modifier is equally close to two allowed modifiers
 - **THEN** the element builds unstyled and the report lists both candidates
 ### Requirement: History
-Before every rebuild, the previous source and the previous page SHALL be saved in the tool history.
+Before every rebuild, the previous source and the previous page SHALL be saved in the tool history. A build whose source equals the latest saved version SHALL save no new version.
 
 #### Scenario: Rebuild keeps the previous pair
 - **WHEN** a built file is built again
 - **THEN** the history holds the previous source and the previous page
 
+#### Scenario: Unchanged rebuild saves no version
+- **WHEN** a built file is built again with no change to its source
+- **THEN** the history holds no new version
+
 ### Requirement: Diff by id
-A diff of two versions SHALL compare blocks by id and SHALL classify each as added, changed, removed, or style-only.
+A diff of two versions SHALL compare blocks by id and SHALL classify each as added, changed, removed, or style-only. When `--from` is left out, the diff SHALL compare the source with the version before the latest saved one when the source equals the latest saved version, and with the latest saved version when the source differs from it. When only one version exists, it SHALL compare with that version, so an unchanged source shows no added block.
 
 #### Scenario: Style-only change
 - **WHEN** a block's modifier changes and its text does not
 - **THEN** the diff classifies that id as style-only
+
+#### Scenario: Diff with no --from
+- **WHEN** the history holds v0001 to v0003, the source equals v0003, and `bf diff docs/login.md` runs
+- **THEN** it compares with v0002
+
+#### Scenario: Diff with no --from after an edit
+- **WHEN** the history holds v0001 and v0002, the source was edited after v0002, and `bf diff docs/login.md` runs
+- **THEN** it compares with v0002
+
+#### Scenario: Diff with one version
+- **WHEN** the history holds only v0001, the source equals it, and `bf diff docs/login.md` runs
+- **THEN** no id is classified as added, changed, removed, or style-only
 
 ### Requirement: Embedded index
 Each page SHALL embed a JSON index from id to title, file, and status, covering other artifacts and removed ids.
@@ -216,7 +248,7 @@ The index command SHALL print one line per block, the id and then the title, for
 - **THEN** each line is an id followed by that block's title
 
 ### Requirement: Feature export
-The export command SHALL write the acceptance blocks as a Gherkin feature file in the tool directory's features folder. The file name SHALL be the source path without `.md`, with its folders joined by a dash. When that file was already written for another source, export SHALL leave it byte-identical and print one line that names both sources.
+The export command SHALL write the acceptance blocks as a Gherkin feature file in the tool directory's features folder. The file name SHALL be the source path without `.md`, with its folders joined by a dash. The tool SHALL record the source that wrote each feature file in `feature-sources.json` in the tool directory, and SHALL record none when the feature file's write was skipped. When that file was already written for another source, export SHALL leave it byte-identical and print one line that names both sources.
 
 #### Scenario: Acceptance blocks become a feature file
 - **WHEN** export runs on a file with two acceptance blocks
@@ -303,7 +335,7 @@ Every report line and build-log line SHALL be one line with no control character
 - **THEN** the feature file contains no escape character and still shows the step's visible text
 
 ### Requirement: Bad input never stops a command
-No content of a source, a page, the id registry, or the config SHALL make a command throw or exit with a code other than 0. A file that cannot be processed SHALL be reported with one line, and the other files SHALL still be processed. A watched or named source that is not a regular file, or that is larger than 5 MB, SHALL be skipped with one warning line. An id registry that is malformed or larger than 5 MB SHALL be treated as empty with one warning line, and SHALL be left byte-identical. When the config is absent, malformed, or a symlink, the command SHALL print one warning line that names the config, SHALL write nothing, and SHALL exit with code 0. Identify SHALL still save the registry for the files it changed when another file is skipped. The config and the id registry SHALL count as malformed when they break their schema or nest deeper than 64 levels, and a watch pattern that is not a valid glob SHALL make the config malformed. The watch add command SHALL refuse such a pattern with one line and leave the config byte-identical. Fields the id registry schema does not name SHALL be dropped when it is read. A history version that is unreadable or not a regular file SHALL be skipped with one warning line. A `--from` version that does not exist SHALL be a bad `--from` and SHALL exit with code 1. A watch pattern SHALL be valid when it is 1 to 256 characters, holds no `?`, and its braces are paired and not nested; only `*`, `**/`, and `{a,b}` SHALL be special, and matching SHALL take time linear in the path length. A string the config schema names that is longer than 256 characters SHALL make the config malformed; keys outside the schema SHALL be ignored.
+No content of a source, a page, the id registry, or the config SHALL make a command throw or exit with a code other than 0. A file that cannot be processed SHALL be reported with one line, and the other files SHALL still be processed. A watched or named source that is not a regular file, or that is larger than 5 MB, SHALL be skipped with one warning line. An id registry that is malformed or larger than 5 MB SHALL be treated as empty with one warning line, and SHALL be left byte-identical. When the config is absent, malformed, or a symlink, the command SHALL print one warning line that names the config, SHALL write nothing, and SHALL exit with code 0. Identify SHALL still save the registry for the files it changed when another file is skipped. The config and the id registry SHALL count as malformed when they break their schema or nest deeper than 64 levels, and a watch pattern that is not a valid glob SHALL make the config malformed. The watch add command SHALL refuse such a pattern with one line and leave the config byte-identical. Fields the id registry schema does not name SHALL be dropped when it is read. A history version that is unreadable, not a regular file, or larger than 5 MB SHALL be skipped with one warning line. A `--from` version that does not exist SHALL be a bad `--from` and SHALL exit with code 1. A watch pattern SHALL be valid when it is 1 to 256 characters, holds no `?`, and its braces are paired and not nested; only `*`, `**/`, and `{a,b}` SHALL be special, and matching SHALL take time linear in the path length. A string the config schema names that is longer than 256 characters SHALL make the config malformed; keys outside the schema SHALL be ignored.
 
 #### Scenario: Empty list item in an acceptance block builds
 - **WHEN** an acceptance block holds a list item with no text and a build of that file and two others runs

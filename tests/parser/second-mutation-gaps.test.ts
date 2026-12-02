@@ -156,6 +156,7 @@ WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
     const paragraph = page.elements().find((element) => element.tag === 'p' && textOf(element).includes('See'));
     expect(paragraph, 'the paragraph').toBeDefined();
     expect(textOf(paragraph ?? page.doc)).toBe('See w now.');
+    expect(rawText(paragraph ?? page.doc)).toBe('See w now.');
     const links = page.elements().filter((element) => element.attrs.has('href'));
     expect(links.map((link) => [link.tag, attr(link, 'href'), textOf(link)])).toEqual([['a', 'https://example.com/p', 'w']]);
   });

@@ -88,6 +88,8 @@ export interface StatusResult {
   stale: StalePage[];
   /** One line per page that status skipped. */
   warnings?: string[];
+  /** Pages whose source file was deleted. */
+  orphans?: string[];
 }
 
 export type DiffKind = 'added' | 'changed' | 'removed' | 'style-only';

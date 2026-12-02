@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/tests_lock.py\" hook",
+            "command": "python3 .claude/hooks/tests_lock.py hook",
             "onFailure": "block",
             "statusMessage": "Checking the test lock"
           }
@@ -30,7 +30,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/beautyfact_check.py\"",
+            "command": "python3 .claude/hooks/beautyfact_check.py",
             "statusMessage": "Checking the beautyfact file"
           }
         ]
@@ -40,7 +40,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/beautyfact_read_guard.py\"",
+            "command": "python3 .claude/hooks/beautyfact_read_guard.py",
             "statusMessage": "Checking for a beautyfact pair"
           }
         ]
@@ -50,7 +50,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/open_preview.py\"",
+            "command": "python3 .claude/hooks/open_preview.py",
             "async": true
           }
         ]

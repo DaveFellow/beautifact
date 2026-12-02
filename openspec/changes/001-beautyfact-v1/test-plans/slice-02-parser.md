@@ -1,11 +1,11 @@
 # Test plan · Slice 2 - Parser
 
 ## What to check
-- Group 36 «Mutation gaps, second run» is new: 10 entries copied as given. Every other entry is unchanged, and T1 to T35 stay ticked.
-- T36.10 runs identify on 200,000 hints, alone in `tests/parser/huge-identify.test.ts` with its own timeout. Mutation runs leave that file out.
-- T36.1 expects `bf index` to keep the plain bracket text `[c]` and drop link targets from a title.
-- T36.4 expects an id moved to another watched file to keep its id, with no `fixed:` line, before the old file is rebuilt.
-- T36.2 expects `{docs,notes}/*.md` to be accepted, and `docs/a}{b}.md` to be refused with the config unchanged.
+- Group 38 (11 entries) is new. It comes from decisions 10 to 14 and the audit return round. T1 to T37 are unchanged.
+- T38.4 assumes the watch pattern `*.md` matches the root file `n\..\L\x.md`. It does not check the exit code, because no spec says whether a refused watched file exits 1.
+- T38.5 expects a named `n\..\L\x.md` to be refused like an outside path: one error line, exit 1.
+- T38.7, T38.8, T38.10, and T38.11 have no scenario of their own. They borrow the nearest scenario name.
+- T38.11 reads «usage mistake» as T37.12 does: the usage line on the error stream, and exit 1.
 
 🔵 `[logic]` · 🟠 `[ui]` · 🟣 `[e2e]` · ⚪ `[perf]` · 🔒 security
 
@@ -1418,47 +1418,485 @@
 
 ## 36. «Mutation gaps, second run»
 
-- [ ] T36.1 🔵 [logic] «One line per block»
+- [x] T36.1 🔵 [logic] «One line per block»
   - 📥 **Input:** the heading `### Requirement: Not [c] but [a](x.md) and [b](y.md)` with `<!-- bf:req k7m2 -->` under it. A build runs, then `bf index`.
   - 🎯 **Expected output:** the line `k7m2 Requirement: Not [c] but a and b`.
 
-- [ ] T36.2 🔵 [logic] «Pattern is added once»
+- [x] T36.2 🔵 [logic] «Pattern is added once»
   - 📥 **Input:** `bf watch add {docs,notes}/*.md`, then `bf build --all` with `docs/a.md` and `notes/b.md`. Separately, `bf watch add docs/a}{b}.md`.
   - 🎯 **Expected output:**
     - the first prints one `watching:` line, the config lists the pattern, and both pages are built
     - the second prints one line naming the pattern, the config bytes are unchanged, and the exit code is 0
 
-- [ ] T36.3 🔵 [logic] «OpenSpec adapter watch list»
+- [x] T36.3 🔵 [logic] «OpenSpec adapter watch list»
   - 📥 **Input:** the files from T35.17, plus `openspec/changes/001-demo/notes/spec.md`, `openspec/changes/001-demo/specs/xspec.md`, and `other/specs/auth/spec.md`. `bf build --all` runs.
   - 🎯 **Expected output:** pages exist for exactly the six files T35.17 expects. There is none for the three new files.
 
-- [ ] T36.4 🔵 [logic] «Edit keeps the hint id»
+- [x] T36.4 🔵 [logic] «Edit keeps the hint id»
   - 📥 **Input:** watched `docs/b.md` with a block `k7m2` is built. Then the block moves into watched `docs/a.md`, and `docs/b.md` is saved without it. `bf build docs/a.md` runs.
   - 🎯 **Expected output:** the page of `docs/a.md` gives that block the id `k7m2`, and no `fixed:` line is printed.
 
-- [ ] T36.5 🔵 [logic] 🔒 «Malformed id registry is ignored»
+- [x] T36.5 🔵 [logic] 🔒 «Malformed id registry is ignored»
   - 📥 **Input:** `beautyfact/ids.json` is `{"ids":{"k7m2":{"title":"Login lockout","file":1,"status":"active"}}}`. `bf build docs/login.md` runs, next to a fresh copy.
   - 🎯 **Expected output:** exactly one line more than the fresh copy, naming `beautyfact/ids.json`. The registry bytes are unchanged. Exit code 0.
 
-- [ ] T36.6 🔵 [logic] «Hint under a heading types the section»
+- [x] T36.6 🔵 [logic] «Hint under a heading types the section»
   - 📥 **Input:** `## 1. Slice one` with `<!-- bf:steps t2n8 -->` under it, then the list `1. Add lockout counter` and `2. Add tests`.
   - 🎯 **Expected output:** with spaces collapsed, the text of block `t2n8` is exactly «1. Slice one Add lockout counter Add tests».
 
-- [ ] T36.7 🔵 [logic] 🔒 «Fenced hint is not a hint»
+- [x] T36.7 🔵 [logic] 🔒 «Fenced hint is not a hint»
   - 📥 **Input:** a fence opened with four backticks, holding a `~~~~` line and then `<!-- bf:sec x8r5 -->`, closed with four backticks.
   - 🎯 **Expected output:** the hint line shows as text in the code. There is no block `x8r5`.
 
-- [ ] T36.8 🔵 [logic] «Only hints change»
+- [x] T36.8 🔵 [logic] «Only hints change»
   - 📥 **Input:** `- <!-- bf:sec -->` followed by `  para`, and `10. <!-- bf:sec -->` followed by `    para`. `identify` runs with `newId: idSource(['h6c4','q1w2'])`.
   - 🎯 **Expected output:** each hint becomes `<!-- bf:sec <id> -->` in place. Every other byte is identical.
 
-- [ ] T36.9 🔵 [logic] «Protocol-relative link stays text»
+- [x] T36.9 🔵 [logic] «Protocol-relative link stays text»
   - 📥 **Input:** the paragraph `See [w](https://example.com/p) now.`
   - 🎯 **Expected output:** the paragraph's text is exactly «See w now.», with one `<a>` linking to `https://example.com/p`.
 
-- [ ] T36.10 🔵 [logic] 🔒 «Huge counts still build»
+- [x] T36.10 🔵 [logic] 🔒 «Huge counts still build»
   - 📥 **Input:** `docs/a.md` is `"<!-- bf:sec -->\nx\n".repeat(200_000)`. `bf identify docs/a.md` runs.
   - 🎯 **Expected output:** 200,000 `wrote:` lines, no line naming an error for `docs/a.md`, every hint in the file holds an id, exit code 0. (Put this test alone in its own file, `tests/parser/huge-identify.test.ts`, with an explicit timeout; mutation runs leave that file out.)
+
+## 37. «Audit gaps and command line»
+
+- [x] T37.1 🔵 [logic] 🔒 «Only hints change»
+  - 📥 **Input:** `docs/a.md` holds `<!-- bf:sec -->`, LF, then a line of `x`, the bytes `FF FE`, and LF. Those two bytes are not valid UTF-8. `identify` runs on `docs/a.md` with `newId: idSource(['h6c4'])`.
+  - 🎯 **Expected output:**
+    - the file bytes equal the original, with the hint line replaced by `<!-- bf:sec h6c4 -->`
+    - `FF FE` is still there, and the file holds no `EF BF BD` (the replacement character)
+    - the output is exactly one `wrote:` line, and the command exits with code 0
+
+- [x] T37.2 🔵 [logic] 🔒 «Symlinked page is not read by status»
+  - 📥 **Input:** `"mode": "manual"`. Two cases, each in a fresh project:
+    1. build `docs/login.md` and append a line to it. Move `beautyfact/docs/docs/login.html` to `<root>/../victim.html`, and put a symlink to it in its place.
+    2. the same, but the page moves to `notes/login.html`, inside the root, and the symlink points there
+    - `bf status` runs with every file read traced. `docs/login.md` is the only page.
+  - 🎯 **Expected output:**
+    - no read of `victim.html` or `notes/login.html` is attempted
+    - the output is exactly one line, a warning that names `beautyfact/docs/docs/login.html`
+    - it does not list the `docs/login.md` page as stale, and the command exits with code 0
+
+- [x] T37.3 🔵 [logic] 🔒 «Symlinked page is not read by status»
+  - 📥 **Input:** `"mode": "manual"`. In order:
+    1. build `docs/login.md`, then append a line to it
+    2. move the folder `beautyfact/docs/docs/` to `<root>/../victim-dir/`, and put a symlink to it in its place
+    3. `bf status` runs with every folder listing and file read traced. No other page exists.
+  - 🎯 **Expected output:**
+    - no listing or read of `victim-dir/` or a file in it is attempted
+    - the output is exactly one line, a warning that names `beautyfact/docs/docs`
+    - the command exits with code 0
+
+- [x] T37.4 🔵 [logic] 🔒 «Path outside the root is refused»
+  - 📥 **Input:** `docs/login.md` was built twice, so `beautyfact/history/` holds `v0001`. Three runs, each with every file read traced:
+    - `bf diff docs/login.md --from v0001/../../x`
+    - `bf diff docs/login.md --from v00012`
+    - `bf diff docs/login.md --from xv0001`
+  - 🎯 **Expected output:** for each run:
+    - the error stream is exactly one line, an error, and the standard output is empty
+    - there is no added, changed, removed, or style-only result
+    - no file under `beautyfact/history/` or outside `<root>` is read
+    - no file is created or changed, and the command exits with code 1
+
+- [x] T37.5 🔵 [logic] «Edit keeps the hint id»
+  - 📥 **Input:** rebuilds leave three versions of `docs/login.md` in `beautyfact/history/`:
+    - `v0001`: the §7 source, plus `## Session timeout` with `<!-- bf:sec x8r5 -->` under it
+    - `v0002`: the §7 source alone
+    - `v0003`: `v0002` with `15 min` changed to `30 min`
+    - The source equals `v0003`. `bf diff docs/login.md` runs, with no `--from`.
+  - 🎯 **Expected output:** the output has the line `k7m2 changed` and no line that names `x8r5`, so the diff compared with `v0002`. Exit code 0.
+
+- [x] T37.6 🔵 [logic] «Half pair is not guessed»
+  - 📥 **Input:** `### Requirement: Login lockout` with one of these under it, one build each:
+    - `<!-- bf:req/tile k7m2 -->`
+    - `<!-- bf:req/tile k7m2|openModal -->`
+    - `tile` is not a variant of `req`. Its only variant is `card`. `bf build docs/login.md` runs.
+  - 🎯 **Expected output:** for each case:
+    - exactly one report line names both `tile` and `req`
+    - block `k7m2` has no `data-on` and no `data-call`
+    - `beautyfact/docs/docs/login.html` is written, and the command exits with code 0
+
+- [x] T37.7 🔵 [logic] «Typed blocks get ids»
+  - 📥 **Input:** `docs/login.md` holds `## Login` with `<!-- bf:sec k7m2 -->` under it, then `## Session timeout` with `<!-- bf:sec -->` under it. `beautyfact/ids.json` does not list `k7m2`. `identify` runs with `newId: idSource(['k7m2','p9w3'])`.
+  - 🎯 **Expected output:**
+    - the second hint becomes `<!-- bf:sec p9w3 -->`, and the first is unchanged
+    - the output is exactly one `wrote:` line, and it names `p9w3`
+    - `beautyfact/ids.json` lists `k7m2` and `p9w3`
+
+- [x] T37.8 🔵 [logic] «Duplicate id is replaced only on the page»
+  - 📥 **Input:** in order:
+    1. `docs/b.md` has «Login» and «Sign up», both hinted `<!-- bf:sec m4q1 -->`. It is built. The page id of «Sign up» is R.
+    2. `docs/a.md` has «Login lockout» and «Session timeout», both hinted `<!-- bf:req k7m2 -->`. It is built.
+    3. the «Session timeout» hint is fixed to `<!-- bf:req x8r5 -->`, and `docs/a.md` is built again
+  - 🎯 **Expected output:**
+    - the `docs/a.md` page gives «Session timeout» the id `x8r5`, and the last build prints no `fixed:` line
+    - `beautyfact/ids.json` holds no replacement for `docs/a.md`
+    - a rebuild of `docs/b.md` still gives «Sign up» the id R
+
+- [x] T37.9 🔵 [logic] 🔒 «Escape sequence in a heading is removed»
+  - 📥 **Input:** the T1.7 source, with the `## Notes` heading written three ways, one build each:
+    1. `## Notes`, ESC, `]0;x`, ESC, `\`, ` after`: an OSC sequence closed by ESC `\`
+    2. `## Notes`, ESC, `[0 q`, ` after`: a CSI sequence with a space before its final `q`
+    3. `## before`, ESC, `[31` at the end of the line: a CSI sequence that never ends
+    - `bf build docs/login.md` runs.
+  - 🎯 **Expected output:** for each case:
+    - the missing-hint line in the output and in `beautyfact/build.log` holds no ESC
+    - it still holds `after` in cases 1 and 2, and `before` in case 3
+    - in case 1 it holds no `]0;`, and in case 2 no `[0 q`
+
+- [x] T37.10 🔵 [logic] «Hint under a heading includes the heading»
+  - 📥 **Input:** `## Login ##` with `<!-- bf:sec m4q1 -->` under it, then `## C# ##` with `<!-- bf:sec x8r5 -->` under it. `bf build docs/login.md` runs.
+  - 🎯 **Expected output:** the heading in block `m4q1` reads exactly «Login», and the heading in block `x8r5` reads exactly «C#».
+
+- [x] T37.11 🔵 [logic] «Unknown verb prints the usage line»
+  - 📥 **Input:** two runs: `bf nope`, then `bf` with no verb.
+  - 🎯 **Expected output:** for each run:
+    - the error stream holds the usage line, the one that holds `diff <file> [--from <version>]`
+    - the standard output is empty
+    - the command exits with code 1
+
+- [x] T37.12 🔵 [logic] «Diff takes its version only through the flag»
+  - 📥 **Input:** build `docs/login.md`, change `15 min` to `30 min`, and build again, so `v0001` exists and differs in block `k7m2`. Then `bf diff docs/login.md v0001` runs.
+  - 🎯 **Expected output:**
+    - the error stream holds the usage line
+    - the standard output is empty, so no line names `k7m2`
+    - the command exits with code 1
+
+- [x] T37.13 🔵 [logic] «Usage line names the from flag»
+  - 📥 **Input:** the usage lines printed by `bf nope`, by `bf` with no verb, and by `bf diff docs/login.md v0001`.
+  - 🎯 **Expected output:** the three lines are identical, and each holds `diff <file> [--from <version>]`.
+
+- [x] T37.14 🔵 [logic] «Usage line names the from flag»
+  - 📥 **Input:** the usage line printed by `bf nope`.
+  - 🎯 **Expected output:** it names every slice 2 verb and flag: `build`, `identify`, `watch add`, `status`, `legend`, `index`, `diff`, `export`, `--all`, `--from`, and `--feature`.
+
+- [x] T37.15 🔵 [logic] «Warnings go to the standard output»
+  - 📥 **Input:** the T7.4 source: the §7 source plus `See [x](//host/path).` inside block `k7m2`. `bf build docs/login.md` runs.
+  - 🎯 **Expected output:**
+    - the warning line that names `//host/path` is on the standard output
+    - the error stream is empty, and the command exits with code 0
+
+- [x] T37.16 🔵 [logic] «Path outside the root is refused»
+  - 📥 **Input:** `<root>/../outside.md` holds the §7 source. `bf build ../outside.md` runs from `<root>`.
+  - 🎯 **Expected output:** the error stream is exactly one line, an error. The standard output is empty. Exit code 1.
+
+- [x] T37.17 🔵 [logic] «Page whose source was deleted is listed»
+  - 📥 **Input:** `"mode": "manual"`. Build `docs/login.md` and `docs/plan.md`, then delete `docs/plan.md`. `bf status` runs.
+  - 🎯 **Expected output:**
+    - the output is exactly one line. It starts with `orphan:` and names `beautyfact/docs/docs/plan.html`.
+    - that line is on the standard output, and the command exits with code 0
+
+- [x] T37.18 🔵 [logic] «Two sources with the same feature file name»
+  - 📥 **Input:** `watch` is `["docs/*.md", "docs/a/*.md"]`.
+    - `docs/a-b.md` holds `#### Scenario: Fifth failure` with `<!-- bf:ac p9w3 -->` and the T4.1 Given, When, and first Then items
+    - `docs/a/b.md` holds `#### Scenario: Lock expires` with `<!-- bf:ac r6v1 -->` and the T4.5 «Lock expires» items
+    - `bf export --feature docs/a-b.md` runs, then `bf export --feature docs/a/b.md`
+  - 🎯 **Expected output:**
+    - `beautyfact/features/docs-a-b.feature` keeps the bytes of the first export. It holds «Fifth failure» and not «Lock expires».
+    - the second export prints exactly one line, on the standard output, and it names both `docs/a-b.md` and `docs/a/b.md`
+    - the command exits with code 0
+
+- [x] T37.19 🔵 [logic] «Two sources with the same feature file name»
+  - 📥 **Input:** control: only `docs/a-b.md` from T37.18 is exported. Its When step then changes to `**When** the user fails twice more`, and it is exported again.
+  - 🎯 **Expected output:** `beautyfact/features/docs-a-b.feature` now holds `the user fails twice more`. Exit code 0.
+
+- [x] T37.20 🔵 [logic] «Legend lists what each type accepts»
+  - 📥 **Input:** the shared config plus two test types:
+    - `note`, tag `aside`, with `"mods": ["pinned"]`, one variant `boxed` with no events, and `"fields": ["owner"]`
+    - `tip`, tag `aside`, with no modifier, variant, or field
+    - `bf legend` runs.
+  - 🎯 **Expected output:**
+    - the line that names `note` also names `pinned`, `boxed`, and `owner`
+    - the line that names `tip` names none of them
+    - the command exits with code 0
+
+## 38. «Diff defaults, owner record, and paths»
+
+- [x] T38.1 🔵 [logic] «Diff with no --from after an edit»
+  - 📥 **Input:** rebuilds leave two versions of `docs/login.md` in `beautyfact/history/`:
+    - `v0001`: the §7 source, plus `## Session timeout` with `<!-- bf:sec x8r5 -->` under it
+    - `v0002`: the §7 source alone
+    - The source is then edited with no rebuild: `15 min` becomes `30 min`. `bf diff docs/login.md` runs, with no `--from`.
+  - 🎯 **Expected output:**
+    - the standard output is exactly `k7m2 changed`
+    - no line names `x8r5`, so the diff compared with `v0002`, not `v0001`
+    - the command exits with code 0
+
+- [x] T38.2 🔵 [logic] «Diff with one version»
+  - 📥 **Input:** `docs/login.md` is built once, so `beautyfact/history/` holds only `v0001`. The source is not changed. `bf diff docs/login.md` runs, with no `--from`.
+  - 🎯 **Expected output:**
+    - no output line names `m4q1`, `k7m2`, or `t2n8`
+    - no output line holds `added`, `changed`, `removed`, or `style-only`
+    - the error stream is empty, and the command exits with code 0
+
+- [x] T38.3 🔵 [logic] «Diff with one version»
+  - 📥 **Input:** the T38.2 project, but the source is edited after the build: `15 min` becomes `30 min`. `bf diff docs/login.md` runs, with no `--from`.
+  - 🎯 **Expected output:**
+    - the standard output is exactly `k7m2 changed`, so `m4q1` and `t2n8` are not shown as added
+    - the command exits with code 0
+
+- [x] T38.4 🔵 [logic] 🔒 «Backslash path cannot skip the symlink check»
+  - 📥 **Input:**
+    - `watch` is `["docs/*.md", "*.md"]`, and `docs/login.md` is the §7 source
+    - the root holds a file named `n\..\L\x.md`. The backslashes are part of its name.
+    - that file holds `## Notes` with `<!-- bf:sec x8r5 -->` under it, then `Open items`
+    - `beautyfact/docs/L` is a symlink to the empty folder `<root>/../outside/`
+    - `bf build --all` runs
+  - 🎯 **Expected output:**
+    - `outside/` is still empty, and no file outside `<root>` is created or changed
+    - `beautyfact/docs/L` is still a symlink to `outside/`
+    - exactly one output line names `n\..\L\x.md`
+    - `beautyfact/docs/docs/login.html` is written
+
+- [x] T38.5 🔵 [logic] 🔒 «Backslash path cannot skip the symlink check»
+  - 📥 **Input:** the T38.4 project. `bf build` runs with `n\..\L\x.md` as its one file argument.
+  - 🎯 **Expected output:**
+    - the error stream is exactly one line, an error, and the standard output is empty
+    - `outside/` is still empty, and no page is written for that file
+    - the command exits with code 1
+
+- [x] T38.6 🔵 [logic] 🔒 «Symlinked feature owner record is not read»
+  - 📥 **Input:** the T37.18 `watch`, `docs/a-b.md`, and `docs/a/b.md`. In order:
+    1. `bf export --feature docs/a-b.md` runs, so `beautyfact/feature-sources.json` records `docs/a-b.md`
+    2. that record moves to `<root>/../owners.json`, and a symlink to it takes its place
+    3. `bf export --feature docs/a/b.md` runs with every file read traced
+  - 🎯 **Expected output:**
+    - no read of `owners.json` is attempted
+    - no output line names both `docs/a-b.md` and `docs/a/b.md`
+    - exactly one output line names `beautyfact/feature-sources.json`, a warning
+    - `beautyfact/features/docs-a-b.feature` now holds «Lock expires»
+    - the bytes of `owners.json` are unchanged, and the command exits with code 0
+
+- [x] T38.7 🔵 [logic] 🔒 «Two sources with the same feature file name»
+  - 📥 **Input:** steps 1 and 3 of T38.6, with no symlink. Between them, `beautyfact/feature-sources.json` is padded at its end with spaces to `6,000,000` bytes. It is still valid JSON, but over 5 MB.
+  - 🎯 **Expected output:**
+    - no output line names both `docs/a-b.md` and `docs/a/b.md`
+    - exactly one output line names `beautyfact/feature-sources.json`
+    - `beautyfact/features/docs-a-b.feature` now holds «Lock expires», and the command exits with code 0
+
+- [x] T38.8 🔵 [logic] 🔒 «Two sources with the same feature file name»
+  - 📥 **Input:** steps 1 and 3 of T38.6, with no symlink. Between them, the record R that step 1 wrote is replaced. All 3 cases run every time, each in a fresh project:
+    - R followed by `x`, which is not valid JSON
+    - R with one more key `zz` whose value is the number `1`
+    - `["docs/a-b.md"]`, an array, not an object
+  - 🎯 **Expected output:** for each case:
+    - no output line names both `docs/a-b.md` and `docs/a/b.md`
+    - exactly one output line names `beautyfact/feature-sources.json`
+    - `beautyfact/features/docs-a-b.feature` now holds «Lock expires», and the command exits with code 0
+
+- [x] T38.9 🔵 [logic] 🔒 «Two sources with the same feature file name»
+  - 📥 **Input:** the T37.18 `watch`, `docs/a-b.md`, and `docs/a/b.md`. In order:
+    1. `beautyfact/features/docs-a-b.feature` is a symlink to `<root>/../victim.feature`, which holds `keep`
+    2. `bf export --feature docs/a-b.md` runs, so its feature write is skipped
+    3. the symlink is deleted. `bf export --feature docs/a/b.md` runs.
+  - 🎯 **Expected output:**
+    - step 2 prints exactly one line that names `beautyfact/features/docs-a-b.feature`, and `victim.feature` still holds `keep`
+    - after step 2, `beautyfact/feature-sources.json` does not exist or does not hold the text `docs/a-b.md`
+    - step 3 prints no line that names both `docs/a-b.md` and `docs/a/b.md`
+    - `beautyfact/features/docs-a-b.feature` is a regular file that holds «Lock expires»
+    - both commands exit with code 0
+
+- [x] T38.10 🔵 [logic] «Symlinked history is not read»
+  - 📥 **Input:** `docs/login.md` is built once, so only `v0001` exists. In order:
+    1. `beautyfact/history/docs/login.md/v0001.md` is replaced by a regular file of `6,000,000` bytes: the §7 source, then spaces
+    2. the source is edited: `15 min` becomes `30 min`
+    3. `bf diff docs/login.md` runs
+  - 🎯 **Expected output:**
+    - exactly one output line names `v0001.md`, a warning
+    - the error stream is empty, and the command exits with code 0
+
+- [x] T38.11 🔵 [logic] «Unknown verb prints the usage line»
+  - 📥 **Input:** the shared config. Three runs, each in a fresh project: `bf watch remove notes/*.md`, `bf watch ADD notes/*.md`, and `bf watch adds notes/*.md`.
+  - 🎯 **Expected output:** for each run:
+    - the error stream holds the usage line, the one that holds `diff <file> [--from <version>]`
+    - the standard output is empty, so there is no `watching:` line
+    - the bytes of `beautyfact/config.json` are unchanged, and no other file is created
+    - the command exits with code 1
+
+## 39. «Dot segments in paths»
+
+- [x] T39.1 🔵 [logic] 🔒 «Absolute path with a dot segment is refused»
+  - 📥 **Input:** `docs/login.md` is the §7 source, and `<root>/a/` is an empty folder. `bf build <root>/a/../docs/login.md` runs, with the absolute path.
+  - 🎯 **Expected output:**
+    - the error stream is exactly one line, an error, and the standard output is empty
+    - no file is created or changed, so `beautyfact/` gets no page, no history version, no `build.log`, and no `ids.json`
+    - the command exits with code 1
+
+- [x] T39.2 🔵 [logic] 🔒 «Absolute path with a dot segment is refused»
+  - 📥 **Input:** `docs/login.md` is the T14.1 source, whose blocks have no ids. `<root>/a/` is an empty folder. `bf identify <root>/a/../docs/login.md` runs.
+  - 🎯 **Expected output:**
+    - the error stream is exactly one line, an error, and no `wrote:` line is printed
+    - the bytes of `docs/login.md` are unchanged, and `beautyfact/ids.json` is not created
+    - the command exits with code 1
+
+- [x] T39.3 🔵 [logic] 🔒 «Absolute path with a dot segment is refused»
+  - 📥 **Input:** `docs/login.md` is built, `15 min` becomes `30 min`, and it is built again, so `beautyfact/history/` holds `v0001` and `v0002`. `<root>/a/` is an empty folder. `bf diff <root>/a/../docs/login.md` runs.
+  - 🎯 **Expected output:**
+    - the error stream is exactly one line, an error
+    - no output line holds `added`, `changed`, `removed`, or `style-only`
+    - no file is created or changed, and the command exits with code 1
+
+- [x] T39.4 🔵 [logic] 🔒 «Absolute path with a dot segment is refused»
+  - 📥 **Input:** `docs/login.md` is the T4.5 source. `<root>/a/` is an empty folder. `bf export --feature <root>/a/../docs/login.md` runs.
+  - 🎯 **Expected output:**
+    - the error stream is exactly one line, an error
+    - no `.feature` file exists under `beautyfact/`, and `beautyfact/feature-sources.json` is not created
+    - no other file is created or changed, and the command exits with code 1
+
+- [x] T39.5 🔵 [logic] 🔒 «Absolute path with a dot segment is refused»
+  - 📥 **Input:** property: `docs/login.md` is the §7 source, and `<root>/a/` is an empty folder. Generated absolute paths that name it through a `.` or `..` segment, such as:
+    - `<root>/./docs/login.md` and `<root>/docs/./login.md`
+    - `<root>/docs/../docs/login.md` and `<root>/a/../docs/login.md`
+    - `<root>/a\..\docs\login.md`, where the backslashes count as separators
+    - Each path is given to `bf build`, `bf identify`, `bf diff`, and `bf export --feature`.
+  - 🎯 **Expected output:** for each run:
+    - the error stream is exactly one line, an error
+    - no file is created or changed
+    - the command exits with code 1
+
+- [x] T39.6 🔵 [logic] 🔒 «Absolute path with a dot segment is refused»
+  - 📥 **Input:** the T38.4 project. `bf build <root>/n\..\L\x.md` runs, with that absolute path as its one file argument.
+  - 🎯 **Expected output:**
+    - the error stream is exactly one line, an error, and the standard output is empty
+    - `outside/` is still empty, and no page is written for that file
+    - the command exits with code 1
+
+- [x] T39.7 🔵 [logic] 🔒 «Backslash path cannot skip the symlink check»
+  - 📥 **Input:** the T38.4 project. `bf build --all` runs. A fresh copy without `n\..\L\x.md` runs it too.
+  - 🎯 **Expected output:**
+    - the standard output has exactly one line more than the fresh copy's, and that line is a warning that names `n\..\L\x.md`
+    - the error stream is empty
+    - `beautyfact/docs/docs/login.html` is written, and `outside/` is still empty
+    - the command exits with code 0
+
+- [x] T39.8 🔵 [logic] 🔒 «Stored page source with a backslash dot segment is not checked»
+  - 📥 **Input:** `"mode": "manual"`, and `<root>/../outside.md` exists. In order:
+    1. build `docs/login.md` and `docs/plan.md`, then append a line to `docs/plan.md`
+    2. change the source-path meta tag in `beautyfact/docs/docs/login.html` to `<root>/a\..\..\outside.md`, with `<root>` as the absolute root
+    3. `bf status` runs with every file system call traced: reads, stats, existence checks, and real-path lookups
+  - 🎯 **Expected output:**
+    - no traced call names a path that holds `outside.md`, in either form
+    - the output lists the `docs/plan.md` page as stale and has exactly one other line, which names `beautyfact/docs/docs/login.html`
+    - the command exits with code 0
+
+- [x] T39.9 🔵 [logic] 🔒 «Stored page source with a backslash dot segment is not checked»
+  - 📥 **Input:** `"mode": "manual"`, and `<root>/a/` is an empty folder. In order:
+    1. build `docs/login.md` and `docs/plan.md`, then append a line to both sources
+    2. change the source-path meta tag in `beautyfact/docs/docs/login.html` to a path that resolves to `docs/login.md`. Both cases run, each in a fresh project:
+       - `a\..\docs\login.md`, relative with backslashes
+       - `<root>/a/../docs/login.md`, absolute with forward slashes
+    3. `bf status` runs with every file read traced
+  - 🎯 **Expected output:** for each case:
+    - no read of `docs/login.md` is attempted
+    - the output lists the `docs/plan.md` page as stale and has exactly one other line, which names `beautyfact/docs/docs/login.html`
+    - it does not list the `docs/login.md` page as stale
+    - the command exits with code 0
+
+## 40. «Mutation gaps, third run»
+
+- [x] T40.1 🔵 [logic] «Escape sequence in a heading is removed»
+  - 📥 **Input:** the T1.7 source with the untyped `## Notes` heading written six ways, one `bf build docs/login.md` each:
+    1. `Notes`, ESC `]0;x`, ESC `\`, ` after`
+    2. `Notes`, ESC `]0;x`, BEL, ` after`
+    3. `Notes`, ESC `[0 q`, ` after`
+    4. `Notes`, ESC `]0;x`, ESC `[31m`, ` after`
+    5. `Notes`, ESC `7`, ` after`
+    6. `before`, ESC `]0;x` at the end of the line, with no BEL or ESC `\`
+  - 🎯 **Expected output:**
+    - cases 1–4: the heading in the missing-hint line, in the output and in `beautyfact/build.log`, reads exactly «Notes after»
+    - case 5: that line holds `after`
+    - case 6: the build finishes within the test timeout, exits 0, and the line holds `before`
+    - no line holds ESC
+- [x] T40.2 🔵 [logic] «Near modifier is fixed in the page»
+  - 📥 **Input:** a test config gives `sec` the modifiers `center` and `centre`. The source has `<!-- bf:sec.centerr k7m2 -->` above a paragraph. `bf build docs/login.md` runs.
+  - 🎯 **Expected output:** block `k7m2` has the class `center` and not `centre`. One `fixed:` line names `centerr` and `center`. No line names «ambiguous». The source still has `centerr`.
+- [x] T40.3 🔵 [logic] «Half pair is not guessed»
+  - 📥 **Input:** a test config gives variant `card` the events `openModal` (`on` click, `call` button.open) and `preview` (`on` hover, `call` button.peek). Two blocks are built:
+    - `<!-- bf:req/card k7m2|click:openModal|hover:preview -->`
+    - `<!-- bf:req/card x8r5|openModal|hover:preview -->`
+  - 🎯 **Expected output:**
+    - `k7m2`: `data-on` holds `click` and `hover`, `data-call` holds `button.open` and `button.peek`, and no report line names `k7m2`
+    - `x8r5`: one report line names `openModal` for `x8r5`, and its `data-on` does not hold `click`
+- [x] T40.4 🔵 [logic] «Must requirement without a task»
+  - 📥 **Input:** `writeConfig` with framework «none» and `watch: ['docs/*.md']`. `docs/login.md` holds a `req.must` requirement `k7m2` that no task cites. `bf build docs/login.md` runs.
+  - 🎯 **Expected output:** the page is written, the exit code is 0, and one report line names `k7m2` as a must requirement with no task.
+- [x] T40.5 🔵 [logic] «Diff with no --from»
+  - 📥 **Input:** `docs/login.md` with block `k7m2` is built. Then the body text of `k7m2` is edited, `bf build docs/login.md` runs twice, and `bf diff docs/login.md` runs.
+  - 🎯 **Expected output:** the history holds only v0001 and v0002, so `beautyfact/history/docs/login.md/v0003.md` does not exist. `k7m2` is classified `changed`, and the exit code is 0.
+- [x] T40.6 🔵 [logic] «Must requirement without a task»
+  - 📥 **Input:** `docs/login.md` holds two `req.must` requirements, `k7m2` and `x8r5`, that no task cites. `bf build docs/login.md` runs once in a fresh project.
+  - 🎯 **Expected output:** `beautyfact/build.log` holds one line naming `k7m2` and another line naming `x8r5`. Each equals the matching line on the standard output.
+- [x] T40.7 🔵 [logic] «Two sources with the same feature file name»
+  - 📥 **Input:** `beautyfact/feature-sources.json` is the text `not json`. Export runs on `docs/a-b.md`, then on `docs/a/b.md`. Both have one acceptance block with different steps.
+  - 🎯 **Expected output:** after the second export, `beautyfact/features/docs-a-b.feature` is byte-identical to its state after the first. One line names both sources. Both exports exit 0.
+
+## 41. «Mutation gaps, fourth run»
+
+- [x] T41.1 🔵 [logic] «Unknown verb prints the usage line»
+  - 📥 **Input:** a project with `beautyfact/config.json`. `bf nope add docs/*.md` runs.
+  - 🎯 **Expected output:** the usage line is on the error stream, the standard output is empty, the exit code is 1, and `beautyfact/config.json` is byte-identical.
+- [x] T41.2 🔵 [logic] «Typed blocks get ids»
+  - 📥 **Input:** `docs/many.md` holds 30 paragraphs, each under its own `<!-- bf:sec -->` hint with no id. `bf identify docs/many.md` runs with the default id generator (no injected `newId`).
+  - 🎯 **Expected output:** 30 `wrote:` lines. The 30 hints hold 30 distinct ids, and `beautyfact/ids.json` lists all 30. There is no `E-` line.
+- [x] T41.3 🔵 [logic] «Legend lists what each type accepts»
+  - 📥 **Input:** the config gives type `req` the mods `wide` and `warn`, the variants `card` and `row`, and the fields `given` and `when`. `bf legend` runs.
+  - 🎯 **Expected output:** the `req` line holds each of `wide`, `warn`, `card`, `row`, `given`, and `when` as a separate word (word boundaries on both sides).
+- [x] T41.4 🔵 [logic] «Near modifier is fixed in the page»
+  - 📥 **Input:** the config allows mods `xl` and `wide` on `req`. `docs/a.md` has `<!-- bf:req.xm -->` above a paragraph. `bf build docs/a.md` runs.
+  - 🎯 **Expected output:** the page element has class `xl`. One fixed line names `xm` and `xl`. There is no unknown-modifier line, and the source still holds `.xm`.
+- [x] T41.5 🔵 [logic] «Hint above another element types it»
+  - 📥 **Input:** `docs/t.md` has `<!-- bf:steps -->` above an ordered list `1.` to `12.` (`1. task one` … `12. task twelve`). `bf build docs/t.md` runs.
+  - 🎯 **Expected output:** the page has one `steps` block element that contains all 12 item texts. No item text appears outside it.
+- [x] T41.6 🔵 [logic] «Given When two Then and But»
+  - 📥 **Input:** `docs/s.md` has two acceptance sections, each `#### Scenario: …` with `<!-- bf:ac -->` under the heading. In each, the paragraph line `The user is known.` is followed on the very next line (no blank line) by the items **Given**, **When**, **Then**, **Then**, **But**. The first section uses `- ` items, the second uses `1.` to `5.`. `bf build docs/s.md` runs.
+  - 🎯 **Expected output:** both description lists have fields Given, When, Then, Then, But in that order, and there is no `missing-when` or `missing-then` line.
+- [x] T41.7 🔵 [logic] «Element outside any block is top-level»
+  - 📥 **Input:** `docs/n.md` holds `## A` with `<!-- bf:sec -->` under it, then `- item`, then on the very next line `## B` with `<!-- bf:sec -->` under it, then `text`. `bf build docs/n.md` runs.
+  - 🎯 **Expected output:** B's block carries a route attribute and is not inside A's block element or A's list.
+- [x] T41.8 🔵 [logic] «Acceptance blocks become a feature file»
+  - 📥 **Input:** `docs/f.md` has `### Scenario: Login`, then `<!-- bf:sec -->` above a list whose one item holds `item`, then a nested `<!-- bf:ac -->`, then a nested list `- **When** x` and `- **Then** y`. `bf export --feature docs/f.md` runs.
+  - 🎯 **Expected output:** the feature file holds exactly one `Scenario: Login` line, one `When x` line, and one `Then y` line.
+- [x] T41.9 🔵 [logic] «Feature file name comes from the path»
+  - 📥 **Input:** `docs/x.mdx/login.md` holds one acceptance block, and its folder is watched. `bf export --feature docs/x.mdx/login.md` runs.
+  - 🎯 **Expected output:** `beautyfact/features/docs-x.mdx-login.feature` exists and no other `.feature` file does.
+- [x] T41.10 🔵 [logic] «Status goes on after an unreadable page source»
+  - 📥 **Input:** two built pages. The first page file has its read permission removed (mode 000; the test skips itself when running as root). The second page's source was edited. `bf status` runs.
+  - 🎯 **Expected output:** one line names the first page, one `stale:` line names the second, and the exit code is 0.
+
+## 42. «Mutation gaps, fifth run»
+
+- [x] T42.1 🔵 [logic] «Hint inside a list item nests»
+  - 📥 **Input:** `docs/login.md` has `<!-- bf:steps t2n8 -->` above `1. Add lockout counter`. That item holds, indented 3 spaces, `<!-- bf:steps w5j3 -->` above `1. Store the count`. That item holds, indented 6 spaces, `<!-- bf:ac a1b2 -->` above `- **When** 5 failed attempts` and `- **Then** the count is stored`. `bf build docs/login.md` runs.
+  - 🎯 **Expected output:** element `a1b2` is inside element `w5j3`, within the item «Store the count». Element `w5j3` is inside element `t2n8`.
+- [x] T42.2 ⚪ [perf] «Large source builds in time»
+  - 📥 **Input:** `docs/big.md` holds exactly 100,000 characters of `- a\nb\n` repeated. `build` runs on `docs/big.md`.
+  - 🎯 **Expected output:** the build finishes within `500 ms` and `beautyfact/docs/docs/big.html` is written.
+- [x] T42.3 🟣 [e2e] «Unknown verb prints the usage line»
+  - 📥 **Input:** the built `bf` runs in a project as `bf nope`. It then runs as `bf build docs/login.md`, where `docs/login.md` holds `[x](//host/path)`.
+  - 🎯 **Expected output:** `bf nope` has an empty stdout. Its stderr is exactly the usage line followed by one `\n`, and its status is 1. The build's stdout has the line naming `//host/path` as its own `\n`-ended line, its stderr is empty, and its status is 0.
+
+## 43. «Mutation gaps, sixth run»
+
+- [x] T43.1 🔵 [logic] «Must requirement without a task»
+  - 📥 **Input:** a source with a heading `## Login lockout` whose first line under it is the hint `<!-- bf:req.must -->` (no id), no `steps` block cites it, default practice list; `bf build` on that file.
+  - 🎯 **Expected output:** the page is written, exit code 0, and exactly one `must-task` line on the standard output contains `Login lockout`.
+- [x] T43.2 🔵 [logic] «Protocol-relative link stays text»
+  - 📥 **Input:** a source with a closed fence (three lines: a backtick fence, `code`, a backtick fence), then a blank line, then the paragraph `[x](//host/path)`; `bf build` on that file.
+  - 🎯 **Expected output:** exactly one warning line on the standard output names `//host/path`, the page has no `href` to `//host/path` and shows the text `x`, and the command exits with code 0.
+
+## 44. «Mutation gaps, seventh run»
+
+- [x] T44.1 🔵 [logic] «Protocol-relative link stays text»
+  - 📥 **Input:** `docs/login.md` is exactly `~~~\ncode\n~~~\n[x](//host/path)\n` (a tilde fence with one body line, then the link line right after the closing fence), and `bf build docs/login.md` runs.
+  - 🎯 **Expected output:** exactly one warning line on the standard output names `//host/path`; the page has no element whose `href` holds `//host/path`; one paragraph shows the text `x`; the command exits with code 0.
+
+## 45. «Mutation gaps, eighth run»
+
+- [x] T45.1 🔵 [logic] «Modifier-only hint keeps the type»
+  - 📥 **Input:** `docs/login.md` holds `### Requirement: Login lockout`, then `<!-- bf:req k7m2 -->`, then `WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min`, a blank line, and `<!-- bf:.warn -->` as the last line (`warn` is allowed for `req`); `bf build docs/login.md` runs.
+  - 🎯 **Expected output:** the page for `docs/login.md` is written; no output line starts with `E-`; the block `k7m2` is still the `req` element (`article`, `data-type="req"`); the source bytes are unchanged; the command exits with code 0.
 
 ## Checked at acceptance
 These scenarios have no automated test. They are checked by hand at acceptance.
@@ -1504,4 +1942,13 @@ These scenarios have no automated test. They are checked by hand at acceptance.
 - [x] 34. «Bad tool files» (5 tests)
 - [x] 35. «Mutation gaps» (39 tests)
 - [ ] 36. «Mutation gaps, second run» (10 tests)
+- [ ] 37. «Audit gaps and command line» (20 tests)
+- [ ] 38. «Diff defaults, owner record, and paths» (11 tests)
+- [ ] 39. «Dot segments in paths» (9 tests)
+- [x] 40. «Mutation gaps, third run» (7 tests)
+- [x] 41. «Mutation gaps, fourth run» (10 tests)
+- [x] 42. «Mutation gaps, fifth run» (3 tests)
+- [x] 43. «Mutation gaps, sixth run» (2 tests)
+- [x] 44. «Mutation gaps, seventh run» (1 test)
+- [x] 45. «Mutation gaps, eighth run» (1 test)
 - [ ] Checked at acceptance (4 scenarios)

@@ -34,6 +34,7 @@ They load automatically when matching files are worked on. Agents also read the 
 | [`tests.md`](.claude/rules/tests.md) | Test location, locking, conventions |
 | [`writing.md`](.claude/rules/writing.md) | Readability rules for every file the user reviews |
 | [`workflow.md`](.claude/rules/workflow.md) | Planning, `/tdd` steps, gates, pre-approval |
+| [`autonomy.md`](.claude/rules/autonomy.md) | When `/tdd` fixes a spec gap itself, without a stop |
 
 ## How we work
 
@@ -49,7 +50,7 @@ Every reply in every chat, including OpenSpec commands and `/tdd` runs:
 - **Commands are copy-ready:** each alone in its own fenced block, under its marker, never inline.
 - **A reply that finishes a step ends with what comes next:** a marker plus the fenced command, or for 🟨 the exact question. Nothing after it.
 - **New chat when the role changes:** after planning, `/tdd` starts in a new chat. A whole `/tdd` run stays in one chat.
-- **Gates are mandatory**, except a test plan the user pre-approved. When everything is clean, keep the gate terse.
+- **Gates are mandatory**, except a test plan the user pre-approved and a clean red. When everything is clean, keep the gate terse.
 
 ## Commands
 

@@ -49,6 +49,10 @@ Read:
 3. Set up preconditions inside the steps (for example "Create «Order 1042» first"), so each step can be tried in order.
 4. Follow `.claude/rules/writing.md`: short lines, concrete project values, grouped by what the user sees.
 
+## Scenarios with no automated test
+
+When the brief lists scenarios that have no automated test, write one step for each. Nothing else checks them.
+
 ## Report
 
 End with exactly this, and nothing after it:

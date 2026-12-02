@@ -8,7 +8,7 @@ import { readCheckedConfig } from './config.js';
 import { renderPage } from './render.js';
 import { cloneRegistry, loadRegistry, randomId, saveRegistry, type Registry } from './registry.js';
 import { scanWatched } from './scan.js';
-import { cleanLine, sha256 } from './text.js';
+import { cleanLine, errorMessage, sha256 } from './text.js';
 import type { BuildOptions, BuildResult, Config } from './types.js';
 
 async function buildFile(
@@ -74,7 +74,7 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
       }
       ok = ok && result.ok;
     } catch (error) {
-      report.push(`E-build ${JSON.stringify(file)} ${error instanceof Error ? error.message : String(error)}`);
+      report.push(`E-build ${JSON.stringify(file)} ${errorMessage(error)}`);
     }
   }
   if (report.length > 0) {
@@ -83,7 +83,7 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
       const skipped = await writeGuarded(options.root, 'beautyfact/build.log', `${clean.join('\n')}\n`, true);
       if (skipped !== undefined) report.push(skipped);
     } catch (error) {
-      report.push(`E-build ${JSON.stringify('beautyfact/build.log')} cannot be written (${error instanceof Error ? error.message : String(error)})`);
+      report.push(`E-build ${JSON.stringify('beautyfact/build.log')} cannot be written (${errorMessage(error)})`);
     }
   }
   return { ok, report: report.map(cleanLine) };

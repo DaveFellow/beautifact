@@ -30,7 +30,7 @@ AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML c
  Markdown + hint syntax            Being an SDD framework/workflow
  Framework adapters                Changing framework files or cmds
  Offline parser + CLI              AI writing HTML directly
- JSON config + setup wizard        Visual design and UI (§8)
+ JSON config + setup wizard        Visual design and UI (UI-BACKLOG.md)
  Lint with auto-fix                Server, hosting, sync
  Stable IDs, history, diff         Non-SDD documents (v1)
  HTML output with UI hooks
@@ -90,7 +90,7 @@ AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML c
 - RF-01 The source is plain Markdown and stays valid, readable Markdown for any tool or framework. [M]
 - RF-02 A hint `<!-- bf:type/variant.mod id -->` on its own line types the next element. A heading takes a hint only as the first line under it, and the hint types that whole section (to the next heading of the same or higher level), heading included. A hint above a heading is ignored, unless it is also the first line under another heading. A hint above any other element types that element. `/variant` selects a variant. `.mod` are modifiers. The `id` is optional. A bare token in a hint is always the block's own ID; a citation always has `^`, `~`, or `>` (RF-07). The AI writes one only on a block it cites, and uses the same ID in the citation. `bf identify` gives every other typed block a free random ID (RF-47). In an OpenSpec spec delta, the hint goes under the heading: archive copies a requirement from the `### Requirement:` line, so a hint above that heading is not kept. `openspec validate --strict` ignores a closed hint. [M]
 - RF-03 Modifiers `.mod` add classes; only those whitelisted for the type are valid. A base-less hint `<!-- bf:.mod -->` styles the element without changing its type. Priority is one of `.must`, `.should`, `.could`, or `.wont`. A requirement carries at most one. With several, the highest wins (`must`, `should`, `could`, `wont`, in that order) and only that class is kept. None is allowed. Neither case is reported. The default practice check applies to `.must` only. A base-less hint works only inside a typed block, against that block's `mods`. Outside a block it is a warning, and nothing is applied. [M]
-- RF-04 Each variant carries its own events. Every event has `name`, `on` (the trigger), and `call` (the action). `call` may name a child function, such as `button.open`. A child function has no trigger. It runs because the parent event calls it. A variant may list no events. A half pair is reported and not guessed. The hint selects the variant with `/`, never with a dot, so a modifier such as `.warn` cannot be read as a variant. One event in the hint names only the action, `|openModal`. The parser finds that event, copies `on`, and follows `call`. Several events name both sides: `|click:openModal|hover:preview|focus:highlight`. A bare action among several, or an action that matches more than one event, is reported and not guessed. The parser writes `data-on` and `data-call` on the block, and `data-part` and `data-fn` on the child. The script that runs the call is UI backlog (RF-46). [M]
+- RF-04 Each variant carries its own events. Every event has `name`, `on` (the trigger), and `call` (the action). `call` may name a child function, such as `button.open`. A child function has no trigger. It runs because the parent event calls it. A variant may list no events. A half pair is reported and not guessed. The hint selects the variant with `/`, never with a dot, so a modifier such as `.warn` cannot be read as a variant. One event in the hint names only the action, `|openModal`. The parser finds that event, copies `on`, and follows `call`. Several events name both sides: `|click:openModal|hover:preview|focus:highlight`. A bare action among several, or an action that matches more than one event, is reported and not guessed. The parser writes `data-on` and `data-call` on the block, and `data-part` and `data-fn` on the child. The script that runs the call is UI backlog (RF-46, `UI-BACKLOG.md`). [M]
 - RF-05 Every hinted element is its own block. It nests inside the nearest hinted block that contains it, by heading level or by containment (for example inside a list item), and renders inside it. When no hinted block contains it, it is top-level. No extra markers. [M]
 - RF-06 In an `ac` block, list items starting with a bold Gherkin label (`**Given**`, `**When**`, `**Then**`, `**And**`, `**But**`, any case) fill those fields: one When, one or more Then. Rendered as `<dl>` with `data-field`. [M]
 - RF-07 A citation sits in the hint, separated by a space. `^m4q1` depends on that block. `~m4q1` only mentions it. `>m4q1` builds it: a task builds a requirement. A citation always needs `^`, `~`, or `>`; a bare token is the block's own ID, never a citation. The page records a citation as a data attribute: `data-depends`, `data-mentions`, or `data-builds`. It adds no visible sentence, and the prose does not carry the words. An ID that matches no block is reported. [M]
@@ -142,7 +142,7 @@ AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML c
 - RNF-01 One hint per block adds about 5–10% tokens over the same plain Markdown, measured with `count_tokens` on a reference spec. About 20% is acceptable. Above that only when graphics need it.
 - RNF-02 Conversion adds 0 tokens to the parent's context. The HTML and the structural issues never reach it. The one exception is a single practice-fix prompt, sent to a subagent after the whole file is parsed, containing only the failing blocks or lines.
 - RNF-03 Always-on line ≤ 40 tokens; legend ≤ 400; skill ≤ 1,000 including the legend.
-- RNF-04 Fully offline: no network in the parser; pages open via `file://`. This phase writes one self-contained HTML file per source. Shared CSS and JS belong to the UI backlog. When they are added, pages link to them with relative URLs. A Markdown link or image target that starts with `//` renders as plain text, not a link or image, with one warning line that names the target, so a page opened from disk opens no network share.
+- RNF-04 Fully offline: no network in the parser; pages open via `file://`. This phase writes one self-contained HTML file per source. Shared CSS and JS belong to the UI backlog (`UI-BACKLOG.md`). When they are added, pages link to them with relative URLs. A Markdown link or image target that starts with `//` renders as plain text, not a link or image, with one warning line that names the target, so a page opened from disk opens no network share.
 - RNF-05 Source files are byte-identical before and after any bf command, except `bf identify`, which adds IDs to hints only.
 - RNF-06 Same source + config ──▶ byte-identical HTML.
 - RNF-07 Build ≤ 500 ms per 1,000 blocks. A source with one 100,000-character line of any content, including a line that starts like a hint, a heading, or a code fence, also builds within 500 ms. A 100,000-character source made of any lines also builds within 500 ms. List nesting stops at 32 levels, and deeper list markers stay text. No source content makes a build fail: the page is written and the command exits with code 0. The hook adds ≤ 1 s per write (estimates, to validate).
@@ -260,46 +260,9 @@ Cursor:
 }
 ```
 
-## 8. UI backlog (decide later)
+## 8. Backlog (decide later)
 
-Not in this phase. Kept so this phase's hooks still fit the shell.
-
-- A shell holds a side menu. On a small screen the menu collapses. Each file is a top-level item, and each item opens a foldable submenu of that document's sections.
-- A framework creates the UI elements. The shell is part of that framework, not a separate page.
-- A section is a route and shows only that section, not the rest of the file.
-- The AI lays out each section with the components available to it, including graphics, diagrams, and columns.
-- A checkbox, an `ac`, or a similar block keeps its changed value.
-- A block changed in the latest update is marked.
-- The user can open the diff of one block.
-- RF-36 Subsections (nested blocks) are collapsible.
-- RF-38 Hovering or tapping a reference shows the target block in a popover, even if its route is hidden; "Open" routes to it.
-- RF-39 Traceability matrix (requirement ──▶ task ──▶ test) with gaps flagged.
-- RF-40 Live task progress · RF-41 Version picker with diff view · RF-42 Print shows everything expanded.
-- RF-43 Browser find reaches hidden routes (`hidden="until-found"`).
-- RF-44 Diagram rendering (Mermaid or vector), at build time or in the browser.
-- RF-45 A stale page (Manual mode) shows an "outdated" note.
-- RF-46 Component skill. Whoever codes a component, a person or an AI, gets this as a skill and as documentation. A variant event has `name`, `on`, and `call`. A child function has no trigger. The parser writes `data-on` and `data-call` on the block, and `data-part` and `data-fn` on the child. The author adds the function body to the shared script. The Markdown hint only names the event.
-- External request audit (backlog, not part of v1). Component scripts may open modals, change the route, and make requests, so a sandboxed frame is not an option. An automated audit lists the requests to external URLs found in each component when a doc's HTML is opened the first time. Each detected URL is compared with a URL trust JSON. A URL not in it is added to the trust list. The user can later move a URL from the trust list to a block list. Risks:
-  - ⚠️ A static scan finds only URLs written in the code. A script that builds the URL at runtime, hides it, or loads another script from a URL shows only the loader.
-  - ⚠️ Adding an unseen URL to the trust list trusts it by default. Suggested: an unseen URL starts pending and blocked, and becomes trusted only when the user accepts it. The block list is the user's override.
-  - ⚠️ Requests that are not `fetch`: image or CSS `url()` addresses that carry data, `sendBeacon`, form submits, WebSockets, and `import()`.
-- Connection warning (backlog, not part of v1). The first time a user opens a component that tries to connect to an external URL (`fetch` or any script), a modal shows each URL and lets the user accept the risk before the elements render. Until the user accepts, the component's requests are blocked. If the user rejects, they can accept manually in the config JSON. Blocking could work per request. Risks:
-  - ⚠️ Blocking at request time catches runtime-built URLs, so it is the main control and the audit is the helper.
-  - ⚠️ The browser can enforce it: the page can carry a Content-Security-Policy generated from the trust list (`connect-src`, `img-src`, `script-src`), so a blocked request fails without scanning.
-  - ⚠️ A sandboxed frame is not an option, because components must open modals and change the route; so blocking and the trust list are the only isolation.
-  - ⚠️ The prompt only protects the user if it shows every URL before anything renders and fails closed when the user dismisses it.
-- Incidents report (backlog, not part of v1). Today build issues, warnings, and errors go only to the command's printed report and to `beautyfact/build.log`. `bf hook` is silent, so a build an agent triggers shows the person nothing. A UI page lists them so the person can consult them. A critical security error shows a toast or highlights the page's menu link. Risks:
-  - ⚠️ The page reads what the build recorded. If the build stops before it writes the log, the page shows nothing new.
-  - ⚠️ A toast alone is easy to miss or dismiss. The highlight stays until the person opens the page.
-- Component list (backlog, not part of v1). `UI-COMPONENTS-BACKLOG.md` lists the proposed component for each use of a block. It found four open points:
-  - ⚠️ Spec Kit scenarios. Its template writes **Given**, **When**, and **Then** in one numbered line. RF-06 reads a label at the start of a list item, so the fields may not fill. Not tested yet (`SK-2`).
-  - ⚠️ Markdown with no node. Tables, images, blockquotes, and horizontal rules reach the page as text. A task checkbox reaches it as plain `[ ]` text. A component for them needs a parser node, or must read the raw text (`NEW-6`, `MD-9` to `MD-14`).
-  - ⚠️ Review state. An approval, a pass or fail answer, and a reviewer note cannot be written to the source. Where they are stored is not decided (`REV-5`, `REV-6`).
-  - ⚠️ Diagram node as a reference. A node that names a block ID could open that block's popover (RF-38). No rule covers it yet (`DF-5`).
-- 📌 The tool does not check the HTML validity of a page. For example, a section typed with a list tag holds its own heading (`<ol><h3>Tasks</h3><li>…</li></ol>`). Designers and UI developers decide whether they care and handle it themselves.
-- RNF-09 Keyboard-operable, ARIA on collapsibles, WCAG 2.2 AA contrast.
-- RNF-10 Hidden routes cost no layout; long routes use `content-visibility: auto`.
-- Criteria to write later: popover on a hidden block, deep link opens its route.
+UI items are in [UI-BACKLOG.md](UI-BACKLOG.md). Other deferred items are in [BACKLOG.md](BACKLOG.md). Not in this phase.
 
 ## 9. Edge cases
 
@@ -438,7 +401,3 @@ Not in this phase. Kept so this phase's hooks still fit the shell.
 ## 11. Open questions
 
 None.
-
-## 12. Backlog
-
-- Patch by ID. The AI edits one block by its ID instead of rewriting the Markdown file. Estimate: −58% tokens per one-block edit. After v1.

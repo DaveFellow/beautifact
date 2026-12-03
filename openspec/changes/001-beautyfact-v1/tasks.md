@@ -21,7 +21,7 @@
 
 ## 2. Slice 2 · Parser
 
-- **Status:** in progress
+- **Status:** accepted
 - **Delivers:** `hints` › «Plain Markdown», «Hint types the block», «Block nesting», «Literal hint», «No inferred type», «Modifiers», «Variant events», «Gherkin fields», «Citations», «Diagram source»; `adapters` › «Framework heading stays untyped», «Default watch list»; `config` › «One config», «Legend», «Watch list command»; `parser` › «Command line», «Build writes a page», «Paths stay in the project», «Stable ids», «Page hooks», «Offline build», «Auto-fix», «Ambiguous issue», «History», «Diff by id», «Embedded index», «Stale page», «Index command», «Practice warnings», «Identify command», «Feature export», «Clean report lines», «Bad input never stops a command»
 - **Depends on:** Slice 1
 
@@ -32,7 +32,7 @@
 
 ## 3. Slice 3 · Rebuild on write
 
-- **Status:** pending
+- **Status:** in progress
 - **Delivers:** `agent` › «Silent hook», «Practice fix prompt», «File watcher», «Rebuilds at the same time»; `wizard` › «Two modes»
 - **Depends on:** Slice 2
 

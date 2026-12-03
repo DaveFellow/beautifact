@@ -32,7 +32,7 @@
 
 ## 3. Slice 3 · Rebuild on write
 
-- **Status:** in progress
+- **Status:** pending
 - **Delivers:** `agent` › «Silent hook», «Practice fix prompt», «File watcher», «Rebuilds at the same time»; `wizard` › «Two modes»
 - **Depends on:** Slice 2
 

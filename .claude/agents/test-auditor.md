@@ -1,7 +1,7 @@
 ---
 name: test-auditor
 description: TDD oracle step. Independently checks that red's tests match a slice's test plan and spec scenarios one to one and would catch a wrong implementation. Read-only. Used only by the /tdd pipeline.
-tools: Read, Glob, Grep
+tools: Read, Glob, Grep, Bash
 model: opus
 effort: high
 ---
@@ -37,9 +37,9 @@ For each entry in the test plan, find its test (leading comment `Test <id>`) and
 
 You may run `test_command` from `workdir` to confirm the tests fail on assertions. Run no other command and edit nothing.
 
-## Superseded tests
+## Ids
 
-If the brief carries a diff (`tests_lock.py diff`) and names superseded tests, an earlier locked test was replaced. For each one, compare old and new and judge it **strengthened or equal**. FAIL it if the new test has any of these: a looser assertion or matcher, a wider tolerance, a narrower or easier input, a removed case or id, an unreachable branch, or a changed expected output the plan entry does not name. Report one finding per weakened test, with the old and new line.
+The brief lists full ids, such as `001-S02-T1.1`. A test whose name does not start with its full id is a finding: the engine finds tests by that id.
 
 ## Report
 

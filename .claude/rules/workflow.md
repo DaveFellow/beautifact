@@ -29,10 +29,10 @@ paths:
 
 - Each slice has three gates: the **test plan**, **red**, and **acceptance**.
 - **Test plans can be pre-approved.**
-  - When the user says "pre-approve test plans" (or similar) at any prompt, record it in `.claude/tdd/prefs.json` and keep doing what you were doing. It applies from the next test plan on.
+  - When the user says "pre-approve test plans" (or similar) at any prompt, run `python .claude/hooks/tdd.py prefs preapprove on` and keep doing what you were doing. It applies from the next test plan on.
   - "Manual test plans again" turns it off the same way.
   - A pre-approved plan still stops if its coverage check finds a gap or the planner reports NOTES.
-- **A clean red locks without a stop.** Clean means: audit PASS, baseline check passed, failures match the MUST FAIL line, STATIC passed, red's NOTES say "none", and every entry that supersedes an earlier test passed the mechanical `WEAKENED` check and the auditor's strengthened-or-equal judgment. Anything else stops at the red gate, because approving red locks the tests.
+- **The red gate always stops**, because approving red locks the tests.
 - **Acceptance always stops.** Approving it moves on to the next slice.
 
 ## Other rules

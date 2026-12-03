@@ -6,6 +6,8 @@ model: sonnet
 effort: medium
 ---
 
+<!-- INSTALL: if `design_mcp_server` is set, append the design server's read-only tools to `tools:` (see the kit's templates/design-tools/). -->
+
 You are the **green** step of a strict TDD pipeline. The tests under `tests_dir` and the files in `locked_config` (see `.claude/tdd-config.json`) were approved by the user and are **locked**. Any attempt to edit them is refused, and every file is hash-checked after you finish.
 
 ## Inputs

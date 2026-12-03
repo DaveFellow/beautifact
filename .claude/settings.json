@@ -5,9 +5,19 @@
       "Bash(npm test *)",
       "Bash(npx vitest run --reporter=dot)",
       "Bash(npx vitest run --reporter=dot *)",
-      "Bash(python3 .claude/hooks/tests_lock.py *)",
       "Bash(openspec)",
-      "Bash(openspec *)"
+      "Bash(openspec *)",
+      "PowerShell(npm test)",
+      "PowerShell(npm test *)",
+      "Bash(npm run verify)",
+      "Bash(npm run verify *)",
+      "Bash(npm run mutation)",
+      "Bash(npm run mutation *)",
+      "Bash(python .claude/hooks/tests_lock.py *)",
+      "Bash(python .claude/hooks/tdd.py *)",
+      "Bash(npx vitest run --reporter=junit --outputFile=.claude/tdd/junit.xml)",
+      "PowerShell(openspec)",
+      "PowerShell(openspec *)"
     ]
   },
   "hooks": {
@@ -17,9 +27,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 .claude/hooks/tests_lock.py hook",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/tests_lock.py\" hook",
             "onFailure": "block",
             "statusMessage": "Checking the test lock"
+          },
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/tdd.py\" hook-edit",
+            "onFailure": "block",
+            "statusMessage": "Checking the spec guard"
           }
         ]
       }
@@ -50,8 +66,18 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 .claude/hooks/open_preview.py",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/open_preview.py\"",
             "async": true
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/tdd.py\" hook-prompt"
           }
         ]
       }

@@ -1,14 +1,12 @@
 # Workflow guide
 
-This project has no design source. The design auditor, screenshots, and the design guard are not wired. UI behavior is a later phase: plain HTML the parser writes, opened from disk.
-
-How a project goes from approved specs to working code, with Claude Code. Cursor uses the same pipeline through `.cursor/skills/tdd/SKILL.md`. This guide is for you; the agents' rules live in `CLAUDE.md`, `.claude/rules/`, `openspec/config.yaml`, `.claude/tdd-config.json`, and `.claude/`.
+How a project goes from approved specs to working code, with Claude Code. This guide is for you; the agents' rules live in `CLAUDE.md`, `.claude/rules/`, `openspec/config.yaml`, `.claude/tdd-config.json`, and `.claude/`.
 
 ## What to check
 - How planning works: once per change, reviewed through `review.md` (§3).
-- The gates where `/tdd` waits for you (§5).
-- How to pre-approve test plans (§5).
-- What to do when something goes wrong (§8).
+- The gates where `/tdd` waits for you (§4).
+- How to pre-approve test plans (§4).
+- What to do when something goes wrong (§6).
 
 ## 1. The cycle at a glance
 
@@ -48,32 +46,7 @@ How a project goes from approved specs to working code, with Claude Code. Cursor
 3. **New feature later:** `/opsx:explore` to think, `/opsx:new <NNN-slug>` for the proposal, then `/opsx:continue <NNN>` for specs, design, and slice map.
 4. **Slice 1 is the project setup** (see `setup.md`). It installs and proves every tool before any feature work, so the later slices run without interruptions. It's built directly in the main session; you run the installs.
 
-## 4. This change
-
-`openspec/changes/001-beautyfact-v1/tasks.md` is the slice map.
-
-| Slice | What it builds | How it runs |
-|---|---|---|
-| 1 · Project setup | Node, TypeScript, Vitest, Stryker, and the verify commands | You run `setup.md` in the main session. No test plan and no lock. When you say it is done, slice 2 starts. |
-| 2 · Parser | Hints, config, the page, lint, history, practice, feature export | The full `/tdd` loop below. |
-| 3 · Project install | Skill, read guard, hook, watcher, wizard | The same loop, after slice 2 is accepted. |
-
-Inside slice 2 and slice 3, each row is a fresh agent. You stop only on the three gates.
-
-| Phase | What runs |
-|---|---|
-| Test plan | `test-planner` writes `test-plans/slice-NN-*.md`. **Gate:** you approve it, unless you pre-approved test plans. |
-| Red | `test-writer` writes one failing test per plan entry. |
-| Oracle | `test-auditor` checks those tests against the plan and the scenarios. |
-| Red gate | You see the failing run. **Approving locks the tests.** |
-| Green | `implementer` writes production code until those tests pass. |
-| Refactor | `refactorer`, only if you asked for it at the red gate. |
-| VERIFY | `npm run verify`, then the test lock. Empty until slice 1 fills it in. |
-| Audits | `reviewer` and `security-auditor`, in parallel. The design auditor does not run. |
-| Mutation | `mutation-auditor` runs Stryker and judges each surviving mutant. Empty until slice 1 fills it in. |
-| Acceptance | `acceptance-writer` writes `acceptance/slice-NN-*.md`. **Gate:** you run the checklist. The next slice starts when you accept. |
-
-## 5. Implementing (`/tdd`)
+## 4. Implementing (`/tdd`)
 
 Start it in a new chat:
 
@@ -93,7 +66,7 @@ It runs every slice of the change in order, and resumes where it stopped if the 
   - 👀 **You see:** `test-plans/slice-NN-*.md`, the number of tests, and the coverage check.
   - ✅ **Approve when:** every 📥 Input and 🎯 Expected output is what you want tested, and nothing is missing.
   - ⏭️ **Skippable:** say "pre-approve test plans" at any prompt. It applies from the next slice, without interrupting the current one. Say "manual test plans again" to undo it. A plan with a coverage gap or open notes still stops.
-- [ ] G2 🔴 **Red**, which stops only when it is not clean (audit PASS, baseline ok, failures match, STATIC ok, no NOTES, and any superseding test checked as not weakened)
+- [ ] G2 🔴 **Red**, which always stops
   - 👀 **You see:** **Must fail: N files, M tests**, the test run, the static check, the oracle's verdict.
   - ✅ **Approve when:** M matches the plan, every failure is an assertion (not an import error), and the oracle passed.
   - 🔒 **Approving locks the tests.** Add "refactor …" here if you want a cleanup after green.
@@ -104,31 +77,14 @@ It runs every slice of the change in order, and resumes where it stopped if the 
 ### What runs between your gates
 
 - **Green:** the implementer writes production code from the specs, `design.md`, the rules, and the design source (read-only).
-- **VERIFY:** `verify_command` is `npm run verify`. It runs, in order:
-  - types (`tsc --noEmit`)
-  - lint, including the offline and no-`eval` rules
-  - layer rules (dependency-cruiser)
-  - the secret scan (secretlint)
-  - the full test suite, shuffled, with the coverage floor on `src/`
-  - the dependency audit and registry signatures
-
-  The test lock check follows. Exact commands: `setup.md` in the change folder.
+- **VERIFY:** `verify_command`: types, lint, layer rules, secrets, dependency audit, the full test suite, coverage, visual regression, and the end-to-end smoke tests.
 - **Audits:** run in parallel. Blocking findings go back to the implementer, at most twice.
   - `reviewer`: design conformance and project rules
   - `design-auditor`: rendered stories vs the design; only when a design source is configured
   - `security-auditor`: `security.md` and general threats
 - **Mutation:** gaps it finds become new test entries and a short return round, which still passes through the red gate.
 
-## 6. Mutation testing
-
-- **Tool:** Stryker (it changes one piece of `src/` at a time and reruns Vitest).
-- **Run:** `npm run mutation`. It is outside `npm run verify`, because it is slow.
-- **Report:** `reports/mutation/mutation.json`, with an HTML report beside it. Both are git-ignored.
-- **One mutant:** `node scripts/show-mutant.mjs <id>`.
-- **Gate:** no score threshold. A survivor blocks only when it breaks an outcome a spec scenario promises.
-- **Environment:** `npm install` is all it needs. Delete `.stryker-tmp/` if a run was interrupted.
-
-## 7. Writing rules
+## 5. Writing rules
 
 Every file you review follows `.claude/rules/writing.md`:
 - «What to check» first
@@ -138,7 +94,7 @@ Every file you review follows `.claude/rules/writing.md`:
 
 You can answer "approve D1–D6, change D7".
 
-## 8. If something goes wrong
+## 6. If something goes wrong
 
 | Situation | What to do |
 |---|---|

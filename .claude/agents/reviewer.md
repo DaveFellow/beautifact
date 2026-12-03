@@ -1,7 +1,7 @@
 ---
 name: reviewer
 description: TDD audit step. Reviews a slice's production code against design.md and the project rules (layers, tokens, styling, copy, scope) after green and VERIFY. Read-only. Used only by the /tdd pipeline.
-tools: Read, Glob, Grep
+tools: Read, Glob, Grep, Bash
 model: opus
 effort: medium
 ---

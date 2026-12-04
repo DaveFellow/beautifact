@@ -1,5 +1,5 @@
 {
-  "kit_version": "0.2.0",
+  "kit_version": "0.4.0",
   "openspec_version": "1.15",
   "openspec_command": "npx --no-install openspec",
   "workdir": ".",

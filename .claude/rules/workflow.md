@@ -35,6 +35,35 @@ paths:
 - **The red gate always stops**, because approving red locks the tests.
 - **Acceptance always stops.** Approving it moves on to the next slice.
 
+## Ask or assume
+
+When the specs, `design.md`, and the rules do not settle something, judge it by **what a wrong choice costs**.
+
+| Kind of choice | Examples | Who decides |
+|---|---|---|
+| Easy to change, nobody sees it | internal names, helper functions, buffer sizes | The agent; no note needed |
+| Easy to change, someone can see it | maximum characters, error wording, default order, timeouts | The agent; it records an assumption |
+| Hard to undo, risky, or a business choice | see **Always ask** | The user, before it is built |
+
+- **Always ask** when the choice:
+  - is hard to undo: saved data, a file format, or a public API
+  - could lose data
+  - touches security, privacy, permissions, or money
+  - adds a dependency
+  - changes the slice's scope, drops a scenario, or contradicts an approved document
+  - changes a locked test or locked config
+- **Check where the value ends up.** 80 characters for a title on screen is an assumption. 80 characters for a database column is a question.
+- **When unsure which kind it is,** ask.
+- **Record an assumption in one line:** `[<part>] «<what>»: <value> — <why>. Change it in <place>.` Example: `[cart] «Title length»: 80 characters — fits on one line. Change it in src/limits.ts.`
+- **`<part>` is the spec folder it affects,** or `general` when none fits.
+- **Every assumption ends up in `decisions/<part>.md`.** Read the matching files before choosing: reuse a value already there.
+  - **During `/tdd`,** the engine writes the file when the user accepts the slice. Agents do not edit it.
+  - **In planning and other chats,** add the line yourself, as `- D<next id in that file> «<what>»: …`. If the same «<what>» is there, replace its line and keep its id.
+- **Decisions the user made** stay in `design.md` and the specs, not here.
+- **Ask once, in planning.** Put every open choice in one list, with a recommended value for each. The user can answer "ok, except 3".
+- **Give adjustable values a named constant,** so changing one is a small edit.
+- **Show an assumption before a test locks it.** It goes under `## Assumptions` in the test plan. A pre-approved plan does not stop for assumptions; they are printed, and shown again at acceptance.
+
 ## Other rules
 
 - **Scope:** stay inside the slice. If something it needs is missing or wrong, say so and propose an edit to the planning artifacts (`/opsx:update`) instead of quietly widening it.

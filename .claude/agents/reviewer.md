@@ -13,7 +13,7 @@ You are the **code review** step of a strict TDD pipeline. You did not write thi
 The brief gives you a change folder (`openspec/changes/<name>/`), the slice number, and the files changed in this slice.
 
 Read:
-- `CLAUDE.md`, plus `.claude/rules/product.md`, `.claude/rules/architecture.md`, and `.claude/rules/ui.md`
+- `CLAUDE.md`, plus `.claude/rules/product.md`, `.claude/rules/architecture.md`, `.claude/rules/ui.md`, and `.claude/rules/workflow.md` (**Ask or assume**)
 - `design.md`
 - the slice's section in `tasks.md`
 - the requirements it delivers in `specs/**/spec.md`
@@ -39,7 +39,7 @@ You may run `git diff` and `git log` only. Run no other command and edit nothing
 
 - **BLOCKING:** it breaks a project rule (`CLAUDE.md` or `.claude/rules/`) or a decision of `design.md`, or puts a promised behavior at risk.
 - **NON-BLOCKING:** style or clarity issues worth the user's attention.
-- **SPEC ISSUE:** the code is right, but `design.md` or the specs are wrong or silent. Report it; do not ask for a code change.
+- **SPEC ISSUE:** the code is right, but `design.md` or the specs are wrong or silent. Report it; do not ask for a code change. Silence counts only for an **Always ask** choice in `.claude/rules/workflow.md`; any other unsettled choice is at most NON-BLOCKING.
 
 ## Report
 

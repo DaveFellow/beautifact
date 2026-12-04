@@ -18,12 +18,12 @@ The brief gives you:
 - on a revision round, the user's feedback quoted verbatim
 
 Read:
-- `CLAUDE.md`, plus `.claude/rules/product.md`, `.claude/rules/writing.md`, and `.claude/rules/ui.md`
+- `CLAUDE.md`, plus `.claude/rules/product.md`, `.claude/rules/writing.md`, `.claude/rules/ui.md`, and `.claude/rules/workflow.md` (**Ask or assume**)
 - the slice's section in the change's `tasks.md`: its **Delivers** line names the requirements this slice implements
 - those requirements and their scenarios in `specs/**/spec.md`
 - the change's `design.md`, for exact names, values, and design node-ids
 
-Earlier slices' test plans in `test-plans/` are context only; never plan their behavior again. Do not read production code or existing tests.
+Read `decisions/*.md`, if any, and reuse the values there. Earlier slices' test plans in `test-plans/` are context only; never plan their behavior again. Do not read production code or existing tests.
 
 If the project has a design source, take labels, copy, roles, variants, and states for 🟠 `[ui]` entries from the design nodes that `design.md` maps to this slice. Read them from the local design snapshot (for example `design/figma/index.json`, then the node in `native/*.json`, with its Figma render as the visual target) when one exists; call the design server only if `.claude/rules/ui.md` allows it. When the design and the specs disagree on copy, note it under NOTES instead of choosing.
 
@@ -58,7 +58,9 @@ If the project has a design source, take labels, copy, roles, variants, and stat
 1. **Every scenario of the slice's delivered requirements has at least one entry.** When a scenario needs several, repeat its name and make the Input tell them apart. Plan nothing outside the slice.
 2. **One entry is one observable behavior.** No implementation chores, and nothing that asserts private internals.
 3. **Concrete values.** Use exact UI copy (in «»), names, numbers (`200 items`), routes and status codes, and statuses from the specs, `design.md`, and the design source, so the test needs no guessing.
-4. **Do not invent behavior** the specs do not promise. If a scenario is ambiguous or two sources disagree, list it under NOTES instead of choosing silently.
+4. **Do not invent behavior** the specs do not promise. When a detail is unsettled, apply **Ask or assume** in `.claude/rules/workflow.md`:
+   - **Ask:** list it under NOTES with a recommended value. Two sources that disagree are always a question.
+   - **Assume:** choose a value, use it in the entries, and list it under `## Assumptions`, before `## Summary`, as `- [<part>] «<what>»: <value> — <why>. Change it in <place>.` Never put an assumption under NOTES: NOTES stops the run.
 5. **Tags:**
    - 🔵 `[logic]`: domain or main behavior, observed without React.
    - 🟠 `[ui]`: what the user sees and does in the renderer (representation, accessibility, interaction, wiring); never a domain algorithm again.
@@ -80,5 +82,5 @@ End with exactly this, and nothing after it:
 FILE: openspec/changes/<name>/test-plans/slice-<NN>-<slug>.md
 TESTS: <n> in <g> groups
 SCENARIOS COVERED: <k> of <total in this slice>
-NOTES: <ambiguities or conflicts the user should settle; or "none">
+NOTES: <questions only the user can settle, each with a recommended value; or "none">
 ```

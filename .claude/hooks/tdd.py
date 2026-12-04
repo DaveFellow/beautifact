@@ -241,6 +241,58 @@ def by_hand(state):
     return found
 
 
+def plan_assumptions(state):
+    """Choices the planner made alone, as listed under `## Assumptions`."""
+    found, inside = [], False
+    for line in plan_file(state).read_text(encoding="utf-8").splitlines():
+        if line.startswith("## "):
+            inside = line.strip() == "## Assumptions"
+        elif inside and line.startswith("- ") and not is_none(line[2:]):
+            found.append(line[2:].strip())
+    return found
+
+
+DECISION = re.compile(r"^(?:\[([\w-]+)\]\s*)?(.*)$")
+DECISION_LINE = re.compile(r"^- D(\d+) (.*)$")
+
+
+def record_decisions(state):
+    """Write the slice's accepted assumptions to decisions/<part>.md. A later value replaces an earlier one."""
+    found = list(dict.fromkeys(plan_assumptions(state) + state.get("assumptions", [])))
+    specs = [ROOT / "openspec" / "specs", change_dir(state) / "specs"]
+    parts = {folder.name for base in specs if base.exists() for folder in base.iterdir() if folder.is_dir()}
+    written = []
+    for entry in found:
+        part, text = DECISION.match(entry).groups()
+        part = part if part in parts else "general"
+        path = ROOT / "decisions" / f"{part}.md"
+        path.parent.mkdir(exist_ok=True)
+        lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else [
+            f"# Decisions · {part}", "",
+            "Choices the AI made without asking. To change one, name its id.", ""]
+        name = re.match(r"«.+?»", text)
+        key = name.group(0) if name else text
+        ids, same = [0], None
+        for index, line in enumerate(lines):
+            match = DECISION_LINE.match(line)
+            if match:
+                ids.append(int(match.group(1)))
+                if match.group(2).startswith(key):
+                    same = (index, match.group(1))
+        source = f" (change {state['change'][:3]}, slice {state['slice']})"
+        if same:
+            lines[same[0]] = f"- D{same[1]} {text}{source}"
+        else:
+            lines.append(f"- D{max(ids) + 1} {text}{source}")
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        written.append(path.relative_to(ROOT).as_posix())
+    return sorted(set(written))
+
+
+def show_assumptions(found):
+    return [f"- Assumptions, decided without asking: {len(found)}"] + [f"  - {a}" for a in found] if found else []
+
+
 def coverage(state):
     """Scenarios with no plan entry, and plan entries that name no scenario of the slice."""
     slice_ = next(s for s in slices(state["change"]) if s["number"] == state["slice"])
@@ -446,7 +498,7 @@ def begin_slice(state, slice_):
         "slice": slice_["number"], "slice_name": slice_["name"], "round": 0,
         "retries": {}, "new_tests": [], "changed_files": [], "stories": "none",
         "feedback": "", "refactor": "", "audit_agents": [], "after_audit": "mutation.agent", "locked_tests": [],
-        "non_blocking": [], "gate": {}, "stop": None, "spec_window": False,
+        "non_blocking": [], "assumptions": [], "gate": {}, "stop": None, "spec_window": False,
     })
     set_slice_status(state["change"], slice_["number"], "in progress")
     go(state, "plan.agent")
@@ -498,6 +550,9 @@ def step_plan_gate(state):
     if clean and (state["round"] > 0 or (read_json(PREFS, {}) or {}).get("preapprove_test_plans")):
         why = "return round" if state["round"] > 0 else "pre-approved"
         print(f"Test plan {why}: {count} tests, full coverage — {plan_file(state).relative_to(ROOT)}")
+        if state["round"] == 0:
+            for line in show_assumptions(plan_assumptions(state)):
+                print(f"⚠️ {line.strip()}")
         ledger(state, why)
         return go(state, "red.unlock")
     show = [f"- Test plan: {plan_file(state).relative_to(ROOT)}", f"- Tests to write: {count}",
@@ -507,6 +562,7 @@ def step_plan_gate(state):
     if manual:
         show.append(f"- 🧍 No automated test, you check these by hand at acceptance: {len(manual)}")
         show += [f"  - «{name}»: {why}" for name, why in manual.items()]
+    show += show_assumptions(plan_assumptions(state))
     show.append(f"- Planner notes: {notes}")
     open_gate(state, "plan", show, "Do you approve this test plan, or what should change?",
               ["approve", 'changes "<the user\'s words, verbatim>"'])
@@ -621,6 +677,8 @@ def step_green_agent(state):
 
 
 def note_changes(state, fields):
+    known = state.setdefault("assumptions", [])
+    known += [a for a in items(fields.get("ASSUMPTIONS")) if not is_none(a) and a not in known]
     state["changed_files"] = sorted(set(state["changed_files"]) | set(items(fields.get("CHANGED FILES"))))
     if not is_none(fields.get("STORIES")):
         state["stories"] = fields["STORIES"]
@@ -843,6 +901,7 @@ def step_accept_gate(state):
             "- 🟧 YOU RUN, from the repo root: " + (acc["start"] or "⚠️ no start command is configured"),
             f"- Non-blocking findings: {len(state['non_blocking'])}"]
     show += [f"  - {line}" for line in state["non_blocking"]]
+    show += show_assumptions(list(dict.fromkeys(plan_assumptions(state) + state.get("assumptions", []))))
     open_gate(state, "acceptance", show, "Do you accept this slice, or what is wrong?",
               ["approve", 'problem "<the user\'s words, verbatim>"   (the specs already cover it)',
                'behavior "<the user\'s words, verbatim>"  (it changes what the product does)'])
@@ -863,6 +922,8 @@ def answer_acceptance(state, choice, text):
 
 
 def step_slice_close(state):
+    for path in record_decisions(state):
+        print(f"⚠️ The AI's choices are saved in {path}")
     set_slice_status(state["change"], state["slice"], "accepted")
     print(f"Slice {state['slice']} · {state['slice_name']} is accepted. Its tests stay locked.")
     print("🟧 YOU RUN — suggest a commit for this slice to the user.")

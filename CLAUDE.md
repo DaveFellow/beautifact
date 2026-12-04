@@ -37,6 +37,7 @@ They load automatically when matching files are worked on. Agents also read the 
 
 - **OpenSpec plans the whole product once** (one change: proposal, design, capability specs, slice map). **`/tdd` implements it slice by slice**, each step in a fresh subagent, with user gates. Details: [`workflow.md`](.claude/rules/workflow.md) and [`WORKFLOW.md`](WORKFLOW.md).
 - **Numbers name changes.** A number in any form (`1`, `01`, `one`) given to `/tdd` or `/opsx:*` means `openspec/changes/NNN-*`. Resolve it first; if nothing or several match, say so and stop. "Slice N" is never a change number.
+- **Ask or assume.** Ask the user only about choices that are hard to undo, risky, or business decisions. Decide the rest, and record each choice someone can see in `decisions/<part>.md`. Full rule: [`workflow.md`](.claude/rules/workflow.md).
 - **Language:** English for code, artifacts, and UI copy.
 
 ## Reply format

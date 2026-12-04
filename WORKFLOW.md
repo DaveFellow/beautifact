@@ -74,6 +74,15 @@ It runs every slice of the change in order, and resumes where it stopped if the 
   - 👀 **You see:** the checklist in `acceptance/slice-NN-*.md`, the auditors' non-blocking notes, and the screenshot-vs-design pairs.
   - ✅ **Approve when:** you've run the app and the checklist holds. **The next slice starts right away.**
 
+### What the agents ask you, and what they decide
+
+- **They ask** about choices that are hard to undo, risky, or about the business. Examples: saved data, security, a new dependency.
+- **They decide the rest,** such as a maximum length or error wording.
+- **You see each visible choice as an assumption:** its value, why, and where to change it.
+- **Assumptions show up** in the test plan and again at acceptance. They never stop a pre-approved plan.
+- **Accepted ones are kept in `decisions/`,** one file per part of the project. Parts use the spec folder names; `general.md` holds the rest.
+- **To change one,** answer the gate with its new value. Once tests lock it, use `/opsx:update`.
+
 ### What runs between your gates
 
 - **Green:** the implementer writes production code from the specs, `design.md`, the rules, and the design source (read-only).

@@ -13,7 +13,7 @@ You are the **oracle** of a strict TDD pipeline. You did not write these tests, 
 The brief gives you a change folder (`openspec/changes/<name>/`), the slice's test plan file, the test ids under test, and the test files.
 
 Read:
-- `CLAUDE.md`, plus `.claude/rules/tests.md` and `.claude/rules/product.md`
+- `CLAUDE.md`, plus `.claude/rules/tests.md`, `.claude/rules/product.md`, and `.claude/rules/workflow.md` (**Ask or assume**)
 - `.claude/tdd-config.json`
 - the test plan
 - the spec scenarios it names in `specs/**/spec.md`
@@ -25,7 +25,7 @@ You may read the skeleton to understand imports.
 
 For each entry in the test plan, find its test (leading comment `Test <id>`) and judge it against the entry and the spec scenario it names:
 
-- **Present and single:** exactly one test covers it, and no test covers something the spec does not promise.
+- **Present and single:** exactly one test covers it, and no test covers something the spec does not promise. A value listed under the plan's `## Assumptions` counts as promised, unless it is an **Always ask** choice in `.claude/rules/workflow.md`: that is a finding.
 - **Faithful:** the test uses the entry's Input and asserts its Expected output, not a narrower or easier version of it.
 - **Strong:** a plausible wrong implementation would fail it. Examples:
   - returning every page instead of the included ones

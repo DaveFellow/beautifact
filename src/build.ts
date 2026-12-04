@@ -3,13 +3,20 @@ import { fixLine, issueLine, parseDocument, type Issue } from './document.js';
 import { insideRoot, outsideLine, pagePathFor, pushOnce, readSource, writeGuarded } from './files.js';
 import { saveVersion } from './history.js';
 import { assignIds } from './ids.js';
-import { citedByTasks, practiceLines } from './practice.js';
+import { withLock } from './lock.js';
+import { citedByTasks, practiceLine, practiceMisses } from './practice.js';
+import { failingBlocks, type FailingBlock } from './prompt.js';
 import { readCheckedConfig } from './config.js';
 import { renderPage } from './render.js';
 import { cloneRegistry, loadRegistry, randomId, saveRegistry, type Registry } from './registry.js';
 import { scanWatched } from './scan.js';
 import { cleanLine, errorMessage, sha256 } from './text.js';
 import type { BuildOptions, BuildResult, Config } from './types.js';
+
+/** A build result, plus the blocks that miss a practice check, for the hook's prompt. */
+export interface DetailedBuild extends BuildResult {
+  failing: FailingBlock[];
+}
 
 async function buildFile(
   root: string,
@@ -18,11 +25,12 @@ async function buildFile(
   registry: Registry,
   configIssues: Issue[],
   newId: () => string,
-): Promise<BuildResult> {
+): Promise<DetailedBuild> {
   const source = await readSource(root, file);
-  if ('line' in source) return { ok: true, report: [source.line] };
+  if ('line' in source) return { ok: true, report: [source.line], failing: [] };
   const { bytes } = source;
-  const doc = parseDocument(bytes.toString('utf8'), config);
+  const text = bytes.toString('utf8');
+  const doc = parseDocument(text, config);
   const draft = cloneRegistry(registry);
   const scan = await scanWatched(root, config, file);
   const replaced = assignIds(doc, file, draft, scan.owners, newId);
@@ -38,10 +46,11 @@ async function buildFile(
   }
   const issues = [...configIssues, ...doc.issues, ...unknown];
   const cited = new Set([...scan.cited, ...citedByTasks(doc)]);
+  const misses = practiceMisses(doc, config, cited);
   const report = [
     ...issues.map(issueLine),
     ...[...doc.fixes, ...replaced].map(fixLine),
-    ...practiceLines(doc, config, cited),
+    ...misses.map(practiceLine),
   ];
 
   const page = renderPage(doc, { source: file, hash: sha256(bytes), index: Object.fromEntries(draft.ids) });
@@ -49,23 +58,29 @@ async function buildFile(
   registry.ids = draft.ids;
   registry.replacements = draft.replacements;
   skipped.push(await saveRegistry(root, registry));
-  return { ok: true, report: [...report, ...skipped.filter((line) => line !== undefined)] };
+  return { ok: true, report: [...report, ...skipped.filter((line) => line !== undefined)], failing: failingBlocks(doc, text, misses) };
 }
 
-/** `bf build <file…>`: writes `beautyfact/docs/<source folders>/<name>.html` for each file. */
-export async function build(options: BuildOptions): Promise<BuildResult> {
+/** `bf build <file…>`, with the failing blocks of the files it built. */
+export async function buildDetailed(options: BuildOptions): Promise<DetailedBuild> {
   const files = options.files.map((file) => insideRoot(options.root, file));
   const refused = files.findIndex((file) => file === undefined);
-  if (refused >= 0) return { ok: false, report: [outsideLine(options.files[refused] as string)] };
+  if (refused >= 0) return { ok: false, report: [outsideLine(options.files[refused] as string)], failing: [] };
   const checked = await readCheckedConfig(options.root);
-  if ('line' in checked) return { ok: true, report: [cleanLine(checked.line)] };
-  const { config, issues } = checked;
+  if ('line' in checked) return { ok: true, report: [cleanLine(checked.line)], failing: [] };
+  // The registry, the history, and the log are read and written by one command at a time.
+  return withLock(options.root, (warning) => buildLocked(options, files as string[], checked.config, checked.issues, warning));
+}
+
+async function buildLocked(options: BuildOptions, files: string[], config: Config, issues: Issue[], lockWarning?: string): Promise<DetailedBuild> {
   const registry = await loadRegistry(options.root);
   const report: string[] = [];
+  const failing: FailingBlock[] = [];
   const seen = new Set<string>();
+  pushOnce(report, lockWarning, seen);
   pushOnce(report, registry.warning, seen);
   let ok = true;
-  for (const file of files as string[]) {
+  for (const file of files) {
     try {
       const result = await buildFile(options.root, file, config, registry, issues, options.newId ?? randomId);
       for (const line of result.report) {
@@ -73,6 +88,7 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
         else report.push(line);
       }
       ok = ok && result.ok;
+      failing.push(...result.failing);
     } catch (error) {
       report.push(`E-build ${JSON.stringify(file)} ${errorMessage(error)}`);
     }
@@ -86,5 +102,11 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
       report.push(`E-build ${JSON.stringify('beautyfact/build.log')} cannot be written (${errorMessage(error)})`);
     }
   }
-  return { ok, report: report.map(cleanLine) };
+  return { ok, report: report.map(cleanLine), failing };
+}
+
+/** `bf build <file…>`: writes `beautyfact/docs/<source folders>/<name>.html` for each file. */
+export async function build(options: BuildOptions): Promise<BuildResult> {
+  const { ok, report } = await buildDetailed(options);
+  return { ok, report };
 }

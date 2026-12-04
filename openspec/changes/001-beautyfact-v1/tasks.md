@@ -32,15 +32,15 @@
 
 ## 3. Slice 3 · Rebuild on write
 
-- **Status:** pending
+- **Status:** in progress
 - **Delivers:** `agent` › «Silent hook», «Practice fix prompt», «File watcher», «Rebuilds at the same time»; `wizard` › «Two modes»
 - **Depends on:** Slice 2
 
-- [ ] 3.1 Read a tool call from Claude Code or Cursor, rebuild a watched write with no agent output, and build nothing for any other input.
-- [ ] 3.2 Write one practice prompt that lists only the failing blocks, with source text cleaned and quoted.
-- [ ] 3.3 Watch the files written outside the hook: skip the tool directory, follow the symlink rule, and rebuild once per burst.
-- [ ] 3.4 Keep every id, history version, and log line when two rebuilds run at the same time.
-- [ ] 3.5 Rebuild in auto mode, and flag a stale page in manual mode.
+- [x] 3.1 Read a tool call from Claude Code or Cursor, rebuild a watched write with no agent output, and build nothing for any other input.
+- [x] 3.2 Write one practice prompt that lists only the failing blocks, with source text cleaned and quoted.
+- [x] 3.3 Watch the files written outside the hook: skip the tool directory, follow the symlink rule, and rebuild once per burst.
+- [x] 3.4 Keep every id, history version, and log line when two rebuilds run at the same time.
+- [x] 3.5 Rebuild in auto mode, and flag a stale page in manual mode.
 
 ## 4. Slice 4 · Project install
 
@@ -51,6 +51,7 @@
 - [ ] 4.1 Generate the skill and the one line, and write the read guard for Claude Code and Cursor.
 - [ ] 4.2 Detect a framework folder and write the config, the skill, the line, and the hooks, into the listed files only and without replacing what they hold.
 - [ ] 4.3 Run without questions from flags, and re-sync the skill and the legend on a second run.
+- [ ] 4.4 Carried over from slice 3: in the red step, add a test that fails every time if the lock breaker skips its second stale check (`src/lock.ts`). It needs a way to pause a waiter between the two checks. See `design.md` «Same time».
 
 ## Workflow follow-up
 

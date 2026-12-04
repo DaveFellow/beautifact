@@ -32,7 +32,14 @@ paths:
   - When the user says "pre-approve test plans" (or similar) at any prompt, run `python .claude/hooks/tdd.py prefs preapprove on` and keep doing what you were doing. It applies from the next test plan on.
   - "Manual test plans again" turns it off the same way.
   - A pre-approved plan still stops if its coverage check finds a gap or the planner reports NOTES.
-- **The red gate always stops**, because approving red locks the tests.
+- **A change the user approved has its test changes pre-approved.**
+  - This covers changing or adding the tests and test plan entries that the change needs.
+  - Notify the user what changes, then go ahead. Do not ask again.
+  - If the engine refuses to go on without a new user message, say so in one line. Never bypass it.
+- **The red gate stops by default**, because approving red locks the tests.
+- **Red can be pre-approved.**
+  - Only when the user asks, run `python .claude/hooks/tdd.py prefs preapprove-red on`. `... off` turns it off.
+  - A red with a passing test audit then locks without stopping. Its result lines and the plan's assumptions are printed: pass them on.
 - **Acceptance always stops.** Approving it moves on to the next slice.
 
 ## Ask or assume

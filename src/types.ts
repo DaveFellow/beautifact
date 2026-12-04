@@ -129,3 +129,9 @@ export interface ConfigChoice {
   watch?: string[];
 }
 
+
+/** A running file watcher. */
+export interface Watcher {
+  /** Stops watching. Resolves once no rebuild is running. */
+  close: () => Promise<void>;
+}

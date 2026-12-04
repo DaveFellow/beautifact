@@ -13,6 +13,8 @@ Commands:
   answer <choice> [text]  the user's reply to the open gate
   resume                  continue after a STOP the user has resolved
   prefs preapprove on|off pre-approve test plans
+  prefs preapprove-red on|off
+                          pre-approve the red gate: an audited red locks without stopping
   spec-window open|close  allow edits to specs and design.md
   state | coverage | red-check | doctor | manifest
   hook-prompt | hook-edit harness hooks (user turn counter, spec guard)
@@ -645,6 +647,14 @@ def step_red_gate(state):
     red = state["red"]
     show = [f"- Must fail: {red['MUST FAIL']}", f"- Red check: {red['CHECK']}", f"- Static: {red['STATIC']}",
             "- Test audit: PASS", f"- Test-writer notes: {red['NOTES'] or 'none'}"]
+    if (read_json(PREFS, {}) or {}).get("preapprove_red"):
+        print("Red pre-approved: the tests are locked without stopping.")
+        for line in show:
+            print(line)
+        for line in show_assumptions(plan_assumptions(state)):
+            print(f"⚠️ {line.strip()}")
+        ledger(state, "pre-approved")
+        return answer_red(state, "approve", "")
     open_gate(state, "red", show,
               "Approving locks these tests. Do you approve red? You may add a refactor request for after green.",
               ["approve", 'approve "<refactor request, verbatim>"', 'changes "<the user\'s words, verbatim>"'])
@@ -1058,10 +1068,13 @@ def cmd_resume(args):
 
 
 def cmd_prefs(args):
-    if len(args) != 2 or args[0] != "preapprove" or args[1] not in ("on", "off"):
-        raise Refused("Usage: prefs preapprove on|off")
-    write_json(PREFS, {"preapprove_test_plans": args[1] == "on"})
-    print(f"Test plans are {'pre-approved' if args[1] == 'on' else 'approved by hand'} from the next plan on.")
+    keys = {"preapprove": ("preapprove_test_plans", "Test plans", "plan"),
+            "preapprove-red": ("preapprove_red", "Red gates", "red gate")}
+    if len(args) != 2 or args[0] not in keys or args[1] not in ("on", "off"):
+        raise Refused("Usage: prefs preapprove|preapprove-red on|off")
+    key, subject, unit = keys[args[0]]
+    write_json(PREFS, {**(read_json(PREFS, {}) or {}), key: args[1] == "on"})
+    print(f"{subject} are {'pre-approved' if args[1] == 'on' else 'approved by hand'} from the next {unit} on.")
 
 
 def cmd_spec_window(args):

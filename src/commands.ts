@@ -6,12 +6,14 @@ import { gherkinSteps, ownText, parseDocument, type Doc } from './document.js';
 import { insideRoot, LINK_WORDS, linkedPart, MAX_BYTES, outsideLine, pushOnce, readSource, symlinkLine, writeGuarded } from './files.js';
 import { listVersions, readVersion, versionPath } from './history.js';
 import { freshId } from './ids.js';
+import { withLock } from './lock.js';
 import { loadRegistry, randomId, saveRegistry } from './registry.js';
 import { scanWatched } from './scan.js';
 import type { Block, Node } from './model.js';
 import { cleanLine, errorMessage, plainText, sha256 } from './text.js';
 import type {
   CommandOutput,
+  Config,
   DiffKind,
   DiffOptions,
   DiffResult,
@@ -33,15 +35,20 @@ export async function identify(options: IdentifyOptions): Promise<CommandOutput>
   if (refused >= 0) return { ok: false, lines: [outsideLine(options.files[refused] as string)] };
   const loaded = await loadConfig(options.root);
   if ('line' in loaded) return { lines: [loaded.line] };
-  const { config } = loaded;
+  // Ids are read, written into the sources, and registered by one command at a time.
+  return withLock(options.root, (warning) => identifyLocked(options, files as string[], loaded.config, warning));
+}
+
+async function identifyLocked(options: IdentifyOptions, files: string[], config: Config, lockWarning?: string): Promise<CommandOutput> {
   const registry = await loadRegistry(options.root);
   const newId = options.newId ?? randomId;
   const lines: string[] = [];
   const seen = new Set<string>();
+  pushOnce(lines, lockWarning, seen);
   pushOnce(lines, registry.warning, seen);
   let changed = false;
   try {
-    for (const file of files as string[]) {
+    for (const file of files) {
       try {
         const source = await readSource(options.root, file);
         if ('line' in source) {

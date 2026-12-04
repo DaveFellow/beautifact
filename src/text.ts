@@ -60,6 +60,15 @@ function stripControls(line: string, keepLineFeeds: boolean): string {
   return clean;
 }
 
+// Tag characters, variation selectors, fillers, and other hidden marks: they can hide text from a person but not from a model.
+const INVISIBLE =
+  /[\u{e0000}-\u{e007f}]|[\u{e0100}-\u{e01ef}]|[\u{fe00}-\u{fe0f}]|\u{ad}|\u{34f}|\u{115f}|\u{1160}|\u{180e}|[\u{2060}-\u{206f}]|\u{3164}|[\u{fff9}-\u{fffb}]/gu;
+
+/** Text of several lines, each cleaned as a report line is, with invisible characters removed too. */
+export function dataText(text: string): string {
+  return text.replace(INVISIBLE, '').split('\n').map(cleanLine).join('\n');
+}
+
 /** The Levenshtein distance between two words. */
 export function editDistance(a: string, b: string): number {
   let previous = Array.from({ length: b.length + 1 }, (_, index) => index);

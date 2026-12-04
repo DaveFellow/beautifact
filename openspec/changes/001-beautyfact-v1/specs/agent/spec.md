@@ -34,11 +34,11 @@ Where the agent supports a deny rule, a read of the tool directory SHALL be deni
 - **THEN** the read is denied
 
 ### Requirement: Silent hook
-After a watched write in auto mode, a build SHALL run. Structural issues and the page SHALL NOT return to the parent. One practice prompt MAY go to a subagent and SHALL list only the failing blocks. That prompt SHALL be the only thing the hook prints, and the parent SHALL pass it on unread. An unwatched write SHALL build nothing. This phase SHALL hook Claude Code and Cursor. The hook SHALL add at most 1 s per write.
+After a watched write in auto mode, a build SHALL run. Structural issues and the page SHALL NOT return to the parent. One practice prompt MAY go to a subagent and SHALL list only the failing blocks. That prompt SHALL be the only thing the hook prints, and the parent SHALL pass it on unread. For Claude Code the hook SHALL print it inside one JSON object, as `hookSpecificOutput.additionalContext` with `hookEventName` `PostToolUse`. For Cursor it SHALL print the plain text. An unwatched write SHALL build nothing. This phase SHALL hook Claude Code and Cursor. The hook SHALL add at most 1 s per write.
 
 #### Scenario: Practice prompt lists only the failing block
 - **WHEN** a watched file has one practice miss
-- **THEN** the hook prints the practice prompt and nothing else, the parent receives no page, and the prompt names only that block
+- **THEN** the hook prints the practice prompt, in the calling tool's form, and nothing else, the parent receives no page, and the prompt names only that block
 
 #### Scenario: Watched write rebuilds with no agent output
 - **WHEN** auto mode writes a watched file

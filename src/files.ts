@@ -106,6 +106,16 @@ export function globMatcher(pattern: string): (path: string) => boolean {
   };
 }
 
+/** True for a folder that is never searched or watched, such as the tool directory. */
+export function isSkippedFolder(name: string): boolean {
+  return SKIPPED.has(name);
+}
+
+/** True when a path, relative to the root, is one the watch list names. No file is read. */
+export function isWatched(path: string, patterns: string[]): boolean {
+  return !path.split('/').slice(0, -1).some(isSkippedFolder) && patterns.some((pattern) => globMatcher(pattern)(path));
+}
+
 async function walk(root: string, folder: string, found: string[]): Promise<void> {
   const entries = await readdir(join(root, folder), { withFileTypes: true }).catch(() => []);
   for (const entry of entries) {

@@ -50,6 +50,8 @@ Lines that start with ⚠️ or 🟧 are for the user: pass them on in your next
 |---|---|
 | "pre-approve test plans" | `python .claude/hooks/tdd.py prefs preapprove on` |
 | "manual test plans again" | `python .claude/hooks/tdd.py prefs preapprove off` |
+| "pre-approve red" | `python .claude/hooks/tdd.py prefs preapprove-red on` |
+| "manual red again" | `python .claude/hooks/tdd.py prefs preapprove-red off` |
 | "where are we?" | `python .claude/hooks/tdd.py state` |
 
 Acknowledge in one line and continue what you were doing.

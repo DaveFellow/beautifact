@@ -1,8 +1,9 @@
 // The `bf` command.
-import { build, diff, exportFeature, identify, index, legend, status, watchAdd } from './index.js';
+import { build, diff, exportFeature, identify, index, legend, startWatcher, status, watchAdd } from './index.js';
 import type { CommandOutput } from './types.js';
 import { loadConfig } from './config.js';
 import { insideRoot, refusedWatchedLine, watchedFiles } from './files.js';
+import { hookOutput } from './hook.js';
 import { cleanLine, errorMessage } from './text.js';
 
 export interface CliIo {
@@ -10,10 +11,12 @@ export interface CliIo {
   cwd: string;
   out: (line: string) => void;
   err: (line: string) => void;
+  /** Reads the whole standard input. Only `bf hook` calls it, so other commands never wait on it. */
+  stdin?: () => Promise<string>;
 }
 
 const USAGE =
-  'usage: bf build [--all | <file…>] | identify <file…> | legend | index | status | diff <file> [--from <version>] | export --feature <file> | watch add <glob>';
+  'usage: bf build [--all | <file…>] | identify <file…> | legend | index | status | diff <file> [--from <version>] | export --feature <file> | watch add <glob> | watch | hook';
 
 async function statusLines(root: string): Promise<string[]> {
   const result = await status({ root });
@@ -35,6 +38,16 @@ export async function main(argv: readonly string[], io: CliIo): Promise<number> 
   const files = args.filter((arg, at) => !arg.startsWith('--') && !(fromAt >= 0 && at === fromAt + 1));
   const [first = '', second = ''] = files;
   try {
+    if (command === 'hook') {
+      (await hookOutput(root, (await io.stdin?.()) ?? '')).forEach(out);
+      return 0;
+    }
+    if (command === 'watch' && args.length === 0) {
+      // The folder watchers keep the process running until it is stopped.
+      await startWatcher({ root }, out);
+      out('watching for writes, press Ctrl+C to stop');
+      return 0;
+    }
     if (command === 'build') {
       let named = files;
       let refused: string[] = [];

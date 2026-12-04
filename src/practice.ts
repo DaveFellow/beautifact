@@ -1,27 +1,41 @@
 // Practice lint: warnings that never fail a build.
 import { ownText, type Doc } from './document.js';
-import type { Config } from './types.js';
+import type { Block } from './model.js';
+import type { Config, PracticeRule } from './types.js';
 
 /** The ids that `steps` blocks cite, with any mark. */
 export function citedByTasks(doc: Doc): string[] {
   return doc.blocks.filter((block) => block.type === 'steps').flatMap((block) => block.cites.map((cite) => cite.id));
 }
 
-/** One line per failing block, for the rules the config lists. */
-export function practiceLines(doc: Doc, config: Config, cited: Set<string>): string[] {
-  const lines: string[] = [];
+export interface PracticeMiss {
+  rule: PracticeRule;
+  block: Block;
+  message: string;
+}
+
+/** One miss per failing block and rule, for the rules the config lists. */
+export function practiceMisses(doc: Doc, config: Config, cited: Set<string>): PracticeMiss[] {
+  const misses: PracticeMiss[] = [];
   for (const block of doc.blocks) {
-    const label = block.id ?? `"${block.title}"`;
     const text = ownText(block.children);
+    const miss = (rule: PracticeRule, message: string): void => {
+      misses.push({ rule, block, message });
+    };
     if (config.practice.includes('must-task') && block.type === 'req' && block.classes.includes('must')) {
-      if (block.id === undefined || !cited.has(block.id)) lines.push(`must-task ${label} must requirement is cited by no task`);
+      if (block.id === undefined || !cited.has(block.id)) miss('must-task', 'must requirement is cited by no task');
     }
     if (config.practice.includes('task-done-when') && block.type === 'steps' && !/done when/i.test(text)) {
-      lines.push(`task-done-when ${label} task does not say when it is done`);
+      miss('task-done-when', 'task does not say when it is done');
     }
     if (config.practice.includes('removed-reason') && block.type === 'req' && block.removed && !/\breason\b/i.test(text)) {
-      lines.push(`removed-reason ${label} removed requirement has no reason`);
+      miss('removed-reason', 'removed requirement has no reason');
     }
   }
-  return lines;
+  return misses;
+}
+
+/** The report line of a miss. */
+export function practiceLine({ rule, block, message }: PracticeMiss): string {
+  return `${rule} ${block.id ?? `"${block.title}"`} ${message}`;
 }

@@ -1,0 +1,15 @@
+# Evidence: A01-watched-write-silent
+date:   2026-12-04T07:38:59Z
+commit: f0a8b0f
+src:    sha256 ad3257eb48e6657d (all of src/*.ts as run)
+node:   v24.23.0
+
+$ out="$(hookw docs/login.md)"; code=$?; echo "output: [$out] exit $code"
+output: [] exit 0
+$ ls beautyfact/docs/docs
+login.html
+PASS  the hook prints nothing and exits 0
+PASS  the page exists
+PASS  the source bytes are unchanged
+
+RESULT: PASS

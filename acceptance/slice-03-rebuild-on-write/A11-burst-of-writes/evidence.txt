@@ -1,0 +1,21 @@
+# Evidence: A11-burst-of-writes
+date:   2026-12-04T07:39:11Z
+commit: f0a8b0f
+src:    sha256 ad3257eb48e6657d (all of src/*.ts as run)
+node:   v24.23.0
+
+$ bf build docs/login.md
+$ for v in 1 2 3 4 5; do sed -i -E "s/[0-9]+ min/$v min/" docs/login.md; sleep 0.02; done; sleep 2
+--- watcher output
+watching for writes, press Ctrl+C to stop
+$ ls beautyfact/history/docs/login.md/
+v0001.html
+v0001.md
+v0002.html
+v0002.md
+PASS  the page shows 5 min
+PASS  the page shows none of 1 to 4 min
+PASS  history holds only v0001 and v0002
+PASS  v0002 holds the 5 min source
+
+RESULT: PASS

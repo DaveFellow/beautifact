@@ -1,0 +1,12 @@
+# Evidence: A04-hook-time-cap
+date:   2026-12-04T07:38:59Z
+commit: f0a8b0f
+src:    sha256 ad3257eb48e6657d (all of src/*.ts as run)
+node:   v24.23.0
+
+$ cp "$REPO/specs.md" docs/specs.md
+hook on specs.md took 57 ms, exit 0
+PASS  the hook built the page for specs.md
+PASS  it took at most 1000 ms
+
+RESULT: PASS

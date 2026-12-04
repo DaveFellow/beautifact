@@ -1,0 +1,15 @@
+# Evidence: A02-unwatched-write
+date:   2026-12-04T07:38:59Z
+commit: f0a8b0f
+src:    sha256 ad3257eb48e6657d (all of src/*.ts as run)
+node:   v24.23.0
+
+$ mkdir -p notes && printf "## Session timeout\n<!-- bf:sec x8r5 -->\n" > notes/todo.md
+$ out="$(hookw notes/todo.md)"; code=$?; echo "output: [$out] exit $code"
+output: [] exit 0
+$ find beautyfact -type f
+beautyfact/config.json
+PASS  the hook prints nothing and exits 0
+PASS  only config.json is under beautyfact/
+
+RESULT: PASS

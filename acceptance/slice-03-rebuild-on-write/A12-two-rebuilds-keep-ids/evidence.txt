@@ -1,0 +1,76 @@
+# Evidence: A12-two-rebuilds-keep-ids
+date:   2026-12-04T07:39:14Z
+commit: f0a8b0f
+src:    sha256 ad3257eb48e6657d (all of src/*.ts as run)
+node:   v24.23.0
+
+$ for n in 1 2 3 4 5 6 7 8; do printf "### Requirement: Rule %s\n<!-- bf:req -->\n" "$n" > docs/f$n.md; done
+wrote: docs/f1.md o3dq
+wrote: docs/f3.md in3s
+wrote: docs/f4.md jaqb
+wrote: docs/f2.md dtj2
+wrote: docs/f5.md lffr
+wrote: docs/f6.md uut6
+wrote: docs/f8.md xmo2
+wrote: docs/f7.md bncs
+exit codes: 00000000
+$ grep -h "bf:req" docs/f*.md
+<!-- bf:req o3dq -->
+<!-- bf:req dtj2 -->
+<!-- bf:req in3s -->
+<!-- bf:req jaqb -->
+<!-- bf:req lffr -->
+<!-- bf:req uut6 -->
+<!-- bf:req bncs -->
+<!-- bf:req xmo2 -->
+$ cat beautyfact/ids.json
+{
+  "ids": {
+    "o3dq": {
+      "title": "Requirement: Rule 1",
+      "file": "docs/f1.md",
+      "status": "active"
+    },
+    "in3s": {
+      "title": "Requirement: Rule 3",
+      "file": "docs/f3.md",
+      "status": "active"
+    },
+    "jaqb": {
+      "title": "Requirement: Rule 4",
+      "file": "docs/f4.md",
+      "status": "active"
+    },
+    "dtj2": {
+      "title": "Requirement: Rule 2",
+      "file": "docs/f2.md",
+      "status": "active"
+    },
+    "lffr": {
+      "title": "Requirement: Rule 5",
+      "file": "docs/f5.md",
+      "status": "active"
+    },
+    "uut6": {
+      "title": "Requirement: Rule 6",
+      "file": "docs/f6.md",
+      "status": "active"
+    },
+    "xmo2": {
+      "title": "Requirement: Rule 8",
+      "file": "docs/f8.md",
+      "status": "active"
+    },
+    "bncs": {
+      "title": "Requirement: Rule 7",
+      "file": "docs/f7.md",
+      "status": "active"
+    }
+  },
+  "replacements": {}
+}
+PASS  all eight commands exit 0
+PASS  eight different ids
+PASS  ids.json lists all eight
+
+RESULT: PASS

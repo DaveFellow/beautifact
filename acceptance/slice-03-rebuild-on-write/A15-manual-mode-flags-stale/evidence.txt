@@ -1,0 +1,18 @@
+# Evidence: A15-manual-mode-flags-stale
+date:   2026-12-04T07:39:15Z
+commit: f0a8b0f
+src:    sha256 ad3257eb48e6657d (all of src/*.ts as run)
+node:   v24.23.0
+
+$ sed -i 's/"mode": "auto"/"mode": "manual"/' beautyfact/config.json
+$ bf build docs/login.md
+$ sed -i 's/15 min/30 min/' docs/login.md
+$ out="$(hookw docs/login.md)"; code=$?; echo "output: [$out] exit $code"
+output: [] exit 0
+$ status="$(bf status)"; echo "$status"
+stale: docs/login.md beautyfact/docs/docs/login.html
+PASS  the hook prints nothing and exits 0
+PASS  pages and history are unchanged
+PASS  status lists the page as stale
+
+RESULT: PASS

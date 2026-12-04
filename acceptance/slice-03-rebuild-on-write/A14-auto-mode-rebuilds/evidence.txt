@@ -1,0 +1,14 @@
+# Evidence: A14-auto-mode-rebuilds
+date:   2026-12-04T07:39:15Z
+commit: f0a8b0f
+src:    sha256 ad3257eb48e6657d (all of src/*.ts as run)
+node:   v24.23.0
+
+$ bf build docs/login.md
+$ sed -i 's/15 min/30 min/' docs/login.md
+$ out="$(hookw docs/login.md)"; code=$?; echo "output: [$out] exit $code"
+output: [] exit 0
+PASS  the hook prints nothing and exits 0
+PASS  the page has 30 min on 2 lines
+
+RESULT: PASS

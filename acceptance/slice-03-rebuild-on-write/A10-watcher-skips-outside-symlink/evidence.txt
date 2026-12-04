@@ -1,0 +1,20 @@
+# Evidence: A10-watcher-skips-outside-symlink
+date:   2026-12-04T07:39:06Z
+commit: f0a8b0f
+src:    sha256 ad3257eb48e6657d (all of src/*.ts as run)
+node:   v24.23.0
+
+$ printf "## Outside\n<!-- bf:sec q9z1 -->\n" > "$WORKDIR/outside.md"
+$ ln -s "$WORKDIR/outside.md" docs/outside.md; printf "\n" >> docs/outside.md; sleep 2
+$ sed -i 's/15 min/45 min/' docs/login.md; sleep 2
+--- watcher output
+watching for writes, press Ctrl+C to stop
+W-symlink "docs/outside.md" resolves outside the project root, so it is skipped
+$ cat beautyfact/build.log
+W-symlink "docs/outside.md" resolves outside the project root, so it is skipped
+PASS  no page for the outside file
+PASS  nothing under beautyfact/ holds q9z1
+PASS  one warning names docs/outside.md
+PASS  the other write was still rebuilt
+
+RESULT: PASS

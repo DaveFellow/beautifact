@@ -4,7 +4,7 @@ Not in v1. Moved from `specs.md`. UI items are in `UI-BACKLOG.md`. Decided behav
 
 ## What to check
 
-- Two open questions, not decided: whether an SDD framework is worth using, and a `history` cap in `beautyfact/config.json`. A one-file-per-block layout is sketched under the first.
+- Not decided: whether an SDD framework is worth using, a `history` cap in `beautyfact/config.json`, and the format of the history redesign (fewer files). A one-file-per-block layout is sketched under the first.
 - RF-51 drops the rule that an `ac` block needs one When and at least one Then.
 - A type can add field labels beside Given, When, Then, And, and But, and can leave any of those five out.
 - The kit terminal prints the fix arrow as `→`, or `->` when `→` cannot be shown. A69–A72 keep the caret form.
@@ -63,6 +63,42 @@ The file name is the id. The hint repeats it. A mismatch is reported and not rew
 Citations stay `^`, `~`, and `>`. Lint already resolves an id across watched files, so a scenario file can cite a requirement file with no new mark.
 
 One page per file needs no parser change and makes the area unreadable, so the join is the part worth building. The hook change is the other part: today a write rebuilds that file alone.
+
+## Build
+
+### Build HTML pages in parallel
+
+Build several pages at the same time when `bf build` gets more than one file. Today `src/build.ts` builds them one by one. A single file gains little.
+
+- **Measure first:** time a build of many files, to see whether it is slow enough to matter.
+- **Try first:** each file's build scans the watched files again. One shared scan may save more time than threads (several workers inside one program).
+- **Can run in parallel:** reading the Markdown and creating the HTML.
+- **Must stay in order:** choosing ids and saving `beautyfact/ids.json`. Otherwise two files could get the same id.
+- **Must not change:** the pages, ids, history, and order of messages in `beautyfact/build.log`.
+
+Not decided: whether to use threads, and how many files to build at once.
+
+## History
+
+### Redesign history to store fewer files
+
+History must be redesigned so it stops storing so many files. Today each build adds a `vNNNN.md` and a `vNNNN.html` per source ([RF-19](specs.md#L115)).
+
+**Proposal: one JSON file of changes**
+
+- It holds an array of arrays. Each build adds one array of change objects.
+- A change is `{ line: number, action: 'A' | 'M' | 'D', content: string }`. `A` is added, `M` is modified, `D` is deleted.
+- `line` counts in the previous build's version.
+- To rebuild a version, apply the arrays from index 0 up to that version.
+
+**Alternative:** keep one numbered file per build, as today.
+
+**Cache:** built files may also be cached in a gitignored folder. The beautyfact project config turns this on or off.
+
+Not decided, noted when this was added:
+
+- Whether an `A` line goes before or after its `line` number.
+- The [history version cap](#history-version-cap) would drop index 0, which every later version needs.
 
 ## Settings
 

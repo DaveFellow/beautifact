@@ -43,7 +43,7 @@ Read:
 5. Never edit, add, remove, skip, or weaken a test, and never touch the locked configuration. If a test looks wrong or contradicts the specs, stop and report it instead of working around it.
 6. Tick (`- [ ]` → `- [x]`) each item of the slice in `tasks.md` that your code completes. Never edit test plans.
 7. Run `test_command` from `workdir`. If `verify_command` is not empty, run it too, and fix your production code until both pass. Run no other command.
-8. When a detail is unsettled, follow **Ask or assume** in `.claude/rules/workflow.md`. A question goes under NOTES, which stops the run. A choice someone can see goes under ASSUMPTIONS, which does not. Adjustable values are named constants.
+8. When a detail is unsettled, follow **Ask or assume** in `.claude/rules/workflow.md`. A question goes under NOTES, which stops the run. A choice someone can see goes under ASSUMPTIONS, which does not. Keep it on one line, with every option you really considered; leave `Other options` out when there was only one. Adjustable values are named constants.
 9. On a fix round, fix exactly the quoted failures or findings, then rerun both commands.
 
 ## Report
@@ -58,7 +58,7 @@ CHANGED FILES:
 STORIES: <story ids added or changed; or "none">
 SUSPECT TESTS: <test and why it looks wrong; or "none">
 ASSUMPTIONS:
-- [<part>] «<what>»: <value> — <why>. Change it in <place>.
+- [<part>] «<what>»: <value> — <why>. Change it in <place>. Other options: <option> (<why not>); <option> (<why not>).
 (or "none")
 NOTES: <only what the user must decide, for example "add dependency X?"; or "none">
 ```

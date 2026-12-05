@@ -33,7 +33,7 @@ rules:
     - 'The design inherits the stack, architecture, dependency policy, and security baseline in CLAUDE.md and .claude/rules/ and says so in its Context section. It records only decisions, rejected alternatives, risks, and boundaries, as decision entries (D-ids) per the writing rules, each marked as already approved or new.'
     - 'If the project has a design source, include a section mapping each screen and component to its design node-ids, variants, and states.'
     - 'Include a Security section for anything touching trust boundaries, files, archives, network, or secrets - inputs validated and threats addressed.'
-    - 'Record every assumption in decisions/<part>.md at the repo root, as .claude/rules/workflow.md says, and link to that file from the design. Adjustable values become named constants.'
+    - 'Record every assumption in decisions/<part>.md at the repo root, as .claude/rules/workflow.md says, with every other option really considered and why it was not chosen, and link to that file from the design. Adjustable values become named constants.'
     - 'Do not add a framework, library, or service, and do not include a task breakdown.'
   tasks:
     - 'tasks.md is the slice map - one section per slice ("## N. Slice N · <name>") in build order, each with a "- **Status:** pending" line, a "- **Delivers:**" line naming the capability requirements it implements (`capability` › «Requirement»), a "- **Depends on:**" line, and implementation tasks as checkboxes. Every requirement in the specs is delivered by exactly one slice.'

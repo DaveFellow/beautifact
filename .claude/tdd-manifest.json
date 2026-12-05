@@ -1,20 +1,20 @@
 {
-  "kit_version": "0.4.0",
+  "kit_version": "0.5.0",
   "files": {
     "skills/tdd/SKILL.md": "586c3d6922c961fdd74d6f06ecce435ee9a32cdaf4262f669fc868e51573a5db",
     "agents/acceptance-writer.md": "04176746c90c51cf737bab0256e7ce16146d991382c170bfd4780dc5be333deb",
     "agents/design-auditor.md": "af4d3b90ebfc175488d1856c62d84cdec02292c6df4e428d2109263a947ef289",
-    "agents/implementer.md": "2a5927161ee2c929e2299c2409e11a7af5f38b6f4482e1951c6c6ea247e2ee00",
+    "agents/implementer.md": "7a8c09d853b10f1e62637ed5a5e4cc00820238d272b2d65882459c5399e428ad",
     "agents/mutation-auditor.md": "bac282b3005a193dcfcc6dcd3e5ff6fd943fd7ec98f2fd497f612bd521fe200c",
     "agents/refactorer.md": "ac82d5c5f0430104225ec1ef26faedf3058f2a8460c90de25cb21b48ce6a298d",
     "agents/reviewer.md": "61b607b4a38466fe9e6676c6ee221d982dbeb395982caa97db1924878046484f",
     "agents/security-auditor.md": "399011293082b78d05da7e13f168b5531f9facc5944b7fe97201e5e2e63fe0f4",
     "agents/test-auditor.md": "718480ee02c71b754cb8817197cc4546450869e8551f951686d171ee0d19574b",
-    "agents/test-planner.md": "9fee0f62bb48b9b256e3070ca0d1c1fbf81a896d6e267920cf85419c6094458a",
+    "agents/test-planner.md": "b9ad193a31e42b459ed24d24f142fe434e86748b7547e7461f1fd7da15f16ecb",
     "agents/test-writer.md": "48c6ea2c8818ef01125dbefa012f9e3dfdae6e6fa4206f3c2e50e6a1d9d83708",
     "hooks/design_guard.py": "9ca7aa2c367ba13af81ed49b979760357dd68a199e09f37a729c7fb000bb178e",
     "hooks/open_preview.py": "8c866118b03006fdd144bd267b2c94343c804009515c17322a231c5cb79bb5ee",
-    "hooks/tdd.py": "dbd0a753d63984856522d10d538dc48cc2c985615bd5b14c764c1db13c44cc23",
+    "hooks/tdd.py": "2ce8731c5f612a274c07fe5f7e1dad3a1e2fc8f25e82b9141bf01fb904ddb9d9",
     "hooks/tests_lock.py": "c9e5999c2f46252f184c2ee99c105828b52495c29555193964be11759113b060"
   }
 }

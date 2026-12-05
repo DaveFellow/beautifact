@@ -60,7 +60,7 @@ If the project has a design source, take labels, copy, roles, variants, and stat
 3. **Concrete values.** Use exact UI copy (in «»), names, numbers (`200 items`), routes and status codes, and statuses from the specs, `design.md`, and the design source, so the test needs no guessing.
 4. **Do not invent behavior** the specs do not promise. When a detail is unsettled, apply **Ask or assume** in `.claude/rules/workflow.md`:
    - **Ask:** list it under NOTES with a recommended value. Two sources that disagree are always a question.
-   - **Assume:** choose a value, use it in the entries, and list it under `## Assumptions`, before `## Summary`, as `- [<part>] «<what>»: <value> — <why>. Change it in <place>.` Never put an assumption under NOTES: NOTES stops the run.
+   - **Assume:** choose a value, use it in the entries, and list it under `## Assumptions`, before `## Summary`, as `- [<part>] «<what>»: <value> — <why>. Change it in <place>. Other options: <option> (<why not>); <option> (<why not>).` Keep it on one line, with every option you really considered; leave `Other options` out when there was only one. Never put an assumption under NOTES: NOTES stops the run.
 5. **Tags:**
    - 🔵 `[logic]`: domain or main behavior, observed without React.
    - 🟠 `[ui]`: what the user sees and does in the renderer (representation, accessibility, interaction, wiring); never a domain algorithm again.

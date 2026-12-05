@@ -281,11 +281,16 @@ def record_decisions(state):
                 ids.append(int(match.group(1)))
                 if match.group(2).startswith(key):
                     same = (index, match.group(1))
+        text, _, options = text.partition(" Other options: ")
         source = f" (change {state['change'][:3]}, slice {state['slice']})"
+        more = [f"  - Other options: {options}"] if options else []
         if same:
-            lines[same[0]] = f"- D{same[1]} {text}{source}"
+            end = same[0] + 1
+            while end < len(lines) and lines[end].startswith("  "):
+                end += 1
+            lines[same[0]:end] = [f"- D{same[1]} {text}{source}"] + more
         else:
-            lines.append(f"- D{max(ids) + 1} {text}{source}")
+            lines += [f"- D{max(ids) + 1} {text}{source}"] + more
         path.write_text("\n".join(lines) + "\n", encoding="utf-8")
         written.append(path.relative_to(ROOT).as_posix())
     return sorted(set(written))

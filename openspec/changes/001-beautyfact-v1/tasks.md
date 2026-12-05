@@ -32,7 +32,7 @@
 
 ## 3. Slice 3 · Rebuild on write
 
-- **Status:** in progress
+- **Status:** accepted
 - **Delivers:** `agent` › «Silent hook», «Practice fix prompt», «File watcher», «Rebuilds at the same time»; `wizard` › «Two modes»
 - **Depends on:** Slice 2
 
@@ -44,7 +44,7 @@
 
 ## 4. Slice 4 · Project install
 
-- **Status:** pending
+- **Status:** in progress
 - **Delivers:** `agent` › «Generated skill», «Always-on line», «Read guard»; `wizard` › «Detect framework», «Framework files unchanged», «Non-interactive init»
 - **Depends on:** Slice 3
 

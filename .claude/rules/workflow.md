@@ -61,11 +61,12 @@ When the specs, `design.md`, and the rules do not settle something, judge it by 
   - changes a locked test or locked config
 - **Check where the value ends up.** 80 characters for a title on screen is an assumption. 80 characters for a database column is a question.
 - **When unsure which kind it is,** ask.
-- **Record an assumption in one line:** `[<part>] «<what>»: <value> — <why>. Change it in <place>.` Example: `[cart] «Title length»: 80 characters — fits on one line. Change it in src/limits.ts.`
+- **Record an assumption in one line:** `[<part>] «<what>»: <value> — <why>. Change it in <place>. Other options: <option> (<why not>); <option> (<why not>).` Example: `[cart] «Title length»: 80 characters — fits on one line. Change it in src/limits.ts. Other options: 60 characters (cuts long names); no limit (breaks the layout).`
+- **List every option you really considered,** and why you did not choose it. Leave `Other options` out when there was only one. Never invent options.
 - **`<part>` is the spec folder it affects,** or `general` when none fits.
 - **Every assumption ends up in `decisions/<part>.md`.** Read the matching files before choosing: reuse a value already there.
   - **During `/tdd`,** the engine writes the file when the user accepts the slice. Agents do not edit it.
-  - **In planning and other chats,** add the line yourself, as `- D<next id in that file> «<what>»: …`. If the same «<what>» is there, replace its line and keep its id.
+  - **In planning and other chats,** add the line yourself, as `- D<next id in that file> «<what>»: …`, with `  - Other options: …` on the line below. If the same «<what>» is there, replace its lines and keep its id.
 - **Decisions the user made** stay in `design.md` and the specs, not here.
 - **Ask once, in planning.** Put every open choice in one list, with a recommended value for each. The user can answer "ok, except 3".
 - **Give adjustable values a named constant,** so changing one is a small edit.

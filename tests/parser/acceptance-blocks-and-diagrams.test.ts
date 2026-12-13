@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { build, exportFeature } from '../../src/index.js';
 import { attr, descendants, textOf, type HtmlElement } from '../support/html.js';
-import { makeProject } from '../support/project.js';
+import { makeProject, type Project } from '../support/project.js';
+import { runSplit, type SplitRun } from '../support/split-run.js';
 
 function acceptanceSource(items: string[]): string {
   return `### Requirement: Login lockout
@@ -26,6 +27,30 @@ function fieldsOf(block: HtmlElement): string[] {
   return descendants(block)
     .filter((element) => element.attrs.has('data-field') && !insideAnotherField(element))
     .map((element) => attr(element, 'data-field') ?? '');
+}
+
+/** The top-level field elements of a block, in page order. */
+function topFields(block: HtmlElement): HtmlElement[] {
+  const insideAnotherField = (element: HtmlElement): boolean => {
+    let parent = element.parent;
+    while (parent && parent !== block) {
+      if (parent.attrs.has('data-field')) return true;
+      parent = parent.parent;
+    }
+    return false;
+  };
+  return descendants(block).filter((element) => element.attrs.has('data-field') && !insideAnotherField(element));
+}
+
+/** The text of each top-level field of a block, in page order. */
+function fieldTextsOf(block: HtmlElement): string[] {
+  return topFields(block).map((element) => textOf(element));
+}
+
+/** Lines on the standard output, the error stream, and in `beautifact/build.log` that hold `p9w3` or a shape code. */
+function shapeLines(project: Project, run: SplitRun): string[] {
+  const log = (project.text('beautifact/build.log') ?? '').split(/\r?\n/).filter((line) => line !== '');
+  return [...run.out, ...run.err, ...log].filter((line) => ['p9w3', 'missing-when', 'missing-then'].some((word) => line.includes(word)));
 }
 
 describe('Acceptance blocks and diagrams', () => {
@@ -65,32 +90,42 @@ describe('Acceptance blocks and diagrams', () => {
     expect(fieldsOf(project.page().get('p9w3'))).toEqual(['given', 'when', 'then', 'then', 'but']);
   });
 
-  it('T4.3 an acceptance block with no When is reported', async () => {
-    // Test T4.3 «Missing When or Then is reported»: the report names the missing When for `p9w3`
+  it('T4.3 an acceptance block with no When is not reported', async () => {
+    // Test T4.3 «Missing When or Then is reported»: `bf build docs/login.md` exits with code 0 and writes `beautifact/docs/docs/login.html`; block `p9w3` is a `dl` whose fields are `data-field="given"` then `data-field="then"`, holding «4 failed attempts» and «login is blocked»; no line on the standard output, on the error stream, or in `beautifact/build.log` holds `p9w3`, `missing-when`, or `missing-then`
     const project = makeProject({
       'docs/login.md': acceptanceSource(['**Given** 4 failed attempts', '**Then** login is blocked']),
     });
 
-    const result = await build({ root: project.root, files: ['docs/login.md'] });
+    const run = await runSplit(project, ['build', 'docs/login.md']);
 
-    const lines = result.report.filter((line) => line.includes('p9w3'));
-    expect(lines, 'report lines naming p9w3').toHaveLength(1);
-    expect(lines[0]).toMatch(/\bwhen\b/i);
-    expect(lines[0]).not.toMatch(/\bthen\b/i);
+    expect(run.code, 'exit code').toBe(0);
+    expect(project.bytes('beautifact/docs/docs/login.html'), 'page is written').toBeDefined();
+    const block = project.page().get('p9w3');
+    expect(block.tag).toBe('dl');
+    expect(fieldsOf(block)).toEqual(['given', 'then']);
+    const texts = fieldTextsOf(block);
+    expect(texts[0]).toContain('4 failed attempts');
+    expect(texts[1]).toContain('login is blocked');
+    expect(shapeLines(project, run), 'lines holding p9w3, missing-when, or missing-then').toEqual([]);
   });
 
-  it('T4.4 an acceptance block with no Then is reported', async () => {
-    // Test T4.4 «Missing When or Then is reported»: the report names the missing Then for `p9w3`
+  it('T4.4 an acceptance block with no Then is not reported', async () => {
+    // Test T4.4 «Missing When or Then is reported»: `bf build docs/login.md` exits with code 0 and writes `beautifact/docs/docs/login.html`; block `p9w3` is a `dl` whose fields are `data-field="given"` then `data-field="when"`, holding «4 failed attempts» and «the user fails once more»; no line on the standard output, on the error stream, or in `beautifact/build.log` holds `p9w3`, `missing-when`, or `missing-then`
     const project = makeProject({
       'docs/login.md': acceptanceSource(['**Given** 4 failed attempts', '**When** the user fails once more']),
     });
 
-    const result = await build({ root: project.root, files: ['docs/login.md'] });
+    const run = await runSplit(project, ['build', 'docs/login.md']);
 
-    const lines = result.report.filter((line) => line.includes('p9w3'));
-    expect(lines, 'report lines naming p9w3').toHaveLength(1);
-    expect(lines[0]).toMatch(/\bthen\b/i);
-    expect(lines[0]).not.toMatch(/\bwhen\b/i);
+    expect(run.code, 'exit code').toBe(0);
+    expect(project.bytes('beautifact/docs/docs/login.html'), 'page is written').toBeDefined();
+    const block = project.page().get('p9w3');
+    expect(block.tag).toBe('dl');
+    expect(fieldsOf(block)).toEqual(['given', 'when']);
+    const texts = fieldTextsOf(block);
+    expect(texts[0]).toContain('4 failed attempts');
+    expect(texts[1]).toContain('the user fails once more');
+    expect(shapeLines(project, run), 'lines holding p9w3, missing-when, or missing-then').toEqual([]);
   });
 
   it('T4.5 two acceptance blocks export as two Gherkin scenarios', async () => {

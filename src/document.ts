@@ -279,19 +279,6 @@ function structure(nodes: Node[], ctx: Context, parent: Block | undefined): Node
   return out;
 }
 
-function lintAcceptance(ctx: Context): void {
-  for (const block of ctx.blocks) {
-    if (block.config.fields === undefined) continue;
-    const fields = gherkinSteps(block).map((step) => step.field);
-    const label = block.id ?? `"${block.title}"`;
-    for (const needed of ['when', 'then']) {
-      if (!fields.includes(needed)) {
-        ctx.issues.push({ code: `missing-${needed}`, label, message: `acceptance block has no ${needed.slice(0, 1).toUpperCase()}${needed.slice(1)}`, warning: false });
-      }
-    }
-  }
-}
-
 // Drops each fenced block, the fence lines included. A lazy pattern from every fence line cost quadratic time on a long
 // fence line; this scans line by line instead.
 function stripFences(source: string): string {
@@ -363,7 +350,6 @@ function lintProtocolRelative(source: string, ctx: Context): void {
 export function parseDocument(source: string, config: Config): Doc {
   const ctx: Context = { config, types: new Map(Object.entries(config.types)), blocks: [], issues: [], fixes: [], trail: [] };
   const nodes = structure(parseBlocks(toLines(source)), ctx, undefined);
-  lintAcceptance(ctx);
   lintProtocolRelative(source, ctx);
   return { nodes, blocks: ctx.blocks, issues: ctx.issues, fixes: ctx.fixes };
 }

@@ -57,6 +57,10 @@ Its template writes **Given**, **When**, and **Then** in one numbered line. RF-0
 
 Tables, images, blockquotes, and horizontal rules reach the page as text. A task checkbox reaches it as plain `[ ]` text. A component for them needs a parser node, or must read the raw text (`NEW-6`, `MD-9` to `MD-14`).
 
+### PAR-4 Scenario name after change 002
+
+After change `002-drop-ac-cardinality` is archived, rename the scenario «Missing When or Then is reported» to «Missing When or Then is not reported» in `openspec/specs/hints/spec.md`. Its THEN already says the shape is not reported. Change 002 could not rename it, because a MODIFIED requirement must keep every scenario name. See `design.md` K1 of change 002.
+
 ## Review
 
 ### RVW-1 Review state

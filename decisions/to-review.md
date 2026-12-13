@@ -115,8 +115,14 @@ These were taken on your standing approval, or when you asked me to decide. To c
   - 📌 **Decision:** in `openspec/changes/002-drop-ac-cardinality/tasks.md`, the **Delivers** line now separates capabilities with `;`: `hints` › «Gherkin fields»; `parser` › «Auto-fix», «Feature export».
   - 💡 **Why:** the engine reads each `;` part as one capability. With commas, it looked for «Auto-fix» and «Feature export» in `hints`. Both are in `parser`. The scope is unchanged. Change 001 used the same `;` form.
   - ❌ **Rejected:** copying the two requirements into the `hints` spec (they are parser behavior, and would duplicate scenarios). Changing how the engine reads the line (that is code, outside a spec fix).
+- [ ] R28 🧭 «Scenario name says the opposite» ↩️ easy to undo
+  - 📌 **Decision:** the scenario keeps the name «Missing When or Then is reported» in this change. Its THEN, which says the shape is not reported, is the promise.
+  - 📌 **Decision:** written as known limit K1 in `openspec/changes/002-drop-ac-cardinality/design.md`, and as `PAR-4` in `BACKLOG.md`: rename it in `openspec/specs/hints/spec.md` after the archive.
+  - 💡 **Why:** I tried the rename. `openspec validate` then reports an error: a MODIFIED requirement must keep every scenario name of the main spec, and archive refuses to drop one.
+  - 💡 **Why:** the plan entries T1.2, T4.3, and T4.4 keep the old name too, so they still match the scenario. No test plan or test changed.
+  - ❌ **Rejected:** renaming it now (validation error, archive refuses). Merging it into «Missing When is not reported» and «Missing Then is not reported» (drops a scenario). Editing the main spec now (it changes only when the change is archived).
 
 ## Approval state
 
 - [ ] Slice 4 · Project install (R1 to R26)
-- [ ] Change 002 · Slice 1 · Gherkin shape (R27)
+- [ ] Change 002 · Slice 1 · Gherkin shape (R27 to R28)

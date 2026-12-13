@@ -19,6 +19,14 @@ The stack, layers, allowed dependencies, and security baseline stay as `CLAUDE.m
   - ❌ **Rejected:** dropping it only for `ac`.
   - 💡 **Why:** the check currently runs on every type that has `fields`.
 
+## Known limits
+
+- [ ] K1 🧭 «Scenario name says the opposite»
+  - 📌 **Decision:** in the `hints` spec, «Gherkin fields» keeps the scenario name «Missing When or Then is reported». Its THEN is the promise: the page shows the fields that are present, and the build does not report that shape.
+  - 💡 **Why:** a MODIFIED requirement must keep every scenario name the main spec has. `openspec validate` reports a renamed one as an error, and archive refuses to drop it.
+  - 📌 **Decision:** after the archive, rename it to «Missing When or Then is not reported» in `openspec/specs/hints/spec.md`. Tracked as `PAR-4` in `BACKLOG.md`.
+  - ❌ **Rejected:** renaming it in this change (validation error, archive refuses). Merging it into «Missing When is not reported» and «Missing Then is not reported» (drops a scenario).
+
 ## Security
 
 - Markdown stays untrusted input. Field text is escaped as it is today. The parser still makes no network call.

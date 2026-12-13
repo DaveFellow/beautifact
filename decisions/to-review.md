@@ -1,0 +1,114 @@
+# Choices to review
+
+## What to check
+
+- R3 and R4 change or skip earlier locked tests.
+- R6 is a likely fix for lost ids. It is not confirmed.
+- R9 and R10 leave security limits open.
+- R24 leaves a hang in place. Check this one first.
+
+These were taken on your standing approval, or when you asked me to decide. To change one, name its id, such as "change R9".
+
+## Slice 4 · Project install
+
+- [ ] R1 🧭 «Windows and Linux checks»
+  - 📌 **Decision:** Windows skips 8 earlier tests whose setup it cannot create. Linux keeps every check. See `design.md` D10.
+  - 💡 **Why:** you chose to split the acceptance criteria. Skipped behavior is marked not verified on Windows.
+- [ ] R2 🧭 «Two per-platform values»
+  - 📌 **Decision:** `T25.1` expects `\` separators on Windows. `001-S03-T5.14` holds another running process id there.
+- [ ] R3 🧭 «Test lock record»
+  - 📌 **Decision:** the record was reset once for the 8 edited test files.
+- [ ] R4 🧭 «Later test edits»
+  - 📌 **Decision:** `001-S04-T1.3`, the hook entry tests, and `001-S04-T9.1` changed after the tests were first locked, then locked again.
+- [ ] R5 🧭 «Spec Kit name»
+  - 📌 **Decision:** `speckit`. See `design.md` D11.
+- [ ] R6 🧭 «Lost ids on Windows»
+  - 📌 **Decision:** fixed during implementation in `src/lock.ts`, with a 500 ms retry when Windows denies the lock.
+  - 💡 **Why:** it was found by reading the code. No test targets either cause.
+- [ ] R7 🔒 «Hook command»
+  - 📌 **Decision:** `npx --no-install bf hook`. You chose `npx`; I added `--no-install`.
+  - 💡 **Why:** plain `npx` can download an unrelated package named `bf` and run it.
+- [ ] R8 🧭 «Skill description»
+  - 📌 **Decision:** the value is in double quotes, so the skill header is valid YAML. Not tried in Claude Code or Cursor.
+- [ ] R9 🔒 «Names in the skill file»
+  - 📌 **Decision:** names from the config are not limited to a name's shape. Recorded in `BACKLOG.md`.
+  - ❌ **Rejected:** limiting them now.
+- [ ] R10 🔒 «Other audit hardening»
+  - 📌 **Decision:** not done now: the check-then-write race, a few more invisible characters, and re-reading an edited settings file as JSON before it is written. Hard links moved to R12.
+  - 💡 **Why:** the audits rated neither as exploitable by a cloned project alone.
+- [ ] R11 🔒 «Targets init cannot add to»
+  - 📌 **Decision:** added a scenario and tests. Such a file stays unchanged, with one warning line.
+  - 💡 **Why:** a settings file left unchanged also misses the read guard. The warning line is the only sign.
+
+- [ ] R12 🔒 «Hard-linked targets»
+  - 📌 **Decision:** init leaves a file with more than one hard link unchanged, with one warning line.
+  - 💡 **Why:** writing it also changes a file that may be outside the project.
+  - ❌ **Rejected:** writing it anyway.
+- [ ] R13 🧭 «Unusable existing config»
+  - 📌 **Decision:** init writes nothing and prints the config error line. This is what the code already did.
+  - ❌ **Rejected:** writing the other files from default choices, which would not match your config.
+- [ ] R14 🔒 «Invalid tag in the skill»
+  - 📌 **Decision:** the skill shows `div` for it. Names stay as in R9.
+  - ❌ **Rejected:** listing tags under the known limit.
+
+- [ ] R15 🧭 «Test hook in the public API»
+  - 📌 **Decision:** `onLockBreak` stays an optional field of `BuildOptions`, written in `design.md` as test-only.
+  - 💡 **Why:** it is already built and tested, and no `bf` command can set it.
+  - ❌ **Rejected:** hiding it from the exported types, which changes code and a locked test.
+
+- [ ] R16 🧭 «Hint rule wording»
+  - 📌 **Decision:** the two existing hint-rule lines in the skill are now an assumption, and `001-S04-T13.4` checks them word for word.
+  - 💡 **Why:** without a check, the skill could lose the hint rule and every test would still pass.
+  - ❌ **Rejected:** checking only that some hint rule is there.
+
+- [ ] R17 🧭 «Second test pause point in the lock»
+  - 📌 **Decision:** the engine queued `001-S04-T15.3`, which needs a second test-only pause point inside the stale check. I let it go ahead.
+  - 💡 **Why:** it checks that a running holder's lock is not deleted, so no id or history version is lost.
+  - ❌ **Rejected:** leaving the re-read of the lock with no test.
+
+- [ ] R18 🔒 «Write race and piped answers»
+  - 📌 **Decision:** both are written in `design.md` as known limits and added to `BACKLOG.md`. No code changed.
+  - 💡 **Why:** the race needs a local process already able to write in the project. The piped input comes from you.
+  - ❌ **Rejected:** safer writes and a stdin cap now, which reopens the code and the test loop.
+- [ ] R19 🧭 «No usable answer»
+  - 📌 **Decision:** `design.md` now says init stops and writes nothing, as the code already does.
+
+- [ ] R20 🔒 «Global `bf` in the hook»
+  - 📌 **Decision:** written in `design.md` as a known limit and added to `BACKLOG.md`. The hook command stays `npx --no-install bf hook`, which you chose.
+  - 💡 **Why:** not confirmed against npm. If it is true, an unrelated global `bf` would receive what the agent writes, in a project without beautyfact installed.
+  - ❌ **Rejected:** pointing the hook at the project's own copy now, which changes your choice of `npx`, a locked test, and the code.
+
+- [ ] R21 🔒 «Edited settings are not read back»
+  - 📌 **Decision:** written in `design.md` as a known limit. It is already in `BACKLOG.md`. No code changed.
+  - 💡 **Why:** no insert fault is known. If one appeared, init could write a settings file without the read guard and still report success.
+  - ❌ **Rejected:** adding the check now. It is small, but no test can reach it and it reopens the code and test loop.
+
+- [ ] R22 🧭 «`init` in the library»
+  - 📌 **Decision:** `init` and `InitOptions` stay exported from the library, and `design.md` now says so. No code changed.
+  - 💡 **Why:** it is already built, and removing a public function later is the harder change, so check this one.
+  - ❌ **Rejected:** keeping `init` internal, which changes code and may break locked tests.
+
+- [ ] R23 🔒 «Windows junctions»
+  - 📌 **Decision:** `design.md` now says a junction counts as a symlink. Added a test to `BACKLOG.md`. No code changed.
+  - 💡 **Why:** Node on this machine reports a junction as a symbolic link. `bf init` itself was not run against one.
+  - ❌ **Rejected:** adding the scenario and test now, which reopens the code and test loop.
+
+- [ ] R24 🔒 «Unreadable lock hangs every command»
+  - 📌 **Decision:** written in `design.md` as a known limit and added to `BACKLOG.md`. No code changed.
+  - 💡 **Why:** it needs a lock file you cannot read, for example one left by another user. The security audit found it by reading the code; it was not run.
+  - ⚠️ **Risk:** until the file `beautyfact/.lock` is deleted, every command and the hook wait forever.
+  - ❌ **Rejected:** fixing it now, which reopens the locked tests and the code loop.
+
+- [ ] R25 🔒 «Hook command rule»
+  - 📌 **Decision:** `design.md` Security now says the installed hook command never downloads a package. No code or test changed.
+  - 💡 **Why:** the code and a test pin `npx --no-install bf hook`, but nothing said why.
+  - ❌ **Rejected:** leaving it unwritten, so a later edit could drop `--no-install`.
+
+- [ ] R26 🧭 «Practice sentences in the skill»
+  - 📌 **Decision:** the skill always lists all three. Written in `design.md` and `BACKLOG.md`. No code changed.
+  - 💡 **Why:** a turned-off check only means the agent is told one rule nobody checks.
+  - ❌ **Rejected:** following `config.practice` now, which reopens the tests and code.
+
+## Approval state
+
+- [ ] Slice 4 · Project install (R1 to R26)

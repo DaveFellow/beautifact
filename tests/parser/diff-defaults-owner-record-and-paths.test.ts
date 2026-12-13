@@ -124,7 +124,8 @@ describe('Diff defaults, owner record, and paths', () => {
     expect(run.code).toBe(0);
   });
 
-  it('T38.4 a watched file with backslashes in its name writes nothing through a symlinked page folder', async () => {
+  // Skipped on Windows: a backslash there is a folder separator, so it cannot create a file name that holds one.
+  it.skipIf(process.platform === 'win32')('T38.4 a watched file with backslashes in its name writes nothing through a symlinked page folder', async () => {
     // Test T38.4 «Backslash path cannot skip the symlink check»: `outside/` is still empty, and no file outside `<root>` is created or changed; `beautyfact/docs/L` is still a symlink to `outside/`; exactly one output line names `n\..\L\x.md`; `beautyfact/docs/docs/login.html` is written
     const layout = backslashLayout();
     const { parent, project } = layout;

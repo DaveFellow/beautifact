@@ -224,7 +224,8 @@ describe('Dot segments in paths', () => {
     expect(run.code).toBe(1);
   });
 
-  it('T39.7 a refused watched file in build --all is one extra standard output line and exits 0', async () => {
+  // Skipped on Windows: a backslash there is a folder separator, so it cannot create a file name that holds one.
+  it.skipIf(process.platform === 'win32')('T39.7 a refused watched file in build --all is one extra standard output line and exits 0', async () => {
     // Test T39.7 «Backslash path cannot skip the symlink check»: the standard output has exactly one line more than the fresh copy's, and that line is a warning that names `n\..\L\x.md`; the error stream is empty; `beautyfact/docs/docs/login.html` is written, and `outside/` is still empty; the command exits with code 0
     const fresh = await runSplit(backslashLayout(false).project, ['build', '--all']);
     const layout = backslashLayout(true);

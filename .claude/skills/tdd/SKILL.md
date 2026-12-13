@@ -20,11 +20,12 @@ You are the **orchestrator**. You do not decide what comes next: the engine does
 
    Use `next` instead of `start` when a run is already in progress.
 
-2. Do exactly what the output says. It is one of four things:
+2. Do exactly what the output says. It is one of five things:
 
    | Output starts with | What you do |
    |---|---|
    | `STEP:` … `DO: start this agent` | Start each named agent with its brief, copied exactly. Save each agent's final report, unchanged, to the file named under it. Then run `python .claude/hooks/tdd.py done`. |
+   | `STEP: spec.fix` | Make the spec edits it lists yourself, log them, then run `python .claude/hooks/tdd.py done`. Do not ask the user. |
    | `GATE:` | Show the user the lines under it and the question, with 🟨 ***YOUR CALL***. Stop and wait. When they reply, run the matching `answer` command it lists. |
    | `🟥 STOP` | Show the user the reason and the text, with 🟥 ***STOP***. Wait. When they say it is resolved, run `python .claude/hooks/tdd.py resume`. |
    | `REFUSED:` | The engine would not do it. Read the reason. Fix what it names, or show it to the user. Never work around it. |
@@ -41,7 +42,7 @@ Lines that start with ⚠️ or 🟧 are for the user: pass them on in your next
 - **Reports are saved whole.** Save the agent's final report exactly as it ended. If a field is missing, the engine says so: ask that agent again for its report in the exact format.
 - **Never use the `fork` subagent type.** It inherits this context; use the named agents.
 - **A gate answer is the user's.** Pass their words verbatim as the quoted argument. The engine refuses an answer when no user message arrived after the gate opened.
-- **Specs and `design.md` are guarded during a run.** They change through `/opsx:update`, after a stop for a spec issue, or after the user agrees and you run `python .claude/hooks/tdd.py spec-window open`.
+- **Specs and `design.md` are guarded during a run.** They change in a `spec.fix` step, through `/opsx:update`, after a stop for a spec issue, or after the user agrees and you run `python .claude/hooks/tdd.py spec-window open`.
 - **Never edit `.claude/tdd/`** except to save agent reports under `.claude/tdd/reports/`.
 
 ## What the user may say at any time
@@ -50,8 +51,8 @@ Lines that start with ⚠️ or 🟧 are for the user: pass them on in your next
 |---|---|
 | "pre-approve test plans" | `python .claude/hooks/tdd.py prefs preapprove on` |
 | "manual test plans again" | `python .claude/hooks/tdd.py prefs preapprove off` |
-| "pre-approve red" | `python .claude/hooks/tdd.py prefs preapprove-red on` |
-| "manual red again" | `python .claude/hooks/tdd.py prefs preapprove-red off` |
+| a red gate opens | `python .claude/hooks/tdd.py prefs preapprove-red on` (there is no red gate) |
+| "bring back the red gate" | `python .claude/hooks/tdd.py prefs preapprove-red off` |
 | "where are we?" | `python .claude/hooks/tdd.py state` |
 
 Acknowledge in one line and continue what you were doing.

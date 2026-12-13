@@ -1,12 +1,9 @@
-<!-- AI-facing. Generated from specs.md. The user reviews review.md. -->
-
 # parser Specification
 
 ## Purpose
-
 The parser turns hinted Markdown into one HTML page, with stable ids, lint, history, diff, an index, and practice warnings, and it never opens a network connection.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Build writes a page
 A build SHALL write one HTML page under `beautyfact/docs/`, in the same folders as the source, with the source's `.md` replaced by `.html` (`specs/auth/spec.md` becomes `beautyfact/docs/specs/auth/spec.html`). It SHALL NOT write the source, and lint SHALL NOT either. The same source and the same config SHALL produce byte-identical HTML. A build of 1000 blocks SHALL finish within 500 ms. A source with one line of 100,000 characters SHALL also build within 500 ms, whatever the line holds, including a line that starts like a hint, a heading, or a code fence. A source of 100,000 characters made of any lines SHALL also build within 500 ms. List nesting SHALL stop at 32 levels, and deeper list markers SHALL stay text. No source content SHALL make a build fail: the page SHALL be written and the command SHALL exit with code 0. The hook that calls a build SHALL add at most 1 s per write. Every file the tool creates SHALL live in the tool directory.
@@ -77,6 +74,8 @@ The tool SHALL write only under the tool directory, except that the identify com
 #### Scenario: Identify writes through an inside symlink
 - **WHEN** a source is a symlink to a file inside the project root, its blocks have no ids, and identify runs on it
 - **THEN** the target file's hints gain the ids, the id registry lists them, and the link is still a symlink
+- **AND** on Linux the link target keeps `/` separators, as in `../notes/login.md`
+- **AND** on Windows the link target keeps `\` separators, as in `..\notes\login.md`
 
 #### Scenario: Symlinked history is not read
 - **WHEN** a history version file is a symlink to a file outside the project root and diff runs on that source
@@ -97,6 +96,8 @@ The tool SHALL write only under the tool directory, except that the identify com
 #### Scenario: Backslash path cannot skip the symlink check
 - **WHEN** a watched file is named `n\..\L\x.md`, `beautyfact/docs/L` is a symlink to a folder outside the project root, and a build of all files runs
 - **THEN** nothing is written outside the project root, one warning line on the standard output names that file, the other files build, and the command exits with code 0
+- **AND** this applies on Linux, where a file name can hold a backslash
+- **AND** on Windows a backslash always separates folders, so this behavior is not verified
 
 #### Scenario: Absolute path with a dot segment is refused
 - **WHEN** a command is given the absolute path `<root>/a/../docs/login.md`, where `docs/login.md` exists
@@ -158,6 +159,7 @@ An ambiguous issue SHALL leave the element untyped or unstyled and SHALL be repo
 #### Scenario: Two equally close modifiers
 - **WHEN** a modifier is equally close to two allowed modifiers
 - **THEN** the element builds unstyled and the report lists both candidates
+
 ### Requirement: History
 Before every rebuild, the previous source and the previous page SHALL be saved in the tool history. A build whose source equals the latest saved version SHALL save no new version.
 
@@ -325,6 +327,8 @@ Every report line and build-log line SHALL be one line with no control character
 #### Scenario: Newline in a file name stays on one line
 - **WHEN** a watched source's file name contains a newline and a build reports a warning for it
 - **THEN** that warning is a single line in the output and in the build log
+- **AND** this applies on Linux, where a file name can hold a newline or control character
+- **AND** on Windows no file can have such a name, so this behavior is not verified
 
 #### Scenario: Bidi control in a file name is removed
 - **WHEN** a watched source's file name contains U+202E and a build reports a warning for it
@@ -364,6 +368,8 @@ No content of a source, a page, the id registry, or the config SHALL make a comm
 #### Scenario: Status goes on after an unreadable page source
 - **WHEN** one page's stored source path is a folder, another page is stale, and status runs
 - **THEN** status prints one line for the first page, lists the second as stale, and exits with code 0
+- **AND** on Linux the same holds for a page file made unreadable with `chmod`
+- **AND** on Windows `chmod` cannot make a file unreadable, so the unreadable page file case is not verified
 
 #### Scenario: Identify keeps the registry when one file is skipped
 - **WHEN** identify runs on two files and the second is a symlink to a folder

@@ -82,7 +82,8 @@ describe('Lock that is not a regular file', () => {
     expect(kindOf(project.path(LOCK))?.isDirectory(), 'beautyfact/.lock is still a folder').toBe(true);
   }, 60_000);
 
-  it('001-S03-T5.7 «Two rebuilds at once keep both history versions»', () => {
+  // Skipped on Windows: it has no mkfifo, so it cannot make a named pipe at a file path.
+  it.skipIf(process.platform === 'win32')('001-S03-T5.7 «Two rebuilds at once keep both history versions»', () => {
     // Test 001-S03-T5.7 «Two rebuilds at once keep both history versions»: within 10 s the build exits with code 0, `beautyfact/docs/docs/login.html` is written, exactly one output line names `.lock` and it is a warning, and `beautyfact/.lock` is still a pipe
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE }, HOOK_CONFIG);
     makePipe(project.path(LOCK));
@@ -105,7 +106,8 @@ describe('Lock that is not a regular file', () => {
     expect(kindOf(project.path(BREAKER))?.isDirectory(), 'beautyfact/.lock.break is still a folder').toBe(true);
   }, 60_000);
 
-  it('001-S03-T5.9 «Two rebuilds at once keep both history versions»', () => {
+  // Skipped on Windows: it has no mkfifo, so it cannot make a named pipe at a file path.
+  it.skipIf(process.platform === 'win32')('001-S03-T5.9 «Two rebuilds at once keep both history versions»', () => {
     // Test 001-S03-T5.9 «Two rebuilds at once keep both history versions»: within 10 s the build exits with code 0, `beautyfact/docs/docs/login.html` is written, exactly one output line names `.lock` and it is a warning, and `beautyfact/.lock.break` is still a pipe
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE }, HOOK_CONFIG);
     writeStaleLock(project);

@@ -27,7 +27,7 @@ paths:
 
 ## Gates and the pre-approval toggle
 
-- Each slice has three gates: the **test plan**, **red**, and **acceptance**.
+- Each slice has two gates: the **test plan** and **acceptance**.
 - **Test plans can be pre-approved.**
   - When the user says "pre-approve test plans" (or similar) at any prompt, run `python .claude/hooks/tdd.py prefs preapprove on` and keep doing what you were doing. It applies from the next test plan on.
   - "Manual test plans again" turns it off the same way.
@@ -36,31 +36,38 @@ paths:
   - This covers changing or adding the tests and test plan entries that the change needs.
   - Notify the user what changes, then go ahead. Do not ask again.
   - If the engine refuses to go on without a new user message, say so in one line. Never bypass it.
-- **The red gate stops by default**, because approving red locks the tests.
-- **Red can be pre-approved.**
-  - Only when the user asks, run `python .claude/hooks/tdd.py prefs preapprove-red on`. `... off` turns it off.
-  - A red with a passing test audit then locks without stopping. Its result lines and the plan's assumptions are printed: pass them on.
+- **There is no red gate.**
+  - A red with a passing test audit locks the tests without stopping. Pass on its result lines and the plan's assumptions.
+  - Keep `preapprove_red` on. If the engine opens a red gate, run `python .claude/hooks/tdd.py prefs preapprove-red on`.
+- **Locked tests stay locked.** Go back to red only when it is necessary.
 - **Acceptance always stops.** Approving it moves on to the next slice.
 
 ## Ask or assume
 
-When the specs, `design.md`, and the rules do not settle something, judge it by **what a wrong choice costs**.
+When the specs, `design.md`, and the rules do not settle something, judge it by **how hard a wrong choice is to undo**.
 
 | Kind of choice | Examples | Who decides |
 |---|---|---|
 | Easy to change, nobody sees it | internal names, helper functions, buffer sizes | The agent; no note needed |
 | Easy to change, someone can see it | maximum characters, error wording, default order, timeouts | The agent; it records an assumption |
-| Hard to undo, risky, or a business choice | see **Always ask** | The user, before it is built |
+| Hard to undo | see **Always ask** | The user, before it is built |
 
 - **Always ask** when the choice:
   - is hard to undo: saved data, a file format, or a public API
-  - could lose data
-  - touches security, privacy, permissions, or money
+  - could lose data, leak data or a secret, or spend money
   - adds a dependency
   - changes the slice's scope, drops a scenario, or contradicts an approved document
-  - changes a locked test or locked config
+  - weakens or changes a locked test or locked config
+- **Everything else takes the recommended option, security and permissions included.**
+  - This is the user's standing approval (2026-12-05). Do not stop for it.
+  - Log it in `decisions/to-review.md`, so the user can change it later.
+  - It does not cover installs, commits, or deletions.
+- **This rule applies to every stop that is a choice:** audits, the test planner, the implementer, and chat.
+  - A spec issue tagged `[easy]` does not stop a `/tdd` run. The engine prints the fix to make.
+  - A spec issue tagged `[ask]`, or untagged, stops it.
+  - Failures still stop: a broken lock, a failed retry, a tool that is down.
 - **Check where the value ends up.** 80 characters for a title on screen is an assumption. 80 characters for a database column is a question.
-- **When unsure which kind it is,** ask.
+- **When unsure whether it can be undone,** ask.
 - **Record an assumption in one line:** `[<part>] «<what>»: <value> — <why>. Change it in <place>. Other options: <option> (<why not>); <option> (<why not>).` Example: `[cart] «Title length»: 80 characters — fits on one line. Change it in src/limits.ts. Other options: 60 characters (cuts long names); no limit (breaks the layout).`
 - **List every option you really considered,** and why you did not choose it. Leave `Other options` out when there was only one. Never invent options.
 - **`<part>` is the spec folder it affects,** or `general` when none fits.

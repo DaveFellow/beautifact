@@ -1,0 +1,67 @@
+{
+  "framework": "openspec",
+  "mode": "auto",
+  "practice": [
+    "must-task",
+    "task-done-when",
+    "removed-reason"
+  ],
+  "watch": [
+    "openspec/changes/*/{proposal,design,tasks}.md",
+    "openspec/changes/*/specs/**/spec.md"
+  ],
+  "types": {
+    "req": {
+      "tag": "article",
+      "class": [
+        "card"
+      ],
+      "mods": [
+        "wide",
+        "warn",
+        "must",
+        "should",
+        "could",
+        "wont"
+      ],
+      "variants": {
+        "card": {
+          "events": [
+            {
+              "name": "openModal",
+              "on": "click",
+              "call": "button.open"
+            }
+          ],
+          "children": {
+            "button": {
+              "tag": "button",
+              "functions": [
+                "open"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "ac": {
+      "tag": "dl",
+      "fields": [
+        "given",
+        "when",
+        "then",
+        "and",
+        "but"
+      ]
+    },
+    "sec": {
+      "tag": "section"
+    },
+    "steps": {
+      "tag": "ol"
+    },
+    "diagram": {
+      "tag": "figure"
+    }
+  }
+}

@@ -1,6 +1,6 @@
 // The `bf` command.
-import { build, diff, exportFeature, identify, index, legend, startWatcher, status, watchAdd } from './index.js';
-import type { CommandOutput } from './types.js';
+import { build, diff, exportFeature, identify, index, init, legend, startWatcher, status, watchAdd } from './index.js';
+import type { CommandOutput, InitOptions } from './types.js';
 import { loadConfig } from './config.js';
 import { insideRoot, refusedWatchedLine, watchedFiles } from './files.js';
 import { hookOutput } from './hook.js';
@@ -11,12 +11,46 @@ export interface CliIo {
   cwd: string;
   out: (line: string) => void;
   err: (line: string) => void;
-  /** Reads the whole standard input. Only `bf hook` calls it, so other commands never wait on it. */
+  /** Reads the whole standard input. Only `bf hook` and the questions of `bf init` call it, so other commands never wait on it. */
   stdin?: () => Promise<string>;
+  /** Asks a person at a terminal one question. Without it, `bf init` takes its answers from `stdin`, one per line. */
+  ask?: NonNullable<InitOptions['ask']>;
 }
 
 const USAGE =
-  'usage: bf build [--all | <file…>] | identify <file…> | legend | index | status | diff <file> [--from <version>] | export --feature <file> | watch add <glob> | watch | hook';
+  'usage: bf init [--framework openspec|speckit|none] [--mode auto|manual] [--yes] | build [--all | <file…>] | identify <file…> | legend | index | status | diff <file> [--from <version>] | export --feature <file> | watch add <glob> | watch | hook';
+
+/** The flags of `bf init`, or undefined for a word or a value it does not know. */
+function initFlags(args: readonly string[]): Pick<InitOptions, 'framework' | 'mode' | 'yes'> | undefined {
+  const flags: Pick<InitOptions, 'framework' | 'mode' | 'yes'> = {};
+  for (let at = 0; at < args.length; at += 1) {
+    const flag = args[at];
+    if (flag === '--yes') {
+      flags.yes = true;
+      continue;
+    }
+    at += 1;
+    const value = args[at];
+    if (flag === '--framework' && (value === 'openspec' || value === 'speckit' || value === 'none')) flags.framework = value;
+    else if (flag === '--mode' && (value === 'auto' || value === 'manual')) flags.mode = value;
+    else return undefined;
+  }
+  return flags;
+}
+
+/** Answers questions from piped input, one line each; a question past the last line has no answer. */
+function pipedAnswers(stdin: CliIo['stdin'], out: (line: string) => void): NonNullable<InitOptions['ask']> {
+  let answers: Promise<string[]> | undefined;
+  return async (question) => {
+    out(question);
+    answers ??= (stdin?.() ?? Promise.resolve('')).then((text) => {
+      const lines = text.split('\n').map((line) => line.replace(/\r$/, ''));
+      if (lines.at(-1) === '') lines.pop();
+      return lines;
+    });
+    return (await answers).shift();
+  };
+}
 
 async function statusLines(root: string): Promise<string[]> {
   const result = await status({ root });
@@ -40,6 +74,12 @@ export async function main(argv: readonly string[], io: CliIo): Promise<number> 
   try {
     if (command === 'hook') {
       (await hookOutput(root, (await io.stdin?.()) ?? '')).forEach(out);
+      return 0;
+    }
+    if (command === 'init') {
+      const flags = initFlags(args);
+      if (flags === undefined) throw new Error(USAGE);
+      (await init({ root, ...flags, ask: io.ask ?? pipedAnswers(io.stdin, out) })).lines.forEach(out);
       return 0;
     }
     if (command === 'watch' && args.length === 0) {

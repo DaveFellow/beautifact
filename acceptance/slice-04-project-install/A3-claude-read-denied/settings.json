@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./beautyfact/**)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "npx --no-install bf hook"
+          }
+        ]
+      }
+    ]
+  }
+}

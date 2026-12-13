@@ -797,17 +797,31 @@ def step_audit_agents(state):
     agents(state, briefs)
 
 
+EASY = "[easy]"
+
+
+def easy_issue(item):
+    """A spec issue the auditor tagged as cheap to undo. Untagged means the user decides."""
+    text = item.lower()
+    # Auditors may put a file path before the tag. Any [ask] on the line wins.
+    return EASY in text and "[ask]" not in text
+
+
 def done_audit_agents(state):
     names = state["audit_agents"]
     many = len(names) > 1
     reports = {a: parse_report(read_report(state, a if many else None)) for a in names}
-    blockers, blocking, spec, blocked = [], [], [], []
+    blockers, blocking, spec, easy, blocked = [], [], [], [], []
     for agent, fields in reports.items():
         verdict = need(fields, "VERDICT", agent)
         if verdict.startswith("BLOCKED"):
             blocked.append(agent)
-        if not is_none(fields.get("SPEC ISSUES")):
-            spec += [f"{agent}: {item}" for item in items(fields["SPEC ISSUES"])]
+        # The report block's closing fence is not part of the last field.
+        issues = chr(10).join(line for line in fields.get("SPEC ISSUES", "").splitlines()
+                           if not line.strip().startswith("```")).strip()
+        if not is_none(issues):
+            for item in items(issues) or [issues]:
+                (easy if easy_issue(item) else spec).append(f"{agent}: {item}")
         if not is_none(fields.get("BLOCKING")):
             blockers.append(agent)
             blocking += [f"{agent}: {item}" for item in items(fields["BLOCKING"])]
@@ -815,7 +829,7 @@ def done_audit_agents(state):
         state["non_blocking"] += [note for note in notes if note not in state["non_blocking"]]
     FINDINGS.parent.mkdir(parents=True, exist_ok=True)
     with FINDINGS.open("a", encoding="utf-8") as handle:
-        for kind, found in (("spec issue", spec), ("blocking", blocking)):
+        for kind, found in (("spec issue", spec), ("easy spec issue", easy), ("blocking", blocking)):
             handle.writelines(f"- slice {state['slice']} · {kind} · {line}\n" for line in found)
     if blocked:
         state["audit_agents"] = blocked
@@ -823,16 +837,47 @@ def done_audit_agents(state):
         stop(state, "the design tool is down", "Ask the user to bring the design tool up.", "audit.agents")
     if spec:
         ledger(state, "spec issues", str(len(spec)))
-        stop(state, "spec issues", "\n".join(f"- {s}" for s in spec)
+        stop(state, "spec issues", "\n".join(f"- {s}" for s in spec + easy)
              + f"\nCode is not changed for a spec problem. Hand off: /opsx:update {state['change'][:3]}",
              "audit.agents", spec=True)
     if blocking:
         state["audit_agents"] = blockers
-        return retry(state, "audit", "\n".join(f"- {b}" for b in blocking), "audit.fix")
-    state["audit_agents"], after = [], state["after_audit"]
-    state["after_audit"] = "mutation.agent"
-    state["retries"].pop("audit", None)
-    ledger(state, "pass", f"{len(state['non_blocking'])} non-blocking")
+        retry(state, "audit", "\n".join(f"- {b}" for b in blocking), "audit.fix")
+    else:
+        state["audit_agents"], after = [], state["after_audit"]
+        state["after_audit"] = "mutation.agent"
+        state["retries"].pop("audit", None)
+        ledger(state, "pass", f"{len(state['non_blocking'])} non-blocking")
+        go(state, after)
+    if easy:
+        # Cheap to undo, so no stop: fix the planning text first, then carry on where the audit pointed.
+        state.update({"spec_fix": easy, "after_spec_fix": state["step"], "spec_window": True})
+        ledger(state, "easy spec issues", str(len(easy)))
+        go(state, "spec.fix")
+
+
+def step_spec_fix(state):
+    lines = [f"STEP: {state['step']}",
+             "DO: settle these spec issues yourself, without asking the user. Edit no code and no test.", ""]
+    lines += [f"- {item}" for item in state["spec_fix"]]
+    lines += ["", "For each one:",
+              "- take the recommended fix: design.md wording, a known limit (also a BACKLOG.md line), "
+              "or a scenario under a requirement this slice delivers (also in specs.md)",
+              "- log it in decisions/to-review.md",
+              "- if it turns out to be on the Always ask list of .claude/rules/workflow.md, leave it and ask the user",
+              "", f"THEN: {SELF} done"]
+    raise Action("\n".join(lines))
+
+
+def done_spec_fix(state):
+    state["non_blocking"] += [f"spec issue settled without asking: {item}" for item in state["spec_fix"]]
+    after = state["after_spec_fix"]
+    state.update({"spec_fix": [], "spec_window": False})
+    ledger(state, "fixed")
+    if coverage(state)[1]:
+        # A new scenario needs its test: a return round, which later runs every audit again.
+        state.update({"round": state["round"] + 1, "audit_agents": [], "feedback": "", "plan_notes": "none"})
+        return go(state, "plan.agent")
     go(state, after)
 
 
@@ -963,14 +1008,14 @@ STEPS = {
     "red.unlock": step_red_unlock, "red.agent": step_red_agent, "red.audit": step_red_audit,
     "red.check": step_red_check, "red.gate": step_red_gate, "green.agent": step_green_agent,
     "refactor.agent": step_refactor_agent, "verify.run": step_verify_run, "verify.fix": step_fix,
-    "audit.agents": step_audit_agents, "audit.fix": step_fix, "accept.fix": step_fix,
+    "audit.agents": step_audit_agents, "spec.fix": step_spec_fix, "audit.fix": step_fix, "accept.fix": step_fix,
     "mutation.agent": step_mutation_agent, "accept.agent": step_accept_agent,
     "accept.gate": step_accept_gate, "slice.close": step_slice_close, "archive": step_archive,
 }
 DONE = {
     "plan.agent": done_plan_agent, "red.agent": done_red_agent, "red.audit": done_red_audit,
     "green.agent": done_green_agent, "refactor.agent": done_refactor_agent, "verify.fix": done_fix,
-    "audit.agents": done_audit_agents, "audit.fix": done_fix, "accept.fix": done_fix,
+    "audit.agents": done_audit_agents, "spec.fix": done_spec_fix, "audit.fix": done_fix, "accept.fix": done_fix,
     "mutation.agent": done_mutation_agent, "accept.agent": done_accept_agent,
 }
 ANSWERS = {"plan": answer_plan, "red": answer_red, "acceptance": answer_acceptance}

@@ -9,11 +9,15 @@ The agent receives a generated skill and one short always-on line. A watched wri
 ## ADDED Requirements
 
 ### Requirement: Generated skill
-A skill generated from the config SHALL load when the agent writes an SDD artifact. It SHALL include the legend, the hint rule, and the practice sentence shapes. A must requirement SHALL be cited by a task. The skill SHALL tell the agent to run the watch-add command for an approval file that no pattern matches. A task SHALL state "done when". A removed requirement SHALL state a reason. The skill, including the legend, SHALL be at most 1000 tokens.
+A skill generated from the config SHALL load when the agent writes an SDD artifact. It SHALL include the legend, the hint rule, and the practice sentence shapes. A must requirement SHALL be cited by a task. The skill SHALL tell the agent to run the watch-add command for an approval file that no pattern matches. A task SHALL state "done when". A removed requirement SHALL state a reason. The skill, including the legend, SHALL be at most 1000 tokens. Text from the config SHALL be cleaned before it goes into the skill, as the practice prompt cleans source text.
 
 #### Scenario: Skill carries the three sentence shapes
 - **WHEN** the skill is generated
 - **THEN** it tells the agent to hint every block and write an id only on a block it cites, to cite each must requirement from a task, to write "done when" on a task, and to give a reason when a requirement is removed
+
+#### Scenario: Hidden characters stay out of the skill
+- **WHEN** a type name in the config holds invisible characters, such as tag characters or variation selectors, and the skill is generated
+- **THEN** neither skill file holds any of those characters
 
 #### Scenario: Skill token cap
 - **WHEN** the generated skill is token-counted
@@ -92,3 +96,5 @@ Two or more rebuilds or identify commands that run at the same time SHALL each k
 #### Scenario: Two rebuilds at once keep both history versions
 - **WHEN** two rebuilds of the same changed file run at the same time
 - **THEN** the history holds one new version, and no version is overwritten
+- **AND** on Linux, a lock that is a named pipe, or a tool folder made read-only with `chmod`, never makes a build hang
+- **AND** on Windows, those two setups cannot be created, so that behavior is not verified

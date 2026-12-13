@@ -48,8 +48,13 @@ export function createConfig(choice: ConfigChoice): Config {
   };
 }
 
+/** The text of `beautyfact/config.json` for a config. */
+export function configText(config: Config): string {
+  return `${JSON.stringify(config, null, 2)}\n`;
+}
+
 function saveConfig(root: string, config: Config): Promise<string | undefined> {
-  return writeGuarded(root, CONFIG_PATH, `${JSON.stringify(config, null, 2)}\n`);
+  return writeGuarded(root, CONFIG_PATH, configText(config));
 }
 
 /** Writes `beautyfact/config.json` under `root` for a framework choice. */
@@ -151,7 +156,11 @@ export async function watchAdd(options: WatchAddOptions): Promise<CommandOutput>
 export async function legend(options: RootOptions): Promise<CommandOutput> {
   const loaded = await loadConfig(options.root);
   if ('line' in loaded) return { lines: [loaded.line] };
-  const { config } = loaded;
+  return { lines: legendLines(loaded.config) };
+}
+
+/** The legend of a config, one string per line. */
+export function legendLines(config: Config): string[] {
   const lines = [
     'Write a type hint on every block, and an id only on a block you cite.',
     'Hint, on its own line: <!-- bf:type/variant.mod id|event ^depends ~mentions >builds -->',
@@ -167,7 +176,7 @@ export async function legend(options: RootOptions): Promise<CommandOutput> {
     ];
     lines.push(`- ${name} ${details.join('; ')}`);
   }
-  return { lines };
+  return lines;
 }
 
 const TAG = /^[a-z][a-z0-9-]*$/;

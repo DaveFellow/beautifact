@@ -9,6 +9,35 @@ Not in v1. Moved from `specs.md`. UI items are in `UI-BACKLOG.md`. Decided behav
 - A type can add field labels beside Given, When, Then, And, and But, and can leave any of those five out.
 - The kit terminal prints the fix arrow as `→`, or `->` when `→` cannot be shown. A69–A72 keep the caret form.
 - A named check in `beautyfact/config.json` can be turned off. Unnamed checks stay as they are in v1.
+- **Top priority:** full web components config support, even if it means redesigning the config, the hint grammar, or the renderer.
+
+## Top priority
+
+### Full web components config support
+
+`beautyfact/config.json` must support any third-party web component library (for example Web Awesome), with no library built into the tool. Redesign the config, the hint grammar, or the renderer if needed. This is the next change after `001-beautyfact-v1` is archived.
+
+**First step for the agent:** before proposing anything, report to the user:
+
+- **What works today** toward this goal, with file and line references.
+- **What is missing** to make it possible, and what each gap blocks.
+- **What must be redesigned** rather than extended, and why.
+
+Then plan the change with the user.
+
+**Known so far (2026-12-12), to verify, not to trust:**
+
+- A type's `tag` can be any custom element, such as `wa-card` (`src/config.ts`, `TAG`).
+- Modifiers become classes only. There is no `slot` attribute and no other attribute (`src/render.ts`, `renderBlock`).
+- Content lands in source order. Nothing places a heading, paragraph, or list item in a named slot.
+- Likely needs:
+  - slots, with config defaults plus a hint for exceptions (`>` is taken by «builds» citations)
+  - fixed attributes from modifiers, such as `variant="danger"`
+  - attributes filled from the block's own text, such as `label` on a checkbox
+  - item tags, so each list item becomes one component, with pairs such as `wa-tab` plus `wa-tab-panel`
+  - splitting a list when one item in the middle goes to another slot
+  - the library's files bundled locally, never loaded from a network (a new dependency: ask first)
+- Cost check: config defaults should cover about 90% of blocks, so slot hints stay rare. The legend has a token cap.
 
 ## Parser
 
@@ -35,6 +64,10 @@ Tables, images, blockquotes, and horizontal rules reach the page as text. A task
 An approval, a pass or fail answer, and a reviewer note cannot be written to the source. Where they are stored is not decided (`REV-5`, `REV-6`).
 
 ## Product
+
+### Rename to beautifact
+
+Change the name of this project to beautifact.
 
 ### Is an SDD framework worth using
 
@@ -113,6 +146,41 @@ Not decided, noted when this was added:
 - A link or image target that starts with `//`, such as `[x](//host/path)` in A53, is written as an `href` or `src`. Today [RNF-04](specs.md#L145) leaves that Markdown as text and prints one warning that names `//host/path`.
 - A `javascript:` or `data:` link is written as an `href`. Today the label stays text and the page has no `href` for it.
 - A `diagram` block's SVG is written as live markup. Today [RF-09](specs.md#L98) writes it as escaped text, so a `<script>` element and an `onclick` attribute from the Markdown never run.
+
+## Install
+
+### Name shape in the skill file
+
+`bf init` copies type, mod, variant, and field names from `beautyfact/config.json` into both `SKILL.md` files. Hidden characters are removed, but ordinary text is not limited to a name's shape. Leave out a name that does not match the hint grammar. Found by the slice 4 security audit; it gives no more power than editing `CLAUDE.md`.
+
+### Hook command
+
+- Check whether `npx --no-install bf` runs a global `bf` when the project has none. If it does, point the hook at the project's own copy.
+
+### Safer writes
+
+- Write init targets so that a file swapped after the check cannot redirect the write.
+- Parse an edited settings file again before writing it.
+
+### Piped answers
+
+- Limit the size and the wait of the answers `bf init` reads from a pipe.
+
+### Junction test
+
+- Add a test where `.claude` is a Windows junction to a folder outside the project, and `bf init` leaves it unwritten.
+
+### Unreadable lock
+
+- A `beautyfact/.lock` that cannot be read makes every `bf` command wait forever. Treat it like a lock that is not a regular file: run without a lock and print one warning.
+
+### Practice sentences in the skill
+
+- The generated skill lists all three practice sentence shapes even when `config.practice` turns a check off. Build the sentences from `config.practice`.
+
+### Standard blocks and keywords
+
+The setup should indicate to the agent to use standard beautyfact-friendly blocks and keywords.
 
 ## Editing
 

@@ -46,7 +46,8 @@ describe('Lock left by a command that died', () => {
     expect(existsSync(project.path(PAGE)), `${PAGE} is written`).toBe(true);
   }, 20_000);
 
-  it('001-S03-T5.13 «Two rebuilds at once keep both history versions»', async () => {
+  // Skipped on Windows: chmod there cannot stop new files in a folder, so the folder cannot be made read-only.
+  it.skipIf(process.platform === 'win32')('001-S03-T5.13 «Two rebuilds at once keep both history versions»', async () => {
     // Test 001-S03-T5.13 «Two rebuilds at once keep both history versions»: within `5 s`, the build returns with exit code 0 and does not hang. `beautyfact/.lock` does not exist.
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE }, HOOK_CONFIG);
     chmodSync(project.path('beautyfact'), 0o555);

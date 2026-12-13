@@ -66,11 +66,8 @@ It runs every slice of the change in order, and resumes where it stopped if the 
   - 👀 **You see:** `test-plans/slice-NN-*.md`, the number of tests, and the coverage check.
   - ✅ **Approve when:** every 📥 Input and 🎯 Expected output is what you want tested, and nothing is missing.
   - ⏭️ **Skippable:** say "pre-approve test plans" at any prompt. It applies from the next slice, without interrupting the current one. Say "manual test plans again" to undo it. A plan with a coverage gap or open notes still stops.
-- [ ] G2 🔴 **Red**, which always stops
-  - 👀 **You see:** **Must fail: N files, M tests**, the test run, the static check, the oracle's verdict.
-  - ✅ **Approve when:** M matches the plan, every failure is an assertion (not an import error), and the oracle passed.
-  - 🔒 **Approving locks the tests.** Add "refactor …" here if you want a cleanup after green.
-- [ ] G3 ✅ **Acceptance**, which always stops
+- 🔴 **Red is not a gate.** Once the oracle passes, the tests are locked without stopping. They stay locked unless going back to red is necessary.
+- [ ] G2 ✅ **Acceptance**, which always stops
   - 👀 **You see:** the checklist in `acceptance/slice-NN-*.md`, the auditors' non-blocking notes, and the screenshot-vs-design pairs.
   - ✅ **Approve when:** you've run the app and the checklist holds. **The next slice starts right away.**
 
@@ -91,7 +88,7 @@ It runs every slice of the change in order, and resumes where it stopped if the 
   - `reviewer`: design conformance and project rules
   - `design-auditor`: rendered stories vs the design; only when a design source is configured
   - `security-auditor`: `security.md` and general threats
-- **Mutation:** gaps it finds become new test entries and a short return round, which still passes through the red gate.
+- **Mutation:** gaps it finds become new test entries and a short return round, which locks the new tests without stopping.
 
 ## 5. Writing rules
 
@@ -111,6 +108,7 @@ You can answer "approve D1–D6, change D7".
 | 🟥 the design server is down | Bring the design tool up (for Figma: open the file with the Desktop Bridge plugin), then answer "retry". |
 | Red fails the audit twice | Fix the test plan or the specs (`/opsx:update <number>`), then run `/tdd` again. |
 | The implementer reports a "suspect test" | Decide whether the plan entry or the spec was wrong, fix it with `/opsx:update`, then run `/tdd` again. |
-| An auditor reports a SPEC ISSUE | Fix `design.md` or the specs with `/opsx:update`, then run `/tdd` again. |
+| An auditor reports a SPEC ISSUE that is easy to undo | Nothing to do. It is settled without stopping and logged in `decisions/to-review.md`. |
+| An auditor reports a SPEC ISSUE that is hard to undo | Fix `design.md` or the specs with `/opsx:update`, then run `/tdd` again. |
 | `TEST LOCK VIOLATED` | Something changed a locked test or config. Investigate with `git diff`; nothing is accepted until then. |
 | You want to change a locked test | Only through a changed plan entry and another red round, never by hand. |

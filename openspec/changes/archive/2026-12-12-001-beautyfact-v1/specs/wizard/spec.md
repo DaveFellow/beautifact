@@ -9,7 +9,7 @@ Init detects a framework by its folder, confirms the framework and the mode, and
 ## ADDED Requirements
 
 ### Requirement: Detect framework
-Init SHALL detect a framework by its folder, ask to confirm the framework or none, ask the mode, and then write the config, the skill, the always-on line, and the hooks. Init SHALL write only the files the design lists. It SHALL add to a file that already exists and SHALL NOT replace what that file holds. It SHALL NOT write through a symlink.
+Init SHALL detect a framework by its folder, ask to confirm the framework or none, ask the mode, and then write the config, the skill, the always-on line, and the hooks. Init SHALL write only the files the design lists. It SHALL add to a file that already exists and SHALL NOT replace what that file holds, except the two skill files, which beautyfact owns and rewrites. It SHALL NOT write through a symlink.
 
 #### Scenario: Framework folder is proposed
 - **WHEN** init runs in a project that contains a framework folder
@@ -26,6 +26,23 @@ Init SHALL detect a framework by its folder, ask to confirm the framework or non
 #### Scenario: Init refuses a symlinked target
 - **WHEN** a file init would write is a symlink, or sits under one
 - **THEN** that file is not written, one warning line is printed, and the other files are written
+
+#### Scenario: Init leaves a target it cannot add to unchanged
+- **WHEN** a file init writes is a folder or a pipe, is over 5 MB, is JSON that is broken or not UTF-8, or holds another kind of value where the entry goes
+- **THEN** that file is unchanged, one warning line names it, the other files are written, and the command exits with code 0
+- **AND** on Windows a pipe cannot be created at a file path, so the pipe case is not verified
+
+#### Scenario: Init leaves a hard-linked target unchanged
+- **WHEN** a file init writes has more than one hard link
+- **THEN** that file is unchanged under every name, one warning line names it, the other files are written, and the command exits with code 0
+
+#### Scenario: Unusable config stops init
+- **WHEN** `beautyfact/config.json` exists and is a folder or broken JSON
+- **THEN** init writes nothing, prints one config error line, and exits with code 0
+
+#### Scenario: Invalid tag shows as div in the skill
+- **WHEN** a type in the config has a tag that is not an allowed element name
+- **THEN** both skill files show `div` for that type and hold none of the tag's text, and the config is unchanged
 
 ### Requirement: Two modes
 Auto mode SHALL rebuild a watched artifact on every write. Manual mode SHALL build a page only on request and SHALL flag a stale page.

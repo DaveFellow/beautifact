@@ -96,7 +96,8 @@ describe('Clean report lines', () => {
     );
   }, 60_000);
 
-  it('T24.3 a newline in a skipped file name stays on one report and log line', async () => {
+  // Skipped on Windows: it cannot create a file name that holds a newline.
+  it.skipIf(process.platform === 'win32')('T24.3 a newline in a skipped file name stays on one report and log line', async () => {
     // Test T24.3 «Newline in a file name stays on one line»: the output and `beautyfact/build.log` have the same number of lines as the fresh copy's; one output line holds both `docs/a` and `b.md`; the command exits with code 0
     const { parent, project } = makeNestedProject({ 'docs/login.md': LOGIN_SOURCE }, { 'outside.md': SESSION_SOURCE });
     link(project, 'docs/a\nb.md', parent.path('outside.md'));
@@ -113,7 +114,8 @@ describe('Clean report lines', () => {
     expect(run.code).toBe(0);
   });
 
-  it('T24.4 control text in a skipped file name never splits or colors a report or log line', async () => {
+  // Skipped on Windows: it cannot create a file name that holds a control character.
+  it.skipIf(process.platform === 'win32')('T24.4 control text in a skipped file name never splits or colors a report or log line', async () => {
     // Test T24.4 «Newline in a file name stays on one line»: the output and `beautyfact/build.log` have the same number of lines as the fresh copy's; no line in either holds a character from `U+0000` to `U+001F` other than tab; no line in either holds `U+007F` or a character from `U+0080` to `U+009F`
     await fc.assert(
       fc.asyncProperty(nameControls, async (controls) => {

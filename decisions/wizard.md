@@ -1,0 +1,53 @@
+# Decisions · wizard
+
+Choices the AI made without asking. To change one, name its id.
+
+- D1 «Where the line goes»: appended at the end of the file, after a newline when the file does not end with one, and not added when the file already holds it — the old bytes stay a prefix. Change it in the init writer in `src/`. (change 001, slice 4)
+  - Other options: top of the file (moves every old byte).
+- D2 «Adding to a JSON settings file»: init only inserts text, so every old byte stays in order, and an entry already there is not added again — this is the literal reading of «byte for byte, next to what init added». Change it in the init writer in `src/`. (change 001, slice 4)
+  - Other options: parse and write the file again (reformats the user's file and breaks byte for byte).
+- D3 «Settings file that does not parse»: left unchanged, with one warning line, and the other files are still written — adding to broken JSON cannot keep it valid. Change it in the init writer in `src/`. (change 001, slice 4)
+  - Other options: replace it (loses the user's content); append anyway (leaves a broken file).
+- D4 «Types in a new config»: `req` and `ac` from `specs.md` §7, plus `sec` (`section`), `steps` (`ol`), and `diagram` (`figure`) — the types the specs and earlier tests already use, and `must-task` needs `steps`. Change it in the default config in `src/`. (change 001, slice 4)
+  - Other options: only `req` and `ac` (every must requirement would fail `must-task`).
+- D5 «Init questions»: `Use OpenSpec? [Y/n] ` (`n` means none), then `Mode, auto or manual? [auto] `; Enter takes the value in brackets — auto is the mode the hook needs. Change it in the init prompts in `src/`. (change 001, slice 4)
+  - Other options: manual as the default (pages would not build on write).
+- D6 «Framework message»: `beautyfact never changes OpenSpec files, so its commands and validation keep working.`, also printed when `--framework` names the framework — the person sees it in both paths. Change it in the init messages in `src/`. (change 001, slice 4)
+  - Other options: only when a folder is found (the `--yes` user never sees it).
+- D7 «Config on a second run»: an existing `beautyfact/config.json` is kept byte for byte, and the skill is made from it; the flags fill only a new config — init never replaces what a file holds. Change it in the init flow in `src/`. (change 001, slice 4)
+  - Other options: apply the flags to the old config (replaces what it holds).
+- D8 «Warnings for symlinked targets»: one line per file not written, exit code 0 — the spec asks for one line per refused file. Change it in the init writer in `src/`. (change 001, slice 4)
+- D9 «Cursor hooks version»: a new `.cursor/hooks.json` holds `"version": 1` — Cursor's hooks file format asks for it. Change it in the init writer in `src/`. (change 001, slice 4)
+- D10 «Usage line for init»: `bf init [--framework openspec|speckit|none] [--mode auto|manual] [--yes]`, listed first after `usage:` — it shows every flag, and init is the first command a person runs. Change it in `USAGE` in `src/cli.ts`. (change 001, slice 4)
+  - Other options: only the word `init` (hides the flags).
+- D11 «W-init warning wording»: `W-init "<path>"` followed by the reason: not a regular file, larger than 5 MB, cannot be added to, or cannot be written — each names the file and why it was skipped. Change it in `src/install-files.ts`. (change 001, slice 4)
+  - Other options: one generic message (the person cannot tell what to fix).
+- D12 «Question with no usable answer»: input that ends, or an answer other than Enter/`y`/`yes`/`n`/`no` (framework) or Enter/`auto`/`manual` (mode), prints `init stopped: no usable answer, so nothing is written` and exits 0 — no files are written without an answer. Change it in src/init.ts. (change 001, slice 4)
+  - Other options: take the default (writes without consent); ask again (loops on piped input).
+- D13 «Flags on a second run»: `kept: beautyfact/config.json already holds its own choices, so the flags change nothing` — the person sees why a flag did nothing. Change it in `src/init.ts`. (change 001, slice 4)
+  - Other options: stay silent (hides the ignored flag).
+- D14 «Hard-linked file with nothing to add»: no warning line when init would not change the file — nothing is written to it. Change it in `applyChange` in `src/install-files.ts`. (change 001, slice 4)
+  - Other options: warn on every run (repeats a warning for a file init leaves alone).
+- D15 «Hard link warning wording»: `W-init "<path>" has more than one hard link, so it is left unchanged` — it matches the other `W-init` lines. Change it in `applyChange` in `src/install-files.ts`. (change 001, slice 4)
+- D16 «Invalid tag during init»: init prints no line for it; the skill shows `div`, and a build still reports the tag — the scenario asks for no line. Change it in `settleConfig` in `src/init.ts`. (change 001, slice 4)
+  - Other options: one line per invalid tag (output nothing asks for).
+- D17 «Line file with a NUL byte»: a `CLAUDE.md`, `AGENTS.md`, or `.cursorignore` that holds one, such as UTF-16 text, stays unchanged with one `W-init` line — adding a line could damage it. Change it in `addLine` in `src/install-files.ts`. (change 001, slice 4)
+- D18 «Skill on a second run»: both skill files are rewritten whole, so hand edits in them are lost — they are generated from the config. Change it in src/install-files.ts. (change 001, slice 4)
+  - Other options: rewrite only a marked block (more markers for the agent to read).
+- D19 «Both framework folders»: OpenSpec is asked first and Spec Kit after an `n`; `--yes` without `--framework` takes the first one found, or none — one framework per config. Change it in src/init.ts. (change 001, slice 4)
+  - Other options: Spec Kit first (OpenSpec is the one the specs lead with).
+- D20 «Questions on a second run»: none are asked when `beautyfact/config.json` exists; a flag that differs prints `kept: beautyfact/config.json already holds its own choices, so the flags change nothing` — the answers would be ignored. Change it in src/init.ts. (change 001, slice 4)
+  - Other options: ask anyway (the answer has no effect); stay silent (the ignored flag is hidden).
+- D21 «Unusable existing config»: the one `E-config` line, nothing written, exit 0 — same as design «Bad input». Change it in src/init.ts. (change 001, slice 4)
+  - Other options: write the other files from the default config (the skill would not match the project).
+- D22 «Init flags»: `--framework openspec|speckit|none`, `--mode auto|manual`, `--yes`; any other word or value prints the usage line and exits 1; the usage line now lists `init` — same as other usage mistakes. Change it in src/cli.ts. (change 001, slice 4)
+  - Other options: ignore unknown words (hides typos).
+- D23 «Init output»: `wrote: <path>` for each file created or changed, and nothing for a file already up to date — matches `bf identify`. Change it in src/install-files.ts. (change 001, slice 4)
+  - Other options: silent on success (the person cannot see what changed).
+- D24 «Files init will not add to»: not a regular file, over 5 MB, a line file holding a NUL byte (such as UTF-16), or a JSON file that is not UTF-8, not an object, or has another kind of value on the key path; each gets one `W-init "<path>" …` line and stays unchanged — adding could damage it. Change it in src/install-files.ts. (change 001, slice 4)
+  - Other options: overwrite (loses content).
+- D25 «Skill layout»: header, blank line, legend, blank line, `Practice:`, then the four sentences — shortest readable form. Change it in src/install-files.ts. (change 001, slice 4)
+- D26 «Added line endings»: a line added to a file that uses CRLF ends with CRLF — keeps the file consistent. Change it in src/install-files.ts. (change 001, slice 4)
+  - Other options: always LF (mixed endings).
+- D27 «Cursor hooks without a version»: `"version": 1` is added to an existing `.cursor/hooks.json` that has none — Cursor's format asks for it. Change it in src/install-files.ts. (change 001, slice 4)
+  - Other options: leave it out (the hooks may not load).

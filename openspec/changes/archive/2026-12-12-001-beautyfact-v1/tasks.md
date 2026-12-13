@@ -5,7 +5,7 @@
 - Four slices. Slice 1 is setup and delivers no requirement.
 - Slice 2 is the parser. Slice 3 rebuilds a page when a watched file is written. Slice 4 is what a project installs.
 - Slices 3 and 4 were one slice until 2026-11-16. See `review.md` C9.
-- A requirement name here matches a `### Requirement:` heading, and each requirement appears once.
+- A requirement name here matches a `### Requirement:` heading, and each requirement appears once. The one exception is «Rebuilds at the same time», which slices 3 and 4 both deliver (task 4.4).
 
 ## 1. Slice 1 · Project setup
 
@@ -44,14 +44,14 @@
 
 ## 4. Slice 4 · Project install
 
-- **Status:** in progress
-- **Delivers:** `agent` › «Generated skill», «Always-on line», «Read guard»; `wizard` › «Detect framework», «Framework files unchanged», «Non-interactive init»
+- **Status:** accepted
+- **Delivers:** `agent` › «Generated skill», «Always-on line», «Read guard»; `wizard` › «Detect framework», «Framework files unchanged», «Non-interactive init»; `agent` › «Rebuilds at the same time»
 - **Depends on:** Slice 3
 
-- [ ] 4.1 Generate the skill and the one line, and write the read guard for Claude Code and Cursor.
-- [ ] 4.2 Detect a framework folder and write the config, the skill, the line, and the hooks, into the listed files only and without replacing what they hold.
-- [ ] 4.3 Run without questions from flags, and re-sync the skill and the legend on a second run.
-- [ ] 4.4 Carried over from slice 3: in the red step, add a test that fails every time if the lock breaker skips its second stale check (`src/lock.ts`). It needs a way to pause a waiter between the two checks. See `design.md` «Same time».
+- [x] 4.1 Generate the skill and the one line, and write the read guard for Claude Code and Cursor.
+- [x] 4.2 Detect a framework folder and write the config, the skill, the line, and the hooks, into the listed files only and without replacing what they hold.
+- [x] 4.3 Run without questions from flags, and re-sync the skill and the legend on a second run.
+- [x] 4.4 Carried over from slice 3: in the red step, add a test that fails every time if the lock breaker skips its second stale check (`src/lock.ts`). It needs a way to pause a waiter between the two checks. See `design.md` «Same time». The test goes under «Two rebuilds at once keep both history versions». This plan also has its own test for «Two rebuilds at once keep both ids»; it may already pass, because slice 3 built that behavior.
 
 ## Workflow follow-up
 

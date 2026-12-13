@@ -3,6 +3,10 @@ import { constants } from 'node:fs';
 import { lstat, open, unlink, utimes, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { linkedPart } from './files.js';
+import type { BuildOptions } from './types.js';
+
+/** The test pause points of `BuildOptions`. */
+type Pauses = Pick<BuildOptions, 'onLockBreak' | 'onStaleCheck'>;
 
 const LOCK_PATH = 'beautyfact/.lock';
 /** A lock this old, or whose process is gone, was left by a command that died. */
@@ -11,6 +15,8 @@ const STALE_MS = 30_000;
 const HEARTBEAT_MS = 5_000;
 /** The longest pause between two tries; the pause is random, so waiters do not move in step. */
 const RETRY_MS = 20;
+/** How long a denied lock is tried again before the command takes it that the folder does not allow a lock. */
+const DENIED_MS = 500;
 
 const codeOf = (error: unknown): string | undefined => (error as NodeJS.ErrnoException).code;
 
@@ -50,9 +56,14 @@ async function readLock(path: string): Promise<{ text: string; mtimeMs: number }
   }
 }
 
-async function isStale(path: string): Promise<boolean> {
+async function isStale(path: string, onStaleCheck?: () => Promise<void>): Promise<boolean> {
   const lock = await readLock(path);
-  return lock !== undefined && (Date.now() - lock.mtimeMs > STALE_MS || isGone(Number(lock.text)));
+  if (lock === undefined) return false;
+  if (Date.now() - lock.mtimeMs > STALE_MS) return true;
+  await onStaleCheck?.();
+  // The holder may have released the lock and ended since it was read, and another command may hold it now. A process
+  // that is gone releases nothing, so only a lock that still names it was left behind.
+  return isGone(Number(lock.text)) && (await readLock(path))?.text === lock.text;
 }
 
 /** The first of the lock and its breaker that exists but is not a regular file, as a path from the root. */
@@ -65,14 +76,16 @@ async function irregularLock(root: string): Promise<string | undefined> {
 }
 
 // Only one waiter at a time removes a stale lock, so none removes the lock another has just taken.
-async function breakStale(path: string): Promise<void> {
+async function breakStale(path: string, { onLockBreak, onStaleCheck }: Pauses): Promise<void> {
   const breaker = `${path}.break`;
   if (!(await claim(breaker))) {
     if (await isStale(breaker)) await unlink(breaker).catch(() => undefined);
     return;
   }
   try {
-    if (await isStale(path)) await unlink(path).catch(() => undefined);
+    await onLockBreak?.();
+    // Checked again under the breaker: another waiter may have broken the lock and taken it since the first check.
+    if (await isStale(path, onStaleCheck)) await unlink(path).catch(() => undefined);
   } finally {
     await unlink(breaker).catch(() => undefined);
   }
@@ -80,13 +93,22 @@ async function breakStale(path: string): Promise<void> {
 
 // A waiter never gives up, so a command that has to wait still runs. It stops only for a lock that is not a regular
 // file, and returns that path.
-async function acquire(root: string): Promise<string | undefined> {
+async function acquire(root: string, pauses: Pauses): Promise<string | undefined> {
   const path = join(root, LOCK_PATH);
+  let deniedSince: number | undefined;
   for (;;) {
     const irregular = await irregularLock(root);
     if (irregular !== undefined) return irregular;
-    if (await claim(path)) return undefined;
-    if (await isStale(path)) await breakStale(path);
+    try {
+      if (await claim(path)) return undefined;
+      if (await isStale(path)) await breakStale(path, pauses);
+      deniedSince = undefined;
+    } catch (error) {
+      // Windows can deny a lock file for a moment while another process deletes it. Only a denial that lasts is real.
+      if (!['EACCES', 'EPERM'].includes(codeOf(error) ?? '')) throw error;
+      deniedSince ??= Date.now();
+      if (Date.now() - deniedSince > DENIED_MS) throw error;
+    }
     await new Promise((resolve) => setTimeout(resolve, 1 + Math.random() * RETRY_MS));
   }
 }
@@ -94,14 +116,15 @@ async function acquire(root: string): Promise<string | undefined> {
 /**
  * Runs `run` while this process alone holds the project's lock. A lock or breaker that is not a regular file takes no
  * lock, and `run` gets the warning line to print. A tool folder that is a symlink, or that cannot hold a file, takes
- * no lock either: the writes under it are skipped or fail, and report that themselves.
+ * no lock either: the writes under it are skipped or fail, and report that themselves. `pauses` holds the test pause
+ * points of `BuildOptions`.
  */
-export async function withLock<T>(root: string, run: (warning?: string) => Promise<T>): Promise<T> {
+export async function withLock<T>(root: string, run: (warning?: string) => Promise<T>, pauses: Pauses = {}): Promise<T> {
   if ((await linkedPart(root, dirname(LOCK_PATH))) !== undefined) return run();
   const path = join(root, LOCK_PATH);
   let irregular: string | undefined;
   try {
-    irregular = await acquire(root);
+    irregular = await acquire(root, pauses);
   } catch (error) {
     if (['EACCES', 'EPERM', 'EROFS'].includes(codeOf(error) ?? '')) return run();
     throw error;

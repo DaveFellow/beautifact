@@ -28,8 +28,10 @@ function hintIds(source: string): (string | undefined)[] {
 describe('Identify and history through symlinks', () => {
   it('T25.1 identify on a symlink to a file inside the root writes the ids into the target', async () => {
     // Test T25.1 «Identify writes through an inside symlink»: the bytes of `notes/login.md` equal the fresh copy's `docs/login.md`, so both hints gained ids; `docs/login.md` is still a symlink to `../notes/login.md`; `beautyfact/ids.json` lists both new ids; the output is exactly two `wrote:` lines, and the command exits with code 0
+    // Windows stores a symlink target with backslash separators; Linux keeps `../notes/login.md`.
+    const target = process.platform === 'win32' ? '..\\notes\\login.md' : '../notes/login.md';
     const project = makeProject({ 'notes/login.md': IDENTIFY_SOURCE });
-    link(project, 'docs/login.md', '../notes/login.md');
+    link(project, 'docs/login.md', target);
     const fresh = makeProject({ 'docs/login.md': IDENTIFY_SOURCE });
 
     const output = await identify({ root: project.root, files: ['docs/login.md'], newId: idSource([]) });
@@ -38,7 +40,7 @@ describe('Identify and history through symlinks', () => {
     const expected = fresh.bytes('docs/login.md');
     expect(expected, 'fresh copy source changed').not.toEqual(Buffer.from(IDENTIFY_SOURCE));
     expect(project.bytes('notes/login.md'), 'notes/login.md bytes').toEqual(expected);
-    expect(linkTarget(project, 'docs/login.md'), 'docs/login.md link target').toBe('../notes/login.md');
+    expect(linkTarget(project, 'docs/login.md'), 'docs/login.md link target').toBe(target);
     const registry = project.text(IDS) ?? '';
     for (const id of hintIds(project.text('notes/login.md') ?? '')) expect(registry, `${IDS} lists ${id}`).toContain(id ?? '(no id)');
     expect(output.lines, 'printed lines').toHaveLength(2);

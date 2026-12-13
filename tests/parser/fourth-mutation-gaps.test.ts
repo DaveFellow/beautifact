@@ -225,7 +225,8 @@ text
     expect(features).toEqual(['beautyfact/features/docs-x.mdx-login.feature']);
   });
 
-  it.skipIf(process.getuid?.() === 0)('T41.10 status goes on past a page it cannot read and lists the stale page', async () => {
+  // Skipped as root, which reads any file. Skipped on Windows: chmod there cannot make a file unreadable.
+  it.skipIf(process.getuid?.() === 0 || process.platform === 'win32')('T41.10 status goes on past a page it cannot read and lists the stale page', async () => {
     // Test T41.10 «Status goes on after an unreadable page source»: one line names the first page, one `stale:` line names the second, and the exit code is 0.
     const plan = `## Session timeout
 <!-- bf:sec x8r5 -->

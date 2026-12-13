@@ -69,7 +69,8 @@ export async function buildDetailed(options: BuildOptions): Promise<DetailedBuil
   const checked = await readCheckedConfig(options.root);
   if ('line' in checked) return { ok: true, report: [cleanLine(checked.line)], failing: [] };
   // The registry, the history, and the log are read and written by one command at a time.
-  return withLock(options.root, (warning) => buildLocked(options, files as string[], checked.config, checked.issues, warning));
+  const locked = (warning?: string): Promise<DetailedBuild> => buildLocked(options, files as string[], checked.config, checked.issues, warning);
+  return withLock(options.root, locked, options);
 }
 
 async function buildLocked(options: BuildOptions, files: string[], config: Config, issues: Issue[], lockWarning?: string): Promise<DetailedBuild> {

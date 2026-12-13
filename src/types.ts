@@ -47,6 +47,16 @@ export interface BuildOptions {
   files: string[];
   /** Proposes a candidate id for a page-only replacement on each call. Defaults to a random source. A taken or retired id is skipped. */
   newId?: () => string;
+  /**
+   * Test pause point. Awaited right after this build takes `beautyfact/.lock.break` to remove a stale lock, before it
+   * checks again that the lock is stale. The waiter goes on when the promise resolves.
+   */
+  onLockBreak?: () => Promise<void>;
+  /**
+   * Test pause point. Awaited inside the stale check this build runs while it holds `beautyfact/.lock.break`, after
+   * that check reads the lock and before it checks the lock's process. The check goes on when the promise resolves.
+   */
+  onStaleCheck?: () => Promise<void>;
 }
 
 /**
@@ -129,6 +139,18 @@ export interface ConfigChoice {
   watch?: string[];
 }
 
+
+export interface InitOptions {
+  root: string;
+  /** The framework of a new config. Without it, init proposes the framework whose folder it finds. */
+  framework?: Framework | 'none';
+  /** The mode of a new config. */
+  mode?: Mode;
+  /** Asks nothing: a choice with no flag takes its default. */
+  yes?: boolean;
+  /** Shows a question and resolves to the answer, or to undefined when there is none. */
+  ask?: (question: string) => Promise<string | undefined>;
+}
 
 /** A running file watcher. */
 export interface Watcher {

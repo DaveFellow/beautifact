@@ -246,7 +246,7 @@ Claude Code:
 ```json
 {
   "hooks": { "PostToolUse": [{ "matcher": "Write|Edit|MultiEdit",
-    "hooks": [{ "type": "command", "command": "bf hook" }] }] },
+    "hooks": [{ "type": "command", "command": "npx --no-install bf hook" }] }] },
   "permissions": { "deny": ["Read(./beautyfact/**)"] }
 }
 ```
@@ -254,8 +254,8 @@ Cursor:
 ```json
 {
   "hooks": {
-    "postToolUse": [{ "matcher": "Write|StrReplace|Edit", "command": "bf hook" }],
-    "afterFileEdit": [{ "command": "bf hook" }]
+    "postToolUse": [{ "matcher": "Write|StrReplace|Edit", "command": "npx --no-install bf hook" }],
+    "afterFileEdit": [{ "command": "npx --no-install bf hook" }]
   }
 }
 ```

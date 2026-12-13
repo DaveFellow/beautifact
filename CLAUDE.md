@@ -31,7 +31,7 @@ They load automatically when matching files are worked on. Agents also read the 
 | [`ui.md`](.claude/rules/ui.md) | Later HTML phase, no design server |
 | [`tests.md`](.claude/rules/tests.md) | Test location, locking, conventions |
 | [`writing.md`](.claude/rules/writing.md) | Readability rules for every file the user reviews |
-| [`workflow.md`](.claude/rules/workflow.md) | Planning, `/tdd` steps, gates, pre-approval |
+| [`workflow.md`](.claude/rules/workflow.md) | Planning, `/tdd` steps, the acceptance gate |
 
 ## How we work
 
@@ -48,7 +48,7 @@ Every reply in every chat, including `/opsx:*` and `/tdd` runs:
 - **Commands are copy-ready:** each alone in its own fenced block, under its marker, never inline.
 - **A reply that finishes a step ends with what comes next:** a marker plus the fenced command, or for 🟨 the exact question. Nothing after it.
 - **New chat when the role changes:** after planning, `/tdd` starts in a new chat with `/model sonnet`, then `/tdd <change number>`. A whole `/tdd` run stays in one chat.
-- **Gates are mandatory**, except a test plan the user pre-approved. When everything is clean, keep the gate terse.
+- **Acceptance is the only `/tdd` gate,** and it is mandatory. When everything is clean, keep it terse.
 
 ## Commands
 
@@ -57,5 +57,5 @@ Every reply in every chat, including `/opsx:*` and `/tdd` runs:
   - `npm test` and `npx vitest run --reporter=dot`
   - `npm run verify`; `npm run mutation` (the mutation-auditor)
   - the `openspec` CLI, `python .claude/hooks/tdd.py …`, and `python .claude/hooks/tests_lock.py …`
-- **The user runs, from exact commands I hand over:** installs, dependency syncs, and git commits or pushes unless asked. `start_command` is in `.claude/tdd-config.json`.
+- **The user runs, from exact commands I hand over:** installs, dependency syncs, and git commits or pushes unless asked. The `/tdd` engine commits locally on its own (tests locked, before a refactor, slice accepted, change archived), and installs packages that `architecture.md` already allows. Nothing is ever pushed. `start_command` is in `.claude/tdd-config.json`.
 - **Setup:** [`setup.md`](openspec/changes/001-beautyfact-v1/setup.md).

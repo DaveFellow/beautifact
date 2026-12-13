@@ -21,11 +21,13 @@ Read:
 
 You may read the skeleton to understand imports.
 
+When the brief says the tests replace locked ones that were found wrong, it also quotes every change to their files. Each replaced test must still meet every check below, and must be as strict as its corrected entry. A change to any other test is a finding.
+
 ## Check every entry
 
 For each entry in the test plan, find its test (leading comment `Test <id>`) and judge it against the entry and the spec scenario it names:
 
-- **Present and single:** exactly one test covers it, and no test covers something the spec does not promise. A value listed under the plan's `## Assumptions` counts as promised, unless it is an **Always ask** choice in `.claude/rules/workflow.md`: that is a finding.
+- **Present and single:** exactly one test covers it, and no test covers something the spec does not promise. A value listed under the plan's `## Assumptions` counts as promised, including one marked ⚠️ hard to undo. Only a critical security choice is a finding.
 - **Faithful:** the test uses the entry's Input and asserts its Expected output, not a narrower or easier version of it.
 - **Strong:** a plausible wrong implementation would fail it. Examples:
   - returning every page instead of the included ones

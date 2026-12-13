@@ -17,7 +17,7 @@ These rules apply to every generated artifact (proposals, designs, test plans, r
      - **Change to approved content:** `- [ ] C2 ✏️ «Checkout»`, then 📄 **Before:**, ✏️ **After:**, 💡 **Why:**
      - **Question:** `- [ ] Q1 ❓ <question>`, then 🅰️ / 🅱️ options and ⭐ **Recommended:**
      - **Test** (`test-plan` files): the scenario first, then 📥 **Input:** and 🎯 **Expected output:**. Exact shape in `.claude/agents/test-planner.md`.
-     - **Acceptance step:** `- [ ] A4 «Cancel order»`, then 👉 **Do:** and 👀 **You should see:**
+     - **Acceptance walk:** `## W1 «Place and cancel an order»` with one 🧰 **Setup, once:**, then checks `- [ ] W1.2 «Cancel order»` with 👉 **Do:** and 👀 **You should see:**. Exact shape in `.claude/agents/acceptance-writer.md`.
 3. **Short lines:** one fact per line, about 20 words at most. The first time a technical term appears, gloss it in plain words: "idempotent (safe to repeat with the same result)".
 4. **Concrete project values beat abstractions:** «Order 1042», `200 items`, «Cancel order», never "an order", "the limit", "the button".
 5. **Reduce redundancy, unless it's completely necessary.** Prefer linking to the file that owns a fact over restating it.

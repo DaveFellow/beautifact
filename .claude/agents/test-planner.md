@@ -1,6 +1,6 @@
 ---
 name: test-planner
-description: TDD planning step before red. Turns the spec scenarios that one slice delivers into that slice's test plan, which the user approves (or has pre-approved) before any test is written. Used only by the /tdd pipeline.
+description: TDD planning step before red. Turns the spec scenarios that one slice delivers into that slice's test plan. The plan does not stop for the user: red is written from it at once. Used only by the /tdd pipeline.
 tools: Read, Write, Glob, Grep
 model: opus
 effort: high
@@ -25,7 +25,7 @@ Read:
 
 Read `decisions/*.md`, if any, and reuse the values there. Earlier slices' test plans in `test-plans/` are context only; never plan their behavior again. Do not read production code or existing tests.
 
-If the project has a design source, take labels, copy, roles, variants, and states for 🟠 `[ui]` entries from the design nodes that `design.md` maps to this slice. Read them from the local design snapshot (for example `design/figma/index.json`, then the node in `native/*.json`, with its Figma render as the visual target) when one exists; call the design server only if `.claude/rules/ui.md` allows it. When the design and the specs disagree on copy, note it under NOTES instead of choosing.
+If the project has a design source, take labels, copy, roles, variants, and states for 🟠 `[ui]` entries from the design nodes that `design.md` maps to this slice. Read them from the local design snapshot (for example `design/figma/index.json`, then the node in `native/*.json`, with its Figma render as the visual target) when one exists; call the design server only if `.claude/rules/ui.md` allows it. When the design and the specs disagree on copy, follow the specs and list it as an assumption that starts with `⚠️ `.
 
 ## Write
 
@@ -59,7 +59,8 @@ If the project has a design source, take labels, copy, roles, variants, and stat
 2. **One entry is one observable behavior.** No implementation chores, and nothing that asserts private internals.
 3. **Concrete values.** Use exact UI copy (in «»), names, numbers (`200 items`), routes and status codes, and statuses from the specs, `design.md`, and the design source, so the test needs no guessing.
 4. **Do not invent behavior** the specs do not promise. When a detail is unsettled, apply **Ask or assume** in `.claude/rules/workflow.md`:
-   - **Ask:** only for a choice on the **Always ask** list. List it under NOTES with a recommended value. Two approved sources that disagree are always a question.
+   - **Ask:** only for a critical security choice (see **Always ask** in `.claude/rules/workflow.md`). List it under NOTES with a recommended value. NOTES stops the run.
+   - **Hard to undo:** any other choice on the **Always ask** list, or two approved sources that disagree. Take your recommended value and list it as an assumption that starts with `⚠️ `. It is shown first at acceptance.
    - **Assume:** choose a value, use it in the entries, and list it under `## Assumptions`, before `## Summary`, as `- [<part>] «<what>»: <value> — <why>. Change it in <place>. Other options: <option> (<why not>); <option> (<why not>).` Keep it on one line, with every option you really considered; leave `Other options` out when there was only one. Never put an assumption under NOTES: NOTES stops the run.
 5. **Tags:**
    - 🔵 `[logic]`: domain or main behavior, observed without React.
@@ -70,9 +71,9 @@ If the project has a design source, take labels, copy, roles, variants, and stat
    - Every new screen or overlay gets one 🟠 entry: "no axe violations".
    - Ids are `T<group>.<number>`, so they never collide with task ids in `tasks.md`.
 6. **Format:** follow `.claude/rules/writing.md`.
-7. **A scenario no automated test can check** (it needs a person, a real device, or a tool the project does not depend on) gets no entry. List it under `## Checked at acceptance`, before `## Summary`, as `- «<exact scenario name>»: <the reason>`. The user sees that list at the gate and checks those by hand.
+7. **A scenario no automated test can check** (it needs a person, a real device, or a tool the project does not depend on) gets no entry. List it under `## Checked at acceptance`, before `## Summary`, as `- «<exact scenario name>»: <the reason>`. The user checks those by hand at acceptance.
 8. **A tooling-only slice** (no behavior a test can check) has no tests: write nothing, and say so in NOTES.
-9. On a revision round, apply the user's feedback and change nothing else.
+9. On a revision round, fix the findings in the brief and change nothing else. They are coverage gaps, or entries the test-writer could not turn into a passing audit twice: make those clearer and testable, never drop a scenario.
 
 ## Report
 
@@ -82,5 +83,5 @@ End with exactly this, and nothing after it:
 FILE: openspec/changes/<name>/test-plans/slice-<NN>-<slug>.md
 TESTS: <n> in <g> groups
 SCENARIOS COVERED: <k> of <total in this slice>
-NOTES: <questions only the user can settle, each with a recommended value; or "none">
+NOTES: <critical security questions only the user can settle, each with a recommended value; or "none">
 ```

@@ -4,8 +4,8 @@ How a project goes from approved specs to working code, with Claude Code. This g
 
 ## What to check
 - How planning works: once per change, reviewed through `review.md` (§3).
-- The gates where `/tdd` waits for you (§4).
-- How to pre-approve test plans (§4).
+- The one gate where `/tdd` waits for you: acceptance (§4).
+- The few stops that still need you (§4, §6).
 - What to do when something goes wrong (§6).
 
 ## 1. The cycle at a glance
@@ -60,27 +60,36 @@ Start it in a new chat:
 
 It runs every slice of the change in order, and resumes where it stopped if the session closes.
 
-### Your gates, per slice
+### Your gate, per slice
 
-- [ ] G1 📋 **Test plan**
-  - 👀 **You see:** `test-plans/slice-NN-*.md`, the number of tests, and the coverage check.
-  - ✅ **Approve when:** every 📥 Input and 🎯 Expected output is what you want tested, and nothing is missing.
-  - ⏭️ **Skippable:** say "pre-approve test plans" at any prompt. It applies from the next slice, without interrupting the current one. Say "manual test plans again" to undo it. A plan with a coverage gap or open notes still stops.
-- 🔴 **Red is not a gate.** Once the oracle passes, the tests are locked without stopping. They stay locked unless going back to red is necessary.
-- [ ] G2 ✅ **Acceptance**, which always stops
-  - 👀 **You see:** the checklist in `acceptance/slice-NN-*.md`, the auditors' non-blocking notes, and the screenshot-vs-design pairs.
+- [ ] ✅ **Acceptance**, which always stops
+  - 👀 **You see:** the walks in `acceptance/slice-NN-*.md`, the ⚠️ hard-to-undo choices made without asking, the auditors' non-blocking notes, and any locked test the engine had to put back.
+  - 🚶 The checklist is a few walks: one setup each, then a sequence of checks, so you approve many scenarios in few actions. Each check names its scenario.
+  - 📄 Scenarios the tests already prove are run again by the engine on the real built tool. Your checklist shows each one's command, what should appear, what actually appeared, and a command to rerun it yourself. The mutation score shows the tests catch wrong code.
+  - 🖥️ Every UI workflow stays in your own walks, always, unless you say otherwise.
   - ✅ **Approve when:** you've run the app and the checklist holds. **The next slice starts right away.**
+  - 🔁 Answer «behavior: …» to change what the product does: the specs change and the slice builds it, without a stop.
+
+The test plan and red do not stop:
+- A plan with a coverage gap goes back to the planner until every scenario has an entry.
+- Red locks its tests once the oracle passes them. If the test-writer fails twice, the planner rewrites those entries.
+- A setup slice has no tests: the implementer does its file tasks, and its installs appear in your acceptance checklist.
+- A test the implementer suspects is judged by the `test-arbiter`, from the specs only. A wrong test is rewritten through a red round.
+- Say "refactor: <what>" at any time. It runs from a checkpoint commit, and is rolled back if it breaks tests twice.
+- The engine commits locally when tests lock, before a refactor, when a slice is accepted, and after the archive. It never pushes.
 
 ### What the agents ask you, and what they decide
 
 - **They ask** about choices that are hard to undo, risky, or about the business. Examples: saved data, security, a new dependency.
 - **They decide the rest,** such as a maximum length or error wording.
 - **You see each visible choice as an assumption:** its value, why, and where to change it.
-- **Assumptions show up** in the test plan and again at acceptance. They never stop a pre-approved plan.
+- **Assumptions show up** in the test plan and again at acceptance. They never stop the run.
+- **Hard-to-undo choices** (saved data, a file format, a public API, a spec issue tagged `[hard]`) are decided with the recommended option, logged in `decisions/to-review.md` marked ⚠️, and listed first at acceptance.
+- **Only a critical security issue stops for your decision:** a leak of a secret or personal data, untrusted input that can run code or reach outside files, or data lost without asking.
 - **Accepted ones are kept in `decisions/`,** one file per part of the project. Parts use the spec folder names; `general.md` holds the rest.
-- **To change one,** answer the gate with its new value. Once tests lock it, use `/opsx:update`.
+- **To change one,** answer the acceptance gate with its new value. Once tests lock it, use `/opsx:update`.
 
-### What runs between your gates
+### What runs before your gate
 
 - **Green:** the implementer writes production code from the specs, `design.md`, the rules, and the design source (read-only).
 - **VERIFY:** `verify_command`: types, lint, layer rules, secrets, dependency audit, the full test suite, coverage, visual regression, and the end-to-end smoke tests.
@@ -106,9 +115,10 @@ You can answer "approve D1–D6, change D7".
 |---|---|
 | The session closed mid-pipeline | Run `/tdd <number>` again; it resumes from `.claude/tdd/state.json`. |
 | 🟥 the design server is down | Bring the design tool up (for Figma: open the file with the Desktop Bridge plugin), then answer "retry". |
-| Red fails the audit twice | Fix the test plan or the specs (`/opsx:update <number>`), then run `/tdd` again. |
-| The implementer reports a "suspect test" | Decide whether the plan entry or the spec was wrong, fix it with `/opsx:update`, then run `/tdd` again. |
-| An auditor reports a SPEC ISSUE that is easy to undo | Nothing to do. It is settled without stopping and logged in `decisions/to-review.md`. |
-| An auditor reports a SPEC ISSUE that is hard to undo | Fix `design.md` or the specs with `/opsx:update`, then run `/tdd` again. |
-| `TEST LOCK VIOLATED` | Something changed a locked test or config. Investigate with `git diff`; nothing is accepted until then. |
+| 🟥 any stop | It lists your choices and what each one does. Answer in your own words. |
+| A loop keeps failing | Nothing to do. The agents take another way out each time. After three, the failing part moves to a later slice if it can, and the rest goes on. If it can't, the run stops and explains; you choose «drop it», a new promise, or «keep trying». You see each one at acceptance and in `decisions/to-review.md`. |
+| An approved package is missing | Nothing to do. The engine installs it. A package `architecture.md` does not allow is your decision. |
+| An auditor reports a SPEC ISSUE | Nothing to do. It is settled without stopping, logged in `decisions/to-review.md`, and shown at acceptance. |
+| 🟥 a critical security issue | Decide the fix; it goes into `design.md` or the specs with `/opsx:update`, then run `/tdd` again. |
+| A locked test or config was changed | Nothing to do. The engine puts it back from its copy or from git, or rewrites it from its plan entry. You see it at acceptance. |
 | You want to change a locked test | Only through a changed plan entry and another red round, never by hand. |

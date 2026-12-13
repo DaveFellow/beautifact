@@ -3,6 +3,14 @@
 The orchestrator model does not carry the pipeline in its head. It runs
 `tdd.py next`, does the one thing it prints (start an agent, show a gate, or
 stop), reports back with `tdd.py done` or `tdd.py answer`, and repeats.
+
+The only gate is acceptance. The test plan and red do not stop: a plan with
+coverage problems goes back to the planner, red locks once its audit passes, a
+change to a locked test is undone by the engine, and spec issues are settled and
+logged in decisions/. A red that fails twice goes back to the planner, a test the
+implementer suspects goes to the test-arbiter, a setup slice goes straight to
+acceptance, and a refactor starts from a checkpoint commit it can fall back to.
+Only a critical security issue or a new dependency stops for the user.
 Everything mechanical (coverage, the red check, ticks, the lock, the ledger,
 slice status) happens inside this script.
 
@@ -11,10 +19,8 @@ Commands:
   next                    run pending mechanical steps, print the next action
   done                    the agent reports for the current step are saved
   answer <choice> [text]  the user's reply to the open gate
-  resume                  continue after a STOP the user has resolved
-  prefs preapprove on|off pre-approve test plans
-  prefs preapprove-red on|off
-                          pre-approve the red gate: an audited red locks without stopping
+  resume ["<words>"]      continue after a STOP; the user's words go where the stop said
+  refactor "<request>"    the user's refactor request, run after the next passing VERIFY
   spec-window open|close  allow edits to specs and design.md
   state | coverage | red-check | doctor | manifest
   hook-prompt | hook-edit harness hooks (user turn counter, spec guard)
@@ -24,6 +30,8 @@ import hashlib
 import json
 import os
 import re
+import shlex
+import shutil
 import subprocess
 import sys
 import time
@@ -35,12 +43,15 @@ ROOT = Path(os.environ.get("TDD_ROOT") or HERE.parents[2])
 CLAUDE = ROOT / ".claude"
 WORK = CLAUDE / "tdd"
 STATE = WORK / "state.json"
-PREFS = WORK / "prefs.json"
 TURNS = WORK / "turns"
 LEDGER = WORK / "rounds.jsonl"
 REPORTS = WORK / "reports"
 FINDINGS = WORK / "findings.md"
 MAX_RETRIES = 2
+# Loops never stop for the user. Past this many rounds a runaway is assumed and a new way out is taken.
+RUNAWAY_ROUNDS = 6
+# After three runaways of the same loop, the failing part moves to a later slice when it can.
+MOVE_LATER_AT = 4
 SELF = "python .claude/hooks/tdd.py"
 
 
@@ -100,7 +111,7 @@ def run(command, cwd=None):
 
 
 def lock_tool(*args):
-    return run(f'"{sys.executable}" "{HERE.parent / "tests_lock.py"}" ' + " ".join(args))
+    return run(f'"{sys.executable}" "{HERE.parent / "tests_lock.py"}" ' + " ".join(f'"{a}"' for a in args))
 
 
 def ledger(state, verdict, detail="", tests=0):
@@ -457,8 +468,16 @@ def go(state, step):
     save_state(state)
 
 
-def stop(state, reason, text, resume_step, spec=False):
-    state["stop"] = {"reason": reason, "text": text, "resume": resume_step, "turn": user_turn()}
+def stop(state, reason, text, resume_step, spec=False, answers=None, words_to=None):
+    """Stop only for a decision the user can make. `answers` says what each reply does.
+
+    words_to: where the user's own words go on `resume "<words>"`: ("spec", step) settles them in a
+    spec.fix step then goes to step; ("agent", step) hands them to that agent step as its feedback.
+    """
+    if answers:
+        text += "\n\nYour decision, and what happens:\n" + "\n".join(f"- {a}" for a in answers)
+    state["stop"] = {"reason": reason, "text": text, "resume": resume_step, "turn": user_turn(),
+                     "words_to": words_to}
     state["spec_window"] = state.get("spec_window") or spec
     ledger(state, "stop", reason)
     save_state(state)
@@ -505,26 +524,194 @@ def begin_slice(state, slice_):
         "slice": slice_["number"], "slice_name": slice_["name"], "round": 0,
         "retries": {}, "new_tests": [], "changed_files": [], "stories": "none",
         "feedback": "", "refactor": "", "audit_agents": [], "after_audit": "mutation.agent", "locked_tests": [],
-        "non_blocking": [], "assumptions": [], "gate": {}, "stop": None, "spec_window": False,
+        "non_blocking": [], "assumptions": [], "hard_choices": [], "gate": {}, "stop": None, "spec_window": False,
+        "installs": [], "setup": False, "evidence": {}, "evidence_retry": False, "mutants": "", "suspect": "", "fix_tests": [], "checkpoint": "",
     })
     set_slice_status(state["change"], slice_["number"], "in progress")
     go(state, "plan.agent")
 
 
-def retry(state, counter, findings, back_to):
-    """Send findings back to an agent, or stop after two failed rounds."""
+RUNAWAY_HELP = {
+    "evidence": ("evidence checks kept failing on the real built tool", [
+        "the expectation in the checklist does not match the spec: settle the spec or design.md",
+        "the scenario cannot be shown from outside the tool: record it as a known limit (BACKLOG.md)"]),
+    "plan": ("the planner kept missing scenarios of this slice", [
+        "the scenario is unclear or untestable as written: reword it in the spec",
+        "the scenario belongs to another slice: move it in tasks.md"]),
+    "red-plan": ("the planner and test-writer could not produce tests the oracle accepts", [
+        "the scenario promises several things at once: split it in the spec",
+        "the scenario is vague: make its outcome concrete in the spec"]),
+    "green": ("the implementer could not make the locked tests pass", [
+        "design.md asks for something the tests contradict: settle design.md",
+        "the slice is too big: move a task to the next slice in tasks.md"]),
+    "verify": ("the implementer could not make VERIFY pass", [
+        "a rule or config conflicts with design.md: settle design.md",
+        "a check cannot pass in this slice: record it as a known limit (BACKLOG.md)"]),
+    "audit": ("blocking audit findings kept coming back", [
+        "the auditor and design.md disagree: settle design.md",
+        "the finding is out of the slice's scope: record it as a known limit (BACKLOG.md)"]),
+}
+
+
+def loop(state, counter, findings, back_to):
+    """Send findings back with no cap for the user. A runaway is settled by the agents, never by the user.
+
+    First runaway: the orchestrator picks the way out and logs it as hard to undo.
+    Second, for the plan: the planner leaves those scenarios to the acceptance walk.
+    Fourth: the failing part moves to a later slice if nothing left here needs it, and the slice goes on.
+    Past that, each runaway sends the orchestrator back for a different way out. It never stops:
+    the user has no decision to make here.
+    """
     count = state["retries"].get(counter, 0) + 1
     state["retries"][counter] = count
     state["feedback"] = findings
-    if count > MAX_RETRIES:
-        ledger(state, "fail", f"{counter}: round {count}")
-        stop(state, f"{counter} failed {MAX_RETRIES} rounds", findings, back_to)
-    ledger(state, "retry", f"{counter}: round {count}")
-    go(state, back_to)
+    if count <= RUNAWAY_ROUNDS:
+        ledger(state, "retry", f"{counter}: round {count}")
+        return go(state, back_to)
+    runaways = state.setdefault("runaways", {})
+    level = runaways.get(counter, 0) + 1
+    runaways[counter] = level
+    state["retries"][counter] = 0
+    what, options = RUNAWAY_HELP[counter]
+    ledger(state, "runaway", f"{counter}: level {level}")
+    if level == 1:
+        state.update({"spec_fix": [f"[hard] runaway: {what} in {RUNAWAY_ROUNDS} rounds. Still failing:\n{findings}\n"
+                                   "Choose the way out yourself, without asking the user: "
+                                   + " / ".join(options)],
+                      "after_spec_fix": back_to, "spec_window": True})
+        return go(state, "spec.fix")
+    if level == MOVE_LATER_AT:
+        state["move_later"] = {"what": what, "findings": findings, "back_to": back_to, "counter": counter,
+                               "before": [list(d) for d in this_slice(state)["delivers"]]}
+        return go(state, "move.later")
+    if level == 2 and counter in ("plan", "red-plan"):
+        state["feedback"] = ("These scenarios could not get an accepted test in many rounds. Move each one under "
+                             "`## Checked at acceptance` with the reason «no automated test after repeated rounds», "
+                             "and remove its entries that are not ticked:\n" + findings)
+        state["hard_choices"].append(f"left to the acceptance walk after repeated rounds: {what}")
+        return go(state, "plan.agent")
+    # No stop: there is no decision for the user here. Try another way out, told what already failed.
+    tried = state.setdefault("ways_out", {}).setdefault(counter, [])
+    tried.append(findings[:500])
+    state.update({"spec_fix": [f"[hard] runaway again ({level} times): {what}. Still failing:\n{findings}\n"
+                               "These ways out were already taken and did not work; choose a different one, "
+                               "without asking the user: " + " / ".join(options)
+                               + " / move the task to the next slice in tasks.md"],
+                  "after_spec_fix": back_to, "spec_window": True})
+    go(state, "spec.fix")
+
+
+def this_slice(state):
+    return next(s for s in slices(state["change"]) if s["number"] == state["slice"])
+
+
+def step_move_later(state):
+    move = state["move_later"]
+    state["spec_window"] = True
+    save_state(state)
+    failing = f"What kept failing: {move['what']}.\nStill failing:\n{move['findings'][-3000:]}\n"
+    if move.get("user"):
+        brief = (base_brief(state) + failing + verbatim("The user decided", move["user"])
+                 + "Carry it out:\n"
+                 "- «drop it»: remove its requirement from this slice's `**Delivers:**` line in tasks.md, with its "
+                 "tasks, and add it to BACKLOG.md as not built in this change.\n"
+                 "- a change to what it promises: make it in the specs, following the openspec-update-change skill.\n"
+                 "- «keep trying»: change nothing.\nLog it in decisions/to-review.md as the user's decision.\n")
+    else:
+        brief = (base_brief(state) + "The same failure ran away three times.\n" + failing
+                 + "Check whether the failing part can move to a later slice. It can when nothing left in this "
+                 "slice needs it.\n"
+                 "- If it can: in tasks.md, move its requirement on the `**Delivers:**` line, and its tasks, to the "
+                 "next slice. If this is the last slice, add a new one at the end with `**Status:** pending`. Add a "
+                 "BACKLOG.md line, and log it marked ⚠️ hard to undo.\n"
+                 "- If it cannot: change nothing, and give the reason in plain words under REASON.\n")
+    agents(state, [("spec-fixer", brief)])
+
+
+def done_move_later(state):
+    fields = parse_report(read_report(state))
+    move = state["move_later"]
+    needs_user(state, fields, "move.later")
+    state.pop("move_later")
+    state["spec_window"] = False
+    after = {tuple(d) for d in this_slice(state)["delivers"]}
+    moved = [d for d in map(tuple, move["before"]) if d not in after]
+    if not moved and move.get("user"):
+        # The user chose: keep trying, or a change to the specs. The loop starts fresh with their words.
+        state["non_blocking"].append(f"done as you decided, after the agents could not finish it: {move['user']}")
+        state.setdefault("runaways", {})[move["counter"]] = 0
+        state.update({"retries": {}, "spec_window": False,
+                      "feedback": f"The user decided, quoted verbatim: {move['user']}"})
+        ledger(state, "user decision", move["user"])
+        return go(state, move["back_to"])
+    if not moved:
+        reason = fields.get("REASON", "") if not is_none(fields.get("REASON")) else "no reason given"
+        tried = state.get("ways_out", {}).get(move["counter"], [])
+        ledger(state, "not movable", reason)
+        state["move_pending"] = move
+        stop(state, f"the agents could not finish this, and it cannot move to a later slice",
+             f"What kept failing: {move['what']}.\n"
+             f"Still failing:\n{move['findings'][-2000:]}\n\n"
+             f"They tried {3 + len(tried)} ways out: rewording or settling the spec, leaving scenarios to your "
+             "acceptance walk, and other fixes (each is logged in decisions/to-review.md).\n"
+             f"Why it cannot move to a later slice: {reason}",
+             "move.later", answers=[
+                 "«drop it»: it leaves this change and goes to BACKLOG.md; its tests are removed in a red round "
+                 "(the oracle checks only those go), and the rest of the slice goes on",
+                 "say what it should promise instead, in your words: the specs change, and the agents try again "
+                 "from scratch with that",
+                 "«keep trying»: the agents start over with fresh rounds; if they fail again, you get this stop again"],
+             words_to=("move", "move.later"))
+    names = ", ".join(f"`{c}` «{r}»" for c, r in moved)
+    if move.get("user"):
+        state["non_blocking"].append(f"done as you decided: {names} left this slice ({move['user']})")
+        state["spec_window"] = False
+    else:
+        state["hard_choices"].append(f"moved to a later slice after three runaways, the rest went on: {names} "
+                                     f"({move['what']})")
+    ledger(state, "moved later", names)
+    # Drop the plan entries whose scenarios left the slice. Locked tests for them go in a red round.
+    scenarios, _ = slice_scenarios(state["change"], this_slice(state))
+    gone = [e["id"] for e in plan_entries(state) if e["scenario"] not in scenarios]
+    drop_entries(state, gone, scenarios)
+    locked = [t for t in gone if t in state.get("locked_tests", [])]
+    state["locked_tests"] = [t for t in state.get("locked_tests", []) if t not in gone]
+    state["new_tests"] = [t for t in state.get("new_tests", []) if t not in gone]
+    state["retries"], state["feedback"] = {}, ""
+    if not locked:
+        return go(state, move["back_to"])
+    code, status = lock_tool("status")
+    if status.startswith("locked"):
+        lock_tool("unlock", "--keep-baseline")
+    lock_tool("release", *files_with_tests(state, locked))
+    state.update({"drop_tests": locked, "new_tests": [], "round": state["round"] + 1,
+                  "after_drop": move["back_to"]})
+    go(state, "red.agent")
+
+
+def drop_entries(state, ids, scenarios):
+    """Remove these entries, and by-hand lines for scenarios no longer in the slice, from the test plan."""
+    path = plan_file(state)
+    lines, out, skip = path.read_text(encoding="utf-8").splitlines(), [], False
+    inside_hand = False
+    for line in lines:
+        match = PLAN_ENTRY.match(line)
+        if line.startswith("## "):
+            inside_hand = line.strip() == BY_HAND
+        if match:
+            skip = match.group(2) in ids
+        elif skip and not line.startswith("  "):
+            skip = False
+        if skip:
+            continue
+        if inside_hand and line.startswith("- «") and line[3:].partition("»")[0] not in scenarios:
+            continue
+        out.append(line)
+    path.write_text("\n".join(out) + "\n", encoding="utf-8")
 
 
 def step_plan_agent(state):
-    brief = base_brief(state) + verbatim("The user's feedback on the test plan", state["feedback"])
+    brief = base_brief(state) + verbatim("Findings to fix in the test plan", state["feedback"])
     agents(state, [("test-planner", brief)])
 
 
@@ -533,10 +720,18 @@ def done_plan_agent(state):
     tests = need(fields, "TESTS", "test-planner")
     state["plan_notes"] = need(fields, "NOTES", "test-planner")
     state["feedback"] = ""
-    if not re.match(r"[1-9]", tests):
+    if not re.match(r"[1-9]", tests) and state["round"] == 0:
+        folder = change_dir(state) / "test-plans"
+        if not list(folder.glob(f"slice-{state['slice']:02d}-*.md")):
+            # Later steps read the plan: a setup slice gets one that says it has no tests.
+            slug = re.sub(r"[^a-z0-9]+", "-", state["slice_name"].lower()).strip("-") or "setup"
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / f"slice-{state['slice']:02d}-{slug}.md").write_text(
+                f"# Slice {state['slice']} · {state['slice_name']} · test plan\n\n"
+                "No automated tests: this slice is setup. Its tasks are checked at acceptance.\n", encoding="utf-8")
+        state["setup"] = True
         ledger(state, "no tests")
-        stop(state, "manual slice", "The planner found no behavior to test. This slice is manual setup: "
-             "list its tasks for the user. When they say it is done, run `resume`.", "slice.close")
+        return go(state, "setup.agent")
     ledger(state, "written", tests)
     go(state, "plan.coverage")
 
@@ -547,54 +742,166 @@ def step_plan_coverage(state):
     known = set(state.get("locked_tests", []))
     state["new_tests"] = [e["id"] for e in plan_entries(state) if not e["ticked"] and e["id"] not in known]
     ledger(state, "gap" if problems else "complete", f"{total} scenarios", len(state["new_tests"]))
-    go(state, "plan.gate")
+    go(state, "plan.check")
 
 
-def step_plan_gate(state):
+def planning_gap(problem):
+    """A coverage problem in tasks.md or the specs, not in the test plan."""
+    return problem.startswith("no spec file") or " has no requirement " in problem or "**Delivers**" in problem
+
+
+def step_plan_check(state):
+    """No gate. A gap goes back to the planner; the plan's notes are critical security questions."""
     cover, notes = state["coverage"], state.get("plan_notes", "none")
-    clean = not cover["problems"] and is_none(notes) and (state["round"] > 0 or not by_hand(state))
+    planning = [p for p in cover["problems"] if planning_gap(p)]
+    if planning:
+        # The planner cannot fix the slice map or the specs: settle it like a spec issue, then plan again.
+        state.update({"spec_fix": [f"coverage: [hard] {p}" for p in planning],
+                      "after_spec_fix": "plan.coverage", "spec_window": True})
+        return go(state, "spec.fix")
+    if cover["problems"]:
+        return loop(state, "plan", "\n".join(f"- {p}" for p in cover["problems"]), "plan.agent")
+    state["retries"].pop("plan", None)
+    if not is_none(notes):
+        ledger(state, "critical security")
+        stop(state, "a critical security question in the test plan", notes, "red.unlock",
+             answers=SECURITY_ANSWERS, words_to=("spec", "plan.agent"))
     count = len(state["new_tests"])
-    if clean and (state["round"] > 0 or (read_json(PREFS, {}) or {}).get("preapprove_test_plans")):
-        why = "return round" if state["round"] > 0 else "pre-approved"
-        print(f"Test plan {why}: {count} tests, full coverage — {plan_file(state).relative_to(ROOT)}")
-        if state["round"] == 0:
-            for line in show_assumptions(plan_assumptions(state)):
-                print(f"⚠️ {line.strip()}")
-        ledger(state, why)
-        return go(state, "red.unlock")
-    show = [f"- Test plan: {plan_file(state).relative_to(ROOT)}", f"- Tests to write: {count}",
-            f"- Coverage: {cover['scenarios']} scenarios, " + ("all covered" if not cover["problems"] else f"{len(cover['problems'])} problems")]
-    show += [f"  - {p}" for p in cover["problems"]]
-    manual = by_hand(state)
-    if manual:
-        show.append(f"- 🧍 No automated test, you check these by hand at acceptance: {len(manual)}")
-        show += [f"  - «{name}»: {why}" for name, why in manual.items()]
-    show += show_assumptions(plan_assumptions(state))
-    show.append(f"- Planner notes: {notes}")
-    open_gate(state, "plan", show, "Do you approve this test plan, or what should change?",
-              ["approve", 'changes "<the user\'s words, verbatim>"'])
+    print(f"Test plan: {count} tests, full coverage — {plan_file(state).relative_to(ROOT)}")
+    if state["round"] == 0:
+        for line in show_assumptions(plan_assumptions(state)):
+            print(f"⚠️ {line.strip()}")
+        for name, why in by_hand(state).items():
+            print(f"⚠️ 🧍 checked by hand at acceptance: «{name}»: {why}")
+    ledger(state, "planned")
+    go(state, "red.unlock")
 
 
-def answer_plan(state, choice, text):
-    if choice == "approve":
-        if state["coverage"]["problems"]:
-            raise Refused("The plan has coverage problems. It cannot be approved; ask for changes.")
-        ledger(state, "approved")
-        return go(state, "red.unlock")
-    state["feedback"] = need_text(text)
-    ledger(state, "changes")
-    go(state, "plan.agent")
+def step_setup_agent(state):
+    brief = (base_brief(state) + "This slice has no behavior a test can check: it is setup.\n"
+             "Do its tasks in tasks.md that write or change files. Install nothing: put each install, "
+             "as the exact command, under INSTALLS. Skip the test steps of your rules.\n")
+    agents(state, [("implementer", brief)])
+
+
+def done_setup_agent(state):
+    fields = parse_report(read_report(state))
+    note_changes(state, fields)
+    state["installs"] = [i for i in items(fields.get("INSTALLS")) if not is_none(i)]
+    ledger(state, "setup", "", 0)
+    if state["installs"]:
+        install_or_ask(state, state["installs"], "accept.agent")
+    implementer_notes(state, fields, "accept.agent")
+    go(state, "accept.agent")
+
+
+PACKAGE = re.compile(r"^(@[a-z0-9][\w.~-]*/)?[a-z0-9][\w.~-]*(@[\w.^~<>=*|-]+)?$")
+INSTALL_FLAGS = {"-D": "--save-dev", "--save-dev": "--save-dev", "-E": "--save-exact", "--save-exact": "--save-exact"}
+
+
+def approved_packages():
+    """Package names the user approved: the backticked names under «Allowed dependencies» in architecture.md."""
+    path = CLAUDE / "rules" / "architecture.md"
+    text = path.read_text(encoding="utf-8") if path.exists() else ""
+    section = text.split("## Allowed dependencies", 1)[-1].split("\n## ", 1)[0] if "## Allowed dependencies" in text else ""
+    return set(re.findall(r"`(@?[a-z0-9][\w.~/-]*)`", section))
+
+
+def parse_install(command):
+    """(flags, packages) of a plain `npm install` command, or None when it is anything else."""
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        return None
+    if len(words) < 3 or words[0] != "npm" or words[1] not in ("install", "i", "add"):
+        return None
+    flags, names = set(), []
+    for word in words[2:]:
+        if word in INSTALL_FLAGS:
+            flags.add(INSTALL_FLAGS[word])
+        elif PACKAGE.match(word):
+            names.append(word)
+        else:
+            return None
+    return flags, names
+
+
+def bare(name):
+    return re.sub(r"(?<=.)@[^/]*$", "", name)
+
+
+def install_or_ask(state, commands, after):
+    """Run installs of approved packages; anything else is the user's decision (a new package)."""
+    approved = approved_packages()
+    run_now, ask = [], []
+    for command in commands:
+        parsed = parse_install(command)
+        names = [bare(n) for n in parsed[1]] if parsed else []
+        ok = parsed and names and all(n in approved or n.removeprefix("@types/") in approved for n in names)
+        (run_now if ok else ask).append((command, parsed))
+    if ask:
+        stop(state, "a new package needs your decision", "These installs are not in architecture.md's allowed list:\n"
+             + "\n".join(f"- {c}" for c, _ in ask), after, answers=[
+                 "«yes»: the package is added to architecture.md and the engine installs it, then the run goes on",
+                 "«no»: the implementer does it without that package, logged ⚠️"],
+             words_to=("agent", "verify.fix"))
+    npm = shutil.which("npm") or "npm"
+    for command, (flags, names) in run_now:
+        argv = [npm, "install", *sorted(flags | {"--save-exact"}), *names]
+        done = subprocess.run(argv, cwd=ROOT / config().get("workdir", "."), capture_output=True, text=True)
+        if done.returncode:
+            stop(state, "an install failed", (done.stdout + done.stderr)[-3000:], after, answers=[
+                "«retry» once the cause is fixed (network, registry login): the install runs again",
+                "«skip»: the implementer works without that package, logged ⚠️"],
+                words_to=("agent", "verify.fix"))
+        state["non_blocking"].append("engine installed an approved package: " + " ".join(argv[1:]))
+        print("Installed (approved in architecture.md): " + " ".join(argv[1:]))
+        ledger(state, "installed", " ".join(names))
+
+
+def implementer_notes(state, fields, after):
+    """NOTES now holds only what must stop: a new dependency or a critical security choice."""
+    if not is_none(fields.get("NOTES")):
+        stop(state, "the implementer needs your decision", fields["NOTES"], after, answers=[
+            "a new package: «yes» adds it to architecture.md and gives you its install command; "
+            "«no» makes the implementer build it without the package, logged ⚠️",
+            "a critical security choice: " + SECURITY_ANSWERS[0],
+            "whatever you answer is passed to the implementer word for word, and the run goes on"],
+            words_to=("agent", "verify.fix"))
 
 
 def step_red_unlock(state):
     code, output = lock_tool("status")
     lock_tool("unlock", "--keep-baseline") if output.startswith("locked") or "baseline" in output else lock_tool("unlock")
+    if state.get("fix_tests"):
+        files = files_with_tests(state, state["fix_tests"])
+        code, output = lock_tool("release", *files)
+        if code:
+            raise Refused(f"The test files could not be released:\n{output}")
     go(state, "red.agent")
+
+
+def files_with_tests(state, short_ids):
+    """Test files that hold these tests, found by their full ids."""
+    base = ROOT / config()["tests_dir"]
+    ids = [full_id(state, short) for short in short_ids]
+    found = [path.relative_to(ROOT).as_posix() for path in sorted(base.rglob("*"))
+             if path.is_file() and "__pycache__" not in path.parts
+             and any(i in path.read_text(encoding="utf-8", errors="ignore") for i in ids)]
+    if not found:
+        raise Refused("No test file holds " + ", ".join(ids) + ".")
+    return found
 
 
 def step_red_agent(state):
     ids = "\n".join(f"- {short} → name the test `{full_id(state, short)} «<scenario>»`" for short in state["new_tests"])
-    brief = (base_brief(state) + f"Test plan: {plan_file(state).relative_to(ROOT)}\n"
+    drop = "Remove any test of this slice whose id is no longer in the plan, unless it is locked.\n"
+    if state.get("drop_tests"):
+        drop += ("Their scenarios moved to a later slice: remove exactly these tests, and nothing else: "
+                 + ", ".join(full_id(state, t) for t in state["drop_tests"]) + "\n")
+    fix = ("These tests exist and were found wrong. Their plan entries are corrected: rewrite each one "
+           "to match its entry, in place, and change nothing else in their files.\n") if state.get("fix_tests") else ""
+    brief = (base_brief(state) + f"Test plan: {plan_file(state).relative_to(ROOT)}\n" + fix + drop +
              f"Write exactly these tests. Each test's name starts with its full id:\n{ids}\n"
              + verbatim("Findings to fix from the last round", state["feedback"]))
     agents(state, [("test-writer", brief)])
@@ -608,10 +915,9 @@ def done_red_agent(state):
     state["feedback"] = ""
     code, output = lock_tool("status")
     if "baseline" in output:
-        code, output = lock_tool("verify", "--baseline")
-        if code:
-            ledger(state, "lock violated")
-            stop(state, "red changed approved tests", output, "red.agent")
+        undone = restore_lock(state, "test-writer", baseline=True)
+        if undone:
+            return red_failed(state, undone + "\nThose tests were locked earlier. Leave them as they are.")
     ledger(state, "written", state["red"]["MUST FAIL"])
     go(state, "red.audit")
 
@@ -620,6 +926,14 @@ def step_red_audit(state):
     ids = ", ".join(full_id(state, short) for short in state["new_tests"])
     brief = (base_brief(state) + f"Test plan: {plan_file(state).relative_to(ROOT)}\n"
              f"Test ids: {ids}\nTest files:\n" + "\n".join(f"- {f}" for f in state["test_files"]))
+    if state.get("drop_tests"):
+        brief += ("\nThese locked tests were removed because their scenarios moved to a later slice: "
+                  + ", ".join(full_id(state, t) for t in state["drop_tests"])
+                  + ". Removing any other test is a finding.\n")
+    if state.get("fix_tests") or state.get("drop_tests"):
+        code, changes = lock_tool("diff")
+        brief += ("\nThese tests replace locked ones that were found wrong. Below is every change to their files. "
+                  "A change to any other test is a finding.\n" + verbatim("Changes to the locked files", changes))
     agents(state, [("test-auditor", brief)])
 
 
@@ -627,9 +941,22 @@ def done_red_audit(state):
     fields = parse_report(read_report(state))
     verdict = need(fields, "VERDICT", "test-auditor")
     if verdict.startswith("FAIL"):
-        return retry(state, "red", fields.get("FINDINGS", ""), "red.agent")
+        return red_failed(state, fields.get("FINDINGS", ""))
     ledger(state, "pass")
     go(state, "red.check")
+
+
+def red_failed(state, findings):
+    """The test-writer gets two tries. After that the plan entries are the problem: the planner rewrites them."""
+    count = state["retries"].get("red", 0) + 1
+    state["retries"]["red"] = count
+    if count <= MAX_RETRIES:
+        state["feedback"] = findings
+        ledger(state, "retry", f"red: round {count}")
+        return go(state, "red.agent")
+    state["retries"]["red"] = 0
+    return loop(state, "red-plan", "The test-writer failed twice on these. Make the entries clear and "
+                "testable, without dropping any scenario:\n" + findings, "plan.agent")
 
 
 def step_red_check(state):
@@ -637,7 +964,7 @@ def step_red_check(state):
     if problems is None:
         state["red"]["CHECK"] = "⚠️ skipped: no test_report_command, so failures were not checked by the script"
     elif problems:
-        return retry(state, "red", "\n".join(f"- {p}" for p in problems), "red.agent")
+        return red_failed(state, "\n".join(f"- {p}" for p in problems))
     else:
         passing = len(state.get("red_passing", []))
         state["red"]["CHECK"] = f"{len(state['new_tests']) - passing} new tests fail, earlier tests pass"
@@ -645,38 +972,25 @@ def step_red_check(state):
             state["red"]["CHECK"] += (f". {passing} new tests already pass: they pin behavior the code has, "
                                       "and mutation will prove they catch a wrong version")
     ledger(state, "pass", state["red"]["CHECK"])
-    go(state, "red.gate")
+    go(state, "red.lock")
 
 
-def step_red_gate(state):
+def step_red_lock(state):
+    """No gate: an audited red locks at once."""
     red = state["red"]
-    show = [f"- Must fail: {red['MUST FAIL']}", f"- Red check: {red['CHECK']}", f"- Static: {red['STATIC']}",
-            "- Test audit: PASS", f"- Test-writer notes: {red['NOTES'] or 'none'}"]
-    if (read_json(PREFS, {}) or {}).get("preapprove_red"):
-        print("Red pre-approved: the tests are locked without stopping.")
-        for line in show:
-            print(line)
-        for line in show_assumptions(plan_assumptions(state)):
-            print(f"⚠️ {line.strip()}")
-        ledger(state, "pre-approved")
-        return answer_red(state, "approve", "")
-    open_gate(state, "red", show,
-              "Approving locks these tests. Do you approve red? You may add a refactor request for after green.",
-              ["approve", 'approve "<refactor request, verbatim>"', 'changes "<the user\'s words, verbatim>"'])
-
-
-def answer_red(state, choice, text):
-    if choice != "approve":
-        state["feedback"] = need_text(text)
-        ledger(state, "changes")
-        return go(state, "red.agent")
-    state["refactor"] = text or ""
+    print(f"Red locked: must fail {red['MUST FAIL']} · red check: {red['CHECK']} · static: {red['STATIC']} · "
+          f"test audit: PASS · test-writer notes: {red['NOTES'] or 'none'}")
     code, output = lock_tool("lock", f"{state['change']}-slice-{state['slice']}-red")
     if code:
         raise Refused(f"The lock failed:\n{output}")
     state["locked_tests"] = sorted(set(state.get("locked_tests", [])) | set(state["new_tests"]))
-    state["retries"] = {}
-    ledger(state, "approved and locked", output, len(state["new_tests"]))
+    state["retries"], state["fix_tests"] = {}, []
+    ledger(state, "locked", output, len(state["new_tests"]))
+    commit(state, f"{state['change'][:3]} slice {state['slice']}: tests locked (round {state['round']})")
+    if state.get("drop_tests"):
+        after = state.pop("after_drop", "green.agent")
+        state["drop_tests"] = []
+        return go(state, after)
     if state["new_tests"] and len(state.get("red_passing", [])) == len(state["new_tests"]):
         # Nothing to implement: every new test pins behavior the code already has.
         tick(state, state["new_tests"])
@@ -686,7 +1000,7 @@ def answer_red(state, choice, text):
 
 
 def step_green_agent(state):
-    brief = (base_brief(state) + "Test files:\n" + "\n".join(f"- {f}" for f in state["test_files"]) + "\n"
+    brief = (base_brief(state) + "Test files:\n" + "\n".join(f"- {f}" for f in state.get("test_files", [])) + "\n"
              + verbatim("Failures or findings to fix", state["feedback"]))
     agents(state, [("implementer", brief)])
 
@@ -710,11 +1024,42 @@ def suite_failures(state):
     return "\n".join(f"- test {test} fails" for test in failing)
 
 
-def check_lock(state, back_to):
-    code, output = lock_tool("verify")
+def restore_lock(state, who, baseline=False):
+    """Undo any change to a locked file and note it for the acceptance report. Returns what was undone."""
+    code, output = lock_tool("verify", "--baseline") if baseline else lock_tool("verify")
+    if not code:
+        return ""
+    ledger(state, "lock violated", who)
+    code, undone = lock_tool("restore", "--baseline") if baseline else lock_tool("restore")
     if code:
-        ledger(state, "lock violated")
-        stop(state, "locked tests or locked config changed", output, back_to)
+        # No copy anywhere: red rewrites those tests from their plan entries, and the oracle checks them.
+        return rewrite_lost(state, who, undone)
+    flat = "; ".join(line.strip() for line in undone.splitlines() if line.strip())
+    state["non_blocking"].append(f"engine: {who} changed locked tests or config; they were put back. {flat}")
+    print(f"⚠️ {who} changed locked tests or config. The engine put them back:\n{undone}")
+    return f"You changed locked tests or config. The engine put them back:\n{undone}"
+
+
+def rewrite_lost(state, who, undone):
+    lost = [line.strip() for line in undone.split("could not be put back:", 1)[-1].splitlines() if line.strip()]
+    code, status = lock_tool("status")
+    if status.startswith("locked"):
+        lock_tool("unlock", "--keep-baseline")
+    lock_tool("release", *lost)
+    texts = " ".join((ROOT / f).read_text(encoding="utf-8", errors="ignore") for f in lost if (ROOT / f).exists())
+    mine = [t for t in state.get("locked_tests", []) if full_id(state, t) in texts] or list(state.get("locked_tests", []))
+    state.update({"fix_tests": mine, "new_tests": mine, "round": state["round"] + 1,
+                  "feedback": f"{who} changed these locked test files and no locked copy exists: "
+                              + ", ".join(lost) + ". Rewrite their tests to match their plan entries exactly."})
+    state["hard_choices"].append(f"locked tests rewritten from the plan, after {who} changed them: {', '.join(lost)}")
+    ledger(state, "rewrite lost tests", ", ".join(lost))
+    go(state, "red.agent")
+    raise Action()
+
+
+def check_lock(state, who):
+    """The lock holds after an implementation step: anything changed is put back."""
+    return restore_lock(state, who)
 
 
 def done_green_agent(state):
@@ -722,50 +1067,166 @@ def done_green_agent(state):
     need(fields, "CHANGED FILES", "implementer")
     note_changes(state, fields)
     state["feedback"] = ""
-    check_lock(state, "green.agent")
+    undone = check_lock(state, "the implementer")
+    if not is_none(fields.get("SUSPECT TESTS")):
+        state["suspect"] = fields["SUSPECT TESTS"]
+        ledger(state, "suspect tests")
+        return go(state, "arbiter.agent")
     failures = suite_failures(state)
     if failures:
-        return retry(state, "green", failures, "green.agent")
-    tick(state, state["new_tests"])
-    after = "refactor.agent" if state["refactor"] else "verify.run"
+        if state["retries"].get("green", 0) >= MAX_RETRIES and not state.get("green_arbitrated"):
+            # Two tries failed: maybe a test is wrong. The arbiter checks before more rounds.
+            state.update({"green_arbitrated": True,
+                          "suspect": "The implementer could not make these pass in two rounds:\n" + failures})
+            return go(state, "arbiter.agent")
+        return loop(state, "green", "\n".join(filter(None, [undone, failures])), "green.agent")
+    state["green_arbitrated"] = False
+    # The whole suite passes: every locked test of the slice is proven, not only this round's.
+    tick(state, sorted(set(state["new_tests"]) | set(state.get("locked_tests", []))))
     ledger(state, "green", "", len(state["new_tests"]))
-    asks = [f"{key}: {fields[key]}" for key in ("SUSPECT TESTS", "NOTES") if not is_none(fields.get(key))]
-    if asks:
-        stop(state, "the implementer needs the user", "\n".join(asks), after)
+    implementer_notes(state, fields, "verify.run")
+    go(state, "verify.run")
+
+
+def step_arbiter_agent(state):
+    brief = (base_brief(state) + f"Test plan: {plan_file(state).relative_to(ROOT)}\n"
+             + verbatim("The implementer's suspect tests", state["suspect"]))
+    agents(state, [("test-arbiter", brief)])
+
+
+def done_arbiter_agent(state):
+    fields = parse_report(read_report(state))
+    verdict = need(fields, "VERDICT", "test-arbiter")
+    issues = [i for i in items(fields.get("SPEC ISSUES")) if not is_none(i)]
+    critical = [i for i in issues if critical_issue(i)]
+    if critical:
+        stop(state, "a critical security issue needs your decision", "\n".join(f"- {c}" for c in critical),
+             "arbiter.agent", spec=True, answers=SECURITY_ANSWERS, words_to=("spec", "arbiter.agent"))
+    state["suspect"] = ""
+    if verdict.startswith("TEST WRONG"):
+        entries = proposed_entries(need(fields, "PLAN FIX", "test-arbiter"))
+        if not entries:
+            raise Refused("The arbiter found a wrong test but gave no corrected plan entry in plan format.")
+        ids = replace_entries(state, entries)
+        state["hard_choices"].append("test corrected by the test-arbiter: " + fields.get("WHY", "").strip())
+        state.update({"fix_tests": ids, "new_tests": ids, "round": state["round"] + 1})
+        ledger(state, "test wrong", ", ".join(ids))
+        after = "red.unlock"
+    else:
+        state["feedback"] = "The test-arbiter checked the suspect tests against the specs: they are right.\n" \
+                            + fields.get("WHY", "") + "\nMake the code pass them."
+        ledger(state, "test right")
+        after = "green.agent"
+    if issues:
+        state.update({"spec_fix": issues, "after_spec_fix": after, "spec_window": True})
+        return go(state, "spec.fix")
     go(state, after)
 
 
+def replace_entries(state, entries):
+    """Put corrected entries in place of the plan entries with the same id, unticked. Returns their ids."""
+    path = plan_file(state)
+    lines = path.read_text(encoding="utf-8").splitlines()
+    ids = []
+    for entry in entries:
+        short = ENTRY_ID.match(entry).group(1)
+        ids.append(short)
+        start = next((i for i, line in enumerate(lines) if (m := PLAN_ENTRY.match(line)) and m.group(2) == short), None)
+        if start is None:
+            raise Refused(f"The arbiter corrected {short}, which is not in the test plan.")
+        end = start + 1
+        while end < len(lines) and lines[end].startswith("  "):
+            end += 1
+        lines[start:end] = entry.replace("- [x]", "- [ ]", 1).splitlines()
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return ids
+
+
+def git(*args):
+    return run("git " + " ".join(f'"{a}"' if " " in a else a for a in args))
+
+
+def pipeline_paths(state):
+    """What the pipeline may touch. Commits and rollbacks stay inside these, so the user's other work is safe."""
+    cfg = config()
+    paths = [cfg.get("source_dir", "src"), cfg.get("tests_dir", "tests"), *cfg.get("locked_config", []),
+             "openspec", "decisions", "BACKLOG.md", cfg.get("acceptance_dir", "acceptance"),
+             "package.json", "package-lock.json", ".claude/rules/architecture.md", *state.get("changed_files", [])]
+    return list(dict.fromkeys(p for p in paths if p))
+
+
+def commit(state, message):
+    """A local commit of the pipeline's own files. Never pushed. Returns the commit (HEAD when nothing changed)."""
+    for path in pipeline_paths(state):
+        git("add", "-A", "--", path)
+    unchanged, _ = git("diff", "--cached", "--quiet")
+    if unchanged:
+        run(f'git commit -q -m "{message}" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"')
+    code, sha = git("rev-parse", "HEAD")
+    ledger(state, "commit" if unchanged else "nothing to commit", f"{sha.strip()[:12]} {message}")
+    print(f"Committed locally: {sha.strip()[:12]} {message}" if unchanged else f"Nothing new to commit for: {message}")
+    return sha.strip()
+
+
+def checkpoint(state, label):
+    """Commit everything, so a risky step can be compared with or rolled back to it."""
+    return commit(state, f"{state['change'][:3]} slice {state['slice']}: checkpoint before {label}")
+
+
 def step_refactor_agent(state):
-    agents(state, [("refactorer", base_brief(state) + verbatim("The user's refactor request", state["refactor"]))])
+    if not state.get("checkpoint"):
+        state["checkpoint"] = checkpoint(state, "refactor")
+        save_state(state)
+    brief = (base_brief(state) + verbatim("The user's refactor request", state["refactor"])
+             + f"\nCheckpoint: commit {state['checkpoint']}. The code there passes every test and VERIFY. "
+             "If a test breaks, compare with `git diff " + state["checkpoint"] + "` and fix it.\n"
+             + verbatim("Failures to fix", state["feedback"]))
+    agents(state, [("refactorer", brief)])
 
 
 def done_refactor_agent(state):
     fields = parse_report(read_report(state))
     note_changes(state, fields)
-    state["refactor"] = ""
-    check_lock(state, "refactor.agent")
+    state["feedback"] = ""
+    check_lock(state, "the refactorer")
     failures = suite_failures(state)
     if failures:
-        ledger(state, "fail")
-        stop(state, "the refactor broke the suite", failures, "verify.run")
-    ledger(state, "done")
+        count = state["retries"].get("refactor", 0) + 1
+        state["retries"]["refactor"] = count
+        if count <= MAX_RETRIES:
+            state["feedback"] = failures
+            ledger(state, "retry", f"refactor: round {count}")
+            return go(state, "refactor.agent")
+        # Two tries failed: go back to the checkpoint, which passed everything, and drop the refactor.
+        for path in pipeline_paths(state):
+            git("restore", f"--source={state['checkpoint']}", "--staged", "--worktree", "--", path)
+        git("clean", "-fdq", "--", config()["source_dir"])
+        state["non_blocking"].append(f"engine: the refactor broke tests twice, so it was rolled back to "
+                                     f"checkpoint {state['checkpoint'][:12]}: «{state['refactor']}»")
+        ledger(state, "rolled back")
+    else:
+        ledger(state, "done")
+    state.update({"refactor": "", "checkpoint": "", "refactor_done": True})
+    state["retries"].pop("refactor", None)
     go(state, "verify.run")
 
 
 def step_verify_run(state):
     cfg = config()
-    check_lock(state, "verify.run")
+    check_lock(state, "an implementer fix")
     if not cfg.get("verify_command"):
         print("⚠️ verify_command is empty: only the test suite is checked for this slice.")
         failures = suite_failures(state)
         if failures:
-            return retry(state, "verify", failures, "verify.fix")
+            return loop(state, "verify", failures, "verify.fix")
     else:
         code, output = run(cfg["verify_command"], ROOT / cfg.get("workdir", "."))
         if code:
-            return retry(state, "verify", output[-6000:], "verify.fix")
+            return loop(state, "verify", output[-6000:], "verify.fix")
     state["retries"].pop("verify", None)
     ledger(state, "pass")
+    if state.get("refactor"):
+        return go(state, "refactor.agent")
     go(state, "audit.agents")
 
 
@@ -775,6 +1236,10 @@ def done_fix(state):
     note_changes(state, fields)
     state["feedback"] = ""
     ledger(state, "fixed")
+    installs = [i for i in items(fields.get("INSTALLS")) if not is_none(i)]
+    if installs:
+        install_or_ask(state, installs, "verify.run")
+    implementer_notes(state, fields, "verify.run")
     go(state, "verify.run")
 
 
@@ -797,14 +1262,23 @@ def step_audit_agents(state):
     agents(state, briefs)
 
 
-EASY = "[easy]"
+SECURITY_ANSWERS = [
+    "name the fix you want, or say «recommended»: it is written into design.md and logged in "
+    "decisions/to-review.md, then the code is fixed to match and the run goes on",
+    "«accept the risk»: it is recorded in design.md's Security section as an accepted risk, logged ⚠️ "
+    "in decisions/to-review.md, and the run goes on without a fix",
+]
 
 
-def easy_issue(item):
-    """A spec issue the auditor tagged as cheap to undo. Untagged means the user decides."""
+def critical_issue(item):
+    """A spec issue the auditor tagged as a critical security issue: only that one stops."""
+    return "[critical]" in item.lower()
+
+
+def hard_issue(item):
+    """Hard to undo: tagged [hard] (or the older [ask]), or not tagged easy. Settled, but shown first at acceptance."""
     text = item.lower()
-    # Auditors may put a file path before the tag. Any [ask] on the line wins.
-    return EASY in text and "[ask]" not in text
+    return "[easy]" not in text or "[hard]" in text or "[ask]" in text
 
 
 def done_audit_agents(state):
@@ -821,7 +1295,7 @@ def done_audit_agents(state):
                            if not line.strip().startswith("```")).strip()
         if not is_none(issues):
             for item in items(issues) or [issues]:
-                (easy if easy_issue(item) else spec).append(f"{agent}: {item}")
+                (spec if critical_issue(item) else easy).append(f"{agent}: {item}")
         if not is_none(fields.get("BLOCKING")):
             blockers.append(agent)
             blocking += [f"{agent}: {item}" for item in items(fields["BLOCKING"])]
@@ -829,48 +1303,77 @@ def done_audit_agents(state):
         state["non_blocking"] += [note for note in notes if note not in state["non_blocking"]]
     FINDINGS.parent.mkdir(parents=True, exist_ok=True)
     with FINDINGS.open("a", encoding="utf-8") as handle:
-        for kind, found in (("spec issue", spec), ("easy spec issue", easy), ("blocking", blocking)):
+        for kind, found in (("critical security issue", spec), ("spec issue", easy), ("blocking", blocking)):
             handle.writelines(f"- slice {state['slice']} · {kind} · {line}\n" for line in found)
     if blocked:
         state["audit_agents"] = blocked
         ledger(state, "blocked")
-        stop(state, "the design tool is down", "Ask the user to bring the design tool up.", "audit.agents")
+        stop(state, "the design tool is down", "The design audit cannot compare the screens with the design.",
+             "audit.agents", answers=["«retry» after you bring the design tool up: the design audit runs again"])
     if spec:
-        ledger(state, "spec issues", str(len(spec)))
-        stop(state, "spec issues", "\n".join(f"- {s}" for s in spec + easy)
-             + f"\nCode is not changed for a spec problem. Hand off: /opsx:update {state['change'][:3]}",
-             "audit.agents", spec=True)
+        ledger(state, "critical security", str(len(spec)))
+        stop(state, "a critical security issue needs your decision", "\n".join(f"- {s}" for s in spec),
+             "audit.agents", spec=True, answers=SECURITY_ANSWERS, words_to=("spec", "audit.agents"))
     if blocking:
         state["audit_agents"] = blockers
-        retry(state, "audit", "\n".join(f"- {b}" for b in blocking), "audit.fix")
+        if state["retries"].get("audit", 0) >= MAX_RETRIES and not state.get("audit_settled"):
+            exploitable = [b for b in blocking if b.startswith("security-auditor:")]
+            if exploitable:
+                stop(state, "a critical security issue needs your decision", "The implementer could not fix these "
+                     "in two rounds, and leaving them is exploitable:\n" + "\n".join(f"- {b}" for b in exploitable),
+                     "audit.fix", answers=SECURITY_ANSWERS, words_to=("spec", "audit.fix"))
+            # The code cannot meet the finding as designed: settle the design, then fix again.
+            state.update({"audit_settled": True, "after_spec_fix": "audit.fix", "spec_window": True,
+                          "spec_fix": [f"[hard] the implementer could not fix this in two rounds; settle design.md or "
+                                       f"record a known limit: {b}" for b in blocking] + easy})
+            state["feedback"] = "\n".join(f"- {b}" for b in blocking)
+            return go(state, "spec.fix")
+        loop(state, "audit", "\n".join(f"- {b}" for b in blocking), "audit.fix")
     else:
         state["audit_agents"], after = [], state["after_audit"]
         state["after_audit"] = "mutation.agent"
         state["retries"].pop("audit", None)
+        state["audit_settled"] = False
         ledger(state, "pass", f"{len(state['non_blocking'])} non-blocking")
         go(state, after)
     if easy:
-        # Cheap to undo, so no stop: fix the planning text first, then carry on where the audit pointed.
+        # No stop: fix the planning text first, then carry on where the audit pointed.
         state.update({"spec_fix": easy, "after_spec_fix": state["step"], "spec_window": True})
         ledger(state, "easy spec issues", str(len(easy)))
         go(state, "spec.fix")
 
 
 def step_spec_fix(state):
-    lines = [f"STEP: {state['step']}",
-             "DO: settle these spec issues yourself, without asking the user. Edit no code and no test.", ""]
-    lines += [f"- {item}" for item in state["spec_fix"]]
-    lines += ["", "For each one:",
-              "- take the recommended fix: design.md wording, a known limit (also a BACKLOG.md line), "
-              "or a scenario under a requirement this slice delivers (also in specs.md)",
-              "- log it in decisions/to-review.md",
-              "- if it turns out to be on the Always ask list of .claude/rules/workflow.md, leave it and ask the user",
-              "", f"THEN: {SELF} done"]
-    raise Action("\n".join(lines))
+    state["spec_window"] = True
+    save_state(state)
+    brief = (base_brief(state) + "Settle each of these, without asking the user. A `[hard]` one is hard to undo: "
+             "settle it the same way; it is shown first at acceptance.\n"
+             "For each: the recommended fix is design.md wording, a known limit (also a BACKLOG.md line), or a "
+             "scenario under a requirement this slice delivers.\n"
+             + verbatim("To settle", "\n".join(f"- {item}" for item in state["spec_fix"])))
+    agents(state, [("spec-fixer", brief)])
+
+
+def needs_user(state, fields, back_to):
+    """The spec-fixer found what only the user may settle: a package not allowed, or critical security."""
+    if not is_none(fields.get("NEEDS USER")):
+        stop(state, "the spec fix needs your decision", fields["NEEDS USER"], back_to, spec=True, answers=[
+            "a package: «yes» adds it to architecture.md and the engine installs it; «no» settles it without",
+            "critical security: " + SECURITY_ANSWERS[0], "critical security: " + SECURITY_ANSWERS[1]],
+            words_to=("spec", back_to))
 
 
 def done_spec_fix(state):
-    state["non_blocking"] += [f"spec issue settled without asking: {item}" for item in state["spec_fix"]]
+    fields = parse_report(read_report(state))
+    need(fields, "SETTLED", "spec-fixer")
+    needs_user(state, fields, state["after_spec_fix"])
+    for item in state["spec_fix"]:
+        if item.startswith("[user]") or "the user decided" in item:
+            state["non_blocking"].append(f"done as you decided: {item.splitlines()[0]}")
+        elif hard_issue(item):
+            state.setdefault("hard_choices", []).append(f"spec issue settled without asking: {item}")
+        else:
+            state["non_blocking"].append(f"spec issue settled without asking: {item}")
     after = state["after_spec_fix"]
     state.update({"spec_fix": [], "spec_window": False})
     ledger(state, "fixed")
@@ -886,13 +1389,22 @@ def step_fix(state):
 
 
 def step_mutation_agent(state):
+    if not config().get("mutation_command") and not state.get("mutation_skip"):
+        stop(state, "mutation testing is not set up", "`mutation_command` in .claude/tdd-config.json is empty. "
+             "Mutation testing proves the tests catch wrong code; without it, weak tests pass unseen.",
+             "mutation.agent", answers=[
+                 "«set it up»: the agent adds the mutation tool (an install, or a new-package decision if it "
+                 "is not approved) and the command, then mutation runs",
+                 "«skip for this change»: every slice goes on without mutation, shown ⚠️ at each acceptance"],
+             words_to=("mutation", "mutation.agent"))
     if not config().get("mutation_command"):
-        print("⚠️ mutation_command is empty: mutation testing is skipped for this slice.")
+        state["non_blocking"].append("⚠️ mutation testing skipped: you chose to skip it for this change")
         return go(state, "accept.agent")
     agents(state, [("mutation-auditor", base_brief(state) + f"Test plan: {plan_file(state).relative_to(ROOT)}\n")])
 
 
-ENTRY_START = re.compile(r"^\s*- \[ \] T\d+\.\d+")
+ENTRY_START = re.compile(r"^\s*- \[[ x]\] T\d+\.\d+")
+ENTRY_ID = re.compile(r"^- \[[ x]\] (T\d+\.\d+)")
 
 
 def proposed_entries(blocking):
@@ -917,11 +1429,17 @@ def proposed_entries(blocking):
 
 def done_mutation_agent(state):
     fields = parse_report(read_report(state))
+    setup = [i for i in items(fields.get("SETUP")) if not is_none(i)]
+    if setup:
+        # The mutation tool is missing: install it (or ask, if not approved), then run mutation again.
+        install_or_ask(state, setup, "mutation.agent")
+        return go(state, "mutation.agent")
     blocking = need(fields, "BLOCKING", "mutation-auditor")
     count = re.match(r"\d+", blocking)
     if not count:
         raise Refused("The mutation report's `BLOCKING:` line does not start with a count.")
     if int(count.group()) == 0:
+        state["mutants"] = fields.get("MUTANTS", "")
         ledger(state, "pass", fields.get("MUTANTS", ""))
         return go(state, "accept.agent")
     entries = proposed_entries(blocking)
@@ -942,24 +1460,140 @@ def done_mutation_agent(state):
 def step_accept_agent(state):
     manual = "".join(f"- «{name}»: {why}\n" for name, why in by_hand(state).items())
     brief = base_brief(state) + f"Test plan: {plan_file(state).relative_to(ROOT)}\n"
+    if state.get("setup"):
+        brief += ("This slice is setup, with no automated test. Make one step per task in tasks.md"
+                  + (". These installs are already done; add a step that checks each one works:\n"
+                     if state["installs"] else ".\n") + "".join(f"- {i}\n" for i in state["installs"]))
     if manual:
         brief += f"These scenarios have no automated test. Each one needs its own step:\n{manual}"
+    proven = [e for e in plan_entries(state) if e["ticked"]]
+    if proven and not state.get("setup"):
+        brief += ("These tests passed in VERIFY. A scenario they prove that is not [ui] goes under «Already proven by "
+                  "tests», not in a walk:\n"
+                  + "".join(f"- {full_id(state, e['id'])} «{e['scenario']}»{' [ui]' if e['ui'] else ''}\n" for e in proven))
+    brief += verbatim("Evidence checks that failed on the last run. For each: if your script or its expectation "
+                      "is wrong against the spec, fix it; if the tool is wrong, leave the check as it is",
+                      state.get("feedback", "") if state.get("evidence_retry") else "")
     agents(state, [("acceptance-writer", brief)])
 
 
 def done_accept_agent(state):
     fields = parse_report(read_report(state))
     state["acceptance"] = {"files": items(need(fields, "FILES", "acceptance-writer")),
-                           "start": fields.get("START COMMAND", "").strip()}
+                           "start": fields.get("START COMMAND", "").strip(),
+                           "evidence": [e for e in items(fields.get("EVIDENCE")) if not is_none(e)]}
+    state["feedback"] = ""
     ledger(state, "written")
-    go(state, "accept.gate")
+    go(state, "accept.evidence" if state["acceptance"]["evidence"] else "accept.gate")
+
+
+EVIDENCE_TIMEOUT = 300
+EVIDENCE_LINES = 12
+
+
+def step_accept_evidence(state):
+    """Run each evidence script on the real built tool, then put what it printed into the checklist."""
+    acc = state["acceptance"]
+    bash = shutil.which("bash") or "bash"
+    results, outputs = {}, {}
+    for script in acc["evidence"]:
+        path = ROOT / script
+        work = WORK / "evidence" / path.stem
+        if work.exists():
+            shutil.rmtree(work)
+        work.mkdir(parents=True)
+        env = dict(os.environ, REPO=str(ROOT), WORK=str(work))
+        try:
+            done = subprocess.run([bash, str(path)], cwd=work, env=env, capture_output=True, text=True,
+                                  timeout=EVIDENCE_TIMEOUT)
+            output = done.stdout + done.stderr
+        except subprocess.TimeoutExpired as late:
+            output = (late.stdout or "") + f"\nFAIL {path.stem}: the script ran past {EVIDENCE_TIMEOUT} s"
+        if isinstance(output, bytes):
+            output = output.decode("utf-8", "replace")
+        path.with_suffix(".evidence.txt").write_text(output, encoding="utf-8")
+        current = None
+        for line in output.splitlines():
+            if line.startswith("=== "):
+                current = line[4:].strip()
+                outputs[current] = []
+            elif re.match(r"^(PASS|FAIL) ", line):
+                status, _, rest = line.partition(" ")
+                check, _, why = rest.partition(":")
+                results[check.strip()] = (status, why.strip())
+                current = None
+            elif current:
+                outputs[current].append(line)
+    fill_evidence(state, results, outputs)
+    failed = [f"- {c}: {why or 'failed'}" for c, (status, why) in sorted(results.items()) if status == "FAIL"]
+    missing = [f"- {c}: the script printed no PASS or FAIL for it" for c in evidence_ids(state) if c not in results]
+    state["evidence"] = {"passed": sum(1 for st, _ in results.values() if st == "PASS"), "failed": failed + missing}
+    if not failed and not missing:
+        ledger(state, "evidence", f"{state['evidence']['passed']} passed")
+        return go(state, "accept.gate")
+    problems = "\n".join(failed + missing)
+    if not state.get("evidence_retry"):
+        # First, the writer checks its own scripts against the spec: a wrong script is fixed, a right one stays.
+        state.update({"evidence_retry": True, "feedback": problems})
+        ledger(state, "evidence failed", "back to the writer")
+        return go(state, "accept.agent")
+    # The scripts are right and the tool is not: the implementer fixes it, then VERIFY, audits, and evidence again.
+    state.update({"evidence_retry": False, "after_audit": "accept.agent"})
+    return loop(state, "evidence", "These evidence checks fail on the real built tool:\n" + problems, "accept.fix")
+
+
+def evidence_ids(state):
+    ids = []
+    for name in state["acceptance"]["files"]:
+        path = ROOT / name
+        if path.exists():
+            ids += re.findall(r"^- \S+ (E\d+\.\d+) ", path.read_text(encoding="utf-8"), re.M)
+    return ids
+
+
+def fill_evidence(state, results, outputs):
+    """Replace each check's «Got» placeholder with its status and what the run printed."""
+    for name in state["acceptance"]["files"]:
+        path = ROOT / name
+        if not path.exists():
+            continue
+        lines, out, check = path.read_text(encoding="utf-8").splitlines(), [], None
+        for line in lines:
+            head = re.match(r"^- \S+ (E\d+\.\d+) ", line)
+            if head:
+                check = head.group(1)
+                status = results.get(check, ("FAIL", "no result"))[0]
+                line = re.sub(r"^- \S+ ", "- ✅ " if status == "PASS" else "- ❌ ", line)
+            if check and line.strip().startswith("- 📄 **Got:**"):
+                status, why = results.get(check, ("FAIL", "the script printed no result"))
+                got = outputs.get(check, [])[:EVIDENCE_LINES] or ["(no output)"]
+                indent = line[:len(line) - len(line.lstrip())]
+                out.append(f"{indent}- 📄 **Got:** {'matches' if status == 'PASS' else 'does not match: ' + why}")
+                out.append(f"{indent}  ```text")
+                out += [f"{indent}  {g}" for g in got]
+                out.append(f"{indent}  ```")
+                continue
+            out.append(line)
+        path.write_text("\n".join(out) + "\n", encoding="utf-8")
 
 
 def step_accept_gate(state):
     acc = state["acceptance"]
     show = ["- Checklist: " + ", ".join(acc["files"]),
-            "- 🟧 YOU RUN, from the repo root: " + (acc["start"] or "⚠️ no start command is configured"),
-            f"- Non-blocking findings: {len(state['non_blocking'])}"]
+            "- 🟧 YOU RUN, from the repo root: " + (acc["start"] or "⚠️ no start command is configured")]
+    if state.get("evidence"):
+        show.append(f"- 📄 Evidence: {state['evidence']['passed']} checks ran on the real tool and matched. "
+                    "The output of each is in the checklist, with a rerun command.")
+    if state.get("mutants"):
+        show.append(f"- 🧬 Mutation: {state['mutants']}. The tests catch wrong code.")
+    if state.get("installs"):
+        show.append("- Installed for this setup slice (approved in architecture.md):")
+        show += [f"  - {i}" for i in state["installs"]]
+    hard = state.get("hard_choices", []) + [a for a in plan_assumptions(state) if a.startswith("⚠️")]
+    if hard:
+        show.append(f"- ⚠️ Hard to undo, decided without asking (logged in decisions/to-review.md): {len(hard)}")
+        show += [f"  - {line}" for line in hard]
+    show.append(f"- Non-blocking findings: {len(state['non_blocking'])}")
     show += [f"  - {line}" for line in state["non_blocking"]]
     show += show_assumptions(list(dict.fromkeys(plan_assumptions(state) + state.get("assumptions", []))))
     open_gate(state, "acceptance", show, "Do you accept this slice, or what is wrong?",
@@ -973,20 +1607,58 @@ def answer_acceptance(state, choice, text):
         return go(state, "slice.close")
     if choice == "behavior":
         ledger(state, "behavior change")
-        stop(state, "behavior change", need_text(text) + f"\nHand off: /opsx:update {state['change'][:3]}",
-             "accept.gate", spec=True)
+        # The user's words are the decision: the specs change, then the slice plans and builds it.
+        state.update({"spec_fix": [f"[user] behavior change asked at acceptance, quoted verbatim: {need_text(text)}\n"
+                                   "Update the specs with the openspec-update-change skill (/opsx:update): add or "
+                                   "change scenarios under a requirement this slice delivers. Then the slice plans "
+                                   "tests for it and builds it."],
+                      "after_spec_fix": "plan.agent", "spec_window": True, "round": state["round"] + 1,
+                      "audit_agents": [], "plan_notes": "none",
+                      "feedback": f"The user asked for this behavior change at acceptance: {need_text(text)}"})
+        state["non_blocking"].append(f"behavior change you asked for: {need_text(text)}")
+        return go(state, "spec.fix")
     state["feedback"] = need_text(text)
     state["after_audit"] = "accept.gate"
     ledger(state, "problem")
     go(state, "accept.fix")
 
 
+def record_hard_choices(state):
+    """Append the slice's hard-to-undo choices to decisions/to-review.md, as unchecked R entries."""
+    found = list(dict.fromkeys(state.get("hard_choices", [])))
+    if not found:
+        return None
+    path = ROOT / "decisions" / "to-review.md"
+    text = path.read_text(encoding="utf-8") if path.exists() else "# Choices to review\n\n## Approval state\n"
+    ids = [int(n) for n in re.findall(r"^- \[.\] R(\d+) ", text, re.M)] or [0]
+    first = max(ids) + 1
+    heading = f"## Change {state['change'][:3]} · Slice {state['slice']} · {state['slice_name']}"
+    entries = []
+    for number, choice in enumerate(found, first):
+        title = re.sub(r"[`«»]", "", choice.split(":", 1)[0]).strip()[:60]
+        entries += [f"- [ ] R{number} ⚠️ «{title}»", f"  - 📌 **Decision:** {choice}",
+                    "  - 💡 **Why:** taken by the agents without asking; hard to undo later, so check it.", ""]
+    section = heading + "\n\n" + "\n".join(entries)
+    marker = "## Approval state"
+    line = f"- [ ] Change {state['change'][:3]} · Slice {state['slice']} · {state['slice_name']} (R{first} to R{first + len(found) - 1})"
+    if marker in text:
+        text = text.replace(marker, section + "\n" + marker, 1).rstrip("\n") + "\n" + line + "\n"
+    else:
+        text = text.rstrip("\n") + "\n\n" + section + "\n" + marker + "\n\n" + line + "\n"
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path.relative_to(ROOT).as_posix()
+
+
 def step_slice_close(state):
     for path in record_decisions(state):
         print(f"⚠️ The AI's choices are saved in {path}")
+    review = record_hard_choices(state)
+    if review:
+        print(f"⚠️ The hard-to-undo choices of this slice are listed in {review}")
     set_slice_status(state["change"], state["slice"], "accepted")
     print(f"Slice {state['slice']} · {state['slice_name']} is accepted. Its tests stay locked.")
-    print("🟧 YOU RUN — suggest a commit for this slice to the user.")
+    commit(state, f"{state['change'][:3]} slice {state['slice']}: {state['slice_name']} accepted")
     following = next((s for s in slices(state["change"]) if s["status"] != "accepted"), None)
     if following:
         return begin_slice(state, following)
@@ -996,29 +1668,39 @@ def step_slice_close(state):
 def step_archive(state):
     binary = config().get("openspec_command", "openspec")
     code, output = run(f'{binary} archive "{state["change"]}" --yes')
+    if code and not state.get("archive_fixed"):
+        state.update({"archive_fixed": True, "spec_window": True, "after_spec_fix": "archive",
+                      "spec_fix": [f"[hard] `openspec archive` failed. Fix the cause (for example a spec delta that "
+                                   f"conflicts with openspec/specs), then the archive runs again:\n{output[-3000:]}"]})
+        return go(state, "spec.fix")
     if code:
-        stop(state, "archive failed", output, "archive")
+        stop(state, "archive failed twice", output, "archive", answers=[
+            "«resume» once the error above is fixed: the archive runs again and is committed locally",
+            "anything else you say is passed to the agent, which tries that fix, then the archive runs again"],
+            words_to=("spec", "archive"))
     ledger(state, "archived")
+    commit(state, f"Archive {state['change']}")
     STATE.unlink()
-    raise Action(f"Change {state['change']} is archived. 🟧 YOU RUN — suggest the final commit to the user.")
+    raise Action(f"Change {state['change']} is archived and committed locally. Nothing is pushed.")
 
 
 STEPS = {
-    "plan.agent": step_plan_agent, "plan.coverage": step_plan_coverage, "plan.gate": step_plan_gate,
+    "plan.agent": step_plan_agent, "plan.coverage": step_plan_coverage, "plan.check": step_plan_check,
     "red.unlock": step_red_unlock, "red.agent": step_red_agent, "red.audit": step_red_audit,
-    "red.check": step_red_check, "red.gate": step_red_gate, "green.agent": step_green_agent,
-    "refactor.agent": step_refactor_agent, "verify.run": step_verify_run, "verify.fix": step_fix,
+    "red.check": step_red_check, "red.lock": step_red_lock, "green.agent": step_green_agent,
+    "refactor.agent": step_refactor_agent, "setup.agent": step_setup_agent, "move.later": step_move_later, "arbiter.agent": step_arbiter_agent, "verify.run": step_verify_run, "verify.fix": step_fix,
     "audit.agents": step_audit_agents, "spec.fix": step_spec_fix, "audit.fix": step_fix, "accept.fix": step_fix,
     "mutation.agent": step_mutation_agent, "accept.agent": step_accept_agent,
-    "accept.gate": step_accept_gate, "slice.close": step_slice_close, "archive": step_archive,
+    "accept.gate": step_accept_gate, "accept.evidence": step_accept_evidence, "slice.close": step_slice_close, "archive": step_archive,
 }
 DONE = {
     "plan.agent": done_plan_agent, "red.agent": done_red_agent, "red.audit": done_red_audit,
-    "green.agent": done_green_agent, "refactor.agent": done_refactor_agent, "verify.fix": done_fix,
+    "green.agent": done_green_agent, "refactor.agent": done_refactor_agent, "setup.agent": done_setup_agent,
+    "arbiter.agent": done_arbiter_agent, "move.later": done_move_later, "verify.fix": done_fix,
     "audit.agents": done_audit_agents, "spec.fix": done_spec_fix, "audit.fix": done_fix, "accept.fix": done_fix,
     "mutation.agent": done_mutation_agent, "accept.agent": done_accept_agent,
 }
-ANSWERS = {"plan": answer_plan, "red": answer_red, "acceptance": answer_acceptance}
+ANSWERS = {"acceptance": answer_acceptance}
 
 
 def need_text(text):
@@ -1036,7 +1718,8 @@ def advance(state):
             if state.get("stop"):
                 halt = state["stop"]
                 raise Action(f"🟥 STOP — {halt['reason']}\n\n{halt['text']}\n\n"
-                             f"Show this to the user and wait. When they have resolved it, run: {SELF} resume")
+                             f"Show this to the user and wait. When they answer, run: {SELF} resume \"<their words, verbatim>\"\n"
+                             f"(a bare «done», «retry» or «resume» is just: {SELF} resume)")
             STEPS[state["step"]](state)
     except Action as action:
         if str(action):
@@ -1092,8 +1775,7 @@ def cmd_answer(args):
         raise Refused("Usage: answer <choice> [\"the user's words\"]")
     need_user_turn(gate.get("turn"), f"The {gate['id']} gate")
     handler, choice = ANSWERS[gate["id"]], args[0]
-    allowed = {"plan": ("approve", "changes"), "red": ("approve", "changes"),
-               "acceptance": ("approve", "problem", "behavior")}[gate["id"]]
+    allowed = {"acceptance": ("approve", "problem", "behavior")}[gate["id"]]
     if choice not in allowed:
         raise Refused(f"The {gate['id']} gate takes: {', '.join(allowed)}.")
     state["gate"] = {}
@@ -1113,18 +1795,40 @@ def cmd_resume(args):
     state["stop"], state["spec_window"] = None, False
     state["retries"] = {}
     ledger(state, "resumed", halt["reason"])
-    go(state, halt["resume"])
+    words, target = (args[0].strip() if args else ""), halt.get("words_to")
+    if words and target:
+        kind, step = target
+        if kind == "move":
+            state["move_later"] = {**state.get("move_pending", {}), "user": words}
+            go(state, "move.later")
+        elif kind == "mutation" and "skip" in words.lower():
+            state["mutation_skip"] = True
+            go(state, step)
+        elif kind == "mutation":
+            state.update({"spec_fix": [f"[user] set up mutation testing, as the user decided: {words}. Add the "
+                                       "mutation tool's command to `mutation_command` in .claude/tdd-config.json, "
+                                       "following setup_docs; the mutation-auditor installs what is missing."],
+                          "after_spec_fix": step, "spec_window": True})
+            go(state, "spec.fix")
+        elif kind == "spec":
+            state.update({"spec_fix": [f"[hard] the user decided, on «{halt['reason']}»: {words}"],
+                          "after_spec_fix": step, "spec_window": True})
+            go(state, "spec.fix")
+        else:
+            state["feedback"] = f"The user's answer on «{halt['reason']}», quoted verbatim: {words}"
+            go(state, step)
+    else:
+        go(state, halt["resume"])
     advance(state)
 
 
-def cmd_prefs(args):
-    keys = {"preapprove": ("preapprove_test_plans", "Test plans", "plan"),
-            "preapprove-red": ("preapprove_red", "Red gates", "red gate")}
-    if len(args) != 2 or args[0] not in keys or args[1] not in ("on", "off"):
-        raise Refused("Usage: prefs preapprove|preapprove-red on|off")
-    key, subject, unit = keys[args[0]]
-    write_json(PREFS, {**(read_json(PREFS, {}) or {}), key: args[1] == "on"})
-    print(f"{subject} are {'pre-approved' if args[1] == 'on' else 'approved by hand'} from the next {unit} on.")
+def cmd_refactor(args):
+    state = load_state()
+    if not args or not args[0].strip():
+        raise Refused('Usage: refactor "<the user\'s request, verbatim>"')
+    state.update({"refactor": args[0].strip(), "checkpoint": ""})
+    save_state(state)
+    print("Refactor queued: it runs after the next passing VERIFY, from a checkpoint commit.")
 
 
 def cmd_spec_window(args):
@@ -1265,7 +1969,7 @@ def cmd_hook_edit(args):
 
 COMMANDS = {
     "start": cmd_start, "next": lambda args: advance(load_state()), "done": cmd_done, "answer": cmd_answer,
-    "resume": cmd_resume, "prefs": cmd_prefs, "spec-window": cmd_spec_window, "state": cmd_state,
+    "resume": cmd_resume, "refactor": cmd_refactor, "spec-window": cmd_spec_window, "state": cmd_state,
     "coverage": cmd_coverage, "red-check": cmd_red_check, "doctor": cmd_doctor, "manifest": cmd_manifest,
     "hook-prompt": cmd_hook_prompt, "hook-edit": cmd_hook_edit,
 }

@@ -40,7 +40,7 @@ You may run `git diff` and `git log` only. Run no other command and edit nothing
 - **BLOCKING:** it breaks a project rule (`CLAUDE.md` or `.claude/rules/`) or a decision of `design.md`, or puts a promised behavior at risk.
 - **NON-BLOCKING:** style or clarity issues worth the user's attention.
 - **SPEC ISSUE:** the code is right, but `design.md` or the specs are wrong or silent. Report it; do not ask for a code change. Silence counts only for an **Always ask** choice in `.claude/rules/workflow.md`; any other unsettled choice is at most NON-BLOCKING.
-  - Start each entry with `[easy]` or `[ask]`. `[ask]` is only a choice on the **Always ask** list in `.claude/rules/workflow.md`. Every other one is `[easy]`: the run settles it with your recommended fix and does not stop.
+  - Start each entry with `[easy]`, `[hard]`, or `[critical]`. `[critical]` is only a critical security issue (see **Always ask** in `.claude/rules/workflow.md`): it stops the run. `[hard]` is any other choice on the **Always ask** list. Every other one is `[easy]`. The run settles `[easy]` and `[hard]` with your recommended fix, logs them in `decisions/to-review.md`, and does not stop.
 
 ## Report
 
@@ -55,6 +55,6 @@ NON-BLOCKING:
 - <file>:<line> — <note>
 (or "none")
 SPEC ISSUES:
-- [easy|ask] <what is missing or wrong> — Fix: <the fix you recommend>
+- [easy|hard|critical] <what is missing or wrong> — Fix: <the fix you recommend>
 (or "none")
 ```

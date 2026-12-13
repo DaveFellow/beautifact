@@ -48,7 +48,7 @@ Read:
 - **BLOCKING:** a visible mismatch, a wrong token or copy, or a missing state.
 - **NON-BLOCKING:** sub-pixel or anti-aliasing differences, or choices `design.md` allows.
 - **SPEC ISSUE:** the design is inconsistent or silent, or contradicts `design_reference_doc`. Report it; do not ask for a code change.
-  - Start each entry with `[easy]` or `[ask]`. `[ask]` is only a choice on the **Always ask** list in `.claude/rules/workflow.md`. Every other one is `[easy]`: the run settles it with your recommended fix and does not stop.
+  - Start each entry with `[easy]`, `[hard]`, or `[critical]`. `[critical]` is only a critical security issue (see **Always ask** in `.claude/rules/workflow.md`): it stops the run. `[hard]` is any other choice on the **Always ask** list. Every other one is `[easy]`. The run settles `[easy]` and `[hard]` with your recommended fix, logs them in `decisions/to-review.md`, and does not stop.
 
 ## Report
 
@@ -64,6 +64,6 @@ NON-BLOCKING:
 - <node-id> — <note>
 (or "none")
 SPEC ISSUES:
-- [easy|ask] <what is missing or wrong> — Fix: <the fix you recommend>
+- [easy|hard|critical] <what is missing or wrong> — Fix: <the fix you recommend>
 (or "none")
 ```

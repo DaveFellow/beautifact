@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: "Implement a planned OpenSpec change slice by slice through the strict TDD pipeline: test plan → red (test-writer) → oracle (test-auditor) → lock → green (implementer) → optional refactor → VERIFY → audits (reviewer, design-auditor, security-auditor) → mutation → acceptance, each step in a fresh subagent, with user gates. Slices run one after another automatically; the change is archived after the last one. Replaces OpenSpec apply. Use for /tdd <change number or name>, or when the user asks to implement, continue, or resume a change."
+description: "Implement a planned OpenSpec change slice by slice through the strict TDD pipeline: test plan → red (test-writer) → oracle (test-auditor) → lock → green (implementer) → optional refactor → VERIFY → audits (reviewer, design-auditor, security-auditor) → mutation → acceptance, each step in a fresh subagent, with one user gate: acceptance. Slices run one after another automatically; the change is archived after the last one. Replaces OpenSpec apply. Use for /tdd <change number or name>, or when the user asks to implement, continue, or resume a change."
 argument-hint: "<change number or name>"
 ---
 
@@ -25,9 +25,8 @@ You are the **orchestrator**. You do not decide what comes next: the engine does
    | Output starts with | What you do |
    |---|---|
    | `STEP:` … `DO: start this agent` | Start each named agent with its brief, copied exactly. Save each agent's final report, unchanged, to the file named under it. Then run `python .claude/hooks/tdd.py done`. |
-   | `STEP: spec.fix` | Make the spec edits it lists yourself, log them, then run `python .claude/hooks/tdd.py done`. Do not ask the user. |
-   | `GATE:` | Show the user the lines under it and the question, with 🟨 ***YOUR CALL***. Stop and wait. When they reply, run the matching `answer` command it lists. |
-   | `🟥 STOP` | Show the user the reason and the text, with 🟥 ***STOP***. Wait. When they say it is resolved, run `python .claude/hooks/tdd.py resume`. |
+      | `GATE:` | Show the user the lines under it and the question, with 🟨 ***YOUR CALL***. Stop and wait. When they reply, run the matching `answer` command it lists. |
+   | `🟥 STOP` | Show the user the reason, the text, and every choice with what it does, with 🟥 ***STOP***. Wait. When they answer, run `python .claude/hooks/tdd.py resume "<their words, verbatim>"`; for a bare «done», «retry» or «resume», run it without words. |
    | `REFUSED:` | The engine would not do it. Read the reason. Fix what it names, or show it to the user. Never work around it. |
 
 3. Repeat from 2 with the new output, until it says the change is archived.
@@ -44,16 +43,15 @@ Lines that start with ⚠️ or 🟧 are for the user: pass them on in your next
 - **A gate answer is the user's.** Pass their words verbatim as the quoted argument. The engine refuses an answer when no user message arrived after the gate opened.
 - **Specs and `design.md` are guarded during a run.** They change in a `spec.fix` step, through `/opsx:update`, after a stop for a spec issue, or after the user agrees and you run `python .claude/hooks/tdd.py spec-window open`.
 - **Never edit `.claude/tdd/`** except to save agent reports under `.claude/tdd/reports/`.
+- **The engine makes its own local commits,** of the pipeline's files only: when tests lock, before a refactor, when a slice is accepted, and after the archive. Never commit, push, revert, or reset anything yourself.
+- **Spec fixes are the `spec-fixer` agent's,** not yours: start it like any other agent the engine names.
 
 ## What the user may say at any time
 
 | The user says | You run |
 |---|---|
-| "pre-approve test plans" | `python .claude/hooks/tdd.py prefs preapprove on` |
-| "manual test plans again" | `python .claude/hooks/tdd.py prefs preapprove off` |
-| a red gate opens | `python .claude/hooks/tdd.py prefs preapprove-red on` (there is no red gate) |
-| "bring back the red gate" | `python .claude/hooks/tdd.py prefs preapprove-red off` |
 | "where are we?" | `python .claude/hooks/tdd.py state` |
+| "refactor: <request>" | `python .claude/hooks/tdd.py refactor "<their words, verbatim>"` |
 
 Acknowledge in one line and continue what you were doing.
 

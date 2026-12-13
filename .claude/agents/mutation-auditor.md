@@ -14,9 +14,9 @@ The brief gives you a change folder (`openspec/changes/<name>/`), the slice numb
 
 ## Run
 
-1. If `mutation_command` is empty, the project has no mutation testing: run nothing and report `MUTANTS: skipped` and `BLOCKING: 0`.
+1. If `mutation_command` is empty, run nothing and report `MUTANTS: skipped` and `BLOCKING: 0`. (The engine only runs you without a command when the user chose to skip mutation.)
 2. Confirm `test_command` passes from `workdir`.
-3. Run `mutation_command` exactly as written, without installing anything. Read individual survivors with `mutation_show_command` (replace `{mutant}`). If the mutation environment is missing or out of date, stop and report that the user must set it up as `setup_docs` describes.
+3. Run `mutation_command` exactly as written, without installing anything. Read individual survivors with `mutation_show_command` (replace `{mutant}`). If the mutation environment is missing or out of date, run nothing more: put the exact `npm install` command that `setup_docs` gives under SETUP, and report `BLOCKING: 0`. The engine installs it, or asks the user if the package is not approved, then runs you again.
 4. Run no other command and edit nothing.
 
 ## Classify
@@ -34,6 +34,9 @@ End with exactly this, and nothing after it:
 
 ```text
 MUTANTS: <total> total, <killed> killed, <survived> survived, <other> other
+SETUP:
+- <exact npm install command for a missing mutation package>
+(or "none")
 BLOCKING: <count>
 - <file>: <the promise it breaks> — proposed test (for the slice's test plan):
   - [ ] <next id, T-prefixed> 🔵 [logic] «<exact spec scenario name>»

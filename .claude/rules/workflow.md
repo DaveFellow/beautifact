@@ -25,22 +25,34 @@ paths:
 - Each step runs in its own fresh subagent. Never write tests and production code in the same context. The main session only orchestrates and stops at the user's gates.
 - After the last slice is accepted, `/tdd` archives the change (`openspec archive`). A later feature becomes a new change with the same single planning phase.
 
-## Gates and the pre-approval toggle
+## The one gate: acceptance
 
-- Each slice has two gates: the **test plan** and **acceptance**.
-- **Test plans can be pre-approved.**
-  - When the user says "pre-approve test plans" (or similar) at any prompt, run `python .claude/hooks/tdd.py prefs preapprove on` and keep doing what you were doing. It applies from the next test plan on.
-  - "Manual test plans again" turns it off the same way.
-  - A pre-approved plan still stops if its coverage check finds a gap or the planner reports NOTES.
-- **A change the user approved has its test changes pre-approved.**
+- Each slice has one gate: **acceptance**. It always stops. Approving it moves on to the next slice.
+- **The test plan does not stop.**
+  - A coverage gap goes back to the planner until every scenario has an entry. A gap in `tasks.md` or the specs is settled in a `spec.fix` step instead.
+  - Coverage only proves each scenario has an entry. The oracle (`test-auditor`) judges whether each test really pins its scenario.
+  - Its assumptions are printed and shown again at acceptance.
+- **A setup slice does not stop either.** The implementer does its file tasks. Its installs go into the acceptance checklist, for the user to run.
+- **A change the user approved needs no new approval for its test changes.**
   - This covers changing or adding the tests and test plan entries that the change needs.
   - Notify the user what changes, then go ahead. Do not ask again.
   - If the engine refuses to go on without a new user message, say so in one line. Never bypass it.
-- **There is no red gate.**
-  - A red with a passing test audit locks the tests without stopping. Pass on its result lines and the plan's assumptions.
-  - Keep `preapprove_red` on. If the engine opens a red gate, run `python .claude/hooks/tdd.py prefs preapprove-red on`.
+- **Red does not stop.** A red with a passing test audit locks the tests. Pass on its result line.
+  - The test-writer gets two tries per audit failure. After that, the planner rewrites the failing entries and red runs again.
+- **A suspect test goes to the `test-arbiter`.** It judges the test against the specs, without reading the code.
+  - Test right: the implementer must make the code pass it.
+  - Test wrong: the arbiter corrects the plan entry, red rewrites only that test, and the oracle checks the diff. It is shown at acceptance as ⚠️ hard to undo.
+- **A refactor starts from a checkpoint commit.** The user asks for one at any time ("refactor: …"). It runs after the next passing VERIFY. The refactorer fixes what it breaks by comparing with the checkpoint. After two failed rounds, the engine rolls back to the checkpoint and reports it at acceptance.
+- **Loops never stop for the user.** How to build it is the agents' work.
+  - Green: two tries, then the `test-arbiter` checks the failing tests, then the implementer keeps going.
+  - VERIFY: the implementer keeps fixing. It stops only for an install, which the user runs.
+  - Audits: two tries, then the design is settled in a `spec.fix` step (⚠️ hard to undo), then fixed again. A security finding still exploitable after two tries is critical: it stops.
+  - **A runaway** (the same loop failing `RUNAWAY_ROUNDS`, 6, times) is settled by the agents: first the `spec-fixer` agent picks the way out; for a test plan, next the scenario is left to the acceptance walk. The fourth runaway checks whether the failing part can move to a later slice (nothing left in this slice needs it). If so, its requirement and tasks move in `tasks.md`, its tests leave this slice in a red round, the rest of the slice goes on, and it is shown ⚠️ at acceptance. If it cannot move, the run stops and says what failed, what was tried, and why it cannot move. The user decides: «drop it» (it leaves the change for `BACKLOG.md`, its tests are removed in a red round, the rest goes on), a new promise in their words (the specs change, the agents start over), or «keep trying» (fresh rounds; this stop comes back if they fail again).
+- **Acceptance evidence:** test-proven scenarios are written as evidence scripts and run by the engine on the real built tool before acceptance; their real output goes into the checklist. A failing check goes back to the acceptance-writer once, then to the implementer. Every UI workflow is walked by the user, unless the user says otherwise.
+- **The engine commits locally,** never pushes: when tests lock, before a refactor, when a slice is accepted, and after the archive. It commits only the pipeline's files (code, tests, `openspec/`, `decisions/`, `BACKLOG.md`, acceptance, package files), so the user's other work stays out.
+- **Spec fixes, runaway ways out, behavior changes, and moves to a later slice** are made by the `spec-fixer` agent (Opus), not by the orchestrator.
 - **Locked tests stay locked.** Go back to red only when it is necessary.
-- **Acceptance always stops.** Approving it moves on to the next slice.
+  - If an agent changes a locked test or locked config, the engine puts the file back from its stored copy, sends the step back to that agent, and lists it at acceptance.
 
 ## Ask or assume
 
@@ -58,14 +70,21 @@ When the specs, `design.md`, and the rules do not settle something, judge it by 
   - adds a dependency
   - changes the slice's scope, drops a scenario, or contradicts an approved document
   - weakens or changes a locked test or locked config
+  - is a **critical security issue:** a secret or personal data could leak, untrusted input could run code or reach files outside the project, or data could be lost without the user asking for it, and the specs and `security.md` do not settle the fix
 - **Everything else takes the recommended option, security and permissions included.**
   - This is the user's standing approval (2026-12-05). Do not stop for it.
   - Log it in `decisions/to-review.md`, so the user can change it later.
   - It does not cover installs, commits, or deletions.
 - **This rule applies to every stop that is a choice:** audits, the test planner, the implementer, and chat.
-  - A spec issue tagged `[easy]` does not stop a `/tdd` run. The engine prints the fix to make.
-  - A spec issue tagged `[ask]`, or untagged, stops it.
-  - Failures still stop: a broken lock, a failed retry, a tool that is down.
+  - **During `/tdd`, only a critical security issue stops the run.** Every other spec issue, `[easy]` or `[hard]`, is settled with the recommended fix and logged in `decisions/to-review.md`, marked ↩️ easy to undo or ⚠️ hard to undo. Hard ones are shown first at acceptance.
+  - A planner question that is not critical security becomes an assumption marked ⚠️.
+  - A new dependency still stops: CLAUDE.md requires asking.
+  - **A stop exists only for a decision or an action only the user can take.** Each stop lists the user's choices and what each one does. Today: critical security, a new package (one `architecture.md` does not allow), an install that failed, mutation testing not set up, a runaway that cannot move to a later slice, the design tool being down, an archive that failed twice.
+  - **Hard-to-undo choices the agents made** are shown at acceptance, and the engine adds them to `decisions/to-review.md` when the slice is accepted.
+  - Packages `architecture.md` allows are installed by the engine, with exact versions. Mutation testing is never skipped unless the user chooses it.
+  - A behavior change at acceptance does not stop: the specs change from the user's words, then the slice plans and builds it.
+  - A failed archive is fixed by the orchestrator first; only a second failure stops.
+  - A locked test with no copy anywhere is rewritten from its plan entry in a red round, checked by the oracle, and shown at acceptance.
 - **Check where the value ends up.** 80 characters for a title on screen is an assumption. 80 characters for a database column is a question.
 - **When unsure whether it can be undone,** ask.
 - **Record an assumption in one line:** `[<part>] «<what>»: <value> — <why>. Change it in <place>. Other options: <option> (<why not>); <option> (<why not>).` Example: `[cart] «Title length»: 80 characters — fits on one line. Change it in src/limits.ts. Other options: 60 characters (cuts long names); no limit (breaks the layout).`
@@ -77,7 +96,7 @@ When the specs, `design.md`, and the rules do not settle something, judge it by 
 - **Decisions the user made** stay in `design.md` and the specs, not here.
 - **Ask once, in planning.** Put every open choice in one list, with a recommended value for each. The user can answer "ok, except 3".
 - **Give adjustable values a named constant,** so changing one is a small edit.
-- **Show an assumption before a test locks it.** It goes under `## Assumptions` in the test plan. A pre-approved plan does not stop for assumptions; they are printed, and shown again at acceptance.
+- **Show an assumption before a test locks it.** It goes under `## Assumptions` in the test plan. The plan does not stop for assumptions; they are printed, and shown again at acceptance.
 
 ## Other rules
 

@@ -40,11 +40,12 @@ Read:
    - follow the design rules in `.claude/rules/ui.md`
    - write or update a story for each component or screen state you build, so it can be screenshotted
 4. Use only the dependencies listed in `.claude/rules/architecture.md`. If you need another one, stop and report it.
-5. Never edit, add, remove, skip, or weaken a test, and never touch the locked configuration. If a test looks wrong or contradicts the specs, stop and report it instead of working around it.
+5. Never edit, add, remove, skip, or weaken a test, and never touch the locked configuration. If a test looks wrong or contradicts the specs, report it under SUSPECT TESTS instead of working around it. The test-arbiter then decides, from the specs, whether the test or your code changes.
 6. Tick (`- [ ]` → `- [x]`) each item of the slice in `tasks.md` that your code completes. Never edit test plans.
 7. Run `test_command` from `workdir`. If `verify_command` is not empty, run it too, and fix your production code until both pass. Run no other command.
-8. When a detail is unsettled, follow **Ask or assume** in `.claude/rules/workflow.md`. Only a choice on the **Always ask** list is a question. It goes under NOTES, which stops the run. A choice someone can see goes under ASSUMPTIONS, which does not. Keep it on one line, with every option you really considered; leave `Other options` out when there was only one. Adjustable values are named constants.
+8. When a detail is unsettled, follow **Ask or assume** in `.claude/rules/workflow.md`. Only a new dependency or a critical security choice is a question. It goes under NOTES, which stops the run. Any other choice goes under ASSUMPTIONS, which does not; start it with `⚠️ ` when it is hard to undo (saved data, a file format, a public API). Keep it on one line, with every option you really considered; leave `Other options` out when there was only one. Adjustable values are named constants.
 9. On a fix round, fix exactly the quoted failures or findings, then rerun both commands.
+10. **Setup slice:** when the brief says the slice is setup, do its tasks that write or change files. Install nothing yourself: put each install, as the exact `npm install` command, under INSTALLS. The engine runs approved ones. Skip the test steps.
 
 ## Report
 
@@ -60,5 +61,8 @@ SUSPECT TESTS: <test and why it looks wrong; or "none">
 ASSUMPTIONS:
 - [<part>] «<what>»: <value> — <why>. Change it in <place>. Other options: <option> (<why not>); <option> (<why not>).
 (or "none")
-NOTES: <only what the user must decide, for example "add dependency X?"; or "none">
+INSTALLS:
+- <exact `npm install` command for a package `.claude/rules/architecture.md` lists that is not installed yet; the engine runs it>
+(or "none")
+NOTES: <only a new dependency or a critical security choice; or "none">
 ```

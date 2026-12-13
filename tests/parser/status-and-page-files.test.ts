@@ -28,7 +28,7 @@ function expectStaleAndOneLineNaming(run: CliRun, stale: string, other: string):
 
 describe('Status and page files', () => {
   it('T26.1 status does not read a page that is a symlink, and names it in one line', async () => {
-    // Test T26.1 «Symlinked page is not read by status»: no read of `victim.html` is attempted; the output lists the `docs/plan.md` page as stale and has exactly one other line, which names `beautyfact/docs/docs/login.html`; the command exits with code 0
+    // Test T26.1 «Symlinked page is not read by status»: no read of `victim.html` is attempted; the output lists the `docs/plan.md` page as stale and has exactly one other line, which names `beautifact/docs/docs/login.html`; the command exits with code 0
     const { parent, project } = makeNestedProject({ 'docs/login.md': LOGIN_SOURCE, 'docs/plan.md': PLAN_SOURCE }, {}, MANUAL);
     await build({ root: project.root, files: ['docs/login.md', 'docs/plan.md'] });
     project.write('docs/plan.md', `${PLAN_SOURCE}${HAND_NOTE}`);
@@ -50,14 +50,14 @@ describe('Status and page files', () => {
   });
 
   it('T26.2 status does not read pages inside a page folder that is a symlink, and names it in one line', async () => {
-    // Test T26.2 «Symlinked page is not read by status»: no read of a file in `victim-dir/` is attempted; the output lists the `notes/plan.md` page as stale and has exactly one other line, which names `beautyfact/docs/docs` or a path under it; the command exits with code 0
+    // Test T26.2 «Symlinked page is not read by status»: no read of a file in `victim-dir/` is attempted; the output lists the `notes/plan.md` page as stale and has exactly one other line, which names `beautifact/docs/docs` or a path under it; the command exits with code 0
     const config = { ...MANUAL, watch: ['docs/*.md', 'notes/*.md'] };
     const { parent, project } = makeNestedProject({ 'docs/login.md': LOGIN_SOURCE, 'notes/plan.md': PLAN_SOURCE }, {}, config);
     await build({ root: project.root, files: ['docs/login.md', 'notes/plan.md'] });
     project.write('notes/plan.md', `${PLAN_SOURCE}${HAND_NOTE}`);
     const victim = parent.path('victim-dir');
-    renameSync(project.path('beautyfact/docs/docs'), victim);
-    symlinkSync(victim, project.path('beautyfact/docs/docs'));
+    renameSync(project.path('beautifact/docs/docs'), victim);
+    symlinkSync(victim, project.path('beautifact/docs/docs'));
     const victimReal = realpathSync(victim);
     const trace = traceReads(project.root);
 
@@ -66,7 +66,7 @@ describe('Status and page files', () => {
     trace.stop();
     const victimReads = trace.paths.filter((path) => isInside(path, victim) || isInside(path, victimReal));
     expect(victimReads, 'reads of files in victim-dir/').toEqual([]);
-    expectStaleAndOneLineNaming(run, 'notes/plan.md', 'beautyfact/docs/docs');
+    expectStaleAndOneLineNaming(run, 'notes/plan.md', 'beautifact/docs/docs');
     expect((await status({ root: project.root })).stale, 'stale pages').toEqual([
       { source: 'notes/plan.md', page: pagePathFor('notes/plan.md') },
     ]);
@@ -74,7 +74,7 @@ describe('Status and page files', () => {
   });
 
   it('T26.3 status skips a page with no source hash without reading its source', async () => {
-    // Test T26.3 «Page without a source hash is skipped»: no read of `docs/login.md` is attempted; the output lists the `docs/plan.md` page as stale and has exactly one other line, which names `beautyfact/docs/docs/login.html`; it does not list the `docs/login.md` page as stale; the command exits with code 0
+    // Test T26.3 «Page without a source hash is skipped»: no read of `docs/login.md` is attempted; the output lists the `docs/plan.md` page as stale and has exactly one other line, which names `beautifact/docs/docs/login.html`; it does not list the `docs/login.md` page as stale; the command exits with code 0
     const { project } = makeNestedProject({ 'docs/login.md': LOGIN_SOURCE, 'docs/plan.md': PLAN_SOURCE }, {}, MANUAL);
     await build({ root: project.root, files: ['docs/login.md', 'docs/plan.md'] });
     project.write('docs/login.md', `${LOGIN_SOURCE}${HAND_NOTE}`);

@@ -9,7 +9,7 @@ const IDS = ['k7m2', 'm4q1', 't2n8', 'x8r5', 'p9w3', 'r6v1', 'h6c4', 'd3k8'];
 const FILES = IDS.map((_, at) => `docs/f${at + 1}.md`);
 const ROUNDS = 5;
 
-/** The ids and their status in `beautyfact/ids.json`, or an empty object when it is missing or unreadable. */
+/** The ids and their status in `beautifact/ids.json`, or an empty object when it is missing or unreadable. */
 function registeredIds(text: string | undefined): Record<string, { status?: string }> {
   try {
     const parsed = JSON.parse(text ?? '') as { ids?: Record<string, { status?: string }> };
@@ -31,21 +31,21 @@ describe('Rebuilds at the same time', () => {
   });
 
   it('001-S03-T5.2 «Two rebuilds at once keep both ids»', async () => {
-    // Test 001-S03-T5.2 «Two rebuilds at once keep both ids»: in every round, `beautyfact/ids.json` lists all eight ids as active
+    // Test 001-S03-T5.2 «Two rebuilds at once keep both ids»: in every round, `beautifact/ids.json` lists all eight ids as active
     for (let round = 1; round <= ROUNDS; round += 1) {
       const sources = Object.fromEntries(FILES.map((file, at) => [file, `### Requirement: Rule ${at + 1}\n<!-- bf:req ${IDS[at] ?? ''} -->\n`]));
       const project = makeProject(sources, HOOK_CONFIG);
 
       await startTogether(command, project.root, FILES.map((file) => ['build', file]));
 
-      const ids = registeredIds(project.text('beautyfact/ids.json'));
+      const ids = registeredIds(project.text('beautifact/ids.json'));
       const active = IDS.filter((id) => ids[id]?.status === 'active');
-      expect(active, `active ids in beautyfact/ids.json (round ${round})`).toEqual(IDS);
+      expect(active, `active ids in beautifact/ids.json (round ${round})`).toEqual(IDS);
     }
   }, 120_000);
 
   it('001-S03-T5.3 «Two rebuilds at once keep both ids»', async () => {
-    // Test 001-S03-T5.3 «Two rebuilds at once keep both ids»: in every round, `beautyfact/ids.json` lists all eight ids as active; `beautyfact/build.log` holds eight missing-hint lines, one for each of «Notes 1» to «Notes 8»; no log line names two of them
+    // Test 001-S03-T5.3 «Two rebuilds at once keep both ids»: in every round, `beautifact/ids.json` lists all eight ids as active; `beautifact/build.log` holds eight missing-hint lines, one for each of «Notes 1» to «Notes 8»; no log line names two of them
     const names = FILES.map((_, at) => `Notes ${at + 1}`);
     for (let round = 1; round <= ROUNDS; round += 1) {
       const sources = Object.fromEntries(
@@ -55,9 +55,9 @@ describe('Rebuilds at the same time', () => {
 
       await startTogether(command, project.root, FILES.map((file) => ['build', file]));
 
-      const ids = registeredIds(project.text('beautyfact/ids.json'));
+      const ids = registeredIds(project.text('beautifact/ids.json'));
       const active = IDS.filter((id) => ids[id]?.status === 'active');
-      expect(active, `active ids in beautyfact/ids.json (round ${round})`).toEqual(IDS);
+      expect(active, `active ids in beautifact/ids.json (round ${round})`).toEqual(IDS);
 
       const log = logLines(project);
       const missing = log.filter((line) => /missing-hint/i.test(line));

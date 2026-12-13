@@ -7,7 +7,7 @@ import { hookOutput } from './hook.js';
 import { cleanLine, errorMessage } from './text.js';
 
 export interface CliIo {
-  /** The project folder that holds `beautyfact/`. */
+  /** The project folder that holds `beautifact/`. */
   cwd: string;
   out: (line: string) => void;
   err: (line: string) => void;

@@ -1,0 +1,8 @@
+# Decisions · parser
+
+Choices the AI made without asking. To change one, name its id.
+
+- D1 «Empty fields block export»: a block with no Gherkin steps still writes its Scenario heading and no step lines — current export shape, and export writes the steps that are present. Change it in the feature export writer in `src/`. (change 002)
+  - Other options: skip the Scenario (hides a block that is in the source); write placeholder When or Then lines (invents steps the source does not have).
+- D2 «Non-step list items»: a list item that is not a Gherkin step still renders as it does today — this change drops the shape report and does not change field rendering. Change it in the fields renderer in `src/`. (change 002)
+  - Other options: drop those items from the page (loses source text); report them (adds an error Gherkin shape does not need).

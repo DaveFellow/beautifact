@@ -13,7 +13,7 @@ import {
 } from '../support/outside-root.js';
 import { LOGIN_SOURCE, pagePathFor, SHARED_CONFIG, type Project } from '../support/project.js';
 
-const IDS = 'beautyfact/ids.json';
+const IDS = 'beautifact/ids.json';
 const MANUAL = { ...SHARED_CONFIG, mode: 'manual' as const };
 
 const UNHINTED_ID_SOURCE = `### Requirement: Login lockout
@@ -78,14 +78,14 @@ afterEach(() => {
   syncBuiltinESMExports();
 });
 
-/** The files under `beautyfact/features/`, which may not exist. */
+/** The files under `beautifact/features/`, which may not exist. */
 function featureFiles(project: Project): string[] {
-  return [...tree(project, 'beautyfact/features').keys()];
+  return [...tree(project, 'beautifact/features').keys()];
 }
 
 describe('Symlinked sources', () => {
   it('T21.1 identify skips a source that is a symlink to a file outside the root', async () => {
-    // Test T21.1 «Identify skips a symlink outside the root»: the bytes of `outside.md` are unchanged, and `docs/outside.md` is still a symlink; the output is exactly one line. It names `docs/outside.md` and is not a `wrote:` line.; `beautyfact/ids.json` is not created or changed; the command exits with code 0
+    // Test T21.1 «Identify skips a symlink outside the root»: the bytes of `outside.md` are unchanged, and `docs/outside.md` is still a symlink; the output is exactly one line. It names `docs/outside.md` and is not a `wrote:` line.; `beautifact/ids.json` is not created or changed; the command exits with code 0
     const { parent, project } = makeNestedProject({}, { 'outside.md': UNHINTED_ID_SOURCE });
     link(project, 'docs/outside.md', parent.path('outside.md'));
     const before = parent.bytes('outside.md');
@@ -103,15 +103,15 @@ describe('Symlinked sources', () => {
   });
 
   it('T21.2 export skips a source that is a symlink to a file outside the root', async () => {
-    // Test T21.2 «Export skips a symlink outside the root»: `beautyfact/features/docs-outside.feature` does not exist, and no file is in `beautyfact/features/`; the output is exactly one line, and it names `docs/outside.md`; the command exits with code 0, and the bytes of `outside.md` are unchanged
+    // Test T21.2 «Export skips a symlink outside the root»: `beautifact/features/docs-outside.feature` does not exist, and no file is in `beautifact/features/`; the output is exactly one line, and it names `docs/outside.md`; the command exits with code 0, and the bytes of `outside.md` are unchanged
     const { parent, project } = makeNestedProject({}, { 'outside.md': FIFTH_FAILURE_SOURCE });
     link(project, 'docs/outside.md', parent.path('outside.md'));
     const before = parent.bytes('outside.md');
 
     const run = await runCli(project, ['export', '--feature', 'docs/outside.md']);
 
-    expect(project.bytes('beautyfact/features/docs-outside.feature')).toBeUndefined();
-    expect(featureFiles(project), 'files in beautyfact/features/').toEqual([]);
+    expect(project.bytes('beautifact/features/docs-outside.feature')).toBeUndefined();
+    expect(featureFiles(project), 'files in beautifact/features/').toEqual([]);
     expect(run.lines, 'printed lines').toHaveLength(1);
     expect(run.lines[0]).toContain('docs/outside.md');
     expect(run.code).toBe(0);
@@ -119,15 +119,15 @@ describe('Symlinked sources', () => {
   });
 
   it('T21.3 diff skips a source that is a symlink to a file outside the root', async () => {
-    // Test T21.3 «Diff skips a symlink outside the root»: no file under `beautyfact/history/` is created or changed; the output is exactly one line. It names `docs/outside.md` and has no added, changed, removed, or style-only result.; the command exits with code 0, and the bytes of `outside.md` are unchanged
+    // Test T21.3 «Diff skips a symlink outside the root»: no file under `beautifact/history/` is created or changed; the output is exactly one line. It names `docs/outside.md` and has no added, changed, removed, or style-only result.; the command exits with code 0, and the bytes of `outside.md` are unchanged
     const { parent, project } = makeNestedProject({}, { 'outside.md': SESSION_SOURCE });
     link(project, 'docs/outside.md', parent.path('outside.md'));
     const before = parent.bytes('outside.md');
-    const historyBefore = tree(project, 'beautyfact/history');
+    const historyBefore = tree(project, 'beautifact/history');
 
     const run = await runCli(project, ['diff', 'docs/outside.md']);
 
-    expect(tree(project, 'beautyfact/history'), 'files under beautyfact/history/').toEqual(historyBefore);
+    expect(tree(project, 'beautifact/history'), 'files under beautifact/history/').toEqual(historyBefore);
     expect(run.lines, 'printed lines').toHaveLength(1);
     expect(run.lines[0]).toContain('docs/outside.md');
     expect(run.lines[0]).not.toMatch(/\b(added|changed|removed|style-only)\b/);
@@ -168,7 +168,7 @@ describe('Symlinked sources', () => {
   });
 
   it('T21.5 build --all skips a watched symlink whose target does not exist, with one warning line', async () => {
-    // Test T21.5 «Symlink outside the root is skipped»: the output has exactly one line more than the fresh copy's output, and that line names `docs/broken.md`; `beautyfact/docs/docs/login.html` is written, and `beautyfact/docs/docs/broken.html` is not; `notes/missing.md` is not created; the command exits with code 0
+    // Test T21.5 «Symlink outside the root is skipped»: the output has exactly one line more than the fresh copy's output, and that line names `docs/broken.md`; `beautifact/docs/docs/login.html` is written, and `beautifact/docs/docs/broken.html` is not; `notes/missing.md` is not created; the command exits with code 0
     const { project } = makeNestedProject({ 'docs/login.md': LOGIN_SOURCE });
     link(project, 'docs/broken.md', '../notes/missing.md');
     const fresh = makeNestedProject({ 'docs/login.md': LOGIN_SOURCE }).project;
@@ -184,7 +184,7 @@ describe('Symlinked sources', () => {
   });
 
   it('T21.6 identify skips a source that is a symlink whose target does not exist', async () => {
-    // Test T21.6 «Identify skips a symlink outside the root»: the output is exactly one line, and it names `docs/broken.md`; `notes/missing.md` is not created, and `docs/broken.md` is still a symlink; `beautyfact/ids.json` is not created or changed; the command exits with code 0
+    // Test T21.6 «Identify skips a symlink outside the root»: the output is exactly one line, and it names `docs/broken.md`; `notes/missing.md` is not created, and `docs/broken.md` is still a symlink; `beautifact/ids.json` is not created or changed; the command exits with code 0
     const { project } = makeNestedProject();
     link(project, 'docs/broken.md', '../notes/missing.md');
     const idsBefore = project.bytes(IDS);

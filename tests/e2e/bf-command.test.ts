@@ -17,7 +17,7 @@ describe('The built bf command', () => {
   });
 
   it('T6.2 bf build writes the mirrored page and leaves the source unchanged', () => {
-    // Test T6.2 «Mirrored page and unchanged source»: `beautyfact/docs/docs/login.html` exists, and the bytes of `docs/login.md` are unchanged
+    // Test T6.2 «Mirrored page and unchanged source»: `beautifact/docs/docs/login.html` exists, and the bytes of `docs/login.md` are unchanged
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE });
     const before = project.bytes('docs/login.md');
 

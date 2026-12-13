@@ -4,13 +4,13 @@ import { at, CLAUDE_HOOK_ENTRY, countOf, CURSOR_HOOKS, FRESH_INSTALL, makeRoot, 
 
 describe('Install without questions', () => {
   it('001-S04-T4.2 «Yes flag writes without questions»', async () => {
-    // Test 001-S04-T4.2 «Yes flag writes without questions»: `beautyfact/config.json` parses as JSON and holds `framework` `"openspec"` and `mode` `"manual"`; `practice` exactly `["must-task", "task-done-when", "removed-reason"]`; `watch` equal to the OpenSpec watch list; the types `req` and `ac` as in the `specs.md` §7 config, plus `sec` (tag `section`), `steps` (tag `ol`), and `diagram` (tag `figure`)
+    // Test 001-S04-T4.2 «Yes flag writes without questions»: `beautifact/config.json` parses as JSON and holds `framework` `"openspec"` and `mode` `"manual"`; `practice` exactly `["must-task", "task-done-when", "removed-reason"]`; `watch` equal to the OpenSpec watch list; the types `req` and `ac` as in the `specs.md` §7 config, plus `sec` (tag `section`), `steps` (tag `ol`), and `diagram` (tag `figure`)
     const { root } = makeRoot();
 
     await runBfIn(root, ['init', '--framework', 'openspec', '--mode', 'manual', '--yes']);
 
-    const config = readJson(root, 'beautyfact/config.json');
-    expect(config, 'beautyfact/config.json').toMatchObject({
+    const config = readJson(root, 'beautifact/config.json');
+    expect(config, 'beautifact/config.json').toMatchObject({
       framework: 'openspec',
       mode: 'manual',
       practice: ['must-task', 'task-done-when', 'removed-reason'],

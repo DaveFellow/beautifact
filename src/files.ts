@@ -2,7 +2,7 @@
 import { appendFile, lstat, mkdir, readdir, readFile, realpath, stat, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 
-const SKIPPED = new Set(['node_modules', '.git', 'beautyfact']);
+const SKIPPED = new Set(['node_modules', '.git', 'beautifact']);
 
 /** The path as the project writes it: forward slashes, no leading `./`. */
 export function normalizePath(path: string): string {
@@ -31,7 +31,7 @@ export function refusedWatchedLine(path: string): string {
 
 /** The page path for a source path, both relative to the project root. */
 export function pagePathFor(source: string): string {
-  return `beautyfact/docs/${source.replace(/\.md$/, '')}.html`;
+  return `beautifact/docs/${source.replace(/\.md$/, '')}.html`;
 }
 
 type GlobNode = { kind: 'char'; char: string } | { kind: 'star' } | { kind: 'skip' } | { kind: 'alt'; choices: GlobNode[][] };

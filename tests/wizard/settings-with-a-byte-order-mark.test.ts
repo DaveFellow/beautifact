@@ -27,7 +27,7 @@ function parseWithoutBom(bytes: Buffer | undefined): unknown {
 
 describe('Settings file that starts with a byte order mark', () => {
   it('001-S04-T15.2 «Init keeps what a settings file already holds»', async () => {
-    // Test 001-S04-T15.2 «Init keeps what a settings file already holds»: the file still starts with `EF BB BF`, and all old bytes appear in their old order. Without the BOM it parses as JSON. `permissions.allow` is `["Bash(npm test)"]`. `permissions.deny` holds `Read(./beautyfact/**)` exactly once. `hooks.PostToolUse` holds the Claude Code hook entry exactly once. No `W-init` line names `.claude/settings.json`. Exit code 0.
+    // Test 001-S04-T15.2 «Init keeps what a settings file already holds»: the file still starts with `EF BB BF`, and all old bytes appear in their old order. Without the BOM it parses as JSON. `permissions.allow` is `["Bash(npm test)"]`. `permissions.deny` holds `Read(./beautifact/**)` exactly once. `hooks.PostToolUse` holds the Claude Code hook entry exactly once. No `W-init` line names `.claude/settings.json`. Exit code 0.
     const old = Buffer.concat([BOM, Buffer.from('{"permissions": {"allow": ["Bash(npm test)"]}}\n', 'utf8')]);
     const { root } = makeRoot(OPENSPEC_PROJECT);
     root.write(SETTINGS, old);

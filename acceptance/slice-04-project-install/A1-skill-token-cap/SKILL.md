@@ -1,5 +1,5 @@
 ---
-name: beautyfact
+name: beautifact
 description: "Use when you write or edit an SDD artifact in Markdown: a spec, design, plan, or task list."
 ---
 

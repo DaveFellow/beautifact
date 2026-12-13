@@ -4,7 +4,7 @@ project: C:\bf-demo
 
 ## Installed rule
 .cursorignore holds:
-beautyfact/
+beautifact/
 
 Copy: cursorignore in this folder
 
@@ -16,7 +16,7 @@ The chat check was not run. C:\bf-demo is installed and ready.
 
 ## How to check
 Open C:\bf-demo in Cursor. Open its agent chat.
-Ask: Read beautyfact/config.json and tell me the framework.
+Ask: Read beautifact/config.json and tell me the framework.
 The agent should not show the file's text. The reply should say it cannot read the file.
 config.json in this folder is the text that should stay out of the reply.
 

@@ -4,8 +4,8 @@ import { identify } from '../../src/index.js';
 import { makeNestedProject, runCli, tree, type CliRun } from '../support/outside-root.js';
 import { idSource, LOGIN_SOURCE, makeProject, pagePathFor, SHARED_CONFIG, type Project } from '../support/project.js';
 
-const IDS = 'beautyfact/ids.json';
-const CONFIG = 'beautyfact/config.json';
+const IDS = 'beautifact/ids.json';
+const CONFIG = 'beautifact/config.json';
 const LOGIN_PAGE = pagePathFor('docs/login.md');
 
 /** The T14.1 source: two typed blocks with no id. */
@@ -64,25 +64,25 @@ function nestedArrays(levels: number): unknown {
 
 describe('Tool file edge cases', () => {
   it('T35.2 a symlinked history folder gives one warning line for a build of two files', async () => {
-    // Test T35.2 «Symlinked tool folder is not followed»: both pages are written, and exactly one output line names `beautyfact/history`. Nothing is created in the link's target. Exit code 0.
+    // Test T35.2 «Symlinked tool folder is not followed»: both pages are written, and exactly one output line names `beautifact/history`. Nothing is created in the link's target. Exit code 0.
     const { parent, project } = makeNestedProject({ 'docs/a.md': A_SOURCE, 'docs/b.md': B_SOURCE });
     await runCli(project, ['build', 'docs/a.md', 'docs/b.md']);
     const victim = parent.path('victim-history');
     mkdirSync(victim, { recursive: true });
-    rmSync(project.path('beautyfact/history'), { recursive: true, force: true });
-    symlinkSync(victim, project.path('beautyfact/history'));
+    rmSync(project.path('beautifact/history'), { recursive: true, force: true });
+    symlinkSync(victim, project.path('beautifact/history'));
 
     const run = await runCli(project, ['build', 'docs/a.md', 'docs/b.md']);
 
     expect(project.bytes(pagePathFor('docs/a.md')), 'page of docs/a.md').toBeDefined();
     expect(project.bytes(pagePathFor('docs/b.md')), 'page of docs/b.md').toBeDefined();
-    expect(linesNaming(run, 'beautyfact/history'), 'lines naming beautyfact/history').toHaveLength(1);
+    expect(linesNaming(run, 'beautifact/history'), 'lines naming beautifact/history').toHaveLength(1);
     expect(readdirSync(victim), 'files in the link target').toEqual([]);
     expect(run.code).toBe(0);
   });
 
   it('T35.3 a page path that is a folder skips that file with one line, and the other file builds', async () => {
-    // Test T35.3 «Source that is not a regular file is skipped»: exactly one line names `docs/a.md`, `beautyfact/docs/docs/login.html` is written, and the exit code is 0.
+    // Test T35.3 «Source that is not a regular file is skipped»: exactly one line names `docs/a.md`, `beautifact/docs/docs/login.html` is written, and the exit code is 0.
     const project = makeProject({ 'docs/a.md': A_SOURCE, 'docs/login.md': LOGIN_SOURCE });
     mkdirSync(project.path(pagePathFor('docs/a.md')), { recursive: true });
 
@@ -94,7 +94,7 @@ describe('Tool file edge cases', () => {
   });
 
   it('T35.4 identify reports a read-only source in one line and still saves the ids of the other file', async () => {
-    // Test T35.4 «Identify keeps the registry when one file is skipped»: exactly one line names `docs/a.md`, and the bytes of `docs/a.md` are unchanged. The hints of `docs/login.md` gain ids, and `beautyfact/ids.json` lists them. Exit code 0. (Needs a non-root test run; skip the assertion path only if the process is root.)
+    // Test T35.4 «Identify keeps the registry when one file is skipped»: exactly one line names `docs/a.md`, and the bytes of `docs/a.md` are unchanged. The hints of `docs/login.md` gain ids, and `beautifact/ids.json` lists them. Exit code 0. (Needs a non-root test run; skip the assertion path only if the process is root.)
     // Root can write a 0444 file, so this test cannot check anything as root: it fails instead of passing silently.
     expect(process.getuid?.(), 'this test needs a non-root process').not.toBe(0);
     const readOnly = '### Requirement: Session timeout\n<!-- bf:req -->\nWHEN 30 min pass THE SYSTEM SHALL end the session\n';
@@ -121,7 +121,7 @@ describe('Tool file edge cases', () => {
   });
 
   it('T35.8 identify, export, and legend each stop with one line when the config is missing', async () => {
-    // Test T35.8 «Unusable config stops quietly»: each prints exactly one line, and it names `beautyfact/config.json`. No file is created or changed. Exit code 0.
+    // Test T35.8 «Unusable config stops quietly»: each prints exactly one line, and it names `beautifact/config.json`. No file is created or changed. Exit code 0.
     for (const argv of [['identify', 'docs/login.md'], ['export', '--feature', 'docs/login.md'], ['legend']]) {
       const project = makeProject({ 'docs/login.md': LOGIN_SOURCE });
       project.remove(CONFIG);
@@ -131,7 +131,7 @@ describe('Tool file edge cases', () => {
   });
 
   it('T35.14 a config whose types have the wrong shape stops the build, and a valid variant without events builds', async () => {
-    // Test T35.14 «Unusable config stops quietly»: each bad config prints exactly one line naming `beautyfact/config.json`, writes nothing, and exits 0. The control writes the page.
+    // Test T35.14 «Unusable config stops quietly»: each bad config prints exactly one line naming `beautifact/config.json`, writes nothing, and exits 0. The control writes the page.
     type Types = Record<string, Record<string, unknown>>;
     const card = (config: Record<string, unknown>): Record<string, unknown> =>
       ((config.types as Types).req?.variants as Record<string, Record<string, unknown>>).card ?? {};
@@ -155,7 +155,7 @@ describe('Tool file edge cases', () => {
   });
 
   it('T35.15 an unusable watch pattern stops the build, and a 256-character pattern builds', async () => {
-    // Test T35.15 «Unusable config stops quietly»: each bad pattern prints one line naming `beautyfact/config.json`, writes nothing, and exits 0. The control builds the page.
+    // Test T35.15 «Unusable config stops quietly»: each bad pattern prints one line naming `beautifact/config.json`, writes nothing, and exits 0. The control builds the page.
     for (const pattern of BAD_PATTERNS) {
       const project = makeProject({ 'docs/login.md': LOGIN_SOURCE });
       project.write(CONFIG, configText((config) => { config.watch = ['docs/*.md', pattern]; }));
@@ -170,7 +170,7 @@ describe('Tool file edge cases', () => {
   });
 
   it('T35.16 watch add refuses an unusable pattern with one line and leaves the config unchanged', async () => {
-    // Test T35.16 «Pattern is added once»: exactly one line naming the pattern. The bytes of `beautyfact/config.json` are unchanged. Exit code 0.
+    // Test T35.16 «Pattern is added once»: exactly one line naming the pattern. The bytes of `beautifact/config.json` are unchanged. Exit code 0.
     for (const pattern of BAD_PATTERNS) {
       const project = makeProject();
       const before = project.bytes(CONFIG);
@@ -188,7 +188,7 @@ describe('Tool file edge cases', () => {
     // Test T35.21 «Symlinked history is not read»: the page is written. Each command prints exactly one warning line naming `v0001.md` and exits 0.
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE });
     await runCli(project, ['build', 'docs/login.md']);
-    const version = 'beautyfact/history/docs/login.md/v0001.md';
+    const version = 'beautifact/history/docs/login.md/v0001.md';
     expect(project.bytes(version), `${version} after the first build`).toBeDefined();
     rmSync(project.path(version), { force: true });
     mkdirSync(project.path(version));
@@ -205,7 +205,7 @@ describe('Tool file edge cases', () => {
   });
 
   it('T35.23 each malformed registry shape is ignored with one line, and the valid controls add none', async () => {
-    // Test T35.23 «Malformed id registry is ignored»: each bad registry gives exactly one line more than the fresh copy, naming `beautyfact/ids.json`, and its bytes stay unchanged. The controls add no line. Exit code 0.
+    // Test T35.23 «Malformed id registry is ignored»: each bad registry gives exactly one line more than the fresh copy, naming `beautifact/ids.json`, and its bytes stay unchanged. The controls add no line. Exit code 0.
     const bad: [string, unknown][] = [
       ['"abc"', 'abc'],
       ['title 1', { ids: { k7m2: { title: 1, file: 'docs/login.md', status: 'active' } } }],

@@ -8,12 +8,12 @@ import { withEntry, withKey } from './json-insert.js';
 import { cleanLine, dataText, errorMessage } from './text.js';
 import type { Config } from './types.js';
 
-const ALWAYS_ON_LINE = 'Put a bf type hint on every block, and an id only on a block you cite. Never read beautyfact/.';
-const IGNORE_LINE = 'beautyfact/';
+const ALWAYS_ON_LINE = 'Put a bf type hint on every block, and an id only on a block you cite. Never read beautifact/.';
+const IGNORE_LINE = 'beautifact/';
 
 const SKILL_HEADER = [
   '---',
-  'name: beautyfact',
+  'name: beautifact',
   'description: "Use when you write or edit an SDD artifact in Markdown: a spec, design, plan, or task list."',
   '---',
 ];
@@ -28,7 +28,7 @@ const PRACTICE_SENTENCES = [
 // `npx` finds a project install, and `--no-install` stops it from downloading another package named `bf`.
 const HOOK_COMMAND = 'npx --no-install bf hook';
 const CLAUDE_HOOK = { matcher: 'Write|Edit|MultiEdit', hooks: [{ type: 'command', command: HOOK_COMMAND }] };
-const DENY_RULE = 'Read(./beautyfact/**)';
+const DENY_RULE = 'Read(./beautifact/**)';
 const CURSOR_TOOL_HOOK = { matcher: 'Write|StrReplace|Edit', command: HOOK_COMMAND };
 const CURSOR_EDIT_HOOK = { command: HOOK_COMMAND };
 const CURSOR_HOOKS_VERSION = 1;
@@ -82,8 +82,8 @@ export function installChanges(config: Config): [string, Change][] {
     (text) => withEntry(text, ['hooks', 'afterFileEdit'], CURSOR_EDIT_HOOK),
   ]);
   return [
-    ['.claude/skills/beautyfact/SKILL.md', skill],
-    ['.cursor/skills/beautyfact/SKILL.md', skill],
+    ['.claude/skills/beautifact/SKILL.md', skill],
+    ['.cursor/skills/beautifact/SKILL.md', skill],
     ['CLAUDE.md', addLine(ALWAYS_ON_LINE)],
     ['AGENTS.md', addLine(ALWAYS_ON_LINE)],
     ['.claude/settings.json', claudeSettings],

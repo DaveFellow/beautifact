@@ -6,8 +6,8 @@ import { HOOK_CONFIG } from '../support/hook.js';
 import { isWarningLine } from '../support/split-run.js';
 import { buildBfCommand, type BuiltCommand } from '../e2e/support/bf-command.js';
 
-const LOCK = 'beautyfact/.lock';
-const BREAKER = 'beautyfact/.lock.break';
+const LOCK = 'beautifact/.lock';
+const BREAKER = 'beautifact/.lock.break';
 const PAGE = pagePathFor('docs/login.md');
 /** A build that waits on the lock is killed after this long, so it cannot hang the suite. */
 const RUN_LIMIT_MS = 10_000;
@@ -35,7 +35,7 @@ function makePipe(path: string): void {
   expect(made.status, `mkfifo ${path}: ${made.stderr}`).toBe(0);
 }
 
-/** A `beautyfact/.lock` left by a dead command: the id of a process that has ended, and a modified time one hour ago. */
+/** A `beautifact/.lock` left by a dead command: the id of a process that has ended, and a modified time one hour ago. */
 function writeStaleLock(project: Project): void {
   const ended = spawnSync(process.execPath, ['-e', '']);
   writeFileSync(project.path(LOCK), String(ended.pid));
@@ -72,30 +72,30 @@ describe('Lock that is not a regular file', () => {
   });
 
   it('001-S03-T5.6 «Two rebuilds at once keep both history versions»', () => {
-    // Test 001-S03-T5.6 «Two rebuilds at once keep both history versions»: within 10 s the build exits with code 0, `beautyfact/docs/docs/login.html` is written, exactly one output line names `.lock` and it is a warning, and `beautyfact/.lock` is still a folder
+    // Test 001-S03-T5.6 «Two rebuilds at once keep both history versions»: within 10 s the build exits with code 0, `beautifact/docs/docs/login.html` is written, exactly one output line names `.lock` and it is a warning, and `beautifact/.lock` is still a folder
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE }, HOOK_CONFIG);
     mkdirSync(project.path(LOCK));
 
     const run = runBuild(command, project);
 
     expectBuiltWithOneWarning(project, run);
-    expect(kindOf(project.path(LOCK))?.isDirectory(), 'beautyfact/.lock is still a folder').toBe(true);
+    expect(kindOf(project.path(LOCK))?.isDirectory(), 'beautifact/.lock is still a folder').toBe(true);
   }, 60_000);
 
   // Skipped on Windows: it has no mkfifo, so it cannot make a named pipe at a file path.
   it.skipIf(process.platform === 'win32')('001-S03-T5.7 «Two rebuilds at once keep both history versions»', () => {
-    // Test 001-S03-T5.7 «Two rebuilds at once keep both history versions»: within 10 s the build exits with code 0, `beautyfact/docs/docs/login.html` is written, exactly one output line names `.lock` and it is a warning, and `beautyfact/.lock` is still a pipe
+    // Test 001-S03-T5.7 «Two rebuilds at once keep both history versions»: within 10 s the build exits with code 0, `beautifact/docs/docs/login.html` is written, exactly one output line names `.lock` and it is a warning, and `beautifact/.lock` is still a pipe
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE }, HOOK_CONFIG);
     makePipe(project.path(LOCK));
 
     const run = runBuild(command, project);
 
     expectBuiltWithOneWarning(project, run);
-    expect(kindOf(project.path(LOCK))?.isFIFO(), 'beautyfact/.lock is still a pipe').toBe(true);
+    expect(kindOf(project.path(LOCK))?.isFIFO(), 'beautifact/.lock is still a pipe').toBe(true);
   }, 60_000);
 
   it('001-S03-T5.8 «Two rebuilds at once keep both history versions»', () => {
-    // Test 001-S03-T5.8 «Two rebuilds at once keep both history versions»: within 10 s the build exits with code 0, `beautyfact/docs/docs/login.html` is written, exactly one output line names `.lock` and it is a warning, and `beautyfact/.lock.break` is still a folder
+    // Test 001-S03-T5.8 «Two rebuilds at once keep both history versions»: within 10 s the build exits with code 0, `beautifact/docs/docs/login.html` is written, exactly one output line names `.lock` and it is a warning, and `beautifact/.lock.break` is still a folder
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE }, HOOK_CONFIG);
     writeStaleLock(project);
     mkdirSync(project.path(BREAKER));
@@ -103,12 +103,12 @@ describe('Lock that is not a regular file', () => {
     const run = runBuild(command, project);
 
     expectBuiltWithOneWarning(project, run);
-    expect(kindOf(project.path(BREAKER))?.isDirectory(), 'beautyfact/.lock.break is still a folder').toBe(true);
+    expect(kindOf(project.path(BREAKER))?.isDirectory(), 'beautifact/.lock.break is still a folder').toBe(true);
   }, 60_000);
 
   // Skipped on Windows: it has no mkfifo, so it cannot make a named pipe at a file path.
   it.skipIf(process.platform === 'win32')('001-S03-T5.9 «Two rebuilds at once keep both history versions»', () => {
-    // Test 001-S03-T5.9 «Two rebuilds at once keep both history versions»: within 10 s the build exits with code 0, `beautyfact/docs/docs/login.html` is written, exactly one output line names `.lock` and it is a warning, and `beautyfact/.lock.break` is still a pipe
+    // Test 001-S03-T5.9 «Two rebuilds at once keep both history versions»: within 10 s the build exits with code 0, `beautifact/docs/docs/login.html` is written, exactly one output line names `.lock` and it is a warning, and `beautifact/.lock.break` is still a pipe
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE }, HOOK_CONFIG);
     writeStaleLock(project);
     makePipe(project.path(BREAKER));
@@ -116,6 +116,6 @@ describe('Lock that is not a regular file', () => {
     const run = runBuild(command, project);
 
     expectBuiltWithOneWarning(project, run);
-    expect(kindOf(project.path(BREAKER))?.isFIFO(), 'beautyfact/.lock.break is still a pipe').toBe(true);
+    expect(kindOf(project.path(BREAKER))?.isFIFO(), 'beautifact/.lock.break is still a pipe').toBe(true);
   }, 60_000);
 });

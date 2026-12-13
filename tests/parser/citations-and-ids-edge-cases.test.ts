@@ -4,7 +4,7 @@ import { attr, textOf } from '../support/html.js';
 import { runCli } from '../support/outside-root.js';
 import { idSource, LOGIN_SOURCE, makeProject, type Project } from '../support/project.js';
 
-const IDS = 'beautyfact/ids.json';
+const IDS = 'beautifact/ids.json';
 
 interface RegistryEntry {
   title?: unknown;
@@ -12,7 +12,7 @@ interface RegistryEntry {
   status?: unknown;
 }
 
-/** The parsed `beautyfact/ids.json` entries. */
+/** The parsed `beautifact/ids.json` entries. */
 function registryIds(project: Project): Record<string, RegistryEntry> {
   const parsed = JSON.parse(project.text(IDS) ?? '{}') as { ids?: Record<string, RegistryEntry> };
   return parsed.ids ?? {};

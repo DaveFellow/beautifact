@@ -1,4 +1,4 @@
-// Temporary beautyfact projects and page readers. Test support only.
+// Temporary beautifact projects and page readers. Test support only.
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
@@ -57,7 +57,7 @@ WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
 
 /** The page path for a source path, both relative to the project root. */
 export function pagePathFor(source: string): string {
-  return `beautyfact/docs/${source.replace(/\.md$/, '.html')}`;
+  return `beautifact/docs/${source.replace(/\.md$/, '.html')}`;
 }
 
 /** An id source for `identify`: the given proposals first, then fresh ids. */
@@ -187,7 +187,7 @@ export class Project {
 
   writeConfig(config: Config): void {
     this.config = config;
-    this.write('beautyfact/config.json', `${JSON.stringify(config, null, 2)}\n`);
+    this.write('beautifact/config.json', `${JSON.stringify(config, null, 2)}\n`);
   }
 
   remove(path: string): void {
@@ -226,7 +226,7 @@ export class Project {
   }
 }
 
-/** A fresh project folder with `beautyfact/config.json` and the given files. Removed when the test ends. */
+/** A fresh project folder with `beautifact/config.json` and the given files. Removed when the test ends. */
 export function makeProject(files: Record<string, string | Uint8Array> = {}, config: Config = SHARED_CONFIG): Project {
   const root = mkdtempSync(join(tmpdir(), 'bf-project-'));
   onTestFinished(() => {

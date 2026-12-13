@@ -4,7 +4,7 @@ import { LISTED_FILES, makeRoot, runBfIn } from '../support/install.js';
 import type { Project } from '../support/project.js';
 import type { SplitRun } from '../support/split-run.js';
 
-const CONFIG = 'beautyfact/config.json';
+const CONFIG = 'beautifact/config.json';
 const OTHER_FILES = LISTED_FILES.filter((file) => file !== CONFIG);
 
 /** None of the other 7 listed files exists; exactly one output line starts with `E-config`; exit code 0. */

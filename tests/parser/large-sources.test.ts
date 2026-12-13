@@ -37,7 +37,7 @@ const bigSource = fc
 
 describe('Large sources', () => {
   it('T27.1 100,000 characters of lines holding one open bracket build within 500 ms', async () => {
-    // Test T27.1 «Large source builds in time»: the build finishes within `500 ms` and writes `beautyfact/docs/docs/big.html`
+    // Test T27.1 «Large source builds in time»: the build finishes within `500 ms` and writes `beautifact/docs/docs/big.html`
     const { elapsed, written } = await timedBuild(repeated('[\n'));
 
     expect(written, `${BIG_PAGE} is written`).toBe(true);
@@ -45,7 +45,7 @@ describe('Large sources', () => {
   }, 60_000);
 
   it('T27.2 100,000 characters of list lines holding a bare CR build within 500 ms', async () => {
-    // Test T27.2 «Large source builds in time»: the build finishes within `500 ms` and writes `beautyfact/docs/docs/big.html`
+    // Test T27.2 «Large source builds in time»: the build finishes within `500 ms` and writes `beautifact/docs/docs/big.html`
     const { elapsed, written } = await timedBuild(repeated('- a\rb\n'));
 
     expect(written, `${BIG_PAGE} is written`).toBe(true);
@@ -53,7 +53,7 @@ describe('Large sources', () => {
   }, 60_000);
 
   it('T27.3 100,000 characters of unclosed protocol-relative link lines build within 500 ms', async () => {
-    // Test T27.3 «Large source builds in time»: the build finishes within `500 ms` and writes `beautyfact/docs/docs/big.html`
+    // Test T27.3 «Large source builds in time»: the build finishes within `500 ms` and writes `beautifact/docs/docs/big.html`
     const { elapsed, written } = await timedBuild(repeated('[a](//\n'));
 
     expect(written, `${BIG_PAGE} is written`).toBe(true);
@@ -61,7 +61,7 @@ describe('Large sources', () => {
   }, 60_000);
 
   it('T27.4 one 100,000-character line of unclosed protocol-relative links builds within 500 ms', async () => {
-    // Test T27.4 «Large source builds in time»: the build finishes within `500 ms` and writes `beautyfact/docs/docs/big.html`
+    // Test T27.4 «Large source builds in time»: the build finishes within `500 ms` and writes `beautifact/docs/docs/big.html`
     const { elapsed, written } = await timedBuild(repeated('[a](//'));
 
     expect(written, `${BIG_PAGE} is written`).toBe(true);
@@ -69,7 +69,7 @@ describe('Large sources', () => {
   }, 60_000);
 
   it('T27.5 one 100,000-character list line of spaces with a bare CR builds within 500 ms', async () => {
-    // Test T27.5 «Large source builds in time»: the build finishes within `500 ms` and writes `beautyfact/docs/docs/big.html`
+    // Test T27.5 «Large source builds in time»: the build finishes within `500 ms` and writes `beautifact/docs/docs/big.html`
     const { elapsed, written } = await timedBuild(`-${' '.repeat(99_997)}\rx`);
 
     expect(written, `${BIG_PAGE} is written`).toBe(true);
@@ -77,7 +77,7 @@ describe('Large sources', () => {
   }, 60_000);
 
   it('T27.6 any generated 100,000-character source of short Markdown-like lines builds within 500 ms', async () => {
-    // Test T27.6 «Large source builds in time»: each `bf build docs/big.md` finishes within `500 ms` and writes `beautyfact/docs/docs/big.html`
+    // Test T27.6 «Large source builds in time»: each `bf build docs/big.md` finishes within `500 ms` and writes `beautifact/docs/docs/big.html`
     await fc.assert(
       fc.asyncProperty(bigSource, async (source) => {
         const { elapsed, written } = await timedBuild(source);

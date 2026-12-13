@@ -5,7 +5,7 @@ import { build } from '../../src/index.js';
 import { LOGIN_SOURCE, makeProject, pagePathFor } from '../support/project.js';
 import { HOOK_CONFIG, pause } from '../support/hook.js';
 
-const LOCK = 'beautyfact/.lock';
+const LOCK = 'beautifact/.lock';
 const PAGE = pagePathFor('docs/login.md');
 const LIMIT_MS = 5_000;
 const STILL_WAITING = `still running after ${LIMIT_MS} ms`;
@@ -13,7 +13,7 @@ const NOT_PAUSED = `not paused within ${LIMIT_MS} ms`;
 
 describe('Lock breaker checks again before it removes the lock', () => {
   it('001-S04-T8.1 «Two rebuilds at once keep both history versions»', async () => {
-    // Test 001-S04-T8.1 «Two rebuilds at once keep both history versions»: before the removal, `beautyfact/.lock` still holds the live process id, the page is not written, and the build is still waiting. Within `5 s` after the removal, the build exits with code 0 (its result is ok) and `beautyfact/docs/docs/login.html` is written. At the pause, `beautyfact/.lock.break` is held and `beautyfact/.lock` still holds the exited child's process id. This fails on every run if the second stale check is removed.
+    // Test 001-S04-T8.1 «Two rebuilds at once keep both history versions»: before the removal, `beautifact/.lock` still holds the live process id, the page is not written, and the build is still waiting. Within `5 s` after the removal, the build exits with code 0 (its result is ok) and `beautifact/docs/docs/login.html` is written. At the pause, `beautifact/.lock.break` is held and `beautifact/.lock` still holds the exited child's process id. This fails on every run if the second stale check is removed.
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE }, HOOK_CONFIG);
     const exited = String(spawnSync(process.execPath, ['-e', '']).pid);
     writeFileSync(project.path(LOCK), exited);
@@ -25,7 +25,7 @@ describe('Lock breaker checks again before it removes the lock', () => {
     let lockAtPause = 'not read';
     const reached = new Promise<string>((resolve) => {
       paused = () => {
-        breakerHeld = lstatSync(project.path('beautyfact/.lock.break'), { throwIfNoEntry: false })?.isFile();
+        breakerHeld = lstatSync(project.path('beautifact/.lock.break'), { throwIfNoEntry: false })?.isFile();
         const lockStat = lstatSync(project.path(LOCK), { throwIfNoEntry: false });
         lockAtPause = lockStat === undefined ? 'missing' : lockStat.isFile() ? readFileSync(project.path(LOCK), 'utf8') : 'not a regular file';
         resolve('paused');
@@ -57,8 +57,8 @@ describe('Lock breaker checks again before it removes the lock', () => {
     resume();
     await pause(1_000);
     try {
-      expect(pauseState, 'the waiter paused after taking beautyfact/.lock.break').toBe('paused');
-      expect(breakerHeld, 'the waiter holds beautyfact/.lock.break while paused').toBe(true);
+      expect(pauseState, 'the waiter paused after taking beautifact/.lock.break').toBe('paused');
+      expect(breakerHeld, 'the waiter holds beautifact/.lock.break while paused').toBe(true);
       expect(lockAtPause, `${LOCK} at the pause still holds the exited child's process id`).toBe(exited);
       expect(existsSync(project.path(LOCK)) ? readFileSync(project.path(LOCK), 'utf8') : 'missing', `${LOCK} before the removal`).toBe(live);
       expect(existsSync(project.path(PAGE)), 'page written before the removal').toBe(false);

@@ -116,7 +116,7 @@ ${LOCKOUT_BODY}
   });
 
   it('T2.7 modifier-only hint before the first typed block warns, applies nothing, and still builds', async () => {
-    // Test T2.7 «Modifier-only hint outside a block»: the build succeeds and writes the page; the report has a warning that names the `.warn` hint as outside a typed block; the «Open items» paragraph has no class `warn` and no type from `beautyfact/config.json`; the source bytes are unchanged
+    // Test T2.7 «Modifier-only hint outside a block»: the build succeeds and writes the page; the report has a warning that names the `.warn` hint as outside a typed block; the «Open items» paragraph has no class `warn` and no type from `beautifact/config.json`; the source bytes are unchanged
     const project = makeProject({ 'docs/login.md': OUTSIDE_SOURCE });
     const before = project.bytes('docs/login.md');
 
@@ -135,7 +135,7 @@ ${LOCKOUT_BODY}
   });
 
   it('T2.8 bf build of a source with a modifier-only hint outside a block exits 0 and writes the page', async () => {
-    // Test T2.8 «Modifier-only hint outside a block»: the command exits with code 0, and `beautyfact/docs/docs/login.html` is written
+    // Test T2.8 «Modifier-only hint outside a block»: the command exits with code 0, and `beautifact/docs/docs/login.html` is written
     const project = makeProject({ 'docs/login.md': OUTSIDE_SOURCE });
 
     const code = await runCli(project, ['build', 'docs/login.md']);

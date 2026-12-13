@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { isPlainFile, LISTED_FILES, makeRoot, readJson, runBfIn } from '../support/install.js';
 
-const CONFIG = 'beautyfact/config.json';
+const CONFIG = 'beautifact/config.json';
 
 describe('Init flags without a framework folder', () => {
   it('001-S04-T13.2 «Yes flag writes without questions»', async () => {
-    // Test 001-S04-T13.2 «Yes flag writes without questions»: (a) `beautyfact/config.json` has `framework` `"speckit"`, `mode` `"auto"`, and `watch` exactly `["specs/*/{spec,plan,tasks}.md"]`, and all 8 listed files exist. (b) `beautyfact/config.json` has no `framework` key, `mode` `"manual"`, and `watch` `[]`, and all 8 listed files exist. Both exit with code 0.
+    // Test 001-S04-T13.2 «Yes flag writes without questions»: (a) `beautifact/config.json` has `framework` `"speckit"`, `mode` `"auto"`, and `watch` exactly `["specs/*/{spec,plan,tasks}.md"]`, and all 8 listed files exist. (b) `beautifact/config.json` has no `framework` key, `mode` `"manual"`, and `watch` `[]`, and all 8 listed files exist. Both exit with code 0.
     const speckit = makeRoot({}).root;
     const none = makeRoot({}).root;
 

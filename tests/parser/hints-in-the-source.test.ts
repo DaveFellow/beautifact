@@ -148,7 +148,7 @@ Open items
   }, 60_000);
 
   it('T1.7 untyped block stays untyped and is reported once', async () => {
-    // Test T1.7 «Untyped block is reported»: the «Notes» block has no type from `beautyfact/config.json`. The report has exactly one missing-hint line, and it names «Notes».
+    // Test T1.7 «Untyped block is reported»: the «Notes» block has no type from `beautifact/config.json`. The report has exactly one missing-hint line, and it names «Notes».
     const project = makeProject({
       'docs/login.md': `## Login
 <!-- bf:sec m4q1 -->

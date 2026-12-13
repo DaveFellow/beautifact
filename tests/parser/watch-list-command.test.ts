@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { watchAdd, writeConfig, type Config } from '../../src/index.js';
 import { makeProject, OPENSPEC_WATCH, type Project, SHARED_CONFIG } from '../support/project.js';
 
-const CONFIG_PATH = 'beautyfact/config.json';
+const CONFIG_PATH = 'beautifact/config.json';
 
 function readConfig(project: Project): Record<string, unknown> {
   const text = project.text(CONFIG_PATH);

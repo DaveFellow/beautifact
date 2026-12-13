@@ -6,7 +6,7 @@ const HEADING_LINE = 'A heading takes a hint only as the first line right under 
 
 describe('Skill hint shape', () => {
   it('001-S04-T13.4 «Skill carries the three sentence shapes»', async () => {
-    // Test 001-S04-T13.4 «Skill carries the three sentence shapes»: `.claude/skills/beautyfact/SKILL.md` and `.cursor/skills/beautyfact/SKILL.md` each hold the line `Hint, on its own line: <!-- bf:type/variant.mod id|event ^depends ~mentions >builds -->` and the line `A heading takes a hint only as the first line right under it; that hint types the section with its heading.`
+    // Test 001-S04-T13.4 «Skill carries the three sentence shapes»: `.claude/skills/beautifact/SKILL.md` and `.cursor/skills/beautifact/SKILL.md` each hold the line `Hint, on its own line: <!-- bf:type/variant.mod id|event ^depends ~mentions >builds -->` and the line `A heading takes a hint only as the first line right under it; that hint types the section with its heading.`
     const { root } = makeRoot();
 
     await runBfIn(root, FRESH_INSTALL);

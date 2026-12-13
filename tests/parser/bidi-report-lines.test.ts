@@ -30,7 +30,7 @@ function projectWithOutsideLink(name: string): Layout {
 
 describe('Bidi controls in report lines', () => {
   it('T24.5 a bidi control in a skipped file name is removed from the report and the log', async () => {
-    // Test T24.5 «Bidi control in a file name is removed»: no line in the output or in `beautyfact/build.log` holds `U+202E`; one output line holds both `docs/a` and `b.md`; the output and `beautyfact/build.log` have the same number of lines as the fresh copy's; the command exits with code 0
+    // Test T24.5 «Bidi control in a file name is removed»: no line in the output or in `beautifact/build.log` holds `U+202E`; one output line holds both `docs/a` and `b.md`; the output and `beautifact/build.log` have the same number of lines as the fresh copy's; the command exits with code 0
     const { project } = projectWithOutsideLink('a‮b.md');
     const fresh = projectWithOutsideLink('ab.md').project;
 
@@ -48,7 +48,7 @@ describe('Bidi controls in report lines', () => {
   });
 
   it('T24.6 bidi controls and line separators in a skipped file name never reach a report or log line', async () => {
-    // Test T24.6 «Bidi control in a file name is removed»: no line in the output or in `beautyfact/build.log` holds any of those characters; the output and `beautyfact/build.log` have the same number of lines as the fresh copy's
+    // Test T24.6 «Bidi control in a file name is removed»: no line in the output or in `beautifact/build.log` holds any of those characters; the output and `beautifact/build.log` have the same number of lines as the fresh copy's
     await fc.assert(
       fc.asyncProperty(bidiText, async (text) => {
         const { project } = projectWithOutsideLink(`a${text}b.md`);
@@ -70,7 +70,7 @@ describe('Bidi controls in report lines', () => {
   }, 60_000);
 
   it('T24.7 bidi controls and line separators inside an untyped heading never reach a report or log line', async () => {
-    // Test T24.7 «Escape sequence in a heading is removed»: no line in the output or in `beautyfact/build.log` holds any of those characters; the missing-hint line holds `Notes`; the output and `beautyfact/build.log` have the same number of lines as the fresh copy's
+    // Test T24.7 «Escape sequence in a heading is removed»: no line in the output or in `beautifact/build.log` holds any of those characters; the missing-hint line holds `Notes`; the output and `beautifact/build.log` have the same number of lines as the fresh copy's
     await fc.assert(
       fc.asyncProperty(fc.integer({ min: 1, max: 4 }), bidiText, async (at, text) => {
         const heading = `${'Notes'.slice(0, at)}${text}${'Notes'.slice(at)}`;

@@ -8,7 +8,7 @@ import type { BuildOptions } from './types.js';
 /** The test pause points of `BuildOptions`. */
 type Pauses = Pick<BuildOptions, 'onLockBreak' | 'onStaleCheck'>;
 
-const LOCK_PATH = 'beautyfact/.lock';
+const LOCK_PATH = 'beautifact/.lock';
 /** A lock this old, or whose process is gone, was left by a command that died. */
 const STALE_MS = 30_000;
 /** How often the holder shows that it is still alive. */

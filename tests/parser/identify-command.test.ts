@@ -4,7 +4,7 @@ import { identify } from '../../src/index.js';
 import { hintedMarkdown } from '../support/markdown.js';
 import { idSource, makeProject } from '../support/project.js';
 
-const IDS = 'beautyfact/ids.json';
+const IDS = 'beautifact/ids.json';
 
 /** Removes the id written right after the type, variant, and modifiers of a hint line. */
 function withoutInsertedId(line: string): string {
@@ -13,7 +13,7 @@ function withoutInsertedId(line: string): string {
 
 describe('Identify command', () => {
   it('T14.1 typed blocks with no id get two different ids, registered and reported', async () => {
-    // Test T14.1 «Typed blocks get ids»: each hint now holds an id, and the two ids differ; `beautyfact/ids.json` lists both ids; the output is exactly two lines, `wrote: docs/login.md <id>`, one for each new id
+    // Test T14.1 «Typed blocks get ids»: each hint now holds an id, and the two ids differ; `beautifact/ids.json` lists both ids; the output is exactly two lines, `wrote: docs/login.md <id>`, one for each new id
     const project = makeProject({
       'docs/login.md': `### Requirement: Login lockout
 <!-- bf:req -->
@@ -80,7 +80,7 @@ WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
   });
 
   it('T14.4 the ids an agent wrote for citations are kept', async () => {
-    // Test T14.4 «Cited block keeps the agent's id»: the lines `<!-- bf:sec m4q1 -->` and `<!-- bf:req k7m2 ^m4q1 -->` are unchanged; only the `ac` hint gains an id, and the one `wrote:` line names neither `m4q1` nor `k7m2`; `beautyfact/ids.json` lists `m4q1`, `k7m2`, and the new id
+    // Test T14.4 «Cited block keeps the agent's id»: the lines `<!-- bf:sec m4q1 -->` and `<!-- bf:req k7m2 ^m4q1 -->` are unchanged; only the `ac` hint gains an id, and the one `wrote:` line names neither `m4q1` nor `k7m2`; `beautifact/ids.json` lists `m4q1`, `k7m2`, and the new id
     const project = makeProject({
       'docs/login.md': `## Login
 <!-- bf:sec m4q1 -->

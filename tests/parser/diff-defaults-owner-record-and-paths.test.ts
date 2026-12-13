@@ -8,8 +8,8 @@ import { isErrorLine, isWarningLine, runSplit } from '../support/split-run.js';
 
 const USAGE_DIFF = 'diff <file> [--from <version>]';
 const LOGIN_PAGE = pagePathFor('docs/login.md');
-const OWNERS = 'beautyfact/feature-sources.json';
-const FEATURE = 'beautyfact/features/docs-a-b.feature';
+const OWNERS = 'beautifact/feature-sources.json';
+const FEATURE = 'beautifact/features/docs-a-b.feature';
 const BACKSLASH_FILE = 'n\\..\\L\\x.md';
 const SIX_MILLION = 6_000_000;
 
@@ -39,7 +39,7 @@ function padTo(text: string, size: number): Buffer {
   return Buffer.concat([bytes, Buffer.alloc(size - bytes.length, ' ')]);
 }
 
-/** The T38.4 layout: `docs/login.md`, the root file `n\..\L\x.md`, and `beautyfact/docs/L` linked to the empty `<root>/../outside/`. */
+/** The T38.4 layout: `docs/login.md`, the root file `n\..\L\x.md`, and `beautifact/docs/L` linked to the empty `<root>/../outside/`. */
 function backslashLayout(): Layout {
   const layout = makeNestedProject(
     { 'docs/login.md': LOGIN_SOURCE, [BACKSLASH_FILE]: '## Notes\n<!-- bf:sec x8r5 -->\n\nOpen items\n' },
@@ -47,7 +47,7 @@ function backslashLayout(): Layout {
     { ...SHARED_CONFIG, watch: ['docs/*.md', '*.md'] },
   );
   mkdirSync(layout.parent.path('outside'), { recursive: true });
-  link(layout.project, 'beautyfact/docs/L', layout.parent.path('outside'));
+  link(layout.project, 'beautifact/docs/L', layout.parent.path('outside'));
   return layout;
 }
 
@@ -87,7 +87,7 @@ describe('Diff defaults, owner record, and paths', () => {
     await runSplit(project, ['build', 'docs/login.md']);
     project.write('docs/login.md', LOGIN_SOURCE);
     await runSplit(project, ['build', 'docs/login.md']);
-    expect(project.text('beautyfact/history/docs/login.md/v0002.md'), 'v0002 holds the §7 source').toBe(LOGIN_SOURCE);
+    expect(project.text('beautifact/history/docs/login.md/v0002.md'), 'v0002 holds the §7 source').toBe(LOGIN_SOURCE);
     project.write('docs/login.md', LOGIN_SOURCE.replace('15 min', '30 min'));
 
     const run = await runSplit(project, ['diff', 'docs/login.md']);
@@ -101,7 +101,7 @@ describe('Diff defaults, owner record, and paths', () => {
     // Test T38.2 «Diff with one version»: no output line names `m4q1`, `k7m2`, or `t2n8`; no output line holds `added`, `changed`, `removed`, or `style-only`; the error stream is empty, and the command exits with code 0
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE });
     await runSplit(project, ['build', 'docs/login.md']);
-    expect(project.text('beautyfact/history/docs/login.md/v0001.md'), 'v0001 holds the source').toBe(LOGIN_SOURCE);
+    expect(project.text('beautifact/history/docs/login.md/v0001.md'), 'v0001 holds the source').toBe(LOGIN_SOURCE);
 
     const run = await runSplit(project, ['diff', 'docs/login.md']);
 
@@ -126,7 +126,7 @@ describe('Diff defaults, owner record, and paths', () => {
 
   // Skipped on Windows: a backslash there is a folder separator, so it cannot create a file name that holds one.
   it.skipIf(process.platform === 'win32')('T38.4 a watched file with backslashes in its name writes nothing through a symlinked page folder', async () => {
-    // Test T38.4 «Backslash path cannot skip the symlink check»: `outside/` is still empty, and no file outside `<root>` is created or changed; `beautyfact/docs/L` is still a symlink to `outside/`; exactly one output line names `n\..\L\x.md`; `beautyfact/docs/docs/login.html` is written
+    // Test T38.4 «Backslash path cannot skip the symlink check»: `outside/` is still empty, and no file outside `<root>` is created or changed; `beautifact/docs/L` is still a symlink to `outside/`; exactly one output line names `n\..\L\x.md`; `beautifact/docs/docs/login.html` is written
     const layout = backslashLayout();
     const { parent, project } = layout;
     const before = tree(parent);
@@ -135,8 +135,8 @@ describe('Diff defaults, owner record, and paths', () => {
 
     expect(outsideEntries(layout), 'entries in outside/').toEqual([]);
     expect(outsideChanges(before, tree(parent)), 'files outside <root> created or changed').toEqual([]);
-    expect(isSymlink(project, 'beautyfact/docs/L'), 'beautyfact/docs/L is a symlink').toBe(true);
-    expect(linkTarget(project, 'beautyfact/docs/L'), 'target of beautyfact/docs/L').toBe(parent.path('outside'));
+    expect(isSymlink(project, 'beautifact/docs/L'), 'beautifact/docs/L is a symlink').toBe(true);
+    expect(linkTarget(project, 'beautifact/docs/L'), 'target of beautifact/docs/L').toBe(parent.path('outside'));
     expect(run.lines.filter((line) => line.includes(BACKSLASH_FILE)), `lines naming ${BACKSLASH_FILE}`).toHaveLength(1);
     expect(project.bytes(LOGIN_PAGE), `${LOGIN_PAGE} is written`).toBeDefined();
   });
@@ -158,7 +158,7 @@ describe('Diff defaults, owner record, and paths', () => {
   });
 
   it('T38.6 a symlinked feature owner record is not read and counts as empty with one warning', async () => {
-    // Test T38.6 «Symlinked feature owner record is not read»: no read of `owners.json` is attempted; no output line names both `docs/a-b.md` and `docs/a/b.md`; exactly one output line names `beautyfact/feature-sources.json`, a warning; `beautyfact/features/docs-a-b.feature` now holds «Lock expires»; the bytes of `owners.json` are unchanged, and the command exits with code 0
+    // Test T38.6 «Symlinked feature owner record is not read»: no read of `owners.json` is attempted; no output line names both `docs/a-b.md` and `docs/a/b.md`; exactly one output line names `beautifact/feature-sources.json`, a warning; `beautifact/features/docs-a-b.feature` now holds «Lock expires»; the bytes of `owners.json` are unchanged, and the command exits with code 0
     const { parent, project } = makeNestedProject({ 'docs/a-b.md': FIFTH_FAILURE, 'docs/a/b.md': LOCK_EXPIRES }, {}, FEATURE_CONFIG);
     await exportFirst(project);
     const owners = parent.path('owners.json');
@@ -183,7 +183,7 @@ describe('Diff defaults, owner record, and paths', () => {
   });
 
   it('T38.7 a feature owner record over 5 MB counts as empty with one line', async () => {
-    // Test T38.7 «Two sources with the same feature file name»: no output line names both `docs/a-b.md` and `docs/a/b.md`; exactly one output line names `beautyfact/feature-sources.json`; `beautyfact/features/docs-a-b.feature` now holds «Lock expires», and the command exits with code 0
+    // Test T38.7 «Two sources with the same feature file name»: no output line names both `docs/a-b.md` and `docs/a/b.md`; exactly one output line names `beautifact/feature-sources.json`; `beautifact/features/docs-a-b.feature` now holds «Lock expires», and the command exits with code 0
     const project = makeProject({ 'docs/a-b.md': FIFTH_FAILURE, 'docs/a/b.md': LOCK_EXPIRES }, FEATURE_CONFIG);
     await exportFirst(project);
     const padded = padTo(project.text(OWNERS) ?? '', SIX_MILLION);
@@ -195,7 +195,7 @@ describe('Diff defaults, owner record, and paths', () => {
   });
 
   it('T38.8 a malformed feature owner record counts as empty with one line', async () => {
-    // Test T38.8 «Two sources with the same feature file name»: for each case: no output line names both `docs/a-b.md` and `docs/a/b.md`; exactly one output line names `beautyfact/feature-sources.json`; `beautyfact/features/docs-a-b.feature` now holds «Lock expires», and the command exits with code 0
+    // Test T38.8 «Two sources with the same feature file name»: for each case: no output line names both `docs/a-b.md` and `docs/a/b.md`; exactly one output line names `beautifact/feature-sources.json`; `beautifact/features/docs-a-b.feature` now holds «Lock expires», and the command exits with code 0
     const cases: [string, (record: string) => string][] = [
       ['record followed by x', (record) => `${record}x`],
       [
@@ -218,7 +218,7 @@ describe('Diff defaults, owner record, and paths', () => {
   });
 
   it('T38.9 a skipped feature write records no owner, so the other source can export later', async () => {
-    // Test T38.9 «Two sources with the same feature file name»: step 2 prints exactly one line that names `beautyfact/features/docs-a-b.feature`, and `victim.feature` still holds `keep`; after step 2, `beautyfact/feature-sources.json` does not exist or does not hold the text `docs/a-b.md`; step 3 prints no line that names both `docs/a-b.md` and `docs/a/b.md`; `beautyfact/features/docs-a-b.feature` is a regular file that holds «Lock expires»; both commands exit with code 0
+    // Test T38.9 «Two sources with the same feature file name»: step 2 prints exactly one line that names `beautifact/features/docs-a-b.feature`, and `victim.feature` still holds `keep`; after step 2, `beautifact/feature-sources.json` does not exist or does not hold the text `docs/a-b.md`; step 3 prints no line that names both `docs/a-b.md` and `docs/a/b.md`; `beautifact/features/docs-a-b.feature` is a regular file that holds «Lock expires»; both commands exit with code 0
     const { parent, project } = makeNestedProject(
       { 'docs/a-b.md': FIFTH_FAILURE, 'docs/a/b.md': LOCK_EXPIRES },
       { 'victim.feature': 'keep' },
@@ -247,7 +247,7 @@ describe('Diff defaults, owner record, and paths', () => {
     // Test T38.10 «Symlinked history is not read»: exactly one output line names `v0001.md`, a warning; the error stream is empty, and the command exits with code 0
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE });
     await runSplit(project, ['build', 'docs/login.md']);
-    const version = 'beautyfact/history/docs/login.md/v0001.md';
+    const version = 'beautifact/history/docs/login.md/v0001.md';
     expect(project.bytes(version), 'saved version v0001').toBeDefined();
     project.write(version, padTo(LOGIN_SOURCE, SIX_MILLION));
     project.write('docs/login.md', LOGIN_SOURCE.replace('15 min', '30 min'));
@@ -262,11 +262,11 @@ describe('Diff defaults, owner record, and paths', () => {
   });
 
   it('T38.11 a watch word other than add is a usage mistake and writes nothing', async () => {
-    // Test T38.11 «Unknown verb prints the usage line»: for each run: the error stream holds the usage line, the one that holds `diff <file> [--from <version>]`; the standard output is empty, so there is no `watching:` line; the bytes of `beautyfact/config.json` are unchanged, and no other file is created; the command exits with code 1
+    // Test T38.11 «Unknown verb prints the usage line»: for each run: the error stream holds the usage line, the one that holds `diff <file> [--from <version>]`; the standard output is empty, so there is no `watching:` line; the bytes of `beautifact/config.json` are unchanged, and no other file is created; the command exits with code 1
     for (const word of ['remove', 'ADD', 'adds']) {
       const label = `bf watch ${word} notes/*.md`;
       const project = makeProject();
-      const config = project.bytes('beautyfact/config.json');
+      const config = project.bytes('beautifact/config.json');
       const before = tree(project);
 
       const run = await runSplit(project, ['watch', word, 'notes/*.md']);
@@ -274,7 +274,7 @@ describe('Diff defaults, owner record, and paths', () => {
       expect(run.err.filter((line) => line.includes(USAGE_DIFF)), `usage lines on the error stream (${label})`).toHaveLength(1);
       expect(run.out, `standard output (${label})`).toEqual([]);
       expect(run.lines.filter((line) => line.startsWith('watching:')), `watching: lines (${label})`).toEqual([]);
-      expect(project.bytes('beautyfact/config.json'), `config bytes (${label})`).toEqual(config);
+      expect(project.bytes('beautifact/config.json'), `config bytes (${label})`).toEqual(config);
       expect(changedPaths(before, tree(project)), `files created or changed (${label})`).toEqual([]);
       expect(run.code, `exit code (${label})`).toBe(1);
     }

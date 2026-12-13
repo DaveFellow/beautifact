@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { expectOneExtraLineNaming, link, runCli, tree } from '../support/outside-root.js';
 import { LOGIN_SOURCE, makeProject, pagePathFor, type Project } from '../support/project.js';
 
-const IDS = 'beautyfact/ids.json';
-const CONFIG = 'beautyfact/config.json';
+const IDS = 'beautifact/ids.json';
+const CONFIG = 'beautifact/config.json';
 const LOGIN_PAGE = pagePathFor('docs/login.md');
 
 /** The T14.1 source: two typed blocks with no id. */
@@ -27,7 +27,7 @@ const MERGE_CONFLICT = [
   '',
 ].join('\n');
 
-/** Builds `docs/login.md` with `registry` as `beautyfact/ids.json`, next to a fresh copy with no registry, and checks the result. */
+/** Builds `docs/login.md` with `registry` as `beautifact/ids.json`, next to a fresh copy with no registry, and checks the result. */
 async function expectRegistryIgnored(registry: string, label: string): Promise<void> {
   const project = makeProject({ 'docs/login.md': LOGIN_SOURCE, [IDS]: registry });
   const fresh = makeProject({ 'docs/login.md': LOGIN_SOURCE });
@@ -55,12 +55,12 @@ async function expectConfigStopsQuietly(project: Project, label: string): Promis
 
 describe('Bad tool files', () => {
   it('T34.1 an id registry holding merge-conflict text is treated as empty and left unchanged', async () => {
-    // Test T34.1 «Malformed id registry is ignored»: `beautyfact/docs/docs/login.html` is written; the output has exactly one line more than the fresh copy's, and that line names `beautyfact/ids.json`; the bytes of `beautyfact/ids.json` are unchanged, and the command exits with code 0
+    // Test T34.1 «Malformed id registry is ignored»: `beautifact/docs/docs/login.html` is written; the output has exactly one line more than the fresh copy's, and that line names `beautifact/ids.json`; the bytes of `beautifact/ids.json` are unchanged, and the command exits with code 0
     await expectRegistryIgnored(MERGE_CONFLICT, 'merge conflict');
   });
 
   it('T34.2 an id registry that is null, has a null entry, or is larger than 5 MB is treated as empty and left unchanged', async () => {
-    // Test T34.2 «Malformed id registry is ignored»: `beautyfact/docs/docs/login.html` is written; the output has exactly one line more than the fresh copy's, and that line names `beautyfact/ids.json`; the bytes of `beautyfact/ids.json` are unchanged, and the command exits with code 0
+    // Test T34.2 «Malformed id registry is ignored»: `beautifact/docs/docs/login.html` is written; the output has exactly one line more than the fresh copy's, and that line names `beautifact/ids.json`; the bytes of `beautifact/ids.json` are unchanged, and the command exits with code 0
     const padded = '{"ids":{}}'.padEnd(6_000_000, ' ');
     const cases: [string, string][] = [
       ['null', 'null'],
@@ -71,7 +71,7 @@ describe('Bad tool files', () => {
   }, 60_000);
 
   it('T34.3 a missing config stops the build with one line and no writes', async () => {
-    // Test T34.3 «Unusable config stops quietly»: the output is exactly one line, and it names `beautyfact/config.json`; no file in the project is created or changed; the command exits with code 0
+    // Test T34.3 «Unusable config stops quietly»: the output is exactly one line, and it names `beautifact/config.json`; no file in the project is created or changed; the command exits with code 0
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE });
     project.remove(CONFIG);
 
@@ -79,7 +79,7 @@ describe('Bad tool files', () => {
   });
 
   it('T34.4 a malformed config or one with null types stops the build with one line and no writes', async () => {
-    // Test T34.4 «Unusable config stops quietly»: the output is exactly one line, and it names `beautyfact/config.json`; no file in the project is created or changed, and the config bytes are unchanged; the command exits with code 0
+    // Test T34.4 «Unusable config stops quietly»: the output is exactly one line, and it names `beautifact/config.json`; no file in the project is created or changed, and the config bytes are unchanged; the command exits with code 0
     for (const config of ['{"types": ', '{"types": null, "watch": ["docs/*.md"]}']) {
       const project = makeProject({ 'docs/login.md': LOGIN_SOURCE });
       project.write(CONFIG, config);
@@ -91,7 +91,7 @@ describe('Bad tool files', () => {
   });
 
   it('T34.5 identify still saves the registry for a changed file when another file is skipped', async () => {
-    // Test T34.5 «Identify keeps the registry when one file is skipped»: both hints in `docs/login.md` now hold an id, and `beautyfact/ids.json` lists both; the output is two `wrote:` lines and exactly one line that names `docs/loop.md`; the command exits with code 0
+    // Test T34.5 «Identify keeps the registry when one file is skipped»: both hints in `docs/login.md` now hold an id, and `beautifact/ids.json` lists both; the output is two `wrote:` lines and exactly one line that names `docs/loop.md`; the command exits with code 0
     const project = makeProject({ 'docs/login.md': IDENTIFY_SOURCE });
     link(project, 'docs/loop.md', '.');
 

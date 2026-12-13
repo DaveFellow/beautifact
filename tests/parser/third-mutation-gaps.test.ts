@@ -7,9 +7,9 @@ import { namesWord, runSplit } from '../support/split-run.js';
 
 const ESC = '\u001b';
 const BEL = '\u0007';
-const CONFIG = 'beautyfact/config.json';
-const FEATURE = 'beautyfact/features/docs-a-b.feature';
-const OWNERS = 'beautyfact/feature-sources.json';
+const CONFIG = 'beautifact/config.json';
+const FEATURE = 'beautifact/features/docs-a-b.feature';
+const OWNERS = 'beautifact/feature-sources.json';
 
 /** The T1.7 source, with `heading` as the text of the untyped `## Notes` heading. */
 function notesSource(heading: string): string {
@@ -22,7 +22,7 @@ Open items
 `;
 }
 
-/** The missing-hint lines of the output and of `beautyfact/build.log`, by where they were printed. */
+/** The missing-hint lines of the output and of `beautifact/build.log`, by where they were printed. */
 function missingHintLines(lines: string[], log: string[]): [string, string[]][] {
   const missing = (from: string[]): string[] => from.filter((line) => /missing-hint/i.test(line));
   return [
@@ -61,7 +61,7 @@ const LOCK_EXPIRES = `#### Scenario: Lock expires
 
 describe('Mutation gaps, third run', () => {
   it('T40.1 OSC and CSI sequences in an untyped heading leave exactly its visible text', async () => {
-    // Test T40.1 «Escape sequence in a heading is removed»: cases 1–4: the heading in the missing-hint line, in the output and in `beautyfact/build.log`, reads exactly «Notes after»; case 5: that line holds `after`; case 6: the build finishes within the test timeout, exits 0, and the line holds `before`; no line holds ESC
+    // Test T40.1 «Escape sequence in a heading is removed»: cases 1–4: the heading in the missing-hint line, in the output and in `beautifact/build.log`, reads exactly «Notes after»; case 5: that line holds `after`; case 6: the build finishes within the test timeout, exits 0, and the line holds `before`; no line holds ESC
     const fresh = makeProject({ 'docs/login.md': notesSource('Notes after') });
     const freshRun = await runSplit(fresh, ['build', 'docs/login.md']);
     const freshLines = new Map(missingHintLines(freshRun.lines, logLines(fresh)));
@@ -197,7 +197,7 @@ WHEN 30 min pass THE SYSTEM SHALL end the session
   });
 
   it('T40.5 diff with no from after an edit and two builds classifies the edited block as changed', async () => {
-    // Test T40.5 «Diff with no --from»: the history holds only v0001 and v0002, so `beautyfact/history/docs/login.md/v0003.md` does not exist. `k7m2` is classified `changed`, and the exit code is 0.
+    // Test T40.5 «Diff with no --from»: the history holds only v0001 and v0002, so `beautifact/history/docs/login.md/v0003.md` does not exist. `k7m2` is classified `changed`, and the exit code is 0.
     const source = `## Login
 <!-- bf:sec m4q1 -->
 
@@ -213,15 +213,15 @@ WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
 
     const run = await runSplit(project, ['diff', 'docs/login.md']);
 
-    expect(project.bytes('beautyfact/history/docs/login.md/v0001.md'), 'saved version v0001').toBeDefined();
-    expect(project.bytes('beautyfact/history/docs/login.md/v0002.md'), 'saved version v0002').toBeDefined();
-    expect(project.bytes('beautyfact/history/docs/login.md/v0003.md'), 'no saved version v0003').toBeUndefined();
+    expect(project.bytes('beautifact/history/docs/login.md/v0001.md'), 'saved version v0001').toBeDefined();
+    expect(project.bytes('beautifact/history/docs/login.md/v0002.md'), 'saved version v0002').toBeDefined();
+    expect(project.bytes('beautifact/history/docs/login.md/v0003.md'), 'no saved version v0003').toBeUndefined();
     expect(run.lines.filter((line) => line.includes('k7m2')), 'lines naming k7m2').toEqual(['k7m2 changed']);
     expect(run.code).toBe(0);
   });
 
   it('T40.6 each must-task line of a fresh build is copied to the build log as it is printed', async () => {
-    // Test T40.6 «Must requirement without a task»: `beautyfact/build.log` holds one line naming `k7m2` and another line naming `x8r5`. Each equals the matching line on the standard output.
+    // Test T40.6 «Must requirement without a task»: `beautifact/build.log` holds one line naming `k7m2` and another line naming `x8r5`. Each equals the matching line on the standard output.
     const project = makeProject({ 'docs/login.md': MUST_TWO });
 
     const run = await runSplit(project, ['build', 'docs/login.md']);
@@ -238,7 +238,7 @@ WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
   });
 
   it('T40.7 a second source with the same feature name keeps the first file when the owner record was not JSON', async () => {
-    // Test T40.7 «Two sources with the same feature file name»: after the second export, `beautyfact/features/docs-a-b.feature` is byte-identical to its state after the first. One line names both sources. Both exports exit 0.
+    // Test T40.7 «Two sources with the same feature file name»: after the second export, `beautifact/features/docs-a-b.feature` is byte-identical to its state after the first. One line names both sources. Both exports exit 0.
     const project = makeProject(
       { 'docs/a-b.md': FIFTH_FAILURE, 'docs/a/b.md': LOCK_EXPIRES, [OWNERS]: 'not json' },
       { ...SHARED_CONFIG, watch: ['docs/*.md', 'docs/a/*.md'] },

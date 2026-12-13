@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { at, FRESH_INSTALL, isRecord, makeRoot, readJson, runBfIn, SKILLS } from '../support/install.js';
 
-const CONFIG = 'beautyfact/config.json';
+const CONFIG = 'beautifact/config.json';
 
 /** A tag character, a variation selector, a word joiner, and a supplementary variation selector. */
 const HIDDEN = ['\u{E0041}', '\u{FE0F}', '\u{2060}', '\u{E0100}'];

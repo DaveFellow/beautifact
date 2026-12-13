@@ -91,7 +91,7 @@ async function identifyLocked(options: IdentifyOptions, files: string[], config:
       const skipped = changed ? await saveRegistry(options.root, registry) : undefined;
       pushOnce(lines, skipped, seen);
     } catch (error) {
-      lines.push(`E-identify "beautyfact/ids.json" cannot be written (${errorMessage(error)})`);
+      lines.push(`E-identify "beautifact/ids.json" cannot be written (${errorMessage(error)})`);
     }
   }
   return { lines };
@@ -104,10 +104,10 @@ export async function index(options: RootOptions): Promise<CommandOutput> {
   return { lines: registry.warning === undefined ? lines : [registry.warning, ...lines] };
 }
 
-// The `.html` pages under `beautyfact/docs`, sorted. A symlinked page or page folder is not entered: it adds a warning instead.
+// The `.html` pages under `beautifact/docs`, sorted. A symlinked page or page folder is not entered: it adds a warning instead.
 async function pageFiles(root: string, warnings: string[]): Promise<string[]> {
   const pages: string[] = [];
-  const linked = await linkedPart(root, 'beautyfact/docs');
+  const linked = await linkedPart(root, 'beautifact/docs');
   if (linked !== undefined) {
     warnings.push(symlinkLine(linked, 'is a symlink, so it is not read'));
     return pages;
@@ -123,7 +123,7 @@ async function pageFiles(root: string, warnings: string[]): Promise<string[]> {
       else if (entry.isFile() && entry.name.endsWith('.html')) pages.push(path);
     }
   };
-  await walk('beautyfact/docs');
+  await walk('beautifact/docs');
   return pages.sort();
 }
 
@@ -195,7 +195,7 @@ export async function diff(options: DiffOptions): Promise<DiffResult> {
   if ('line' in loaded) return { skipped: loaded.line, blocks: {} };
   const { config } = loaded;
   const current = source.bytes;
-  const linked = await linkedPart(options.root, `beautyfact/history/${file}`);
+  const linked = await linkedPart(options.root, `beautifact/history/${file}`);
   if (linked !== undefined) return { skipped: symlinkLine(linked, 'is a symlink, so it is not read'), blocks: {} };
   const versions = await listVersions(options.root, file);
   if (options.from !== undefined && !versions.includes(options.from)) {
@@ -243,7 +243,7 @@ function acceptanceBlocks(doc: Doc): { name: string; block: Block }[] {
   return found;
 }
 
-const FEATURE_OWNERS = 'beautyfact/feature-sources.json';
+const FEATURE_OWNERS = 'beautifact/feature-sources.json';
 
 /** Which source wrote each feature name, so two sources that flatten to the same name do not overwrite each other. A record that is linked, over 5 MB, or not an object of strings counts as empty, with one warning. */
 async function readFeatureOwners(root: string): Promise<{ owners: Record<string, string>; warning?: string; linked?: boolean }> {
@@ -265,7 +265,7 @@ async function readFeatureOwners(root: string): Promise<{ owners: Record<string,
   }
 }
 
-/** `bf export --feature <file>`: writes `beautyfact/features/<name>.feature`. */
+/** `bf export --feature <file>`: writes `beautifact/features/<name>.feature`. */
 export async function exportFeature(options: FileOptions): Promise<CommandOutput> {
   const file = insideRoot(options.root, options.file);
   if (file === undefined) return { ok: false, lines: [outsideLine(options.file)] };
@@ -280,7 +280,7 @@ export async function exportFeature(options: FileOptions): Promise<CommandOutput
     out.push('', `  Scenario: ${heading.replace(/^Scenario:\s*/i, '')}`);
     for (const step of gherkinSteps(block)) out.push(`    ${step.label} ${step.text}`);
   }
-  const path = `beautyfact/features/${name}.feature`;
+  const path = `beautifact/features/${name}.feature`;
   const { owners, warning, linked } = await readFeatureOwners(options.root);
   const notes = warning === undefined ? [] : [warning];
   const owner = Object.hasOwn(owners, name) ? owners[name] : undefined;

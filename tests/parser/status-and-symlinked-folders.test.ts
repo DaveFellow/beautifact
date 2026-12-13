@@ -24,11 +24,11 @@ async function builtWithStalePlan(): Promise<Layout> {
 
 describe('Status and symlinked folders', () => {
   it('T31.1 status does not list or read a pages folder that is a symlink, and names it in one line', async () => {
-    // Test T31.1 «Symlinked pages folder is not read by status»: no listing or read of `victim-pages/` or a file in it is attempted; the output is exactly one line, and it names `beautyfact/docs` or a path under it; the command exits with code 0
+    // Test T31.1 «Symlinked pages folder is not read by status»: no listing or read of `victim-pages/` or a file in it is attempted; the output is exactly one line, and it names `beautifact/docs` or a path under it; the command exits with code 0
     const { parent, project } = await builtWithStalePlan();
     const victim = parent.path('victim-pages');
-    renameSync(project.path('beautyfact/docs'), victim);
-    symlinkSync(victim, project.path('beautyfact/docs'));
+    renameSync(project.path('beautifact/docs'), victim);
+    symlinkSync(victim, project.path('beautifact/docs'));
     const trace = traceListingsAndReads(project.root);
 
     const run = await runCli(project, ['status']);
@@ -36,7 +36,7 @@ describe('Status and symlinked folders', () => {
     trace.stop();
     expect(accessesInside(trace, victim), 'listings and reads of victim-pages/').toEqual([]);
     expect(run.lines, 'printed lines').toHaveLength(1);
-    expect(run.lines[0]).toContain('beautyfact/docs');
+    expect(run.lines[0]).toContain('beautifact/docs');
     expect(run.code).toBe(0);
   });
 
@@ -44,8 +44,8 @@ describe('Status and symlinked folders', () => {
     // Test T31.2 «Symlinked pages folder is not read by status»: no listing or read of `victim-tool/` or a file in it is attempted; the output is exactly one line; no file in the project or in `victim-tool/` is created or changed, and the command exits with code 0
     const { parent, project } = await builtWithStalePlan();
     const victim = parent.path('victim-tool');
-    renameSync(project.path('beautyfact'), victim);
-    symlinkSync(victim, project.path('beautyfact'));
+    renameSync(project.path('beautifact'), victim);
+    symlinkSync(victim, project.path('beautifact'));
     const before = tree(project);
     const victimBefore = tree(parent, 'victim-tool');
     const trace = traceListingsAndReads(project.root);
@@ -61,7 +61,7 @@ describe('Status and symlinked folders', () => {
   });
 
   it('T31.3 status goes on when a page names a folder as its source', async () => {
-    // Test T31.3 «Status goes on after an unreadable page source»: the output lists the `docs/plan.md` page as stale; it has exactly one other line, which names `beautyfact/docs/docs/login.html` or `docs`; the command exits with code 0
+    // Test T31.3 «Status goes on after an unreadable page source»: the output lists the `docs/plan.md` page as stale; it has exactly one other line, which names `beautifact/docs/docs/login.html` or `docs`; the command exits with code 0
     const { project } = await builtWithStalePlan();
     const html = project.text(LOGIN_PAGE) ?? '';
     const tag = /<meta\b[^>]*\bcontent="docs\/login\.md"[^>]*>/.exec(html)?.[0];
@@ -74,7 +74,7 @@ describe('Status and symlinked folders', () => {
     expect(stale, 'line listing docs/plan.md as stale').toHaveLength(1);
     const others = run.lines.filter((line) => !stale.includes(line));
     expect(others, 'the other line').toHaveLength(1);
-    expect(others[0]).toMatch(/beautyfact\/docs\/docs\/login\.html|\bdocs\b/);
+    expect(others[0]).toMatch(/beautifact\/docs\/docs\/login\.html|\bdocs\b/);
     expect(run.code).toBe(0);
   });
 });

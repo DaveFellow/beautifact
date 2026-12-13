@@ -15,7 +15,7 @@ AI-facing files were compiled from `specs.md`. This is the only file to review.
 ## Changes
 
 - [x] C1 ✏️ «Paths and matchers»
-  - 📄 **Before:** `specs.md` names `beautyfact/`, `config.json`, `ids.json`, and the hook matchers inside the requirements.
+  - 📄 **Before:** `specs.md` names `beautifact/`, `config.json`, `ids.json`, and the hook matchers inside the requirements.
   - ✏️ **After:** those strings live in `design.md` D2 and D4. The capability specs say "the tool directory."
   - 💡 **Why:** the OpenSpec spec rule keeps folders and matchers out of the capability specs.
 - [x] C2 ✏️ «Command names»
@@ -36,8 +36,8 @@ AI-facing files were compiled from `specs.md`. This is the only file to review.
   - ✏️ **After:** `must-task`: a must requirement needs a task, a `steps` block that cites it. The test is optional.
   - 💡 **Why:** the tool does not track tests.
 - [ ] C6 ✏️ «Config file name»
-  - 📄 **Before:** `beautyfact/bf.json`.
-  - ✏️ **After:** `beautyfact/config.json`. `framework` is absent when none is chosen.
+  - 📄 **Before:** `beautifact/bf.json`.
+  - ✏️ **After:** `beautifact/config.json`. `framework` is absent when none is chosen.
   - 💡 **Why:** the name matches what it holds.
 - [ ] C7 ✏️ «Citations and modifier-only hints»
   - 📄 **Before:** a citation becomes a sentence or mark. A modifier-only hint can sit anywhere.
@@ -45,14 +45,14 @@ AI-facing files were compiled from `specs.md`. This is the only file to review.
   - 💡 **Why:** the later UI phase owns the visible text.
 - [ ] C8 ✏️ «Export path and Spec Kit list»
   - 📄 **Before:** export has no path. The Spec Kit list is «that adapter's approval files».
-  - ✏️ **After:** `beautyfact/features/<name>.feature`. Spec Kit watches `specs/*/{spec,plan,tasks}.md`.
+  - ✏️ **After:** `beautifact/features/<name>.feature`. Spec Kit watches `specs/*/{spec,plan,tasks}.md`.
   - 💡 **Why:** a test must name exact values.
 - [ ] C9 ✏️ «Slice 3 is two slices»
   - 📄 **Before:** slice 3 «Project install» delivers 10 requirements.
   - ✏️ **After:** slice 3 «Rebuild on write» delivers the hook, the practice prompt, the watcher, and the two modes. Slice 4 «Project install» delivers the skill, the line, the read guard, and init.
   - 💡 **Why:** your instruction. This order needs no stub: slice 4 installs what slice 3 built.
 - [ ] C10 ✏️ «Where the tool writes»
-  - 📄 **Before:** the tool writes only under `beautyfact/`, except `bf identify`.
+  - 📄 **Before:** the tool writes only under `beautifact/`, except `bf identify`.
   - ✏️ **After:** `bf init` also writes a fixed list of files (design D9). It adds to them, never replaces, and never writes through a symlink.
   - 💡 **Why:** the old rule made «Detect framework» impossible. Your answer to Q1 of `SLICE-3-PLAN.md`.
 
@@ -99,7 +99,7 @@ AI-facing files were compiled from `specs.md`. This is the only file to review.
 ## Questions
 
 - [x] QR1 ❓ How does the practice prompt reach a subagent? **Decided: 🅰️.**
-  - 🔎 **Conflict:** you chose a prompt file under `beautyfact/` with a one-line pointer. «Read guard» denies every agent read of that folder, so the subagent could not open the file.
+  - 🔎 **Conflict:** you chose a prompt file under `beautifact/` with a one-line pointer. «Read guard» denies every agent read of that folder, so the subagent could not open the file.
   - 🅰️ The hook prints the short prompt itself. The parent passes it on and never gets the page.
   - 🅱️ The prompt file lives outside the guarded folder, and that path joins design D9.
   - 🅲 The read guard leaves out one subfolder for prompts.

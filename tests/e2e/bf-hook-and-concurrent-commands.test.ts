@@ -11,7 +11,7 @@ const ROUNDS = 5;
 /** The files in the history folder of `docs/login.md`, sorted. */
 function historyFiles(project: Project): string[] {
   try {
-    return readdirSync(project.path('beautyfact/history/docs/login.md')).sort();
+    return readdirSync(project.path('beautifact/history/docs/login.md')).sort();
   } catch {
     return [];
   }
@@ -29,7 +29,7 @@ describe('The built bf command, slice 3', () => {
   });
 
   it('001-S03-T1.1 «Watched write rebuilds with no agent output»', () => {
-    // Test 001-S03-T1.1 «Watched write rebuilds with no agent output»: `beautyfact/docs/docs/login.html` exists and holds the ids `m4q1`, `k7m2`, and `t2n8`; no agent output; the bytes of `docs/login.md` are unchanged
+    // Test 001-S03-T1.1 «Watched write rebuilds with no agent output»: `beautifact/docs/docs/login.html` exists and holds the ids `m4q1`, `k7m2`, and `t2n8`; no agent output; the bytes of `docs/login.md` are unchanged
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE }, HOOK_CONFIG);
     const before = project.bytes('docs/login.md');
 
@@ -45,7 +45,7 @@ describe('The built bf command, slice 3', () => {
   }, 30_000);
 
   it('001-S03-T5.1 «Two rebuilds at once keep both ids»', async () => {
-    // Test 001-S03-T5.1 «Two rebuilds at once keep both ids»: in every round, each file's hint holds an id, and the eight ids differ; `beautyfact/ids.json` lists all eight ids; every process exits with code 0
+    // Test 001-S03-T5.1 «Two rebuilds at once keep both ids»: in every round, each file's hint holds an id, and the eight ids differ; `beautifact/ids.json` lists all eight ids; every process exits with code 0
     const files = Array.from({ length: 8 }, (_, at) => `docs/f${at + 1}.md`);
     for (let round = 1; round <= ROUNDS; round += 1) {
       const sources = Object.fromEntries(files.map((file, at) => [file, `### Requirement: Rule ${at + 1}\n<!-- bf:req -->\n`]));
@@ -58,11 +58,11 @@ describe('The built bf command, slice 3', () => {
       expect(new Set(ids).size, `distinct ids (round ${round})`).toBe(8);
       let registered: Record<string, unknown> = {};
       try {
-        registered = (JSON.parse(project.text('beautyfact/ids.json') ?? '') as { ids?: Record<string, unknown> }).ids ?? {};
+        registered = (JSON.parse(project.text('beautifact/ids.json') ?? '') as { ids?: Record<string, unknown> }).ids ?? {};
       } catch {
         registered = {};
       }
-      expect(ids.filter((id) => id !== undefined && !Object.hasOwn(registered, id)), `ids missing from beautyfact/ids.json (round ${round})`).toEqual([]);
+      expect(ids.filter((id) => id !== undefined && !Object.hasOwn(registered, id)), `ids missing from beautifact/ids.json (round ${round})`).toEqual([]);
       expect(runs.map((run) => run.status), `exit codes (round ${round})`).toEqual(files.map(() => 0));
     }
   }, 120_000);
@@ -84,12 +84,12 @@ describe('The built bf command, slice 3', () => {
 
       const versions = historyFiles(project).filter((name) => /^v\d+\.md$/.test(name));
       expect(versions, `history versions (round ${round})`).toEqual(['v0001.md', 'v0002.md', 'v0003.md']);
-      expect(project.text('beautyfact/history/docs/login.md/v0001.md'), `v0001 source (round ${round})`).toBe(LOGIN_SOURCE);
-      expect(project.text('beautyfact/history/docs/login.md/v0001.html') ?? '', `v0001 page (round ${round})`).toContain('15 min');
-      expect(project.text('beautyfact/history/docs/login.md/v0002.md'), `v0002 source (round ${round})`).toBe(twenty);
-      expect(project.text('beautyfact/history/docs/login.md/v0002.html') ?? '', `v0002 page (round ${round})`).toContain('20 min');
-      expect(project.text('beautyfact/history/docs/login.md/v0003.md'), `v0003 source (round ${round})`).toBe(thirty);
-      expect(project.text('beautyfact/history/docs/login.md/v0003.html') ?? '', `v0003 page (round ${round})`).toContain('30 min');
+      expect(project.text('beautifact/history/docs/login.md/v0001.md'), `v0001 source (round ${round})`).toBe(LOGIN_SOURCE);
+      expect(project.text('beautifact/history/docs/login.md/v0001.html') ?? '', `v0001 page (round ${round})`).toContain('15 min');
+      expect(project.text('beautifact/history/docs/login.md/v0002.md'), `v0002 source (round ${round})`).toBe(twenty);
+      expect(project.text('beautifact/history/docs/login.md/v0002.html') ?? '', `v0002 page (round ${round})`).toContain('20 min');
+      expect(project.text('beautifact/history/docs/login.md/v0003.md'), `v0003 source (round ${round})`).toBe(thirty);
+      expect(project.text('beautifact/history/docs/login.md/v0003.html') ?? '', `v0003 page (round ${round})`).toContain('30 min');
       expect(project.text(PAGE) ?? '', `page (round ${round})`).toContain('30 min');
       expect(runs.map((run) => run.status), `exit codes (round ${round})`).toEqual([0, 0]);
     }

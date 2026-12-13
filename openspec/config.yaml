@@ -4,7 +4,7 @@ schema: spec-driven
 # OpenSpec skills and commands stay vanilla; project rules live here, in CLAUDE.md, and in .claude/rules/.
 context: |
   Artifact language: English. UI copy language: English.
-  beautyfact is an offline formatter: agents write Markdown with small hints, and a parser writes readable HTML. It is not an SDD framework.
+  beautifact is an offline formatter: agents write Markdown with small hints, and a parser writes readable HTML. It is not an SDD framework.
   Untrusted input is the Markdown, including SVG and Mermaid copied into a diagram block. The parser makes no network call. The tool has no secrets.
   Do not assume a design file, a UI framework, or a server. Node, TypeScript, npm, Vitest, fast-check, and Stryker are already chosen.
   Behavior the user already approved is specs.md. This change's capability specs are the AI-facing compilation. The user reviews review.md, not specs.md again.

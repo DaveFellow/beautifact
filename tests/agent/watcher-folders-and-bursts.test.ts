@@ -11,7 +11,7 @@ const SESSION_SOURCE = '## Session timeout\n<!-- bf:sec x8r5 -->\n';
 
 describe('File watcher: bursts, nested folders, and the project root', () => {
   it('001-S03-T4.8 «A burst of writes rebuilds once»', async () => {
-    // Test 001-S03-T4.8 «A burst of writes rebuilds once»: `beautyfact/build.log` holds exactly one new missing-hint line that names «Notes».
+    // Test 001-S03-T4.8 «A burst of writes rebuilds once»: `beautifact/build.log` holds exactly one new missing-hint line that names «Notes».
     const source = `${LOGIN_SOURCE}${NOTES_TAIL}`;
     const project = makeProject({ 'docs/login.md': source }, HOOK_CONFIG);
     await build({ root: project.root, files: ['docs/login.md'] });
@@ -30,7 +30,7 @@ describe('File watcher: bursts, nested folders, and the project root', () => {
   }, 20_000);
 
   it('001-S03-T4.9 «Archive is rebuilt by the watcher»', async () => {
-    // Test 001-S03-T4.9 «Archive is rebuilt by the watcher»: within `2 s`, `beautyfact/docs/docs/archive/2026-12-04-login/spec.html` exists and holds `x8r5`.
+    // Test 001-S03-T4.9 «Archive is rebuilt by the watcher»: within `2 s`, `beautifact/docs/docs/archive/2026-12-04-login/spec.html` exists and holds `x8r5`.
     const project = makeProject(
       { 'docs/login.md': LOGIN_SOURCE, 'tmp/2026-12-04-login/spec.md': SESSION_SOURCE },
       { ...HOOK_CONFIG, watch: ['docs/**/*.md'] },
@@ -47,7 +47,7 @@ describe('File watcher: bursts, nested folders, and the project root', () => {
   }, 20_000);
 
   it('001-S03-T4.10 «Archive is rebuilt by the watcher»', async () => {
-    // Test 001-S03-T4.10 «Archive is rebuilt by the watcher»: within `2 s`, `beautyfact/docs/docs/specs/login.html` holds `30 min` and not `15 min`.
+    // Test 001-S03-T4.10 «Archive is rebuilt by the watcher»: within `2 s`, `beautifact/docs/docs/specs/login.html` holds `30 min` and not `15 min`.
     const project = makeProject({ 'docs/specs/login.md': LOGIN_SOURCE }, { ...HOOK_CONFIG, watch: ['docs/**/*.md'] });
     await build({ root: project.root, files: ['docs/specs/login.md'] });
     const nestedPage = pagePathFor('docs/specs/login.md');
@@ -64,7 +64,7 @@ describe('File watcher: bursts, nested folders, and the project root', () => {
   }, 20_000);
 
   it('001-S03-T4.11 «Archive is rebuilt by the watcher»', async () => {
-    // Test 001-S03-T4.11 «Archive is rebuilt by the watcher»: within `2 s`, `beautyfact/docs/docs/login.html` holds `30 min`.
+    // Test 001-S03-T4.11 «Archive is rebuilt by the watcher»: within `2 s`, `beautifact/docs/docs/login.html` holds `30 min`.
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE }, HOOK_CONFIG);
     await build({ root: project.root, files: ['docs/login.md'] });
 
@@ -79,7 +79,7 @@ describe('File watcher: bursts, nested folders, and the project root', () => {
   }, 20_000);
 
   it('001-S03-T4.12 «Archive is rebuilt by the watcher»', async () => {
-    // Test 001-S03-T4.12 «Archive is rebuilt by the watcher»: within `2 s`, `beautyfact/docs/notes.html` exists and holds `x8r5`.
+    // Test 001-S03-T4.12 «Archive is rebuilt by the watcher»: within `2 s`, `beautifact/docs/notes.html` exists and holds `x8r5`.
     const project = makeProject({}, { ...HOOK_CONFIG, watch: ['*.md'] });
     const notesPage = pagePathFor('notes.md');
 

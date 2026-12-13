@@ -1,13 +1,13 @@
-// `beautyfact/history/<source path>/vNNNN.md` and `.html`: what each build saw and wrote.
+// `beautifact/history/<source path>/vNNNN.md` and `.html`: what each build saw and wrote.
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { linkedPart, MAX_BYTES, symlinkLine, writeGuarded } from './files.js';
 
-const historyDir = (root: string, file: string): string => join(root, 'beautyfact/history', file);
+const historyDir = (root: string, file: string): string => join(root, 'beautifact/history', file);
 
 /** The saved version names of a source, oldest first. */
 export async function listVersions(root: string, file: string): Promise<string[]> {
-  if ((await linkedPart(root, `beautyfact/history/${file}`)) !== undefined) return [];
+  if ((await linkedPart(root, `beautifact/history/${file}`)) !== undefined) return [];
   const names = await readdir(historyDir(root, file)).catch(() => [] as string[]);
   return names
     .filter((name) => /^v\d+\.md$/.test(name))
@@ -16,7 +16,7 @@ export async function listVersions(root: string, file: string): Promise<string[]
 }
 
 /** The path of a saved version's source, relative to the project root. */
-export const versionPath = (file: string, version: string): string => `beautyfact/history/${file}/${version}.md`;
+export const versionPath = (file: string, version: string): string => `beautifact/history/${file}/${version}.md`;
 
 /** The saved source of a version, or undefined when it is not a readable regular file or sits under a symlink. It is then not read. */
 export async function readVersion(root: string, file: string, version: string): Promise<Buffer | undefined> {
@@ -40,9 +40,9 @@ export async function saveVersion(root: string, file: string, source: Buffer, pa
     if (saved.equals(source)) return [];
   }
   const next = `v${String(versions.length + 1).padStart(4, '0')}`;
-  const folder = `beautyfact/history/${file}`;
+  const folder = `beautifact/history/${file}`;
   const linked = await linkedPart(root, `${folder}/${next}.md`);
-  if (linked !== undefined && (linked === 'beautyfact/history' || linked.startsWith('beautyfact/history/'))) {
+  if (linked !== undefined && (linked === 'beautifact/history' || linked.startsWith('beautifact/history/'))) {
     return [symlinkLine(linked, 'is a symlink, so the history is not written')];
   }
   const skipped = [await writeGuarded(root, `${folder}/${next}.md`, source), await writeGuarded(root, `${folder}/${next}.html`, page)];

@@ -27,7 +27,7 @@ describe('Command edge cases', () => {
   });
 
   it('T35.13 two scenarios export as an exact feature file', async () => {
-    // Test T35.13 «Acceptance blocks become a feature file»: `beautyfact/features/docs-login.feature` is exactly: `Feature: docs-login`; a blank line, then `  Scenario: Fifth failure` and its 3 step lines, each indented 4 spaces; a blank line, then `  Scenario: Second try` and its 3 step lines; there are only 2 `Scenario:` lines
+    // Test T35.13 «Acceptance blocks become a feature file»: `beautifact/features/docs-login.feature` is exactly: `Feature: docs-login`; a blank line, then `  Scenario: Fifth failure` and its 3 step lines, each indented 4 spaces; a blank line, then `  Scenario: Second try` and its 3 step lines; there are only 2 `Scenario:` lines
     const project = makeProject({
       'docs/login.md': `### Requirement: Login lockout
 <!-- bf:req k7m2 -->
@@ -49,7 +49,7 @@ WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
 
     await runCli(project, ['export', '--feature', 'docs/login.md']);
 
-    const feature = project.text('beautyfact/features/docs-login.feature');
+    const feature = project.text('beautifact/features/docs-login.feature');
     expect(feature, 'feature file').toBeTypeOf('string');
     expect((feature ?? '').replace(/\n$/, '').split('\n')).toEqual([
       'Feature: docs-login',
@@ -77,7 +77,7 @@ WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
 
     await runCli(project, ['build', '--all']);
 
-    const pages = [...project.snapshot('beautyfact/docs').keys()].sort();
+    const pages = [...project.snapshot('beautifact/docs').keys()].sort();
     const expected = ['proposal.md', 'design.md', 'tasks.md', 'specs/spec.md', 'specs/auth/spec.md', 'specs/auth/deep/spec.md'];
     expect(pages).toEqual(expected.map((file) => pagePathFor(`${change}/${file}`)).sort());
   });
@@ -110,7 +110,7 @@ WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
     ];
     for (const { label, files, config, expected } of cases) {
       const project = makeProject(files);
-      if (config !== undefined) project.write('beautyfact/config.json', config);
+      if (config !== undefined) project.write('beautifact/config.json', config);
 
       const run = await runCli(project, ['build', 'docs/login.md']);
 

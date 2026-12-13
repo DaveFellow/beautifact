@@ -1,4 +1,4 @@
-// Types shared by the beautyfact library and its public surface.
+// Types shared by the beautifact library and its public surface.
 /** A framework with an adapter. «none» is not a framework: the config then has no `framework` key. */
 export type Framework = 'openspec' | 'speckit';
 
@@ -32,7 +32,7 @@ export interface TypeConfig {
   fields?: string[];
 }
 
-/** The shape of `beautyfact/config.json`. */
+/** The shape of `beautifact/config.json`. */
 export interface Config {
   framework?: Framework;
   mode: Mode;
@@ -41,19 +41,19 @@ export interface Config {
   types: Record<string, TypeConfig>;
 }
 
-/** Every path is relative to `root`, the project folder that holds `beautyfact/`. */
+/** Every path is relative to `root`, the project folder that holds `beautifact/`. */
 export interface BuildOptions {
   root: string;
   files: string[];
   /** Proposes a candidate id for a page-only replacement on each call. Defaults to a random source. A taken or retired id is skipped. */
   newId?: () => string;
   /**
-   * Test pause point. Awaited right after this build takes `beautyfact/.lock.break` to remove a stale lock, before it
+   * Test pause point. Awaited right after this build takes `beautifact/.lock.break` to remove a stale lock, before it
    * checks again that the lock is stale. The waiter goes on when the promise resolves.
    */
   onLockBreak?: () => Promise<void>;
   /**
-   * Test pause point. Awaited inside the stale check this build runs while it holds `beautyfact/.lock.break`, after
+   * Test pause point. Awaited inside the stale check this build runs while it holds `beautifact/.lock.break`, after
    * that check reads the lock and before it checks the lock's process. The check goes on when the promise resolves.
    */
   onStaleCheck?: () => Promise<void>;
@@ -90,7 +90,7 @@ export interface RootOptions {
 export interface StalePage {
   /** The source path, relative to `root`, such as `docs/login.md`. */
   source: string;
-  /** The page path, relative to `root`, such as `beautyfact/docs/docs/login.html`. */
+  /** The page path, relative to `root`, such as `beautifact/docs/docs/login.html`. */
   page: string;
 }
 

@@ -9,7 +9,7 @@ describe('Mutation gaps, sixth run', () => {
     const { practice: _practice, ...defaultPractice } = SHARED_CONFIG;
     const source = '## Login lockout\n<!-- bf:req.must -->\nWHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min\n';
     const project = makeProject({ 'docs/login.md': source });
-    project.write('beautyfact/config.json', `${JSON.stringify(defaultPractice, null, 2)}\n`);
+    project.write('beautifact/config.json', `${JSON.stringify(defaultPractice, null, 2)}\n`);
 
     const run = await runSplit(project, ['build', 'docs/login.md']);
 

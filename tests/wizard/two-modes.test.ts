@@ -44,19 +44,19 @@ describe('Auto and manual modes', () => {
   });
 
   it('001-S03-T6.3 «Manual flags a stale page»', async () => {
-    // Test 001-S03-T6.3 «Manual flags a stale page»: the hook gives no agent output, and prints no prompt; the page bytes and `beautyfact/history/` are unchanged by the hook; `bf status` lists the page for `docs/login.md` as stale
+    // Test 001-S03-T6.3 «Manual flags a stale page»: the hook gives no agent output, and prints no prompt; the page bytes and `beautifact/history/` are unchanged by the hook; `bf status` lists the page for `docs/login.md` as stale
     const project = makeProject({ 'docs/login.md': SOURCE_P }, { ...MUST_TASK_CONFIG, mode: 'manual' });
     await build({ root: project.root, files: ['docs/login.md'] });
     project.write('docs/login.md', SOURCE_P.replace('15 min', '30 min'));
     const pageBefore = project.bytes(PAGE);
-    const historyBefore = tree(project, 'beautyfact/history');
+    const historyBefore = tree(project, 'beautifact/history');
 
     const run = await runHook(project, claudeCall(project.path('docs/login.md')));
     const status = await runSplit(project, ['status']);
 
     expectNoAgentOutput(run);
     expect(project.bytes(PAGE), 'page bytes').toEqual(pageBefore);
-    expect(tree(project, 'beautyfact/history'), 'beautyfact/history/').toEqual(historyBefore);
+    expect(tree(project, 'beautifact/history'), 'beautifact/history/').toEqual(historyBefore);
     const stale = status.out.filter((line) => /stale/i.test(line) && line.includes('docs/login.md') && line.includes(PAGE));
     expect(stale, 'status lines listing the page as stale').toHaveLength(1);
   });

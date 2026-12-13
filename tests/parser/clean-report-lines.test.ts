@@ -53,7 +53,7 @@ const nameControls = fc
 
 describe('Clean report lines', () => {
   it('T24.1 a color escape sequence in an untyped heading is removed from the report and the log', async () => {
-    // Test T24.1 «Escape sequence in a heading is removed»: the missing-hint line in the output holds `Notes`, and holds no ESC, no `[31m`, and no `[0m`; the matching line in `beautyfact/build.log` holds `Notes`, and holds no ESC, no `[31m`, and no `[0m`
+    // Test T24.1 «Escape sequence in a heading is removed»: the missing-hint line in the output holds `Notes`, and holds no ESC, no `[31m`, and no `[0m`; the matching line in `beautifact/build.log` holds `Notes`, and holds no ESC, no `[31m`, and no `[0m`
     const project = makeProject({ 'docs/login.md': notesSource(`${ESC}[31mNotes${ESC}[0m`) });
 
     const run = await runCli(project, ['build', 'docs/login.md']);
@@ -61,7 +61,7 @@ describe('Clean report lines', () => {
     const missing = terminalLines(run.lines).filter((line) => /missing-hint/i.test(line));
     expect(missing, 'missing-hint lines in the output').toHaveLength(1);
     const logged = logLines(project).filter((line) => /missing-hint/i.test(line));
-    expect(logged, 'missing-hint lines in beautyfact/build.log').toHaveLength(1);
+    expect(logged, 'missing-hint lines in beautifact/build.log').toHaveLength(1);
     for (const [where, line] of [['output', missing[0] ?? ''], ['build.log', logged[0] ?? '']] as const) {
       expect(line, `${where} line`).toContain('Notes');
       expect(line, `${where} line`).not.toContain(ESC);
@@ -71,7 +71,7 @@ describe('Clean report lines', () => {
   });
 
   it('T24.2 control characters and escape sequences inside an untyped heading never reach a report or log line', async () => {
-    // Test T24.2 «Escape sequence in a heading is removed»: no line in the output or in `beautyfact/build.log` holds a character from `U+0000` to `U+001F` other than tab; no such line holds `U+007F` or a character from `U+0080` to `U+009F`; the missing-hint line holds `Notes`; the output and `beautyfact/build.log` have the same number of lines as the fresh copy's
+    // Test T24.2 «Escape sequence in a heading is removed»: no line in the output or in `beautifact/build.log` holds a character from `U+0000` to `U+001F` other than tab; no such line holds `U+007F` or a character from `U+0080` to `U+009F`; the missing-hint line holds `Notes`; the output and `beautifact/build.log` have the same number of lines as the fresh copy's
     await fc.assert(
       fc.asyncProperty(fc.integer({ min: 1, max: 4 }), headingControls, async (at, controls) => {
         const heading = `${'Notes'.slice(0, at)}${controls}${'Notes'.slice(at)}`;
@@ -98,7 +98,7 @@ describe('Clean report lines', () => {
 
   // Skipped on Windows: it cannot create a file name that holds a newline.
   it.skipIf(process.platform === 'win32')('T24.3 a newline in a skipped file name stays on one report and log line', async () => {
-    // Test T24.3 «Newline in a file name stays on one line»: the output and `beautyfact/build.log` have the same number of lines as the fresh copy's; one output line holds both `docs/a` and `b.md`; the command exits with code 0
+    // Test T24.3 «Newline in a file name stays on one line»: the output and `beautifact/build.log` have the same number of lines as the fresh copy's; one output line holds both `docs/a` and `b.md`; the command exits with code 0
     const { parent, project } = makeNestedProject({ 'docs/login.md': LOGIN_SOURCE }, { 'outside.md': SESSION_SOURCE });
     link(project, 'docs/a\nb.md', parent.path('outside.md'));
     const freshLayout = makeNestedProject({ 'docs/login.md': LOGIN_SOURCE }, { 'outside.md': SESSION_SOURCE });
@@ -116,7 +116,7 @@ describe('Clean report lines', () => {
 
   // Skipped on Windows: it cannot create a file name that holds a control character.
   it.skipIf(process.platform === 'win32')('T24.4 control text in a skipped file name never splits or colors a report or log line', async () => {
-    // Test T24.4 «Newline in a file name stays on one line»: the output and `beautyfact/build.log` have the same number of lines as the fresh copy's; no line in either holds a character from `U+0000` to `U+001F` other than tab; no line in either holds `U+007F` or a character from `U+0080` to `U+009F`
+    // Test T24.4 «Newline in a file name stays on one line»: the output and `beautifact/build.log` have the same number of lines as the fresh copy's; no line in either holds a character from `U+0000` to `U+001F` other than tab; no line in either holds `U+007F` or a character from `U+0080` to `U+009F`
     await fc.assert(
       fc.asyncProperty(nameControls, async (controls) => {
         const { parent, project } = makeNestedProject({ 'docs/login.md': LOGIN_SOURCE }, { 'outside.md': SESSION_SOURCE });

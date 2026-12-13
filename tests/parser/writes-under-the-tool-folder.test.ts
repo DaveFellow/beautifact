@@ -15,7 +15,7 @@ import {
 import { LOGIN_SOURCE, OPENSPEC_WATCH, pagePathFor, SHARED_CONFIG } from '../support/project.js';
 
 const LOGIN_PAGE = pagePathFor('docs/login.md');
-const IDS = 'beautyfact/ids.json';
+const IDS = 'beautifact/ids.json';
 
 /** The T1.7 source: a hinted «Login» section and an untyped «Notes» block, so the build has a line to log. */
 const UNTYPED_NOTES_SOURCE = `## Login
@@ -76,7 +76,7 @@ function maskWroteId(line: string): string {
 
 describe('Writes under the tool folder', () => {
   it('T22.1 a dangling id registry symlink is not followed, and the page is written', async () => {
-    // Test T22.1 «Dangling symlink in the tool directory is not followed»: `missing.json` still does not exist, and `beautyfact/ids.json` is still a symlink to it; `beautyfact/docs/docs/login.html` is written, and the command exits with code 0; the output has exactly one line more than the fresh copy's output, and that line names `beautyfact/ids.json`
+    // Test T22.1 «Dangling symlink in the tool directory is not followed»: `missing.json` still does not exist, and `beautifact/ids.json` is still a symlink to it; `beautifact/docs/docs/login.html` is written, and the command exits with code 0; the output has exactly one line more than the fresh copy's output, and that line names `beautifact/ids.json`
     const { parent, project } = makeNestedProject({ 'docs/login.md': LOGIN_SOURCE });
     const missing = parent.path('missing.json');
     link(project, IDS, missing);
@@ -93,11 +93,11 @@ describe('Writes under the tool folder', () => {
   });
 
   it('T22.2 a history folder that is a symlink is not written into on a rebuild', async () => {
-    // Test T22.2 «Symlinked tool folder is not followed»: `victim-history/` is still empty, and `beautyfact/history` is still a symlink to it; `beautyfact/docs/docs/login.html` is written and holds `30 min`; the second build's output has exactly one line more than the fresh copy's, and that line names `beautyfact/history`; both builds exit with code 0
+    // Test T22.2 «Symlinked tool folder is not followed»: `victim-history/` is still empty, and `beautifact/history` is still a symlink to it; `beautifact/docs/docs/login.html` is written and holds `30 min`; the second build's output has exactly one line more than the fresh copy's, and that line names `beautifact/history`; both builds exit with code 0
     const { parent, project } = makeNestedProject({ 'docs/login.md': LOGIN_SOURCE });
     const victim = parent.path('victim-history');
     mkdirSync(victim, { recursive: true });
-    link(project, 'beautyfact/history', victim);
+    link(project, 'beautifact/history', victim);
     const fresh = makeNestedProject({ 'docs/login.md': LOGIN_SOURCE }).project;
     const edited = LOGIN_SOURCE.replace('15 min', '30 min');
 
@@ -109,15 +109,15 @@ describe('Writes under the tool folder', () => {
     const freshSecond = await runCli(fresh, ['build', 'docs/login.md']);
 
     expect(readdirSync(victim), 'files in victim-history/').toEqual([]);
-    expect(linkTarget(project, 'beautyfact/history'), 'beautyfact/history link target').toBe(victim);
+    expect(linkTarget(project, 'beautifact/history'), 'beautifact/history link target').toBe(victim);
     expect(project.text(LOGIN_PAGE), `${LOGIN_PAGE} holds 30 min`).toContain('30 min');
-    expectOneExtraLineNaming(second, freshSecond, 'beautyfact/history');
+    expectOneExtraLineNaming(second, freshSecond, 'beautifact/history');
     expect(first.code, 'first build exit code').toBe(0);
     expect(second.code, 'second build exit code').toBe(0);
   });
 
   it('T22.3 a page that is a symlink is not written through, and its ids are still recorded', async () => {
-    // Test T22.3 «Symlinked page still records ids»: `victim.html` still holds `keep`, and `beautyfact/docs/docs/login.html` is still a symlink to it; `beautyfact/ids.json` lists `m4q1`, `k7m2`, and `t2n8`; the output has exactly one line more than the fresh copy's output, and that line names `beautyfact/docs/docs/login.html`; the command exits with code 0
+    // Test T22.3 «Symlinked page still records ids»: `victim.html` still holds `keep`, and `beautifact/docs/docs/login.html` is still a symlink to it; `beautifact/ids.json` lists `m4q1`, `k7m2`, and `t2n8`; the output has exactly one line more than the fresh copy's output, and that line names `beautifact/docs/docs/login.html`; the command exits with code 0
     const { parent, project } = makeNestedProject({ 'docs/login.md': LOGIN_SOURCE }, { 'victim.html': 'keep' });
     const victim = parent.path('victim.html');
     link(project, LOGIN_PAGE, victim);
@@ -139,10 +139,10 @@ describe('Writes under the tool folder', () => {
     const cases: { path: string; command: ToolCommand; target: 'victim' | 'missing' }[] = [
       { path: LOGIN_PAGE, command: BUILD_LOGIN, target: 'victim' },
       { path: LOGIN_PAGE, command: BUILD_LOGIN, target: 'missing' },
-      { path: 'beautyfact/build.log', command: BUILD_NOTES, target: 'victim' },
-      { path: 'beautyfact/build.log', command: BUILD_NOTES, target: 'missing' },
-      { path: 'beautyfact/features/docs-login.feature', command: EXPORT_LOGIN, target: 'victim' },
-      { path: 'beautyfact/features/docs-login.feature', command: EXPORT_LOGIN, target: 'missing' },
+      { path: 'beautifact/build.log', command: BUILD_NOTES, target: 'victim' },
+      { path: 'beautifact/build.log', command: BUILD_NOTES, target: 'missing' },
+      { path: 'beautifact/features/docs-login.feature', command: EXPORT_LOGIN, target: 'victim' },
+      { path: 'beautifact/features/docs-login.feature', command: EXPORT_LOGIN, target: 'missing' },
       { path: IDS, command: IDENTIFY_LOGIN, target: 'missing' },
     ];
     for (const { path, command, target } of cases) {
@@ -176,22 +176,22 @@ describe('Writes under the tool folder', () => {
   }, 60_000);
 
   it('T22.5 any tool folder that is a symlink is not written into, and the writes outside it go on', async () => {
-    // Test T22.5 «Symlinked tool folder is not followed»: `victim-dir/` holds the same files with the same bytes as before, and the link is still a symlink; for the `beautyfact/docs`, `beautyfact/docs/docs`, and `beautyfact/features` cases: for each file the fresh copy writes inside that folder, one output line names the link path or a path under it; none of those lines is a `wrote:` line; the other output lines equal the fresh copy's lines that name neither the link path nor a path under it; in that comparison, the id at the end of each `wrote: <path> <id>` line is ignored; every file the fresh copy creates or changes outside that folder is created or changed here too; for the `beautyfact` case, the config sits under the link, so it counts as absent: exactly one output line names `beautyfact/config.json`; no file in the project is created or changed; the command exits with code 0
+    // Test T22.5 «Symlinked tool folder is not followed»: `victim-dir/` holds the same files with the same bytes as before, and the link is still a symlink; for the `beautifact/docs`, `beautifact/docs/docs`, and `beautifact/features` cases: for each file the fresh copy writes inside that folder, one output line names the link path or a path under it; none of those lines is a `wrote:` line; the other output lines equal the fresh copy's lines that name neither the link path nor a path under it; in that comparison, the id at the end of each `wrote: <path> <id>` line is ignored; every file the fresh copy creates or changes outside that folder is created or changed here too; for the `beautifact` case, the config sits under the link, so it counts as absent: exactly one output line names `beautifact/config.json`; no file in the project is created or changed; the command exits with code 0
     const cases: { folder: string; command: ToolCommand }[] = [
-      { folder: 'beautyfact/docs', command: BUILD_LOGIN },
-      { folder: 'beautyfact/docs/docs', command: BUILD_LOGIN },
-      { folder: 'beautyfact/features', command: EXPORT_LOGIN },
-      { folder: 'beautyfact', command: BUILD_LOGIN },
+      { folder: 'beautifact/docs', command: BUILD_LOGIN },
+      { folder: 'beautifact/docs/docs', command: BUILD_LOGIN },
+      { folder: 'beautifact/features', command: EXPORT_LOGIN },
+      { folder: 'beautifact', command: BUILD_LOGIN },
     ];
     for (const { folder, command } of cases) {
       const { parent, project } = makeNestedProject({ 'docs/login.md': command.source });
       const victim = parent.path('victim-dir');
       mkdirSync(victim, { recursive: true });
-      if (folder === 'beautyfact') {
+      if (folder === 'beautifact') {
         // The tool folder itself is the link: its config lives in the victim folder.
         parent.write('victim-dir/config.json', `${JSON.stringify(SHARED_CONFIG, null, 2)}\n`);
-        rmSync(project.path('beautyfact'), { recursive: true, force: true });
-        symlinkSync(victim, project.path('beautyfact'));
+        rmSync(project.path('beautifact'), { recursive: true, force: true });
+        symlinkSync(victim, project.path('beautifact'));
       } else {
         link(project, folder, victim);
       }
@@ -206,10 +206,10 @@ describe('Writes under the tool folder', () => {
       const label = `${folder} → victim-dir/, bf ${command.argv.join(' ')}`;
       expect(tree(parent, 'victim-dir'), `victim-dir/ files (${label})`).toEqual(victimBefore);
       expect(linkTarget(project, folder), `link target (${label})`).toBe(victim);
-      if (folder === 'beautyfact') {
+      if (folder === 'beautifact') {
         // The config sits under the link, so it counts as absent: one line names it, and nothing is written.
-        const naming = run.lines.filter((line) => line.includes('beautyfact/config.json'));
-        expect(naming, `lines naming beautyfact/config.json (${label})`).toHaveLength(1);
+        const naming = run.lines.filter((line) => line.includes('beautifact/config.json'));
+        expect(naming, `lines naming beautifact/config.json (${label})`).toHaveLength(1);
         expect(changedPaths(before, tree(project)), `files created or changed in the project (${label})`).toEqual([]);
         expect(run.code, `exit code (${label})`).toBe(0);
         continue;
@@ -233,20 +233,20 @@ describe('Writes under the tool folder', () => {
   }, 60_000);
 
   it('T22.6 a config that is a symlink is not written through by watch add', async () => {
-    // Test T22.6 «Write through a symlink is skipped»: the bytes of `victim.json` are unchanged, and `beautyfact/config.json` is still a symlink to it; exactly one output line names `beautyfact/config.json`; the command exits with code 0
+    // Test T22.6 «Write through a symlink is skipped»: the bytes of `victim.json` are unchanged, and `beautifact/config.json` is still a symlink to it; exactly one output line names `beautifact/config.json`; the command exits with code 0
     const { parent, project } = makeNestedProject({}, { 'victim.json': `${JSON.stringify(SECTION7_CONFIG, null, 2)}\n` });
     const victim = parent.path('victim.json');
-    project.remove('beautyfact/config.json');
-    link(project, 'beautyfact/config.json', victim);
+    project.remove('beautifact/config.json');
+    link(project, 'beautifact/config.json', victim);
     const before = parent.bytes('victim.json');
 
     const run = await runCli(project, ['watch', 'add', 'docs/plan.md']);
 
     expect(existsSync(victim), 'victim.json exists').toBe(true);
     expect(parent.bytes('victim.json')).toEqual(before);
-    expect(isSymlink(project, 'beautyfact/config.json'), 'beautyfact/config.json is still a symlink').toBe(true);
-    expect(linkTarget(project, 'beautyfact/config.json')).toBe(victim);
-    expect(run.lines.filter((line) => line.includes('beautyfact/config.json')), 'lines naming beautyfact/config.json').toHaveLength(1);
+    expect(isSymlink(project, 'beautifact/config.json'), 'beautifact/config.json is still a symlink').toBe(true);
+    expect(linkTarget(project, 'beautifact/config.json')).toBe(victim);
+    expect(run.lines.filter((line) => line.includes('beautifact/config.json')), 'lines naming beautifact/config.json').toHaveLength(1);
     expect(run.code).toBe(0);
   });
 });

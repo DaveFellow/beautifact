@@ -10,7 +10,7 @@ const PAGE = pagePathFor('docs/login.md');
 
 describe('The bf watch command', () => {
   it('001-S03-T4.7 «Archive is rebuilt by the watcher»', async () => {
-    // Test 001-S03-T4.7 «Archive is rebuilt by the watcher»: the command prints `watching for writes, press Ctrl+C to stop`. Within `2 s`, `beautyfact/docs/docs/login.html` holds `30 min` and not `15 min`.
+    // Test 001-S03-T4.7 «Archive is rebuilt by the watcher»: the command prints `watching for writes, press Ctrl+C to stop`. Within `2 s`, `beautifact/docs/docs/login.html` holds `30 min` and not `15 min`.
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE }, HOOK_CONFIG);
     await build({ root: project.root, files: ['docs/login.md'] });
 

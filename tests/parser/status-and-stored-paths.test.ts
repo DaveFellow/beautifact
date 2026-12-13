@@ -91,7 +91,7 @@ async function runCli(project: Project, argv: string[]): Promise<CliRun> {
 
 describe('Status and stored paths', () => {
   it('T20.1 status skips a page whose stored source path is outside the root, without reading it', async () => {
-    // Test T20.1 «Page with an outside source path is skipped»: no read of `outside.md` is attempted; the output lists the `docs/plan.md` page as stale and has exactly one other line, which names `beautyfact/docs/docs/login.html`; the command exits with code 0
+    // Test T20.1 «Page with an outside source path is skipped»: no read of `outside.md` is attempted; the output lists the `docs/plan.md` page as stale and has exactly one other line, which names `beautifact/docs/docs/login.html`; the command exits with code 0
     for (const stored of ['relative', 'absolute'] as const) {
       const { parent, project } = makeNestedProject(
         { 'docs/login.md': LOGIN_SOURCE, 'docs/plan.md': PLAN_SOURCE },
@@ -122,7 +122,7 @@ describe('Status and stored paths', () => {
   });
 
   it('T20.2 status skips a page that has no stored source path with one line', async () => {
-    // Test T20.2 «Page with an outside source path is skipped»: the output is exactly one line, and it names `beautyfact/docs/docs/login.html`; it does not list the `docs/login.md` page as stale, and the command exits with code 0
+    // Test T20.2 «Page with an outside source path is skipped»: the output is exactly one line, and it names `beautifact/docs/docs/login.html`; it does not list the `docs/login.md` page as stale, and the command exits with code 0
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE }, MANUAL);
     await build({ root: project.root, files: ['docs/login.md'] });
     replaceSourceMeta(project, () => '');

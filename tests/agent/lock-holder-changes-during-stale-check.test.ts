@@ -5,7 +5,7 @@ import { build } from '../../src/index.js';
 import { LOGIN_SOURCE, makeProject, pagePathFor } from '../support/project.js';
 import { HOOK_CONFIG, pause } from '../support/hook.js';
 
-const LOCK = 'beautyfact/.lock';
+const LOCK = 'beautifact/.lock';
 const PAGE = pagePathFor('docs/login.md');
 const LIMIT_MS = 5_000;
 const STILL_WAITING = `still running after ${LIMIT_MS} ms`;
@@ -41,7 +41,7 @@ function writeFreshLock(path: string, pid: string): void {
 
 describe('Lock holder changes during the stale check under the breaker', () => {
   it('001-S04-T15.3 «Two rebuilds at once keep both history versions»', async () => {
-    // Test 001-S04-T15.3 «Two rebuilds at once keep both history versions»: 1 s after the second resume, `beautyfact/.lock` still holds `process.ppid`, `beautyfact/docs/docs/login.html` is not written, and the build has not settled. Within 5 s after the test removes the lock, the build exits with code 0 and the page is written. This fails every run if the stale check skips its re-read.
+    // Test 001-S04-T15.3 «Two rebuilds at once keep both history versions»: 1 s after the second resume, `beautifact/.lock` still holds `process.ppid`, `beautifact/docs/docs/login.html` is not written, and the build has not settled. Within 5 s after the test removes the lock, the build exits with code 0 and the page is written. This fails every run if the stale check skips its re-read.
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE }, HOOK_CONFIG);
     const exited = spawn(process.execPath, ['-e', '']);
     await new Promise((resolve) => exited.once('exit', resolve));

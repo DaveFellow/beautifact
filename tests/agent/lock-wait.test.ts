@@ -4,7 +4,7 @@ import { main } from '../../src/cli.js';
 import { LOGIN_SOURCE, makeProject, pagePathFor } from '../support/project.js';
 import { HOOK_CONFIG } from '../support/hook.js';
 
-const LOCK = 'beautyfact/.lock';
+const LOCK = 'beautifact/.lock';
 
 /** A real pause: only the clocks (`Date`, `performance.now`, `process.hrtime`) are faked in this file, so `setTimeout` keeps real time. */
 const realPause = (ms: number): Promise<void> =>
@@ -18,7 +18,7 @@ describe('Lock wait', () => {
   });
 
   it('001-S03-T5.5 «Two rebuilds at once keep both history versions»', async () => {
-    // Test 001-S03-T5.5 «Two rebuilds at once keep both history versions»: before the removal, the build is still waiting and the page is not written; after the lock is removed it exits with code 0, prints no `E-lock` line, and `beautyfact/docs/docs/login.html` is written
+    // Test 001-S03-T5.5 «Two rebuilds at once keep both history versions»: before the removal, the build is still waiting and the page is not written; after the lock is removed it exits with code 0, prints no `E-lock` line, and `beautifact/docs/docs/login.html` is written
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE }, HOOK_CONFIG);
     const start = Date.now();
     // A live holder: this test process, with a lock file touched one hour ahead, so it is neither gone nor too old.

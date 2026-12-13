@@ -45,7 +45,7 @@ interface Built {
 
 describe('Invisible characters', () => {
   it('T32.1 invisible bidi and zero-width characters in a file name or heading never reach a report or log line', async () => {
-    // Test T32.1 «Bidi control in a file name is removed»: no line in the output or in `beautyfact/build.log` holds any of those characters; the output and `beautyfact/build.log` have the same number of lines as the fresh copy's; for the file name, one output line holds both `docs/a` and `b.md`. For the heading, the missing-hint line holds `Notes`.
+    // Test T32.1 «Bidi control in a file name is removed»: no line in the output or in `beautifact/build.log` holds any of those characters; the output and `beautifact/build.log` have the same number of lines as the fresh copy's; for the file name, one output line holds both `docs/a` and `b.md`. For the heading, the missing-hint line holds `Notes`.
     await fc.assert(
       fc.asyncProperty(
         fc.constantFrom('file name', 'heading'),

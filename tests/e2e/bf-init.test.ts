@@ -45,7 +45,7 @@ describe('bf init, built', () => {
   });
 
   it('001-S04-T3.1 «Framework folder is proposed»', () => {
-    // Test 001-S04-T3.1 «Framework folder is proposed»: the output holds `Use OpenSpec? [Y/n] ` and then `Mode, auto or manual? [auto] `; `beautyfact/config.json` has `framework` `"openspec"`, `mode` `"auto"`, and `watch` equal to the OpenSpec watch list; the command exits with code 0
+    // Test 001-S04-T3.1 «Framework folder is proposed»: the output holds `Use OpenSpec? [Y/n] ` and then `Mode, auto or manual? [auto] `; `beautifact/config.json` has `framework` `"openspec"`, `mode` `"auto"`, and `watch` equal to the OpenSpec watch list; the command exits with code 0
     const { root } = makeRoot();
 
     const run = runBfWithInput(command, root.root, ['init'], '\n\n');
@@ -54,7 +54,7 @@ describe('bf init, built', () => {
     const framework = output.indexOf(OPENSPEC_QUESTION);
     expect(framework, `output holds «${OPENSPEC_QUESTION}»`).toBeGreaterThanOrEqual(0);
     expect(output.indexOf(MODE_QUESTION, framework + 1), `«${MODE_QUESTION}» follows it`).toBeGreaterThan(framework);
-    expect(readJson(root, 'beautyfact/config.json'), 'beautyfact/config.json').toMatchObject({
+    expect(readJson(root, 'beautifact/config.json'), 'beautifact/config.json').toMatchObject({
       framework: 'openspec',
       mode: 'auto',
       watch: OPENSPEC_WATCH,
@@ -63,7 +63,7 @@ describe('bf init, built', () => {
   }, 60_000);
 
   it('001-S04-T4.1 «Yes flag writes without questions»', async () => {
-    // Test 001-S04-T4.1 «Yes flag writes without questions»: init exits with code 0 within `5 s`, and its output holds neither `[Y/n]` nor `[auto]`; all 8 listed files exist; `beautyfact/docs/openspec/changes/001-demo/proposal.html` exists and holds the id `m4q1`; the hook's stdout and stderr are empty, and it exits with code 0
+    // Test 001-S04-T4.1 «Yes flag writes without questions»: init exits with code 0 within `5 s`, and its output holds neither `[Y/n]` nor `[auto]`; all 8 listed files exist; `beautifact/docs/openspec/changes/001-demo/proposal.html` exists and holds the id `m4q1`; the hook's stdout and stderr are empty, and it exits with code 0
     const { root } = makeRoot();
 
     const init = await runWithOpenStdin(command, root.root, FRESH_INSTALL, LIMIT_MS);
@@ -79,7 +79,7 @@ describe('bf init, built', () => {
     expect(output, 'init output').not.toContain('[Y/n]');
     expect(output, 'init output').not.toContain('[auto]');
     for (const file of LISTED_FILES) expect(existsSync(root.path(file)), `${file} exists`).toBe(true);
-    const page = root.text('beautyfact/docs/openspec/changes/001-demo/proposal.html');
+    const page = root.text('beautifact/docs/openspec/changes/001-demo/proposal.html');
     expect(page, 'proposal page is written').toBeTypeOf('string');
     expect(page ?? '', 'proposal page holds the id m4q1').toMatch(/id="m4q1"/);
     expect(hook.stdout, 'hook stdout').toBe('');

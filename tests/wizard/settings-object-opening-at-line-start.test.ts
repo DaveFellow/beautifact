@@ -16,7 +16,7 @@ const SETTINGS = '.claude/settings.json';
 
 describe('Settings object that opens at the start of a line', () => {
   it('001-S04-T14.1 «Init keeps what a settings file already holds»', async () => {
-    // Test 001-S04-T14.1 «Init keeps what a settings file already holds»: `.claude/settings.json` parses as JSON. The old bytes all appear in their old order. `permissions.allow` is `["Bash(npm test)"]`. `permissions.deny` holds `Read(./beautyfact/**)` exactly once. `hooks.PostToolUse` holds the Claude Code hook entry exactly once. Exit code 0.
+    // Test 001-S04-T14.1 «Init keeps what a settings file already holds»: `.claude/settings.json` parses as JSON. The old bytes all appear in their old order. `permissions.allow` is `["Bash(npm test)"]`. `permissions.deny` holds `Read(./beautifact/**)` exactly once. `hooks.PostToolUse` holds the Claude Code hook entry exactly once. Exit code 0.
     const old = '{"permissions": {\n  "allow": ["Bash(npm test)"]\n}}\n';
     const { root } = makeRoot({ ...OPENSPEC_PROJECT, [SETTINGS]: old });
 

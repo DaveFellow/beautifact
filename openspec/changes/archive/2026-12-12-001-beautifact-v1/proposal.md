@@ -10,7 +10,7 @@
 
 ## Why
 
-Agents already write SDD artifacts in Markdown. Reading them as structured HTML costs a second authoring pass. beautyfact adds a small hint and an offline parser so the page is produced without the agent writing HTML.
+Agents already write SDD artifacts in Markdown. Reading them as structured HTML costs a second authoring pass. beautifact adds a small hint and an offline parser so the page is produced without the agent writing HTML.
 
 ## What Changes
 
@@ -37,7 +37,7 @@ None. There is no main spec yet.
 
 ## Impact
 
-- New library under `src/`, tests under `tests/`, tool output under `beautyfact/`.
+- New library under `src/`, tests under `tests/`, tool output under `beautifact/`.
 - Stack is Node, TypeScript, npm, and Vitest. No new runtime dependency is chosen here.
 - Claude Code and Cursor both receive the generated skill, the always-on line, and the hooks.
 - `specs.md` stays the approved source. This change is the AI-facing copy.
@@ -75,7 +75,7 @@ None. There is no main spec yet.
   - ❌ **Rejected:** a UI framework that renders the page, and a local server.
   - 💡 **Why:** the parser writes the HTML. A page opens from disk.
 - [x] D2 🧭 «Layout»
-  - 📌 **Decision:** library source in `src/`, tests in `tests/`, tool output in `beautyfact/`.
+  - 📌 **Decision:** library source in `src/`, tests in `tests/`, tool output in `beautifact/`.
   - ❌ **Rejected:** putting the library source in the tool directory.
   - 💡 **Why:** `specs.md` reserves that directory for config, pages, history, and the log.
 - [x] D3 🧭 «Mutation»

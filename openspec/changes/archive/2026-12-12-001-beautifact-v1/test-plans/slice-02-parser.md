@@ -10,11 +10,11 @@
 🔵 `[logic]` · 🟠 `[ui]` · 🟣 `[e2e]` · ⚪ `[perf]` · 🔒 security
 
 ## Shared values
-- **Config:** `beautyfact/config.json` is the `specs.md` §7 example, with `watch` set to `["docs/*.md"]` unless an entry says otherwise. Without that, every id in `docs/` would count as retired. It adds three test types:
+- **Config:** `beautifact/config.json` is the `specs.md` §7 example, with `watch` set to `["docs/*.md"]` unless an entry says otherwise. Without that, every id in `docs/` would count as retired. It adds three test types:
   - `sec`, tag `section`
   - `steps`, tag `ol`
   - `diagram`, tag `figure`
-- **Source:** `docs/login.md` is the `specs.md` §7 «Source» example, unless an entry says otherwise. Its page is `beautyfact/docs/docs/login.html`.
+- **Source:** `docs/login.md` is the `specs.md` §7 «Source» example, unless an entry says otherwise. Its page is `beautifact/docs/docs/login.html`.
 - **Ids in that source:** `m4q1` «Login», `k7m2` «Login lockout», `t2n8` «Tasks».
 - **Other ids:** `p9w3` «Fifth failure», `x8r5` «Session timeout».
 - **Hint placement:** a hint for a heading is the first line under that heading. Only group 16 puts a hint above a heading.
@@ -46,12 +46,12 @@
   - 🎯 **Expected output:** the page shows that line as text, and no block has id `k7m2`
 
 - [x] T1.6 🔵 [logic] «Fenced hint is not a hint»
-  - 📥 **Input:** property: hints `<!-- bf:<type> <id> -->` with a type from `beautyfact/config.json` and a random 4-character id. Each is placed in a fence, in inline code, or after text on the same line.
+  - 📥 **Input:** property: hints `<!-- bf:<type> <id> -->` with a type from `beautifact/config.json` and a random 4-character id. Each is placed in a fence, in inline code, or after text on the same line.
   - 🎯 **Expected output:** no block on the page has that id or is typed by that hint
 
 - [x] T1.7 🔵 [logic] «Untyped block is reported»
   - 📥 **Input:** `## Login` with `<!-- bf:sec m4q1 -->` under it. Then a top-level `## Notes` heading with the paragraph «Open items» and no hint.
-  - 🎯 **Expected output:** the «Notes» block has no type from `beautyfact/config.json`. The report has exactly one missing-hint line, and it names «Notes».
+  - 🎯 **Expected output:** the «Notes» block has no type from `beautifact/config.json`. The report has exactly one missing-hint line, and it names «Notes».
 
 ## 2. «Modifiers»
 
@@ -68,7 +68,7 @@
   - 🎯 **Expected output:** element `k7m2` has the class `wide` and no class `purple`
 
 - [x] T2.4 🔵 [logic] «Config drives the page»
-  - 📥 **Input:** the same hint, with `req.mods` set to `["warn"]` in `beautyfact/config.json`
+  - 📥 **Input:** the same hint, with `req.mods` set to `["warn"]` in `beautifact/config.json`
   - 🎯 **Expected output:** element `k7m2` has no class `wide`
 
 - [x] T2.5 🔵 [logic] «Near modifier is fixed in the page»
@@ -90,12 +90,12 @@
   - 🎯 **Expected output:**
     - the build succeeds and writes the page
     - the report has a warning that names the `.warn` hint as outside a typed block
-    - the «Open items» paragraph has no class `warn` and no type from `beautyfact/config.json`
+    - the «Open items» paragraph has no class `warn` and no type from `beautifact/config.json`
     - the source bytes are unchanged
 
 - [x] T2.8 🔵 [logic] «Modifier-only hint outside a block»
   - 📥 **Input:** the T2.7 source. `bf build docs/login.md` runs. The file has no other issue.
-  - 🎯 **Expected output:** the command exits with code 0, and `beautyfact/docs/docs/login.html` is written
+  - 🎯 **Expected output:** the command exits with code 0, and `beautifact/docs/docs/login.html` is written
 
 - [x] T2.9 🔵 [logic] «Highest priority wins»
   - 📥 **Input:** `practice` is `[]`. «Login lockout» has `<!-- bf:req.should.must k7m2 -->` under it.
@@ -180,7 +180,7 @@
   - 📥 **Input:** `bf export --feature docs/login.md`. The file has two acceptance blocks, each hint the first line under its heading:
     - `#### Fifth failure` with `<!-- bf:ac p9w3 -->`, using the T4.1 items without the second Then and the But
     - `#### Lock expires` with `<!-- bf:ac r6v1 -->`: `**Given** the account is locked`, `**When** 15 min pass`, `**Then** login is allowed`
-  - 🎯 **Expected output:** the file `beautyfact/features/docs-login.feature` contains:
+  - 🎯 **Expected output:** the file `beautifact/features/docs-login.feature` contains:
     - `Scenario: Fifth failure` and `Scenario: Lock expires`
     - each scenario's `Given`, `When`, and `Then` lines
 
@@ -202,7 +202,7 @@
 
 - [x] T4.9 🔵 [logic] «Feature file name comes from the path»
   - 📥 **Input:** `bf export --feature openspec/changes/001-demo/specs/auth/spec.md`. The file holds `#### Scenario: Fifth failure` with `<!-- bf:ac p9w3 -->` under it, and Given, When, and Then items.
-  - 🎯 **Expected output:** the file `beautyfact/features/openspec-changes-001-demo-specs-auth-spec.feature` exists, and it is the only file in `beautyfact/features/`
+  - 🎯 **Expected output:** the file `beautifact/features/openspec-changes-001-demo-specs-auth-spec.feature` exists, and it is the only file in `beautifact/features/`
 
 ## 5. «Block ids»
 
@@ -259,19 +259,19 @@
 
 - [x] T6.2 🟣 [e2e] «Mirrored page and unchanged source»
   - 📥 **Input:** the built `bf` command runs `bf build docs/login.md`
-  - 🎯 **Expected output:** `beautyfact/docs/docs/login.html` exists, and the bytes of `docs/login.md` are unchanged
+  - 🎯 **Expected output:** `beautifact/docs/docs/login.html` exists, and the bytes of `docs/login.md` are unchanged
 
 - [x] T6.3 🔵 [logic] «Mirrored page and unchanged source»
   - 📥 **Input:** a build of `docs/login.md` in an empty project
-  - 🎯 **Expected output:** the page is `beautyfact/docs/docs/login.html`, and every path the build creates or changes is under `beautyfact/`
+  - 🎯 **Expected output:** the page is `beautifact/docs/docs/login.html`, and every path the build creates or changes is under `beautifact/`
 
 - [x] T6.4 🔵 [logic] «Same input same page»
-  - 📥 **Input:** property: generated hinted Markdown, each built twice with the same `beautyfact/config.json`
+  - 📥 **Input:** property: generated hinted Markdown, each built twice with the same `beautifact/config.json`
   - 🎯 **Expected output:** the two pages are byte-identical
 
 - [x] T6.5 🔵 [logic] «Rebuild keeps the previous pair»
   - 📥 **Input:** build `docs/login.md`, change `15 min` to `30 min`, and build again
-  - 🎯 **Expected output:** `beautyfact/history/` holds the first source bytes and the first page bytes
+  - 🎯 **Expected output:** `beautifact/history/` holds the first source bytes and the first page bytes
 
 - [x] T6.7 🔵 [logic] «Dangling hint is reported»
   - 📥 **Input:** `docs/login.md` whose last line is `<!-- bf:sec z5c2 -->`
@@ -288,7 +288,7 @@
   - 🎯 **Expected output:** after the build, `globalThis.bfRan` is undefined
 
 - [x] T7.3 🟣 [e2e] «Page opens from disk»
-  - 📥 **Input:** `bf build docs/login.md`. `beautyfact/docs/docs/login.html` is then read from disk with no network.
+  - 📥 **Input:** `bf build docs/login.md`. `beautifact/docs/docs/login.html` is then read from disk with no network.
   - 🎯 **Expected output:**
     - the static HTML holds the ids `m4q1`, `k7m2`, and `t2n8`, plus their `data-route` and `data-ref` hooks
     - no `script` or stylesheet loads from `http:` or `https:`
@@ -314,11 +314,11 @@
 ## 8. «Agent and status commands»
 
 - [x] T8.1 🔵 [logic] «Legend lists every configured type»
-  - 📥 **Input:** property: generated `beautyfact/config.json` files with 1 to 8 type names
+  - 📥 **Input:** property: generated `beautifact/config.json` files with 1 to 8 type names
   - 🎯 **Expected output:** `bf legend` output names every configured type
 
 - [x] T8.2 🔵 [logic] «Legend lists every configured type»
-  - 📥 **Input:** `bf legend` with the shared `beautyfact/config.json`
+  - 📥 **Input:** `bf legend` with the shared `beautifact/config.json`
   - 🎯 **Expected output:**
     - the output names `req`, `ac`, `sec`, `steps`, and `diagram`
     - it tells the agent to write a type hint on every block, and an id only on a block it cites
@@ -359,11 +359,11 @@
 
 - [x] T9.2 🔵 [logic] «Must requirement without a task»
   - 📥 **Input:** the T9.1 source. `bf build docs/login.md` runs.
-  - 🎯 **Expected output:** the command exits with code 0, and `beautyfact/docs/docs/login.html` is written
+  - 🎯 **Expected output:** the command exits with code 0, and `beautifact/docs/docs/login.html` is written
 
 - [x] T9.3 🔵 [logic] «Must requirement without a task»
   - 📥 **Input:** the T9.1 build
-  - 🎯 **Expected output:** `beautyfact/build.log` contains the same `must-task` line as the report
+  - 🎯 **Expected output:** `beautifact/build.log` contains the same `must-task` line as the report
 
 - [x] T9.4 🔵 [logic] «Must requirement without a task»
   - 📥 **Input:** the T9.1 source, with `req.should` in place of `req.must`
@@ -424,7 +424,7 @@
     - the config still has no `framework` key
 
 - [x] T12.4 🔵 [logic] «Config has no framework when none is chosen»
-  - 📥 **Input:** the library's config writer writes `beautyfact/config.json` with framework «none» chosen and `watch` set to `["docs/specs/*.md"]`
+  - 📥 **Input:** the library's config writer writes `beautifact/config.json` with framework «none» chosen and `watch` set to `["docs/specs/*.md"]`
   - 🎯 **Expected output:** the written file has no `framework` key: not `null`, not `""`, and not `"none"`
 
 ## 13. «Retired ids»
@@ -468,7 +468,7 @@
     - then `bf identify docs/login.md` runs
   - 🎯 **Expected output:**
     - each hint now holds an id, and the two ids differ
-    - `beautyfact/ids.json` lists both ids
+    - `beautifact/ids.json` lists both ids
     - the output is exactly two lines, `wrote: docs/login.md <id>`, one for each new id
 
 - [x] T14.2 🔵 [logic] «Only hints change»
@@ -493,7 +493,7 @@
   - 🎯 **Expected output:**
     - the lines `<!-- bf:sec m4q1 -->` and `<!-- bf:req k7m2 ^m4q1 -->` are unchanged
     - only the `ac` hint gains an id, and the one `wrote:` line names neither `m4q1` nor `k7m2`
-    - `beautyfact/ids.json` lists `m4q1`, `k7m2`, and the new id
+    - `beautifact/ids.json` lists `m4q1`, `k7m2`, and the new id
 
 - [x] T14.5 🔵 [logic] «Typed blocks get ids»
   - 📥 **Input:** `docs/login.md` holds `## Login` with `<!-- bf:sec m4q1 -->` under it, then `### Requirement: Login lockout` with `<!-- bf:req/card.must|openModal ^m4q1 -->` under it. Identify runs with a seedable random source whose first proposal is `h6c4`.
@@ -525,7 +525,7 @@
   - 📥 **Input:** `docs/login.md` starts with `<!-- bf:req k7m2 -->` directly above `### Requirement: Login lockout` and the paragraph `WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min`. No hint is under that heading.
   - 🎯 **Expected output:**
     - no element has id `k7m2` or the class `card`
-    - the «Login lockout» block has no type from `beautyfact/config.json`
+    - the «Login lockout» block has no type from `beautifact/config.json`
     - the report has a missing-hint line that names «Login lockout»
     - the source bytes are unchanged
 
@@ -543,7 +543,7 @@
   - 📥 **Input:** `### Requirement: Login lockout`, then `<!-- bf:req k7m2 -->`, then directly `### Requirement: Session timeout` and the paragraph `WHEN 30 min pass THE SYSTEM SHALL end the session`
   - 🎯 **Expected output:**
     - element `k7m2` is an `article` that contains «Requirement: Login lockout» and not «Session timeout»
-    - the «Session timeout» block has no type from `beautyfact/config.json`
+    - the «Session timeout» block has no type from `beautifact/config.json`
     - the report has a missing-hint line that names «Session timeout»
 
 - [x] T16.4 🔵 [logic] «Hint above another element types it»
@@ -565,7 +565,7 @@
   - 🎯 **Expected output:**
     - the command prints exactly one line, an error
     - the library result is not ok, and the command exits with code 1
-    - no file under `<root>` or its parent folder is created or changed, including `beautyfact/build.log`
+    - no file under `<root>` or its parent folder is created or changed, including `beautifact/build.log`
     - the bytes of `outside.md` are unchanged
 
 - [x] T17.2 🔵 [logic] 🔒 «Path outside the root is refused»
@@ -574,7 +574,7 @@
     - the command prints exactly one line, an error
     - the library result is not ok, and the command exits with code 1
     - the bytes of `outside.md` are unchanged
-    - `beautyfact/ids.json` is not created or changed
+    - `beautifact/ids.json` is not created or changed
 
 - [x] T17.3 🔵 [logic] 🔒 «Path outside the root is refused»
   - 📥 **Input:** property: source paths that resolve outside `<root>`, such as `../x.md`, `docs/../../x.md`, and absolute paths in the parent folder. Each is given to `bf build`, `bf identify`, and `bf export --feature`.
@@ -585,14 +585,14 @@
 
 - [x] T17.4 🔵 [logic] «Absolute path inside the root is accepted»
   - 📥 **Input:** `bf build <root>/docs/login.md`, with the absolute path. A fresh copy of the same project runs `bf build docs/login.md`.
-  - 🎯 **Expected output:** both runs write `beautyfact/docs/docs/login.html` with the same bytes, and both print the same output
+  - 🎯 **Expected output:** both runs write `beautifact/docs/docs/login.html` with the same bytes, and both print the same output
 
 - [x] T17.5 🔵 [logic] «Absolute path inside the root is accepted»
   - 📥 **Input:** the T14.1 source. `bf identify <root>/docs/login.md` runs with a seedable random source. A fresh copy runs `bf identify docs/login.md` with the same seed.
-  - 🎯 **Expected output:** both runs leave the same bytes in `docs/login.md` and `beautyfact/ids.json`, and both print the same `wrote:` lines
+  - 🎯 **Expected output:** both runs leave the same bytes in `docs/login.md` and `beautifact/ids.json`, and both print the same `wrote:` lines
 
 - [x] T17.6 🔵 [logic] 🔒 «Path outside the root is refused»
-  - 📥 **Input:** `docs/login.md` was built twice, so `beautyfact/history/` holds `v0001`. `bf diff docs/login.md --from ../../v0001` runs. The same holds for `--from v1`, which is not `v` plus four digits.
+  - 📥 **Input:** `docs/login.md` was built twice, so `beautifact/history/` holds `v0001`. `bf diff docs/login.md --from ../../v0001` runs. The same holds for `--from v1`, which is not `v` plus four digits.
   - 🎯 **Expected output:**
     - each run prints exactly one line, an error, with no added, changed, removed, or style-only result
     - the library result is not ok, and the command exits with code 1
@@ -603,9 +603,9 @@
 - [x] T18.1 🔵 [logic] 🔒 «Invalid tag is refused»
   - 📥 **Input:** the shared config, with the `diagram` type set to `"tag": "script"` and `"class": ["diagram"]`. `docs/login.md` is the §7 source plus `<!-- bf:diagram d3k8 -->` above `<svg viewBox="0 0 10 10"><rect width="10" height="10"/></svg>`. A normal build runs.
   - 🎯 **Expected output:**
-    - the report has a line that names `beautyfact/config.json`, the line number of `"tag": "script"`, and the type `diagram`
+    - the report has a line that names `beautifact/config.json`, the line number of `"tag": "script"`, and the type `diagram`
     - block `d3k8` is a plain `div` with the class `diagram`
-    - `beautyfact/docs/docs/login.html` is written
+    - `beautifact/docs/docs/login.html` is written
     - the build reports success and exits with code 0
 
 - [x] T18.2 🔵 [logic] 🔒 «Invalid tag is refused»
@@ -624,7 +624,7 @@
     3. `bf build docs/login.md` runs again
   - 🎯 **Expected output:**
     - the command exits with code 0
-    - `beautyfact/docs/docs/login.html` no longer equals page P, and block `d3k8` in it is a plain `div` with the class `diagram`
+    - `beautifact/docs/docs/login.html` no longer equals page P, and block `d3k8` in it is a plain `div` with the class `diagram`
     - the only `script` element on the new page is the parser's JSON index, with `type="application/json"`
 
 ## 19. «Symlinks»
@@ -637,35 +637,35 @@
     - `bf build --all` runs. A fresh copy without `docs/outside.md` runs it too.
   - 🎯 **Expected output:**
     - the output has exactly one line more than the fresh copy's output, and that line names `docs/outside.md`
-    - `beautyfact/docs/docs/login.html` is written, and `beautyfact/docs/docs/outside.html` is not
-    - no file under `beautyfact/` contains `x8r5`
+    - `beautifact/docs/docs/login.html` is written, and `beautifact/docs/docs/outside.html` is not
+    - no file under `beautifact/` contains `x8r5`
     - the command exits with code 0, and the bytes of `outside.md` are unchanged
 
 - [x] T19.3 🔵 [logic] «Symlink inside the root is built»
   - 📥 **Input:** `notes/login.md` holds the §7 source. `docs/login.md` is a symlink to `../notes/login.md`. `bf build docs/login.md` runs. A fresh copy without `docs/login.md` runs `bf build notes/login.md`.
   - 🎯 **Expected output:**
-    - `beautyfact/docs/docs/login.html` is written, and the command exits with code 0
+    - `beautifact/docs/docs/login.html` is written, and the command exits with code 0
     - its source-path meta tag holds `docs/login.md`
-    - its blocks, with their ids `m4q1`, `k7m2`, and `t2n8`, and their text equal those of the fresh copy's `beautyfact/docs/notes/login.html`
+    - its blocks, with their ids `m4q1`, `k7m2`, and `t2n8`, and their text equal those of the fresh copy's `beautifact/docs/notes/login.html`
     - the bytes of `notes/login.md` are unchanged, and `docs/login.md` is still a symlink
 
 - [x] T19.4 🔵 [logic] 🔒 «Write through a symlink is skipped»
-  - 📥 **Input:** `beautyfact/build.log` is a symlink to `<root>/../victim.log`, which holds `keep`. `docs/login.md` is the T1.7 source, so the build has a line to log. `bf build docs/login.md` runs. A fresh copy, where `beautyfact/build.log` is a regular file, runs the same command.
+  - 📥 **Input:** `beautifact/build.log` is a symlink to `<root>/../victim.log`, which holds `keep`. `docs/login.md` is the T1.7 source, so the build has a line to log. `bf build docs/login.md` runs. A fresh copy, where `beautifact/build.log` is a regular file, runs the same command.
   - 🎯 **Expected output:**
     - `victim.log` still holds `keep`, byte for byte
-    - `beautyfact/build.log` is still a symlink to `victim.log`
-    - `beautyfact/docs/docs/login.html` is written, and the command exits with code 0
-    - the output has exactly one line more than the fresh copy's output, and that line names `beautyfact/build.log`
+    - `beautifact/build.log` is still a symlink to `victim.log`
+    - `beautifact/docs/docs/login.html` is written, and the command exits with code 0
+    - the output has exactly one line more than the fresh copy's output, and that line names `beautifact/build.log`
 
 - [x] T19.5 🔵 [logic] 🔒 «Write through a symlink is skipped»
   - 📥 **Input:**
     - `docs/login.md` is the §7 source, and `docs/plan.md` holds `## Session timeout` with `<!-- bf:sec x8r5 -->` under it
-    - `beautyfact/docs/docs/login.html` is a symlink to `<root>/../victim.html`, which holds `keep`
+    - `beautifact/docs/docs/login.html` is a symlink to `<root>/../victim.html`, which holds `keep`
     - `bf build --all` runs. A fresh copy without that symlink runs it too.
   - 🎯 **Expected output:**
-    - `victim.html` still holds `keep`, and `beautyfact/docs/docs/login.html` is still a symlink to it
-    - `beautyfact/docs/docs/plan.html` is written
-    - the output has exactly one line more than the fresh copy's output, and that line names `beautyfact/docs/docs/login.html`
+    - `victim.html` still holds `keep`, and `beautifact/docs/docs/login.html` is still a symlink to it
+    - `beautifact/docs/docs/plan.html` is written
+    - the output has exactly one line more than the fresh copy's output, and that line names `beautifact/docs/docs/login.html`
     - the command exits with code 0
 
 ## 20. «Status and stored paths»
@@ -673,18 +673,18 @@
 - [x] T20.1 🔵 [logic] 🔒 «Page with an outside source path is skipped»
   - 📥 **Input:** `"mode": "manual"`. In order:
     1. build `docs/login.md` and `docs/plan.md`, then append a line to `docs/plan.md`
-    2. change the source-path meta tag in `beautyfact/docs/docs/login.html` to `../outside.md`. `<root>/../outside.md` exists.
+    2. change the source-path meta tag in `beautifact/docs/docs/login.html` to `../outside.md`. `<root>/../outside.md` exists.
     3. `bf status` runs with every file read traced
     - The same holds when the stored path is the absolute path of `outside.md`.
   - 🎯 **Expected output:**
     - no read of `outside.md` is attempted
-    - the output lists the `docs/plan.md` page as stale and has exactly one other line, which names `beautyfact/docs/docs/login.html`
+    - the output lists the `docs/plan.md` page as stale and has exactly one other line, which names `beautifact/docs/docs/login.html`
     - the command exits with code 0
 
 - [x] T20.2 🔵 [logic] «Page with an outside source path is skipped»
-  - 📥 **Input:** `"mode": "manual"`. Build `docs/login.md`, then remove the source-path meta tag from `beautyfact/docs/docs/login.html`. `bf status` runs.
+  - 📥 **Input:** `"mode": "manual"`. Build `docs/login.md`, then remove the source-path meta tag from `beautifact/docs/docs/login.html`. `bf status` runs.
   - 🎯 **Expected output:**
-    - the output is exactly one line, and it names `beautyfact/docs/docs/login.html`
+    - the output is exactly one line, and it names `beautifact/docs/docs/login.html`
     - it does not list the `docs/login.md` page as stale, and the command exits with code 0
 
 ## 21. «Symlinked sources»
@@ -697,20 +697,20 @@
   - 🎯 **Expected output:**
     - the bytes of `outside.md` are unchanged, and `docs/outside.md` is still a symlink
     - the output is exactly one line. It names `docs/outside.md` and is not a `wrote:` line.
-    - `beautyfact/ids.json` is not created or changed
+    - `beautifact/ids.json` is not created or changed
     - the command exits with code 0
 
 - [x] T21.2 🔵 [logic] 🔒 «Export skips a symlink outside the root»
   - 📥 **Input:** `docs/outside.md` is a symlink to `<root>/../outside.md`. `outside.md` holds the T4.9 «Fifth failure» block. `bf export --feature docs/outside.md` runs.
   - 🎯 **Expected output:**
-    - `beautyfact/features/docs-outside.feature` does not exist, and no file is in `beautyfact/features/`
+    - `beautifact/features/docs-outside.feature` does not exist, and no file is in `beautifact/features/`
     - the output is exactly one line, and it names `docs/outside.md`
     - the command exits with code 0, and the bytes of `outside.md` are unchanged
 
 - [x] T21.3 🔵 [logic] 🔒 «Diff skips a symlink outside the root»
   - 📥 **Input:** `docs/outside.md` is a symlink to `<root>/../outside.md`, which holds `## Session timeout` with `<!-- bf:sec x8r5 -->` under it. `bf diff docs/outside.md` runs.
   - 🎯 **Expected output:**
-    - no file under `beautyfact/history/` is created or changed
+    - no file under `beautifact/history/` is created or changed
     - the output is exactly one line. It names `docs/outside.md` and has no added, changed, removed, or style-only result.
     - the command exits with code 0, and the bytes of `outside.md` are unchanged
 
@@ -731,7 +731,7 @@
     - `bf build --all` runs. A fresh copy without `docs/broken.md` runs it too.
   - 🎯 **Expected output:**
     - the output has exactly one line more than the fresh copy's output, and that line names `docs/broken.md`
-    - `beautyfact/docs/docs/login.html` is written, and `beautyfact/docs/docs/broken.html` is not
+    - `beautifact/docs/docs/login.html` is written, and `beautifact/docs/docs/broken.html` is not
     - `notes/missing.md` is not created
     - the command exits with code 0
 
@@ -740,43 +740,43 @@
   - 🎯 **Expected output:**
     - the output is exactly one line, and it names `docs/broken.md`
     - `notes/missing.md` is not created, and `docs/broken.md` is still a symlink
-    - `beautyfact/ids.json` is not created or changed
+    - `beautifact/ids.json` is not created or changed
     - the command exits with code 0
 
 ## 22. «Writes under the tool folder»
 
 - [x] T22.1 🔵 [logic] 🔒 «Dangling symlink in the tool directory is not followed»
-  - 📥 **Input:** `beautyfact/ids.json` is a symlink to `<root>/../missing.json`, which does not exist. `docs/login.md` is the §7 source. `bf build docs/login.md` runs. A fresh copy without that symlink runs the same command.
+  - 📥 **Input:** `beautifact/ids.json` is a symlink to `<root>/../missing.json`, which does not exist. `docs/login.md` is the §7 source. `bf build docs/login.md` runs. A fresh copy without that symlink runs the same command.
   - 🎯 **Expected output:**
-    - `missing.json` still does not exist, and `beautyfact/ids.json` is still a symlink to it
-    - `beautyfact/docs/docs/login.html` is written, and the command exits with code 0
-    - the output has exactly one line more than the fresh copy's output, and that line names `beautyfact/ids.json`
+    - `missing.json` still does not exist, and `beautifact/ids.json` is still a symlink to it
+    - `beautifact/docs/docs/login.html` is written, and the command exits with code 0
+    - the output has exactly one line more than the fresh copy's output, and that line names `beautifact/ids.json`
 
 - [x] T22.2 🔵 [logic] 🔒 «Symlinked tool folder is not followed»
-  - 📥 **Input:** `beautyfact/history` is a symlink to the empty folder `<root>/../victim-history/`. In order:
+  - 📥 **Input:** `beautifact/history` is a symlink to the empty folder `<root>/../victim-history/`. In order:
     1. `bf build docs/login.md` runs with the §7 source
     2. `15 min` changes to `30 min`, and `bf build docs/login.md` runs again
     - A fresh copy without that symlink runs the same steps.
   - 🎯 **Expected output:**
-    - `victim-history/` is still empty, and `beautyfact/history` is still a symlink to it
-    - `beautyfact/docs/docs/login.html` is written and holds `30 min`
-    - the second build's output has exactly one line more than the fresh copy's, and that line names `beautyfact/history`
+    - `victim-history/` is still empty, and `beautifact/history` is still a symlink to it
+    - `beautifact/docs/docs/login.html` is written and holds `30 min`
+    - the second build's output has exactly one line more than the fresh copy's, and that line names `beautifact/history`
     - both builds exit with code 0
 
 - [x] T22.3 🔵 [logic] 🔒 «Symlinked page still records ids»
-  - 📥 **Input:** `beautyfact/docs/docs/login.html` is a symlink to `<root>/../victim.html`, which holds `keep`. `docs/login.md` is the §7 source. `bf build docs/login.md` runs. A fresh copy without that symlink runs it too.
+  - 📥 **Input:** `beautifact/docs/docs/login.html` is a symlink to `<root>/../victim.html`, which holds `keep`. `docs/login.md` is the §7 source. `bf build docs/login.md` runs. A fresh copy without that symlink runs it too.
   - 🎯 **Expected output:**
-    - `victim.html` still holds `keep`, and `beautyfact/docs/docs/login.html` is still a symlink to it
-    - `beautyfact/ids.json` lists `m4q1`, `k7m2`, and `t2n8`
-    - the output has exactly one line more than the fresh copy's output, and that line names `beautyfact/docs/docs/login.html`
+    - `victim.html` still holds `keep`, and `beautifact/docs/docs/login.html` is still a symlink to it
+    - `beautifact/ids.json` lists `m4q1`, `k7m2`, and `t2n8`
+    - the output has exactly one line more than the fresh copy's output, and that line names `beautifact/docs/docs/login.html`
     - the command exits with code 0
 
 - [x] T22.4 🔵 [logic] 🔒 «Write through a symlink is skipped»
   - 📥 **Input:** all 7 cases run every time, each next to a fresh copy without the link:
-    - `beautyfact/docs/docs/login.html`, by `bf build docs/login.md` with the §7 source, once to `victim` and once to `missing`
-    - `beautyfact/build.log`, by `bf build docs/login.md` with the T1.7 source, once to `victim` and once to `missing`
-    - `beautyfact/features/docs-login.feature`, by `bf export --feature docs/login.md` with the T4.5 source, once to `victim` and once to `missing`
-    - `beautyfact/ids.json`, by `bf identify docs/login.md` with the T14.1 source, to `missing` only
+    - `beautifact/docs/docs/login.html`, by `bf build docs/login.md` with the §7 source, once to `victim` and once to `missing`
+    - `beautifact/build.log`, by `bf build docs/login.md` with the T1.7 source, once to `victim` and once to `missing`
+    - `beautifact/features/docs-login.feature`, by `bf export --feature docs/login.md` with the T4.5 source, once to `victim` and once to `missing`
+    - `beautifact/ids.json`, by `bf identify docs/login.md` with the T14.1 source, to `missing` only
     - `victim` is `<root>/../victim`, which holds `keep`. `missing` is `<root>/../missing`, which does not exist.
   - 🎯 **Expected output:**
     - `victim` still holds `keep`, or `missing` still does not exist, and the link is still a symlink
@@ -788,50 +788,50 @@
 
 - [x] T22.5 🔵 [logic] 🔒 «Symlinked tool folder is not followed»
   - 📥 **Input:** all 4 cases run every time, each next to a fresh copy without the link:
-    - `beautyfact/docs`, by `bf build docs/login.md` with the §7 source
-    - `beautyfact/docs/docs`, by `bf build docs/login.md` with the §7 source
-    - `beautyfact/features`, by `bf export --feature docs/login.md` with the T4.5 source
-    - `beautyfact` itself, by `bf build docs/login.md` with the §7 source
-    - The link points to `<root>/../victim-dir/`. It is empty, except for the `beautyfact` link, where it holds only `config.json` with the shared config.
+    - `beautifact/docs`, by `bf build docs/login.md` with the §7 source
+    - `beautifact/docs/docs`, by `bf build docs/login.md` with the §7 source
+    - `beautifact/features`, by `bf export --feature docs/login.md` with the T4.5 source
+    - `beautifact` itself, by `bf build docs/login.md` with the §7 source
+    - The link points to `<root>/../victim-dir/`. It is empty, except for the `beautifact` link, where it holds only `config.json` with the shared config.
   - 🎯 **Expected output:**
     - `victim-dir/` holds the same files with the same bytes as before, and the link is still a symlink
-    - for the `beautyfact/docs`, `beautyfact/docs/docs`, and `beautyfact/features` cases:
+    - for the `beautifact/docs`, `beautifact/docs/docs`, and `beautifact/features` cases:
       - for each file the fresh copy writes inside that folder, one output line names the link path or a path under it
       - none of those lines is a `wrote:` line
       - the other output lines equal the fresh copy's lines that name neither the link path nor a path under it
       - in that comparison, the id at the end of each `wrote: <path> <id>` line is ignored
       - every file the fresh copy creates or changes outside that folder is created or changed here too
-    - for the `beautyfact` case, the config sits under the link, so it counts as absent:
-      - exactly one output line names `beautyfact/config.json`
+    - for the `beautifact` case, the config sits under the link, so it counts as absent:
+      - exactly one output line names `beautifact/config.json`
       - no file in the project is created or changed
     - the command exits with code 0
 
 - [x] T22.6 🔵 [logic] 🔒 «Write through a symlink is skipped»
-  - 📥 **Input:** `beautyfact/config.json` is a symlink to `<root>/../victim.json`, which holds the §7 config with no `docs/plan.md`. `bf watch add docs/plan.md` runs.
+  - 📥 **Input:** `beautifact/config.json` is a symlink to `<root>/../victim.json`, which holds the §7 config with no `docs/plan.md`. `bf watch add docs/plan.md` runs.
   - 🎯 **Expected output:**
-    - the bytes of `victim.json` are unchanged, and `beautyfact/config.json` is still a symlink to it
-    - exactly one output line names `beautyfact/config.json`
+    - the bytes of `victim.json` are unchanged, and `beautifact/config.json` is still a symlink to it
+    - exactly one output line names `beautifact/config.json`
     - the command exits with code 0
 
 ## 23. «Long lines»
 
 - [x] T23.1 ⚪ [perf] 🔒 «Long line builds in time»
   - 📥 **Input:** `docs/long.md` holds one line of exactly `100,000` characters: `<!-- bf:req.`, then `a.` repeated, with no closing `-->`. `bf build docs/long.md` runs.
-  - 🎯 **Expected output:** the build finishes within `500 ms` and writes `beautyfact/docs/docs/long.html`
+  - 🎯 **Expected output:** the build finishes within `500 ms` and writes `beautifact/docs/docs/long.html`
 
 - [x] T23.2 ⚪ [perf] 🔒 «Long line builds in time»
   - 📥 **Input:** `docs/long.md` holds one line of exactly `100,000` characters: `## `, then `[a](` repeated. `bf build docs/long.md` runs.
-  - 🎯 **Expected output:** the build finishes within `500 ms` and writes `beautyfact/docs/docs/long.html`
+  - 🎯 **Expected output:** the build finishes within `500 ms` and writes `beautifact/docs/docs/long.html`
 
 - [x] T23.3 ⚪ [perf] 🔒 «Long line builds in time»
   - 📥 **Input:** `docs/long.md` holds one line of exactly `100,000` characters: three backticks, then the pair «backtick, `a`» repeated. `bf build docs/long.md` runs.
-  - 🎯 **Expected output:** the build finishes within `500 ms` and writes `beautyfact/docs/docs/long.html`
+  - 🎯 **Expected output:** the build finishes within `500 ms` and writes `beautifact/docs/docs/long.html`
 
 - [x] T23.4 ⚪ [perf] 🔒 «Long line builds in time»
   - 📥 **Input:** property: `docs/long.md` holds one generated line of exactly `100,000` characters.
     - It starts with `<!-- bf:`, `## `, or three backticks.
     - The rest is random runs of `<`, `!`, `-`, `[`, `]`, `(`, `)`, `*`, `_`, a backtick, `#`, `\`, `|`, `:`, `/`, `a`, and space.
-  - 🎯 **Expected output:** each `bf build docs/long.md` finishes within `500 ms` and writes `beautyfact/docs/docs/long.html`
+  - 🎯 **Expected output:** each `bf build docs/long.md` finishes within `500 ms` and writes `beautifact/docs/docs/long.html`
 
 ## 24. «Clean report lines»
 
@@ -839,7 +839,7 @@
   - 📥 **Input:** the T1.7 source, with the `## Notes` heading written as `## `, ESC (`U+001B`), `[31mNotes`, ESC, `[0m`. `bf build docs/login.md` runs.
   - 🎯 **Expected output:**
     - the missing-hint line in the output holds `Notes`, and holds no ESC, no `[31m`, and no `[0m`
-    - the matching line in `beautyfact/build.log` holds `Notes`, and holds no ESC, no `[31m`, and no `[0m`
+    - the matching line in `beautifact/build.log` holds `Notes`, and holds no ESC, no `[31m`, and no `[0m`
 
 - [x] T24.2 🔵 [logic] 🔒 «Escape sequence in a heading is removed»
   - 📥 **Input:** property: the T1.7 source, with generated text inserted inside the word `Notes` of `## Notes`:
@@ -850,10 +850,10 @@
     - OSC sequences (terminal commands that start with ESC `]`), such as ESC `]0;x` then BEL (`U+0007`)
     - `bf build docs/login.md` runs. A fresh copy builds the plain T1.7 source.
   - 🎯 **Expected output:**
-    - no line in the output or in `beautyfact/build.log` holds a character from `U+0000` to `U+001F` other than tab
+    - no line in the output or in `beautifact/build.log` holds a character from `U+0000` to `U+001F` other than tab
     - no such line holds `U+007F` or a character from `U+0080` to `U+009F`
     - the missing-hint line holds `Notes`
-    - the output and `beautyfact/build.log` have the same number of lines as the fresh copy's
+    - the output and `beautifact/build.log` have the same number of lines as the fresh copy's
 
 - [x] T24.3 🔵 [logic] 🔒 «Newline in a file name stays on one line»
   - 📥 **Input:**
@@ -861,7 +861,7 @@
     - in `docs/`, a file named `a`, then a newline, then `b.md`, is a symlink to `<root>/../outside.md`
     - `bf build --all` runs. A fresh copy names that symlink `docs/ab.md`.
   - 🎯 **Expected output:**
-    - the output and `beautyfact/build.log` have the same number of lines as the fresh copy's
+    - the output and `beautifact/build.log` have the same number of lines as the fresh copy's
     - one output line holds both `docs/a` and `b.md`
     - the command exits with code 0
 
@@ -872,7 +872,7 @@
     - C1 control characters from `U+0080` to `U+009F`, such as `U+0085` and `U+009B`
     - ESC `[31m` and ESC `[2K`
   - 🎯 **Expected output:**
-    - the output and `beautyfact/build.log` have the same number of lines as the fresh copy's
+    - the output and `beautifact/build.log` have the same number of lines as the fresh copy's
     - no line in either holds a character from `U+0000` to `U+001F` other than tab
     - no line in either holds `U+007F` or a character from `U+0080` to `U+009F`
 
@@ -883,9 +883,9 @@
     - `U+202E` is a bidi control (it flips the order in which the text after it is shown)
     - `bf build --all` runs. A fresh copy names that symlink `docs/ab.md`.
   - 🎯 **Expected output:**
-    - no line in the output or in `beautyfact/build.log` holds `U+202E`
+    - no line in the output or in `beautifact/build.log` holds `U+202E`
     - one output line holds both `docs/a` and `b.md`
-    - the output and `beautyfact/build.log` have the same number of lines as the fresh copy's
+    - the output and `beautifact/build.log` have the same number of lines as the fresh copy's
     - the command exits with code 0
 
 - [x] T24.6 🔵 [logic] 🔒 «Bidi control in a file name is removed»
@@ -893,17 +893,17 @@
     - bidi controls from `U+202A` to `U+202E` and from `U+2066` to `U+2069`
     - the line separator `U+2028` and the paragraph separator `U+2029`
   - 🎯 **Expected output:**
-    - no line in the output or in `beautyfact/build.log` holds any of those characters
-    - the output and `beautyfact/build.log` have the same number of lines as the fresh copy's
+    - no line in the output or in `beautifact/build.log` holds any of those characters
+    - the output and `beautifact/build.log` have the same number of lines as the fresh copy's
 
 - [x] T24.7 🔵 [logic] 🔒 «Escape sequence in a heading is removed»
   - 📥 **Input:** property: the T1.7 source, with generated text inserted inside the word `Notes` of `## Notes`. A fresh copy builds the plain T1.7 source. The text mixes:
     - bidi controls from `U+202A` to `U+202E` and from `U+2066` to `U+2069`
     - `U+2028` and `U+2029`
   - 🎯 **Expected output:**
-    - no line in the output or in `beautyfact/build.log` holds any of those characters
+    - no line in the output or in `beautifact/build.log` holds any of those characters
     - the missing-hint line holds `Notes`
-    - the output and `beautyfact/build.log` have the same number of lines as the fresh copy's
+    - the output and `beautifact/build.log` have the same number of lines as the fresh copy's
 
 ## 25. «Identify and history through symlinks»
 
@@ -912,25 +912,25 @@
   - 🎯 **Expected output:**
     - the bytes of `notes/login.md` equal the fresh copy's `docs/login.md`, so both hints gained ids
     - `docs/login.md` is still a symlink to `../notes/login.md`
-    - `beautyfact/ids.json` lists both new ids
+    - `beautifact/ids.json` lists both new ids
     - the output is exactly two `wrote:` lines, and the command exits with code 0
 
 - [x] T25.2 🔵 [logic] «Identify writes through an inside symlink»
   - 📥 **Input:** `notes/login.md` holds the T14.1 source. The folder `docs` is a symlink to `notes`. `bf identify docs/login.md` runs.
   - 🎯 **Expected output:**
     - both hints in `notes/login.md` now hold an id, and the two ids differ
-    - `beautyfact/ids.json` lists both ids
+    - `beautifact/ids.json` lists both ids
     - `docs` is still a symlink to `notes`
     - the output is exactly two `wrote:` lines, and the command exits with code 0
 
 - [x] T25.3 🔵 [logic] 🔒 «Symlinked history is not read»
   - 📥 **Input:** in order:
-    1. build `docs/login.md`, change `15 min` to `30 min`, and build again, so `beautyfact/history/` holds `v0001`
+    1. build `docs/login.md`, change `15 min` to `30 min`, and build again, so `beautifact/history/` holds `v0001`
     2. move each file stored for `v0001` to `<root>/../victim/`, and put a symlink to it in its place
     3. `bf diff docs/login.md --from v0001` runs with every file read traced
   - 🎯 **Expected output:**
     - no read of a file in `victim/` is attempted
-    - the output is exactly one line. It names a path under `beautyfact/history/` and has no added, changed, removed, or style-only result.
+    - the output is exactly one line. It names a path under `beautifact/history/` and has no added, changed, removed, or style-only result.
     - the command exits with code 0
 
 ## 26. «Status and page files»
@@ -938,31 +938,31 @@
 - [x] T26.1 🔵 [logic] 🔒 «Symlinked page is not read by status»
   - 📥 **Input:** `"mode": "manual"`. In order:
     1. build `docs/login.md` and `docs/plan.md`, then append a line to `docs/plan.md`
-    2. move `beautyfact/docs/docs/login.html` to `<root>/../victim.html`, and put a symlink to it in its place
+    2. move `beautifact/docs/docs/login.html` to `<root>/../victim.html`, and put a symlink to it in its place
     3. `bf status` runs with every file read traced
   - 🎯 **Expected output:**
     - no read of `victim.html` is attempted
-    - the output lists the `docs/plan.md` page as stale and has exactly one other line, which names `beautyfact/docs/docs/login.html`
+    - the output lists the `docs/plan.md` page as stale and has exactly one other line, which names `beautifact/docs/docs/login.html`
     - the command exits with code 0
 
 - [x] T26.2 🔵 [logic] 🔒 «Symlinked page is not read by status»
   - 📥 **Input:** `"mode": "manual"`, and `watch` is `["docs/*.md", "notes/*.md"]`. In order:
     1. build `docs/login.md` and `notes/plan.md`, then append a line to `notes/plan.md`
-    2. move the folder `beautyfact/docs/docs/` to `<root>/../victim-dir/`, and put a symlink to it in its place
+    2. move the folder `beautifact/docs/docs/` to `<root>/../victim-dir/`, and put a symlink to it in its place
     3. `bf status` runs with every file read traced
   - 🎯 **Expected output:**
     - no read of a file in `victim-dir/` is attempted
-    - the output lists the `notes/plan.md` page as stale and has exactly one other line, which names `beautyfact/docs/docs` or a path under it
+    - the output lists the `notes/plan.md` page as stale and has exactly one other line, which names `beautifact/docs/docs` or a path under it
     - the command exits with code 0
 
 - [x] T26.3 🔵 [logic] 🔒 «Page without a source hash is skipped»
   - 📥 **Input:** `"mode": "manual"`. In order:
     1. build `docs/login.md` and `docs/plan.md`, then append a line to both sources
-    2. remove the source-hash meta tag from `beautyfact/docs/docs/login.html`. Its source-path meta tag stays.
+    2. remove the source-hash meta tag from `beautifact/docs/docs/login.html`. Its source-path meta tag stays.
     3. `bf status` runs with every file read traced
   - 🎯 **Expected output:**
     - no read of `docs/login.md` is attempted
-    - the output lists the `docs/plan.md` page as stale and has exactly one other line, which names `beautyfact/docs/docs/login.html`
+    - the output lists the `docs/plan.md` page as stale and has exactly one other line, which names `beautifact/docs/docs/login.html`
     - it does not list the `docs/login.md` page as stale
     - the command exits with code 0
 
@@ -970,36 +970,36 @@
 
 - [x] T27.1 ⚪ [perf] 🔒 «Large source builds in time»
   - 📥 **Input:** `docs/big.md` holds exactly `100,000` characters: the line `[` repeated, each followed by LF. `bf build docs/big.md` runs.
-  - 🎯 **Expected output:** the build finishes within `500 ms` and writes `beautyfact/docs/docs/big.html`
+  - 🎯 **Expected output:** the build finishes within `500 ms` and writes `beautifact/docs/docs/big.html`
 
 - [x] T27.2 ⚪ [perf] 🔒 «Large source builds in time»
   - 📥 **Input:** `docs/big.md` holds exactly `100,000` characters: the line `- a`, CR, `b` repeated, each followed by LF. `bf build docs/big.md` runs.
-  - 🎯 **Expected output:** the build finishes within `500 ms` and writes `beautyfact/docs/docs/big.html`
+  - 🎯 **Expected output:** the build finishes within `500 ms` and writes `beautifact/docs/docs/big.html`
 
 - [x] T27.3 ⚪ [perf] 🔒 «Large source builds in time»
   - 📥 **Input:** `docs/big.md` holds exactly `100,000` characters: the line `[a](//` repeated, each followed by LF, with no `)` anywhere. `bf build docs/big.md` runs.
-  - 🎯 **Expected output:** the build finishes within `500 ms` and writes `beautyfact/docs/docs/big.html`
+  - 🎯 **Expected output:** the build finishes within `500 ms` and writes `beautifact/docs/docs/big.html`
 
 - [x] T27.4 ⚪ [perf] 🔒 «Large source builds in time»
   - 📥 **Input:** `docs/big.md` holds one line of exactly `100,000` characters: `[a](//` repeated, with no `)` and no LF. `bf build docs/big.md` runs.
-  - 🎯 **Expected output:** the build finishes within `500 ms` and writes `beautyfact/docs/docs/big.html`
+  - 🎯 **Expected output:** the build finishes within `500 ms` and writes `beautifact/docs/docs/big.html`
 
 - [x] T27.5 ⚪ [perf] 🔒 «Large source builds in time»
   - 📥 **Input:** `docs/big.md` holds one line of exactly `100,000` characters: `-`, then `99,997` spaces, then CR, then `x`. `bf build docs/big.md` runs.
-  - 🎯 **Expected output:** the build finishes within `500 ms` and writes `beautyfact/docs/docs/big.html`
+  - 🎯 **Expected output:** the build finishes within `500 ms` and writes `beautifact/docs/docs/big.html`
 
 - [x] T27.6 ⚪ [perf] 🔒 «Large source builds in time»
   - 📥 **Input:** property: `docs/big.md` holds a generated source of exactly `100,000` characters.
     - It is made of lines of 1 to 80 characters, each ending with LF.
     - Lines use `[`, `]`, `(`, `)`, `-`, `/`, `*`, `#`, `>`, `<`, `!`, a backtick, `a`, space, and CR.
-  - 🎯 **Expected output:** each `bf build docs/big.md` finishes within `500 ms` and writes `beautyfact/docs/docs/big.html`
+  - 🎯 **Expected output:** each `bf build docs/big.md` finishes within `500 ms` and writes `beautifact/docs/docs/big.html`
 
 ## 28. «Clean feature files»
 
 - [x] T28.1 🔵 [logic] 🔒 «Control character stays out of the feature file»
   - 📥 **Input:** the T4.5 source. Its «Fifth failure» step is written as `**When** the user `, ESC, `[31mfails`, ESC, `[0m once more`. `bf export --feature docs/login.md` runs.
   - 🎯 **Expected output:**
-    - `beautyfact/features/docs-login.feature` holds no ESC, no `[31m`, and no `[0m`
+    - `beautifact/features/docs-login.feature` holds no ESC, no `[31m`, and no `[0m`
     - one `When` line in it holds `the user fails once more`
 
 - [x] T28.2 🔵 [logic] 🔒 «Control character stays out of the feature file»
@@ -1009,7 +1009,7 @@
     - bidi controls from `U+202A` to `U+202E` and from `U+2066` to `U+2069`, plus `U+2028` and `U+2029`
     - CSI sequences such as ESC `[2K`, and OSC sequences such as ESC `]0;x` then BEL
   - 🎯 **Expected output:**
-    - no line of `beautyfact/features/docs-login.feature` holds a character from `U+0000` to `U+001F` other than tab
+    - no line of `beautifact/features/docs-login.feature` holds a character from `U+0000` to `U+001F` other than tab
     - no line of it holds `U+007F`, `U+0080` to `U+009F`, `U+202A` to `U+202E`, `U+2066` to `U+2069`, `U+2028`, or `U+2029`
     - one `When` line in it holds `the user fails once more`
     - it has the same number of lines as the fresh copy's feature file
@@ -1018,11 +1018,11 @@
 
 - [x] T29.1 ⚪ [perf] 🔒 «Deeply nested list line still builds»
   - 📥 **Input:** `docs/deep.md` holds `"- ".repeat(50000) + "x"`. `bf build docs/deep.md` runs.
-  - 🎯 **Expected output:** within `500 ms`, `beautyfact/docs/docs/deep.html` is written and the command exits with code 0
+  - 🎯 **Expected output:** within `500 ms`, `beautifact/docs/docs/deep.html` is written and the command exits with code 0
 
 - [x] T29.2 ⚪ [perf] 🔒 «Deeply nested list line still builds»
   - 📥 **Input:** `docs/deep.md` holds `"1. ".repeat(33000) + "x"`. `bf build docs/deep.md` runs.
-  - 🎯 **Expected output:** within `500 ms`, `beautyfact/docs/docs/deep.html` is written and the command exits with code 0
+  - 🎯 **Expected output:** within `500 ms`, `beautifact/docs/docs/deep.html` is written and the command exits with code 0
 
 - [x] T29.3 🔵 [logic] 🔒 «Deeply nested list line still builds»
   - 📥 **Input:** `docs/deep.md` holds `"- ".repeat(40) + "x"`. `bf build docs/deep.md` runs.
@@ -1038,42 +1038,42 @@
 
 - [x] T29.5 ⚪ [perf] 🔒 «Long line builds in time»
   - 📥 **Input:** `docs/long.md` holds the paragraph line `"[".repeat(50000) + "](" + "a".repeat(49997) + "!)"`. `bf build docs/long.md` runs.
-  - 🎯 **Expected output:** the build finishes within `500 ms` and writes `beautyfact/docs/docs/long.html`
+  - 🎯 **Expected output:** the build finishes within `500 ms` and writes `beautifact/docs/docs/long.html`
 
 ## 30. «Symlinked tool files are not read»
 
 - [x] T30.1 🔵 [logic] 🔒 «Symlinked id registry is not read»
-  - 📥 **Input:** the project holds only the shared config. `beautyfact/ids.json` is a symlink to `<root>/../ids.json`, which holds `{"ids":{"zz99":{"title":"secret","file":"x","status":"active"}}}`. `bf index` runs.
+  - 📥 **Input:** the project holds only the shared config. `beautifact/ids.json` is a symlink to `<root>/../ids.json`, which holds `{"ids":{"zz99":{"title":"secret","file":"x","status":"active"}}}`. `bf index` runs.
   - 🎯 **Expected output:**
     - no output line holds `zz99` or `secret`
-    - exactly one output line names `beautyfact/ids.json`
+    - exactly one output line names `beautifact/ids.json`
     - the bytes of the outside `ids.json` are unchanged, and the command exits with code 0
 
 - [x] T30.2 🔵 [logic] 🔒 «Symlinked id registry is not read»
-  - 📥 **Input:** `beautyfact/ids.json` is a symlink to `<root>/../ids.json`, which holds `{"ids":{"k7m2":{"title":"Old lockout","file":"docs/old.md","status":"removed"}}}`. `bf build docs/login.md` runs. A fresh copy without the link runs it too.
+  - 📥 **Input:** `beautifact/ids.json` is a symlink to `<root>/../ids.json`, which holds `{"ids":{"k7m2":{"title":"Old lockout","file":"docs/old.md","status":"removed"}}}`. `bf build docs/login.md` runs. A fresh copy without the link runs it too.
   - 🎯 **Expected output:**
     - «Login lockout» keeps id `k7m2` on the page, and no `fixed:` line names `k7m2`
-    - the output has exactly one line more than the fresh copy's, and that line names `beautyfact/ids.json`
+    - the output has exactly one line more than the fresh copy's, and that line names `beautifact/ids.json`
     - the bytes of the outside `ids.json` are unchanged, and the command exits with code 0
 
 - [x] T30.3 🔵 [logic] 🔒 «Symlinked config is not read»
   - 📥 **Input:**
-    - `beautyfact/config.json` is a symlink to `<root>/../config.json`, which holds the shared config with `watch` set to `["notes/*.md"]`
+    - `beautifact/config.json` is a symlink to `<root>/../config.json`, which holds the shared config with `watch` set to `["notes/*.md"]`
     - `docs/login.md` is the §7 source, and `notes/plan.md` holds `## Session timeout` with `<!-- bf:sec x8r5 -->` under it
     - `bf build --all` runs
   - 🎯 **Expected output:**
-    - the output is exactly one line, and it names `beautyfact/config.json`
-    - neither `beautyfact/docs/notes/plan.html` nor `beautyfact/docs/docs/login.html` is written, and no file under `beautyfact/` is created or changed
+    - the output is exactly one line, and it names `beautifact/config.json`
+    - neither `beautifact/docs/notes/plan.html` nor `beautifact/docs/docs/login.html` is written, and no file under `beautifact/` is created or changed
     - the bytes of the outside `config.json` are unchanged, and the command exits with code 0
 
 - [x] T30.4 🔵 [logic] 🔒 «Symlinked history is not read»
   - 📥 **Input:** in order:
     1. build `docs/login.md`, change `15 min` to `30 min`, and build again
-    2. move `beautyfact/history/` to `<root>/../victim-history/`, and put a symlink to it in its place
+    2. move `beautifact/history/` to `<root>/../victim-history/`, and put a symlink to it in its place
     3. change `30 min` to `45 min`. Then `bf build docs/login.md` runs, and so does `bf diff docs/login.md`, each with every folder listing and file read traced.
   - 🎯 **Expected output:** for each of the two commands:
     - no listing or read of `victim-history/` or a file in it is attempted
-    - exactly one output line names `beautyfact/history` or a path under it
+    - exactly one output line names `beautifact/history` or a path under it
     - the command exits with code 0
 
 ## 31. «Status and symlinked folders»
@@ -1081,17 +1081,17 @@
 - [x] T31.1 🔵 [logic] 🔒 «Symlinked pages folder is not read by status»
   - 📥 **Input:** `"mode": "manual"`. In order:
     1. build `docs/login.md` and `docs/plan.md`, then append a line to `docs/plan.md`
-    2. move the folder `beautyfact/docs/` to `<root>/../victim-pages/`, and put a symlink to it in its place
+    2. move the folder `beautifact/docs/` to `<root>/../victim-pages/`, and put a symlink to it in its place
     3. `bf status` runs with every folder listing and file read traced
   - 🎯 **Expected output:**
     - no listing or read of `victim-pages/` or a file in it is attempted
-    - the output is exactly one line, and it names `beautyfact/docs` or a path under it
+    - the output is exactly one line, and it names `beautifact/docs` or a path under it
     - the command exits with code 0
 
 - [x] T31.2 🔵 [logic] 🔒 «Symlinked pages folder is not read by status»
   - 📥 **Input:** `"mode": "manual"`. In order:
     1. build `docs/login.md` and `docs/plan.md`, then append a line to `docs/plan.md`
-    2. move the whole `beautyfact/` folder to `<root>/../victim-tool/`, and put a symlink to it in its place
+    2. move the whole `beautifact/` folder to `<root>/../victim-tool/`, and put a symlink to it in its place
     3. `bf status` runs with every folder listing and file read traced
   - 🎯 **Expected output:**
     - no listing or read of `victim-tool/` or a file in it is attempted
@@ -1101,11 +1101,11 @@
 - [x] T31.3 🔵 [logic] «Status goes on after an unreadable page source»
   - 📥 **Input:** `"mode": "manual"`. In order:
     1. build `docs/login.md` and `docs/plan.md`, then append a line to `docs/plan.md`
-    2. change the source-path meta tag in `beautyfact/docs/docs/login.html` to `docs`, a folder inside the root
+    2. change the source-path meta tag in `beautifact/docs/docs/login.html` to `docs`, a folder inside the root
     3. `bf status` runs
   - 🎯 **Expected output:**
     - the output lists the `docs/plan.md` page as stale
-    - it has exactly one other line, which names `beautyfact/docs/docs/login.html` or `docs`
+    - it has exactly one other line, which names `beautifact/docs/docs/login.html` or `docs`
     - the command exits with code 0
 
 ## 32. «Invisible characters»
@@ -1115,8 +1115,8 @@
     - in the T24.5 symlink name, between `a` and `b.md`, with `bf build --all`. The fresh copy names it `docs/ab.md`.
     - inside the word `Notes` of the T1.7 heading, with `bf build docs/login.md`. The fresh copy builds the plain T1.7 source.
   - 🎯 **Expected output:**
-    - no line in the output or in `beautyfact/build.log` holds any of those characters
-    - the output and `beautyfact/build.log` have the same number of lines as the fresh copy's
+    - no line in the output or in `beautifact/build.log` holds any of those characters
+    - the output and `beautifact/build.log` have the same number of lines as the fresh copy's
     - for the file name, one output line holds both `docs/a` and `b.md`. For the heading, the missing-hint line holds `Notes`.
 
 ## 33. «Bad sources still build»
@@ -1127,86 +1127,86 @@
     - `docs/login.md` is the §7 source, and `docs/plan.md` holds `## Session timeout` with `<!-- bf:sec x8r5 -->` under it
     - `bf build --all` runs
   - 🎯 **Expected output:**
-    - `beautyfact/docs/docs/empty.html`, `beautyfact/docs/docs/login.html`, and `beautyfact/docs/docs/plan.html` are all written
+    - `beautifact/docs/docs/empty.html`, `beautifact/docs/docs/login.html`, and `beautifact/docs/docs/plan.html` are all written
     - the command exits with code 0
 
 - [x] T33.2 🔵 [logic] 🔒 «Huge counts still build»
   - 📥 **Input:** `docs/huge.md` holds `"- a\n" + "\n".repeat(1_000_000) + "  b\n"`. `bf build docs/huge.md` runs.
-  - 🎯 **Expected output:** `beautyfact/docs/docs/huge.html` is written, and the command exits with code 0
+  - 🎯 **Expected output:** `beautifact/docs/docs/huge.html` is written, and the command exits with code 0
 
 - [x] T33.3 🔵 [logic] 🔒 «Huge counts still build»
   - 📥 **Input:** `docs/huge.md` holds `"#\n".repeat(500_000)`. `bf build docs/huge.md` runs.
-  - 🎯 **Expected output:** `beautyfact/docs/docs/huge.html` is written, and the command exits with code 0
+  - 🎯 **Expected output:** `beautifact/docs/docs/huge.html` is written, and the command exits with code 0
 
 - [x] T33.4 🔵 [logic] 🔒 «Source that is not a regular file is skipped»
   - 📥 **Input:** `docs/login.md` is the §7 source. `docs/loop.md` is a symlink to `.`, so it points at the folder `docs`. `bf build docs/login.md` runs.
-  - 🎯 **Expected output:** `beautyfact/docs/docs/login.html` is written, and the command exits with code 0
+  - 🎯 **Expected output:** `beautifact/docs/docs/login.html` is written, and the command exits with code 0
 
 - [x] T33.5 🔵 [logic] 🔒 «Source that is not a regular file is skipped»
   - 📥 **Input:** the T33.4 project. `bf build --all` runs. A fresh copy without `docs/loop.md` runs it too.
   - 🎯 **Expected output:**
     - the output has exactly one line more than the fresh copy's, and that line names `docs/loop.md`
-    - `beautyfact/docs/docs/login.html` is written, and `beautyfact/docs/docs/loop.html` is not
+    - `beautifact/docs/docs/login.html` is written, and `beautifact/docs/docs/loop.html` is not
     - the command exits with code 0
 
 - [x] T33.6 🔵 [logic] 🔒 «Oversized source is skipped»
   - 📥 **Input:** `docs/login.md` is the §7 source. `docs/big.md` is `6,000,000` bytes of lines `a`. `bf build --all` runs. A fresh copy without `docs/big.md` runs it too.
   - 🎯 **Expected output:**
     - the output has exactly one line more than the fresh copy's, and that line names `docs/big.md`
-    - `beautyfact/docs/docs/login.html` is written, and `beautyfact/docs/docs/big.html` is not
+    - `beautifact/docs/docs/login.html` is written, and `beautifact/docs/docs/big.html` is not
     - the command exits with code 0
 
 - [x] T33.7 🔵 [logic] 🔒 «Oversized source is skipped»
   - 📥 **Input:** the T33.6 `docs/big.md`, named directly: `bf build docs/big.md` runs.
   - 🎯 **Expected output:**
     - the output is exactly one line, and it names `docs/big.md`
-    - `beautyfact/docs/docs/big.html` is not written, and the command exits with code 0
+    - `beautifact/docs/docs/big.html` is not written, and the command exits with code 0
 
 ## 34. «Bad tool files»
 
 - [x] T34.1 🔵 [logic] 🔒 «Malformed id registry is ignored»
-  - 📥 **Input:** `beautyfact/ids.json` holds merge-conflict text (what git leaves when two edits clash), in five lines:
+  - 📥 **Input:** `beautifact/ids.json` holds merge-conflict text (what git leaves when two edits clash), in five lines:
     - `<<<<<<< HEAD`
     - `{"ids":{}}`
     - `=======`
     - `{"ids":{"x8r5":{"title":"Session timeout","file":"docs/a.md","status":"active"}}}`
     - `>>>>>>> main`
-    - `bf build docs/login.md` runs. A fresh copy without `beautyfact/ids.json` runs it too.
+    - `bf build docs/login.md` runs. A fresh copy without `beautifact/ids.json` runs it too.
   - 🎯 **Expected output:**
-    - `beautyfact/docs/docs/login.html` is written
-    - the output has exactly one line more than the fresh copy's, and that line names `beautyfact/ids.json`
-    - the bytes of `beautyfact/ids.json` are unchanged, and the command exits with code 0
+    - `beautifact/docs/docs/login.html` is written
+    - the output has exactly one line more than the fresh copy's, and that line names `beautifact/ids.json`
+    - the bytes of `beautifact/ids.json` are unchanged, and the command exits with code 0
 
 - [x] T34.2 🔵 [logic] 🔒 «Malformed id registry is ignored»
-  - 📥 **Input:** all 3 cases run every time, each with `bf build docs/login.md` next to a fresh copy without `beautyfact/ids.json`:
-    - `beautyfact/ids.json` holds `null`
+  - 📥 **Input:** all 3 cases run every time, each with `bf build docs/login.md` next to a fresh copy without `beautifact/ids.json`:
+    - `beautifact/ids.json` holds `null`
     - it holds `{"ids":{"k7m2":null}}`, an entry of `null`
     - it holds `{"ids":{}}` padded with spaces to `6,000,000` bytes
   - 🎯 **Expected output:**
-    - `beautyfact/docs/docs/login.html` is written
-    - the output has exactly one line more than the fresh copy's, and that line names `beautyfact/ids.json`
-    - the bytes of `beautyfact/ids.json` are unchanged, and the command exits with code 0
+    - `beautifact/docs/docs/login.html` is written
+    - the output has exactly one line more than the fresh copy's, and that line names `beautifact/ids.json`
+    - the bytes of `beautifact/ids.json` are unchanged, and the command exits with code 0
 
 - [x] T34.3 🔵 [logic] 🔒 «Unusable config stops quietly»
-  - 📥 **Input:** `docs/login.md` is the §7 source, and `beautyfact/config.json` does not exist. `bf build docs/login.md` runs.
+  - 📥 **Input:** `docs/login.md` is the §7 source, and `beautifact/config.json` does not exist. `bf build docs/login.md` runs.
   - 🎯 **Expected output:**
-    - the output is exactly one line, and it names `beautyfact/config.json`
+    - the output is exactly one line, and it names `beautifact/config.json`
     - no file in the project is created or changed
     - the command exits with code 0
 
 - [x] T34.4 🔵 [logic] 🔒 «Unusable config stops quietly»
   - 📥 **Input:** both cases run every time, with `docs/login.md` as the §7 source and `bf build docs/login.md`:
-    - `beautyfact/config.json` holds the malformed JSON `{"types": `
+    - `beautifact/config.json` holds the malformed JSON `{"types": `
     - it holds `{"types": null, "watch": ["docs/*.md"]}`
   - 🎯 **Expected output:**
-    - the output is exactly one line, and it names `beautyfact/config.json`
+    - the output is exactly one line, and it names `beautifact/config.json`
     - no file in the project is created or changed, and the config bytes are unchanged
     - the command exits with code 0
 
 - [x] T34.5 🔵 [logic] «Identify keeps the registry when one file is skipped»
   - 📥 **Input:** `docs/login.md` holds the T14.1 source. `docs/loop.md` is a symlink to `.`. `bf identify docs/login.md docs/loop.md` runs.
   - 🎯 **Expected output:**
-    - both hints in `docs/login.md` now hold an id, and `beautyfact/ids.json` lists both
+    - both hints in `docs/login.md` now hold an id, and `beautifact/ids.json` lists both
     - the output is two `wrote:` lines and exactly one line that names `docs/loop.md`
     - the command exits with code 0
 
@@ -1217,16 +1217,16 @@
   - 🎯 **Expected output:** exactly one `unknown-id` line, and it names `zz99`. No report line calls `k7m2` or `p9w3` unknown. Exit code 0.
 
 - [x] T35.2 🔵 [logic] 🔒 «Symlinked tool folder is not followed»
-  - 📥 **Input:** `docs/a.md` and `docs/b.md` are watched and built once. Then `beautyfact/history` is replaced by a symlink to a folder outside the root, and `bf build docs/a.md docs/b.md` runs.
-  - 🎯 **Expected output:** both pages are written, and exactly one output line names `beautyfact/history`. Nothing is created in the link's target. Exit code 0.
+  - 📥 **Input:** `docs/a.md` and `docs/b.md` are watched and built once. Then `beautifact/history` is replaced by a symlink to a folder outside the root, and `bf build docs/a.md docs/b.md` runs.
+  - 🎯 **Expected output:** both pages are written, and exactly one output line names `beautifact/history`. Nothing is created in the link's target. Exit code 0.
 
 - [x] T35.3 🔵 [logic] «Source that is not a regular file is skipped»
-  - 📥 **Input:** `beautyfact/docs/docs/a.html` is a folder. `bf build docs/a.md docs/login.md` runs.
-  - 🎯 **Expected output:** exactly one line names `docs/a.md`, `beautyfact/docs/docs/login.html` is written, and the exit code is 0.
+  - 📥 **Input:** `beautifact/docs/docs/a.html` is a folder. `bf build docs/a.md docs/login.md` runs.
+  - 🎯 **Expected output:** exactly one line names `docs/a.md`, `beautifact/docs/docs/login.html` is written, and the exit code is 0.
 
 - [x] T35.4 🔵 [logic] «Identify keeps the registry when one file is skipped»
   - 📥 **Input:** `docs/a.md` holds one typed hint with no id and has mode 0444. `docs/login.md` holds the T14.1 source. `identify` runs on `docs/a.md` and `docs/login.md` with `newId: idSource(['h6c4','q1w2','r3t5'])`.
-  - 🎯 **Expected output:** exactly one line names `docs/a.md`, and the bytes of `docs/a.md` are unchanged. The hints of `docs/login.md` gain ids, and `beautyfact/ids.json` lists them. Exit code 0. (Needs a non-root test run; skip the assertion path only if the process is root.)
+  - 🎯 **Expected output:** exactly one line names `docs/a.md`, and the bytes of `docs/a.md` are unchanged. The hints of `docs/login.md` gain ids, and `beautifact/ids.json` lists them. Exit code 0. (Needs a non-root test run; skip the assertion path only if the process is root.)
 
 - [x] T35.5 🔵 [logic] «Style-only change»
   - 📥 **Input:** `docs/login.md` is built with `k7m2` hinted `.warn`. Only that modifier changes to `.wide`, the file is built again, and the CLI command `bf diff docs/login.md` runs.
@@ -1245,15 +1245,15 @@
   - 🎯 **Expected output:** exit code 0. The output names `req`, `ac`, `sec`, `steps`, and `diagram`, and includes the line telling the agent to write a type hint on every block and an id only on a block it cites.
 
 - [x] T35.8 🔵 [logic] «Unusable config stops quietly»
-  - 📥 **Input:** `beautyfact/config.json` does not exist. Each of these runs: `bf identify docs/login.md`, `bf export --feature docs/login.md`, `bf legend`.
-  - 🎯 **Expected output:** each prints exactly one line, and it names `beautyfact/config.json`. No file is created or changed. Exit code 0.
+  - 📥 **Input:** `beautifact/config.json` does not exist. Each of these runs: `bf identify docs/login.md`, `bf export --feature docs/login.md`, `bf legend`.
+  - 🎯 **Expected output:** each prints exactly one line, and it names `beautifact/config.json`. No file is created or changed. Exit code 0.
 
 - [x] T35.9 🔵 [logic] «Typed blocks get ids»
   - 📥 **Input:** `docs/a.md` has one block hinted `k7m2` and two typed hints with no id. The registry is empty. `identify` runs with `newId: idSource(['k7m2','h6c4','h6c4','q1w2'])`.
   - 🎯 **Expected output:** the two new ids are `h6c4` and `q1w2`. The three hint ids in the file are all different.
 
 - [x] T35.10 🔵 [logic] «Duplicate id is replaced only on the page»
-  - 📥 **Input:** `beautyfact/ids.json` lists `k7m2` as `removed` for `docs/login.md`. The source still has the `k7m2` hint and one typed hint with no id. `identify` runs, then `bf build docs/login.md`.
+  - 📥 **Input:** `beautifact/ids.json` lists `k7m2` as `removed` for `docs/login.md`. The source still has the `k7m2` hint and one typed hint with no id. `identify` runs, then `bf build docs/login.md`.
   - 🎯 **Expected output:** the page block for that hint has an id other than `k7m2`. The registry still lists `k7m2` as `removed`.
 
 - [x] T35.11 🔵 [logic] «One line per block»
@@ -1268,7 +1268,7 @@
 
 - [x] T35.13 🔵 [logic] «Acceptance blocks become a feature file»
   - 📥 **Input:** `docs/login.md` has a `req` section `k7m2` with two `ac` blocks, under `#### Scenario: Fifth failure` and `#### Scenario: Second try`, each with Given, When, and Then. `bf export --feature docs/login.md` runs.
-  - 🎯 **Expected output:** `beautyfact/features/docs-login.feature` is exactly:
+  - 🎯 **Expected output:** `beautifact/features/docs-login.feature` is exactly:
     - `Feature: docs-login`
     - a blank line, then `  Scenario: Fifth failure` and its 3 step lines, each indented 4 spaces
     - a blank line, then `  Scenario: Second try` and its 3 step lines
@@ -1281,15 +1281,15 @@
     - `types.req.variants.card` is `3`
     - a `card` event has `"name": 1`
     - control: `types.req.variants.card` has `children` and no `events`
-  - 🎯 **Expected output:** each bad config prints exactly one line naming `beautyfact/config.json`, writes nothing, and exits 0. The control writes the page.
+  - 🎯 **Expected output:** each bad config prints exactly one line naming `beautifact/config.json`, writes nothing, and exits 0. The control writes the page.
 
 - [x] T35.15 🔵 [logic] 🔒 «Unusable config stops quietly»
   - 📥 **Input:** `watch` holds one of `docs/?.md`, `docs/{a.md`, `docs/a}.md`, `docs/{a{b}.md`, `""`, or a pattern of 257 characters. `bf build docs/login.md` runs for each. Control: a valid pattern of 256 characters.
-  - 🎯 **Expected output:** each bad pattern prints one line naming `beautyfact/config.json`, writes nothing, and exits 0. The control builds the page.
+  - 🎯 **Expected output:** each bad pattern prints one line naming `beautifact/config.json`, writes nothing, and exits 0. The control builds the page.
 
 - [x] T35.16 🔵 [logic] «Pattern is added once»
   - 📥 **Input:** `bf watch add <p>` runs for each bad pattern from T35.15.
-  - 🎯 **Expected output:** exactly one line naming the pattern. The bytes of `beautyfact/config.json` are unchanged. Exit code 0.
+  - 🎯 **Expected output:** exactly one line naming the pattern. The bytes of `beautifact/config.json` are unchanged. Exit code 0.
 
 - [x] T35.17 🔵 [logic] «OpenSpec adapter watch list»
   - 📥 **Input:** `watch` is the OpenSpec adapter list. Under `openspec/changes/001-demo/` there are `proposal.md`, `design.md`, `tasks.md`, `notes.md`, `specs/spec.md`, `specs/auth/spec.md`, `specs/auth/deep/spec.md`, and `specs/auth/spec.txt`. `bf build --all` runs.
@@ -1309,10 +1309,10 @@
 
 - [x] T35.20 🔵 [logic] «Rebuild keeps the previous pair»
   - 📥 **Input:** `docs/login.md` is built with source A, then B, then C.
-  - 🎯 **Expected output:** `beautyfact/history/docs/login.md/` holds versions whose sources are A and B (and C), each with its `.html` page.
+  - 🎯 **Expected output:** `beautifact/history/docs/login.md/` holds versions whose sources are A and B (and C), each with its `.html` page.
 
 - [x] T35.21 🔵 [logic] «Symlinked history is not read»
-  - 📥 **Input:** `docs/login.md` is built once, `beautyfact/history/docs/login.md/v0001.md` is replaced by a folder, and the source is edited. `bf build docs/login.md` runs, then `bf diff docs/login.md`.
+  - 📥 **Input:** `docs/login.md` is built once, `beautifact/history/docs/login.md/v0001.md` is replaced by a folder, and the source is edited. `bf build docs/login.md` runs, then `bf diff docs/login.md`.
   - 🎯 **Expected output:** the page is written. Each command prints exactly one warning line naming `v0001.md` and exits 0.
 
 - [x] T35.22 🔵 [logic] «Duplicate id is replaced only on the page»
@@ -1334,7 +1334,7 @@
     - `"replacements": {"a#k7m2#1": 5}`
     - a valid entry with an extra field that makes the JSON nest 65 levels
     - controls: the same entry nesting exactly 64 levels, and a valid registry with no `replacements` key
-  - 🎯 **Expected output:** each bad registry gives exactly one line more than the fresh copy, naming `beautyfact/ids.json`, and its bytes stay unchanged. The controls add no line. Exit code 0.
+  - 🎯 **Expected output:** each bad registry gives exactly one line more than the fresh copy, naming `beautifact/ids.json`, and its bytes stay unchanged. The controls add no line. Exit code 0.
 
 - [x] T35.24 🔵 [logic] «Given When two Then and But»
   - 📥 **Input:** a hinted `ac` section `#### Scenario: Fifth failure` with the items Given, When, Then (with a second indented paragraph), Then, and But, plus a plain item `note`.
@@ -1437,8 +1437,8 @@
   - 🎯 **Expected output:** the page of `docs/a.md` gives that block the id `k7m2`, and no `fixed:` line is printed.
 
 - [x] T36.5 🔵 [logic] 🔒 «Malformed id registry is ignored»
-  - 📥 **Input:** `beautyfact/ids.json` is `{"ids":{"k7m2":{"title":"Login lockout","file":1,"status":"active"}}}`. `bf build docs/login.md` runs, next to a fresh copy.
-  - 🎯 **Expected output:** exactly one line more than the fresh copy, naming `beautyfact/ids.json`. The registry bytes are unchanged. Exit code 0.
+  - 📥 **Input:** `beautifact/ids.json` is `{"ids":{"k7m2":{"title":"Login lockout","file":1,"status":"active"}}}`. `bf build docs/login.md` runs, next to a fresh copy.
+  - 🎯 **Expected output:** exactly one line more than the fresh copy, naming `beautifact/ids.json`. The registry bytes are unchanged. Exit code 0.
 
 - [x] T36.6 🔵 [logic] «Hint under a heading types the section»
   - 📥 **Input:** `## 1. Slice one` with `<!-- bf:steps t2n8 -->` under it, then the list `1. Add lockout counter` and `2. Add tests`.
@@ -1471,37 +1471,37 @@
 
 - [x] T37.2 🔵 [logic] 🔒 «Symlinked page is not read by status»
   - 📥 **Input:** `"mode": "manual"`. Two cases, each in a fresh project:
-    1. build `docs/login.md` and append a line to it. Move `beautyfact/docs/docs/login.html` to `<root>/../victim.html`, and put a symlink to it in its place.
+    1. build `docs/login.md` and append a line to it. Move `beautifact/docs/docs/login.html` to `<root>/../victim.html`, and put a symlink to it in its place.
     2. the same, but the page moves to `notes/login.html`, inside the root, and the symlink points there
     - `bf status` runs with every file read traced. `docs/login.md` is the only page.
   - 🎯 **Expected output:**
     - no read of `victim.html` or `notes/login.html` is attempted
-    - the output is exactly one line, a warning that names `beautyfact/docs/docs/login.html`
+    - the output is exactly one line, a warning that names `beautifact/docs/docs/login.html`
     - it does not list the `docs/login.md` page as stale, and the command exits with code 0
 
 - [x] T37.3 🔵 [logic] 🔒 «Symlinked page is not read by status»
   - 📥 **Input:** `"mode": "manual"`. In order:
     1. build `docs/login.md`, then append a line to it
-    2. move the folder `beautyfact/docs/docs/` to `<root>/../victim-dir/`, and put a symlink to it in its place
+    2. move the folder `beautifact/docs/docs/` to `<root>/../victim-dir/`, and put a symlink to it in its place
     3. `bf status` runs with every folder listing and file read traced. No other page exists.
   - 🎯 **Expected output:**
     - no listing or read of `victim-dir/` or a file in it is attempted
-    - the output is exactly one line, a warning that names `beautyfact/docs/docs`
+    - the output is exactly one line, a warning that names `beautifact/docs/docs`
     - the command exits with code 0
 
 - [x] T37.4 🔵 [logic] 🔒 «Path outside the root is refused»
-  - 📥 **Input:** `docs/login.md` was built twice, so `beautyfact/history/` holds `v0001`. Three runs, each with every file read traced:
+  - 📥 **Input:** `docs/login.md` was built twice, so `beautifact/history/` holds `v0001`. Three runs, each with every file read traced:
     - `bf diff docs/login.md --from v0001/../../x`
     - `bf diff docs/login.md --from v00012`
     - `bf diff docs/login.md --from xv0001`
   - 🎯 **Expected output:** for each run:
     - the error stream is exactly one line, an error, and the standard output is empty
     - there is no added, changed, removed, or style-only result
-    - no file under `beautyfact/history/` or outside `<root>` is read
+    - no file under `beautifact/history/` or outside `<root>` is read
     - no file is created or changed, and the command exits with code 1
 
 - [x] T37.5 🔵 [logic] «Edit keeps the hint id»
-  - 📥 **Input:** rebuilds leave three versions of `docs/login.md` in `beautyfact/history/`:
+  - 📥 **Input:** rebuilds leave three versions of `docs/login.md` in `beautifact/history/`:
     - `v0001`: the §7 source, plus `## Session timeout` with `<!-- bf:sec x8r5 -->` under it
     - `v0002`: the §7 source alone
     - `v0003`: `v0002` with `15 min` changed to `30 min`
@@ -1516,14 +1516,14 @@
   - 🎯 **Expected output:** for each case:
     - exactly one report line names both `tile` and `req`
     - block `k7m2` has no `data-on` and no `data-call`
-    - `beautyfact/docs/docs/login.html` is written, and the command exits with code 0
+    - `beautifact/docs/docs/login.html` is written, and the command exits with code 0
 
 - [x] T37.7 🔵 [logic] «Typed blocks get ids»
-  - 📥 **Input:** `docs/login.md` holds `## Login` with `<!-- bf:sec k7m2 -->` under it, then `## Session timeout` with `<!-- bf:sec -->` under it. `beautyfact/ids.json` does not list `k7m2`. `identify` runs with `newId: idSource(['k7m2','p9w3'])`.
+  - 📥 **Input:** `docs/login.md` holds `## Login` with `<!-- bf:sec k7m2 -->` under it, then `## Session timeout` with `<!-- bf:sec -->` under it. `beautifact/ids.json` does not list `k7m2`. `identify` runs with `newId: idSource(['k7m2','p9w3'])`.
   - 🎯 **Expected output:**
     - the second hint becomes `<!-- bf:sec p9w3 -->`, and the first is unchanged
     - the output is exactly one `wrote:` line, and it names `p9w3`
-    - `beautyfact/ids.json` lists `k7m2` and `p9w3`
+    - `beautifact/ids.json` lists `k7m2` and `p9w3`
 
 - [x] T37.8 🔵 [logic] «Duplicate id is replaced only on the page»
   - 📥 **Input:** in order:
@@ -1532,7 +1532,7 @@
     3. the «Session timeout» hint is fixed to `<!-- bf:req x8r5 -->`, and `docs/a.md` is built again
   - 🎯 **Expected output:**
     - the `docs/a.md` page gives «Session timeout» the id `x8r5`, and the last build prints no `fixed:` line
-    - `beautyfact/ids.json` holds no replacement for `docs/a.md`
+    - `beautifact/ids.json` holds no replacement for `docs/a.md`
     - a rebuild of `docs/b.md` still gives «Sign up» the id R
 
 - [x] T37.9 🔵 [logic] 🔒 «Escape sequence in a heading is removed»
@@ -1542,7 +1542,7 @@
     3. `## before`, ESC, `[31` at the end of the line: a CSI sequence that never ends
     - `bf build docs/login.md` runs.
   - 🎯 **Expected output:** for each case:
-    - the missing-hint line in the output and in `beautyfact/build.log` holds no ESC
+    - the missing-hint line in the output and in `beautifact/build.log` holds no ESC
     - it still holds `after` in cases 1 and 2, and `before` in case 3
     - in case 1 it holds no `]0;`, and in case 2 no `[0 q`
 
@@ -1585,7 +1585,7 @@
 - [x] T37.17 🔵 [logic] «Page whose source was deleted is listed»
   - 📥 **Input:** `"mode": "manual"`. Build `docs/login.md` and `docs/plan.md`, then delete `docs/plan.md`. `bf status` runs.
   - 🎯 **Expected output:**
-    - the output is exactly one line. It starts with `orphan:` and names `beautyfact/docs/docs/plan.html`.
+    - the output is exactly one line. It starts with `orphan:` and names `beautifact/docs/docs/plan.html`.
     - that line is on the standard output, and the command exits with code 0
 
 - [x] T37.18 🔵 [logic] «Two sources with the same feature file name»
@@ -1594,13 +1594,13 @@
     - `docs/a/b.md` holds `#### Scenario: Lock expires` with `<!-- bf:ac r6v1 -->` and the T4.5 «Lock expires» items
     - `bf export --feature docs/a-b.md` runs, then `bf export --feature docs/a/b.md`
   - 🎯 **Expected output:**
-    - `beautyfact/features/docs-a-b.feature` keeps the bytes of the first export. It holds «Fifth failure» and not «Lock expires».
+    - `beautifact/features/docs-a-b.feature` keeps the bytes of the first export. It holds «Fifth failure» and not «Lock expires».
     - the second export prints exactly one line, on the standard output, and it names both `docs/a-b.md` and `docs/a/b.md`
     - the command exits with code 0
 
 - [x] T37.19 🔵 [logic] «Two sources with the same feature file name»
   - 📥 **Input:** control: only `docs/a-b.md` from T37.18 is exported. Its When step then changes to `**When** the user fails twice more`, and it is exported again.
-  - 🎯 **Expected output:** `beautyfact/features/docs-a-b.feature` now holds `the user fails twice more`. Exit code 0.
+  - 🎯 **Expected output:** `beautifact/features/docs-a-b.feature` now holds `the user fails twice more`. Exit code 0.
 
 - [x] T37.20 🔵 [logic] «Legend lists what each type accepts»
   - 📥 **Input:** the shared config plus two test types:
@@ -1615,7 +1615,7 @@
 ## 38. «Diff defaults, owner record, and paths»
 
 - [x] T38.1 🔵 [logic] «Diff with no --from after an edit»
-  - 📥 **Input:** rebuilds leave two versions of `docs/login.md` in `beautyfact/history/`:
+  - 📥 **Input:** rebuilds leave two versions of `docs/login.md` in `beautifact/history/`:
     - `v0001`: the §7 source, plus `## Session timeout` with `<!-- bf:sec x8r5 -->` under it
     - `v0002`: the §7 source alone
     - The source is then edited with no rebuild: `15 min` becomes `30 min`. `bf diff docs/login.md` runs, with no `--from`.
@@ -1625,7 +1625,7 @@
     - the command exits with code 0
 
 - [x] T38.2 🔵 [logic] «Diff with one version»
-  - 📥 **Input:** `docs/login.md` is built once, so `beautyfact/history/` holds only `v0001`. The source is not changed. `bf diff docs/login.md` runs, with no `--from`.
+  - 📥 **Input:** `docs/login.md` is built once, so `beautifact/history/` holds only `v0001`. The source is not changed. `bf diff docs/login.md` runs, with no `--from`.
   - 🎯 **Expected output:**
     - no output line names `m4q1`, `k7m2`, or `t2n8`
     - no output line holds `added`, `changed`, `removed`, or `style-only`
@@ -1642,13 +1642,13 @@
     - `watch` is `["docs/*.md", "*.md"]`, and `docs/login.md` is the §7 source
     - the root holds a file named `n\..\L\x.md`. The backslashes are part of its name.
     - that file holds `## Notes` with `<!-- bf:sec x8r5 -->` under it, then `Open items`
-    - `beautyfact/docs/L` is a symlink to the empty folder `<root>/../outside/`
+    - `beautifact/docs/L` is a symlink to the empty folder `<root>/../outside/`
     - `bf build --all` runs
   - 🎯 **Expected output:**
     - `outside/` is still empty, and no file outside `<root>` is created or changed
-    - `beautyfact/docs/L` is still a symlink to `outside/`
+    - `beautifact/docs/L` is still a symlink to `outside/`
     - exactly one output line names `n\..\L\x.md`
-    - `beautyfact/docs/docs/login.html` is written
+    - `beautifact/docs/docs/login.html` is written
 
 - [x] T38.5 🔵 [logic] 🔒 «Backslash path cannot skip the symlink check»
   - 📥 **Input:** the T38.4 project. `bf build` runs with `n\..\L\x.md` as its one file argument.
@@ -1659,22 +1659,22 @@
 
 - [x] T38.6 🔵 [logic] 🔒 «Symlinked feature owner record is not read»
   - 📥 **Input:** the T37.18 `watch`, `docs/a-b.md`, and `docs/a/b.md`. In order:
-    1. `bf export --feature docs/a-b.md` runs, so `beautyfact/feature-sources.json` records `docs/a-b.md`
+    1. `bf export --feature docs/a-b.md` runs, so `beautifact/feature-sources.json` records `docs/a-b.md`
     2. that record moves to `<root>/../owners.json`, and a symlink to it takes its place
     3. `bf export --feature docs/a/b.md` runs with every file read traced
   - 🎯 **Expected output:**
     - no read of `owners.json` is attempted
     - no output line names both `docs/a-b.md` and `docs/a/b.md`
-    - exactly one output line names `beautyfact/feature-sources.json`, a warning
-    - `beautyfact/features/docs-a-b.feature` now holds «Lock expires»
+    - exactly one output line names `beautifact/feature-sources.json`, a warning
+    - `beautifact/features/docs-a-b.feature` now holds «Lock expires»
     - the bytes of `owners.json` are unchanged, and the command exits with code 0
 
 - [x] T38.7 🔵 [logic] 🔒 «Two sources with the same feature file name»
-  - 📥 **Input:** steps 1 and 3 of T38.6, with no symlink. Between them, `beautyfact/feature-sources.json` is padded at its end with spaces to `6,000,000` bytes. It is still valid JSON, but over 5 MB.
+  - 📥 **Input:** steps 1 and 3 of T38.6, with no symlink. Between them, `beautifact/feature-sources.json` is padded at its end with spaces to `6,000,000` bytes. It is still valid JSON, but over 5 MB.
   - 🎯 **Expected output:**
     - no output line names both `docs/a-b.md` and `docs/a/b.md`
-    - exactly one output line names `beautyfact/feature-sources.json`
-    - `beautyfact/features/docs-a-b.feature` now holds «Lock expires», and the command exits with code 0
+    - exactly one output line names `beautifact/feature-sources.json`
+    - `beautifact/features/docs-a-b.feature` now holds «Lock expires», and the command exits with code 0
 
 - [x] T38.8 🔵 [logic] 🔒 «Two sources with the same feature file name»
   - 📥 **Input:** steps 1 and 3 of T38.6, with no symlink. Between them, the record R that step 1 wrote is replaced. All 3 cases run every time, each in a fresh project:
@@ -1683,24 +1683,24 @@
     - `["docs/a-b.md"]`, an array, not an object
   - 🎯 **Expected output:** for each case:
     - no output line names both `docs/a-b.md` and `docs/a/b.md`
-    - exactly one output line names `beautyfact/feature-sources.json`
-    - `beautyfact/features/docs-a-b.feature` now holds «Lock expires», and the command exits with code 0
+    - exactly one output line names `beautifact/feature-sources.json`
+    - `beautifact/features/docs-a-b.feature` now holds «Lock expires», and the command exits with code 0
 
 - [x] T38.9 🔵 [logic] 🔒 «Two sources with the same feature file name»
   - 📥 **Input:** the T37.18 `watch`, `docs/a-b.md`, and `docs/a/b.md`. In order:
-    1. `beautyfact/features/docs-a-b.feature` is a symlink to `<root>/../victim.feature`, which holds `keep`
+    1. `beautifact/features/docs-a-b.feature` is a symlink to `<root>/../victim.feature`, which holds `keep`
     2. `bf export --feature docs/a-b.md` runs, so its feature write is skipped
     3. the symlink is deleted. `bf export --feature docs/a/b.md` runs.
   - 🎯 **Expected output:**
-    - step 2 prints exactly one line that names `beautyfact/features/docs-a-b.feature`, and `victim.feature` still holds `keep`
-    - after step 2, `beautyfact/feature-sources.json` does not exist or does not hold the text `docs/a-b.md`
+    - step 2 prints exactly one line that names `beautifact/features/docs-a-b.feature`, and `victim.feature` still holds `keep`
+    - after step 2, `beautifact/feature-sources.json` does not exist or does not hold the text `docs/a-b.md`
     - step 3 prints no line that names both `docs/a-b.md` and `docs/a/b.md`
-    - `beautyfact/features/docs-a-b.feature` is a regular file that holds «Lock expires»
+    - `beautifact/features/docs-a-b.feature` is a regular file that holds «Lock expires»
     - both commands exit with code 0
 
 - [x] T38.10 🔵 [logic] «Symlinked history is not read»
   - 📥 **Input:** `docs/login.md` is built once, so only `v0001` exists. In order:
-    1. `beautyfact/history/docs/login.md/v0001.md` is replaced by a regular file of `6,000,000` bytes: the §7 source, then spaces
+    1. `beautifact/history/docs/login.md/v0001.md` is replaced by a regular file of `6,000,000` bytes: the §7 source, then spaces
     2. the source is edited: `15 min` becomes `30 min`
     3. `bf diff docs/login.md` runs
   - 🎯 **Expected output:**
@@ -1712,7 +1712,7 @@
   - 🎯 **Expected output:** for each run:
     - the error stream holds the usage line, the one that holds `diff <file> [--from <version>]`
     - the standard output is empty, so there is no `watching:` line
-    - the bytes of `beautyfact/config.json` are unchanged, and no other file is created
+    - the bytes of `beautifact/config.json` are unchanged, and no other file is created
     - the command exits with code 1
 
 ## 39. «Dot segments in paths»
@@ -1721,18 +1721,18 @@
   - 📥 **Input:** `docs/login.md` is the §7 source, and `<root>/a/` is an empty folder. `bf build <root>/a/../docs/login.md` runs, with the absolute path.
   - 🎯 **Expected output:**
     - the error stream is exactly one line, an error, and the standard output is empty
-    - no file is created or changed, so `beautyfact/` gets no page, no history version, no `build.log`, and no `ids.json`
+    - no file is created or changed, so `beautifact/` gets no page, no history version, no `build.log`, and no `ids.json`
     - the command exits with code 1
 
 - [x] T39.2 🔵 [logic] 🔒 «Absolute path with a dot segment is refused»
   - 📥 **Input:** `docs/login.md` is the T14.1 source, whose blocks have no ids. `<root>/a/` is an empty folder. `bf identify <root>/a/../docs/login.md` runs.
   - 🎯 **Expected output:**
     - the error stream is exactly one line, an error, and no `wrote:` line is printed
-    - the bytes of `docs/login.md` are unchanged, and `beautyfact/ids.json` is not created
+    - the bytes of `docs/login.md` are unchanged, and `beautifact/ids.json` is not created
     - the command exits with code 1
 
 - [x] T39.3 🔵 [logic] 🔒 «Absolute path with a dot segment is refused»
-  - 📥 **Input:** `docs/login.md` is built, `15 min` becomes `30 min`, and it is built again, so `beautyfact/history/` holds `v0001` and `v0002`. `<root>/a/` is an empty folder. `bf diff <root>/a/../docs/login.md` runs.
+  - 📥 **Input:** `docs/login.md` is built, `15 min` becomes `30 min`, and it is built again, so `beautifact/history/` holds `v0001` and `v0002`. `<root>/a/` is an empty folder. `bf diff <root>/a/../docs/login.md` runs.
   - 🎯 **Expected output:**
     - the error stream is exactly one line, an error
     - no output line holds `added`, `changed`, `removed`, or `style-only`
@@ -1742,7 +1742,7 @@
   - 📥 **Input:** `docs/login.md` is the T4.5 source. `<root>/a/` is an empty folder. `bf export --feature <root>/a/../docs/login.md` runs.
   - 🎯 **Expected output:**
     - the error stream is exactly one line, an error
-    - no `.feature` file exists under `beautyfact/`, and `beautyfact/feature-sources.json` is not created
+    - no `.feature` file exists under `beautifact/`, and `beautifact/feature-sources.json` is not created
     - no other file is created or changed, and the command exits with code 1
 
 - [x] T39.5 🔵 [logic] 🔒 «Absolute path with a dot segment is refused»
@@ -1768,29 +1768,29 @@
   - 🎯 **Expected output:**
     - the standard output has exactly one line more than the fresh copy's, and that line is a warning that names `n\..\L\x.md`
     - the error stream is empty
-    - `beautyfact/docs/docs/login.html` is written, and `outside/` is still empty
+    - `beautifact/docs/docs/login.html` is written, and `outside/` is still empty
     - the command exits with code 0
 
 - [x] T39.8 🔵 [logic] 🔒 «Stored page source with a backslash dot segment is not checked»
   - 📥 **Input:** `"mode": "manual"`, and `<root>/../outside.md` exists. In order:
     1. build `docs/login.md` and `docs/plan.md`, then append a line to `docs/plan.md`
-    2. change the source-path meta tag in `beautyfact/docs/docs/login.html` to `<root>/a\..\..\outside.md`, with `<root>` as the absolute root
+    2. change the source-path meta tag in `beautifact/docs/docs/login.html` to `<root>/a\..\..\outside.md`, with `<root>` as the absolute root
     3. `bf status` runs with every file system call traced: reads, stats, existence checks, and real-path lookups
   - 🎯 **Expected output:**
     - no traced call names a path that holds `outside.md`, in either form
-    - the output lists the `docs/plan.md` page as stale and has exactly one other line, which names `beautyfact/docs/docs/login.html`
+    - the output lists the `docs/plan.md` page as stale and has exactly one other line, which names `beautifact/docs/docs/login.html`
     - the command exits with code 0
 
 - [x] T39.9 🔵 [logic] 🔒 «Stored page source with a backslash dot segment is not checked»
   - 📥 **Input:** `"mode": "manual"`, and `<root>/a/` is an empty folder. In order:
     1. build `docs/login.md` and `docs/plan.md`, then append a line to both sources
-    2. change the source-path meta tag in `beautyfact/docs/docs/login.html` to a path that resolves to `docs/login.md`. Both cases run, each in a fresh project:
+    2. change the source-path meta tag in `beautifact/docs/docs/login.html` to a path that resolves to `docs/login.md`. Both cases run, each in a fresh project:
        - `a\..\docs\login.md`, relative with backslashes
        - `<root>/a/../docs/login.md`, absolute with forward slashes
     3. `bf status` runs with every file read traced
   - 🎯 **Expected output:** for each case:
     - no read of `docs/login.md` is attempted
-    - the output lists the `docs/plan.md` page as stale and has exactly one other line, which names `beautyfact/docs/docs/login.html`
+    - the output lists the `docs/plan.md` page as stale and has exactly one other line, which names `beautifact/docs/docs/login.html`
     - it does not list the `docs/login.md` page as stale
     - the command exits with code 0
 
@@ -1805,7 +1805,7 @@
     5. `Notes`, ESC `7`, ` after`
     6. `before`, ESC `]0;x` at the end of the line, with no BEL or ESC `\`
   - 🎯 **Expected output:**
-    - cases 1–4: the heading in the missing-hint line, in the output and in `beautyfact/build.log`, reads exactly «Notes after»
+    - cases 1–4: the heading in the missing-hint line, in the output and in `beautifact/build.log`, reads exactly «Notes after»
     - case 5: that line holds `after`
     - case 6: the build finishes within the test timeout, exits 0, and the line holds `before`
     - no line holds ESC
@@ -1824,22 +1824,22 @@
   - 🎯 **Expected output:** the page is written, the exit code is 0, and one report line names `k7m2` as a must requirement with no task.
 - [x] T40.5 🔵 [logic] «Diff with no --from»
   - 📥 **Input:** `docs/login.md` with block `k7m2` is built. Then the body text of `k7m2` is edited, `bf build docs/login.md` runs twice, and `bf diff docs/login.md` runs.
-  - 🎯 **Expected output:** the history holds only v0001 and v0002, so `beautyfact/history/docs/login.md/v0003.md` does not exist. `k7m2` is classified `changed`, and the exit code is 0.
+  - 🎯 **Expected output:** the history holds only v0001 and v0002, so `beautifact/history/docs/login.md/v0003.md` does not exist. `k7m2` is classified `changed`, and the exit code is 0.
 - [x] T40.6 🔵 [logic] «Must requirement without a task»
   - 📥 **Input:** `docs/login.md` holds two `req.must` requirements, `k7m2` and `x8r5`, that no task cites. `bf build docs/login.md` runs once in a fresh project.
-  - 🎯 **Expected output:** `beautyfact/build.log` holds one line naming `k7m2` and another line naming `x8r5`. Each equals the matching line on the standard output.
+  - 🎯 **Expected output:** `beautifact/build.log` holds one line naming `k7m2` and another line naming `x8r5`. Each equals the matching line on the standard output.
 - [x] T40.7 🔵 [logic] «Two sources with the same feature file name»
-  - 📥 **Input:** `beautyfact/feature-sources.json` is the text `not json`. Export runs on `docs/a-b.md`, then on `docs/a/b.md`. Both have one acceptance block with different steps.
-  - 🎯 **Expected output:** after the second export, `beautyfact/features/docs-a-b.feature` is byte-identical to its state after the first. One line names both sources. Both exports exit 0.
+  - 📥 **Input:** `beautifact/feature-sources.json` is the text `not json`. Export runs on `docs/a-b.md`, then on `docs/a/b.md`. Both have one acceptance block with different steps.
+  - 🎯 **Expected output:** after the second export, `beautifact/features/docs-a-b.feature` is byte-identical to its state after the first. One line names both sources. Both exports exit 0.
 
 ## 41. «Mutation gaps, fourth run»
 
 - [x] T41.1 🔵 [logic] «Unknown verb prints the usage line»
-  - 📥 **Input:** a project with `beautyfact/config.json`. `bf nope add docs/*.md` runs.
-  - 🎯 **Expected output:** the usage line is on the error stream, the standard output is empty, the exit code is 1, and `beautyfact/config.json` is byte-identical.
+  - 📥 **Input:** a project with `beautifact/config.json`. `bf nope add docs/*.md` runs.
+  - 🎯 **Expected output:** the usage line is on the error stream, the standard output is empty, the exit code is 1, and `beautifact/config.json` is byte-identical.
 - [x] T41.2 🔵 [logic] «Typed blocks get ids»
   - 📥 **Input:** `docs/many.md` holds 30 paragraphs, each under its own `<!-- bf:sec -->` hint with no id. `bf identify docs/many.md` runs with the default id generator (no injected `newId`).
-  - 🎯 **Expected output:** 30 `wrote:` lines. The 30 hints hold 30 distinct ids, and `beautyfact/ids.json` lists all 30. There is no `E-` line.
+  - 🎯 **Expected output:** 30 `wrote:` lines. The 30 hints hold 30 distinct ids, and `beautifact/ids.json` lists all 30. There is no `E-` line.
 - [x] T41.3 🔵 [logic] «Legend lists what each type accepts»
   - 📥 **Input:** the config gives type `req` the mods `wide` and `warn`, the variants `card` and `row`, and the fields `given` and `when`. `bf legend` runs.
   - 🎯 **Expected output:** the `req` line holds each of `wide`, `warn`, `card`, `row`, `given`, and `when` as a separate word (word boundaries on both sides).
@@ -1860,7 +1860,7 @@
   - 🎯 **Expected output:** the feature file holds exactly one `Scenario: Login` line, one `When x` line, and one `Then y` line.
 - [x] T41.9 🔵 [logic] «Feature file name comes from the path»
   - 📥 **Input:** `docs/x.mdx/login.md` holds one acceptance block, and its folder is watched. `bf export --feature docs/x.mdx/login.md` runs.
-  - 🎯 **Expected output:** `beautyfact/features/docs-x.mdx-login.feature` exists and no other `.feature` file does.
+  - 🎯 **Expected output:** `beautifact/features/docs-x.mdx-login.feature` exists and no other `.feature` file does.
 - [x] T41.10 🔵 [logic] «Status goes on after an unreadable page source»
   - 📥 **Input:** two built pages. The first page file has its read permission removed (mode 000; the test skips itself when running as root). The second page's source was edited. `bf status` runs.
   - 🎯 **Expected output:** one line names the first page, one `stale:` line names the second, and the exit code is 0.
@@ -1872,7 +1872,7 @@
   - 🎯 **Expected output:** element `a1b2` is inside element `w5j3`, within the item «Store the count». Element `w5j3` is inside element `t2n8`.
 - [x] T42.2 ⚪ [perf] «Large source builds in time»
   - 📥 **Input:** `docs/big.md` holds exactly 100,000 characters of `- a\nb\n` repeated. `build` runs on `docs/big.md`.
-  - 🎯 **Expected output:** the build finishes within `500 ms` and `beautyfact/docs/docs/big.html` is written.
+  - 🎯 **Expected output:** the build finishes within `500 ms` and `beautifact/docs/docs/big.html` is written.
 - [x] T42.3 🟣 [e2e] «Unknown verb prints the usage line»
   - 📥 **Input:** the built `bf` runs in a project as `bf nope`. It then runs as `bf build docs/login.md`, where `docs/login.md` holds `[x](//host/path)`.
   - 🎯 **Expected output:** `bf nope` has an empty stdout. Its stderr is exactly the usage line followed by one `\n`, and its status is 1. The build's stdout has the line naming `//host/path` as its own `\n`-ended line, its stderr is empty, and its status is 0.

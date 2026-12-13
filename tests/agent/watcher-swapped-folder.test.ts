@@ -7,7 +7,7 @@ import { whileWatching, writeFromAnotherProcess } from '../support/watcher.js';
 
 describe('File watcher: a watched folder swapped for another', () => {
   it('001-S03-T4.13 «Archive is rebuilt by the watcher»', async () => {
-    // Test 001-S03-T4.13 «Archive is rebuilt by the watcher»: within `2 s`, `beautyfact/docs/docs/specs/plan.html` holds `x8r5`. `beautyfact/docs/docs/specs/login.html` holds `30 min` and not `15 min`.
+    // Test 001-S03-T4.13 «Archive is rebuilt by the watcher»: within `2 s`, `beautifact/docs/docs/specs/plan.html` holds `x8r5`. `beautifact/docs/docs/specs/login.html` holds `30 min` and not `15 min`.
     const project = makeProject(
       { 'docs/specs/login.md': LOGIN_SOURCE, 'tmp/specs/plan.md': '## Session timeout\n<!-- bf:sec x8r5 -->\n' },
       { ...HOOK_CONFIG, watch: ['docs/**/*.md'] },

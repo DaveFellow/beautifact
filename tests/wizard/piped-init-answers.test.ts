@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { OPENSPEC_WATCH } from '../support/project.js';
 import { frameworkMessage, isPlainFile, LISTED_FILES, makeRoot, readJson, runBfIn } from '../support/install.js';
 
-const CONFIG = 'beautyfact/config.json';
+const CONFIG = 'beautifact/config.json';
 
 describe('Piped init answers', () => {
   it('001-S04-T12.1 «Yes flag writes without questions»', async () => {
-    // Test 001-S04-T12.1 «Yes flag writes without questions»: no output line holds `[Y/n]` or `[auto]`. `beautyfact/config.json` has `framework` `"openspec"`, `mode` `"auto"`, and `watch` equal to the OpenSpec watch list. All 8 listed files exist. Exit code 0.
+    // Test 001-S04-T12.1 «Yes flag writes without questions»: no output line holds `[Y/n]` or `[auto]`. `beautifact/config.json` has `framework` `"openspec"`, `mode` `"auto"`, and `watch` equal to the OpenSpec watch list. All 8 listed files exist. Exit code 0.
     const { root } = makeRoot();
 
     const run = await runBfIn(root, ['init', '--yes'], '');
@@ -18,7 +18,7 @@ describe('Piped init answers', () => {
   });
 
   it('001-S04-T12.2 «Framework folder is proposed»', async () => {
-    // Test 001-S04-T12.2 «Framework folder is proposed»: (a) `beautyfact/config.json` has `mode` `"manual"`, its `framework` is not `"openspec"`, its `watch` is not the OpenSpec watch list, and no line holds the OpenSpec framework message. (b) `framework` `"openspec"`, `mode` `"manual"`, and `watch` equal to the OpenSpec watch list. Both exit with code 0.
+    // Test 001-S04-T12.2 «Framework folder is proposed»: (a) `beautifact/config.json` has `mode` `"manual"`, its `framework` is not `"openspec"`, its `watch` is not the OpenSpec watch list, and no line holds the OpenSpec framework message. (b) `framework` `"openspec"`, `mode` `"manual"`, and `watch` equal to the OpenSpec watch list. Both exit with code 0.
     const declined = makeRoot().root;
     const accepted = makeRoot().root;
 

@@ -120,7 +120,7 @@ export function terminalLines(lines: string[]): string[] {
 
 /** The build log split at each line feed, or `[]` when there is no build log. */
 export function logLines(project: Project): string[] {
-  const text = project.text('beautyfact/build.log');
+  const text = project.text('beautifact/build.log');
   return text === undefined ? [] : text.split('\n');
 }
 

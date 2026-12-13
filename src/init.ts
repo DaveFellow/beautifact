@@ -61,7 +61,7 @@ export async function init(options: InitOptions): Promise<CommandOutput> {
   const { config, kept } = settled;
   const lines: string[] = [];
   const framework = FRAMEWORKS.find(({ id }) => id === config.framework);
-  if (framework !== undefined) lines.push(`beautyfact never changes ${framework.name} files, so its commands and validation keep working.`);
+  if (framework !== undefined) lines.push(`beautifact never changes ${framework.name} files, so its commands and validation keep working.`);
   const differs =
     (options.framework !== undefined && options.framework !== (config.framework ?? 'none')) ||
     (options.mode !== undefined && options.mode !== config.mode);

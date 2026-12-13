@@ -33,7 +33,7 @@ function plainText(element: HtmlElement | undefined): string {
 
 describe('Deep lists and long brackets', () => {
   it('T29.1 a line of 50,000 nested bullet markers builds within 500 ms', async () => {
-    // Test T29.1 «Deeply nested list line still builds»: within `500 ms`, `beautyfact/docs/docs/deep.html` is written and the command exits with code 0
+    // Test T29.1 «Deeply nested list line still builds»: within `500 ms`, `beautifact/docs/docs/deep.html` is written and the command exits with code 0
     const { project, run, elapsed } = await timedBuild('docs/deep.md', `${'- '.repeat(50_000)}x`);
 
     expect(project.bytes(pagePathFor('docs/deep.md')), 'deep page is written').toBeDefined();
@@ -42,7 +42,7 @@ describe('Deep lists and long brackets', () => {
   }, 60_000);
 
   it('T29.2 a line of 33,000 nested ordered markers builds within 500 ms', async () => {
-    // Test T29.2 «Deeply nested list line still builds»: within `500 ms`, `beautyfact/docs/docs/deep.html` is written and the command exits with code 0
+    // Test T29.2 «Deeply nested list line still builds»: within `500 ms`, `beautifact/docs/docs/deep.html` is written and the command exits with code 0
     const { project, run, elapsed } = await timedBuild('docs/deep.md', `${'1. '.repeat(33_000)}x`);
 
     expect(project.bytes(pagePathFor('docs/deep.md')), 'deep page is written').toBeDefined();
@@ -69,7 +69,7 @@ describe('Deep lists and long brackets', () => {
   }, 60_000);
 
   it('T29.5 a paragraph of 50,000 open brackets before one link target builds within 500 ms', async () => {
-    // Test T29.5 «Long line builds in time»: the build finishes within `500 ms` and writes `beautyfact/docs/docs/long.html`
+    // Test T29.5 «Long line builds in time»: the build finishes within `500 ms` and writes `beautifact/docs/docs/long.html`
     const line = `${'['.repeat(50_000)}](${'a'.repeat(49_997)}!)`;
     const { project, elapsed } = await timedBuild('docs/long.md', `${line}\n`);
 

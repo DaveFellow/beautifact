@@ -16,11 +16,11 @@ import {
   SKILLS,
 } from '../support/install.js';
 
-const CONFIG = 'beautyfact/config.json';
+const CONFIG = 'beautifact/config.json';
 const KEPT = ['CLAUDE.md', 'AGENTS.md', '.claude/settings.json', '.cursor/hooks.json', '.cursorignore'];
 
 /**
- * Edits the types in `beautyfact/config.json` by hand and writes it back in a layout init would not produce:
+ * Edits the types in `beautifact/config.json` by hand and writes it back in a layout init would not produce:
  * `types` first, tab indent, no final newline. Any rewrite of an existing config changes these bytes.
  */
 function editTypes(root: Project, edit: (types: Record<string, unknown>) => void): void {
@@ -79,7 +79,7 @@ describe('Second install run', () => {
   });
 
   it('001-S04-T7.3 «Second run re-syncs the legend»', async () => {
-    // Test 001-S04-T7.3 «Second run re-syncs the legend»: `beautyfact/config.json` bytes after step 3 equal its bytes after step 2
+    // Test 001-S04-T7.3 «Second run re-syncs the legend»: `beautifact/config.json` bytes after step 3 equal its bytes after step 2
     const { root } = makeRoot();
     await runBfIn(root, FRESH_INSTALL);
     editTypes(root, (types) => {

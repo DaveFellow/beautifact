@@ -103,7 +103,7 @@ function filesOf(folder: Project): Record<string, string> {
 
 describe('Project paths', () => {
   it('T17.1 bf build refuses a source path above the root and writes nothing', async () => {
-    // Test T17.1 «Path outside the root is refused»: the command prints exactly one line, an error; the library result is not ok, and the command exits with code 1; no file under `<root>` or its parent folder is created or changed, including `beautyfact/build.log`; the bytes of `outside.md` are unchanged
+    // Test T17.1 «Path outside the root is refused»: the command prints exactly one line, an error; the library result is not ok, and the command exits with code 1; no file under `<root>` or its parent folder is created or changed, including `beautifact/build.log`; the bytes of `outside.md` are unchanged
     const { parent, project } = makeNestedProject();
     parent.write('outside.md', LOGIN_SOURCE);
     const outsideBefore = parent.bytes('outside.md');
@@ -115,18 +115,18 @@ describe('Project paths', () => {
     expectOneErrorLine(run);
     expect(result?.ok, 'library result ok').toBe(false);
     expect(run.code).toBe(1);
-    expect(project.bytes('beautyfact/build.log')).toBeUndefined();
+    expect(project.bytes('beautifact/build.log')).toBeUndefined();
     expect(filesOf(parent)).toEqual(before);
     expect(parent.bytes('outside.md')).toEqual(outsideBefore);
   });
 
   it('T17.2 bf identify refuses an absolute path above the root and edits nothing', async () => {
-    // Test T17.2 «Path outside the root is refused»: the command prints exactly one line, an error; the library result is not ok, and the command exits with code 1; the bytes of `outside.md` are unchanged; `beautyfact/ids.json` is not created or changed
+    // Test T17.2 «Path outside the root is refused»: the command prints exactly one line, an error; the library result is not ok, and the command exits with code 1; the bytes of `outside.md` are unchanged; `beautifact/ids.json` is not created or changed
     const { parent, project } = makeNestedProject();
     parent.write('outside.md', UNHINTED_ID_SOURCE);
     const outside = parent.path('outside.md');
     const outsideBefore = parent.bytes('outside.md');
-    const idsBefore = project.bytes('beautyfact/ids.json');
+    const idsBefore = project.bytes('beautifact/ids.json');
 
     const run = await runCli(project, ['identify', outside]);
     const result = await settle(identify({ root: project.root, files: [outside] }));
@@ -135,7 +135,7 @@ describe('Project paths', () => {
     expect(result?.ok, 'library result ok').toBe(false);
     expect(run.code).toBe(1);
     expect(parent.bytes('outside.md')).toEqual(outsideBefore);
-    expect(project.bytes('beautyfact/ids.json')).toEqual(idsBefore);
+    expect(project.bytes('beautifact/ids.json')).toEqual(idsBefore);
   });
 
   it('T17.3 build, identify, and export each refuse any path that resolves outside the root', async () => {
@@ -181,7 +181,7 @@ describe('Project paths', () => {
   }, 60_000);
 
   it('T17.4 bf build with an absolute path inside the root runs as with the relative path', async () => {
-    // Test T17.4 «Absolute path inside the root is accepted»: both runs write `beautyfact/docs/docs/login.html` with the same bytes, and both print the same output
+    // Test T17.4 «Absolute path inside the root is accepted»: both runs write `beautifact/docs/docs/login.html` with the same bytes, and both print the same output
     const absolute = makeProject({ 'docs/login.md': LOGIN_SOURCE });
     const relative = makeProject({ 'docs/login.md': LOGIN_SOURCE });
 
@@ -195,7 +195,7 @@ describe('Project paths', () => {
   });
 
   it('T17.5 bf identify with an absolute path inside the root runs as with the relative path', async () => {
-    // Test T17.5 «Absolute path inside the root is accepted»: both runs leave the same bytes in `docs/login.md` and `beautyfact/ids.json`, and both print the same `wrote:` lines
+    // Test T17.5 «Absolute path inside the root is accepted»: both runs leave the same bytes in `docs/login.md` and `beautifact/ids.json`, and both print the same `wrote:` lines
     const absolute = makeProject({ 'docs/login.md': IDENTIFY_SOURCE });
     const relative = makeProject({ 'docs/login.md': IDENTIFY_SOURCE });
 
@@ -207,7 +207,7 @@ describe('Project paths', () => {
     expect(relativeOutput.lines, 'wrote: lines of the relative run').toHaveLength(2);
     expect(absoluteOutput?.lines).toEqual(relativeOutput.lines);
     expect(absolute.bytes('docs/login.md')).toEqual(relative.bytes('docs/login.md'));
-    expect(absolute.bytes('beautyfact/ids.json')).toEqual(relative.bytes('beautyfact/ids.json'));
+    expect(absolute.bytes('beautifact/ids.json')).toEqual(relative.bytes('beautifact/ids.json'));
   });
 
   it('T17.6 bf diff refuses a --from that is a path or not v plus four digits', async () => {
@@ -218,8 +218,8 @@ describe('Project paths', () => {
 
     // Decoys: copies of the saved `v0001.*` files at the places each bad `--from` would point to,
     // so code that skips the shape check finds a version and returns ok.
-    const saved = [...project.snapshot('beautyfact/history')].filter(([path]) => /^v0001(\.|$)/.test(basename(path)));
-    expect(saved.length, 'the builds saved a v0001 version under beautyfact/history').toBeGreaterThan(0);
+    const saved = [...project.snapshot('beautifact/history')].filter(([path]) => /^v0001(\.|$)/.test(basename(path)));
+    expect(saved.length, 'the builds saved a v0001 version under beautifact/history').toBeGreaterThan(0);
     for (const [path, bytes] of saved) {
       const folder = project.path(dirname(path));
       const extension = basename(path).slice('v0001'.length);

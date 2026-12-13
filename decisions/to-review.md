@@ -75,7 +75,7 @@ These were taken on your standing approval, or when you asked me to decide. To c
 
 - [ ] R20 🔒 «Global `bf` in the hook»
   - 📌 **Decision:** written in `design.md` as a known limit and added to `BACKLOG.md`. The hook command stays `npx --no-install bf hook`, which you chose.
-  - 💡 **Why:** not confirmed against npm. If it is true, an unrelated global `bf` would receive what the agent writes, in a project without beautyfact installed.
+  - 💡 **Why:** not confirmed against npm. If it is true, an unrelated global `bf` would receive what the agent writes, in a project without beautifact installed.
   - ❌ **Rejected:** pointing the hook at the project's own copy now, which changes your choice of `npx`, a locked test, and the code.
 
 - [ ] R21 🔒 «Edited settings are not read back»
@@ -96,7 +96,7 @@ These were taken on your standing approval, or when you asked me to decide. To c
 - [ ] R24 🔒 «Unreadable lock hangs every command»
   - 📌 **Decision:** written in `design.md` as a known limit and added to `BACKLOG.md`. No code changed.
   - 💡 **Why:** it needs a lock file you cannot read, for example one left by another user. The security audit found it by reading the code; it was not run.
-  - ⚠️ **Risk:** until the file `beautyfact/.lock` is deleted, every command and the hook wait forever.
+  - ⚠️ **Risk:** until the file `beautifact/.lock` is deleted, every command and the hook wait forever.
   - ❌ **Rejected:** fixing it now, which reopens the locked tests and the code loop.
 
 - [ ] R25 🔒 «Hook command rule»
@@ -109,6 +109,14 @@ These were taken on your standing approval, or when you asked me to decide. To c
   - 💡 **Why:** a turned-off check only means the agent is told one rule nobody checks.
   - ❌ **Rejected:** following `config.practice` now, which reopens the tests and code.
 
+## Change 002 · Slice 1 · Gherkin shape
+
+- [ ] R27 🧭 «Delivers line separator» ↩️ easy to undo
+  - 📌 **Decision:** in `openspec/changes/002-drop-ac-cardinality/tasks.md`, the **Delivers** line now separates capabilities with `;`: `hints` › «Gherkin fields»; `parser` › «Auto-fix», «Feature export».
+  - 💡 **Why:** the engine reads each `;` part as one capability. With commas, it looked for «Auto-fix» and «Feature export» in `hints`. Both are in `parser`. The scope is unchanged. Change 001 used the same `;` form.
+  - ❌ **Rejected:** copying the two requirements into the `hints` spec (they are parser behavior, and would duplicate scenarios). Changing how the engine reads the line (that is code, outside a spec fix).
+
 ## Approval state
 
 - [ ] Slice 4 · Project install (R1 to R26)
+- [ ] Change 002 · Slice 1 · Gherkin shape (R27)

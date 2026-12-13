@@ -1,4 +1,4 @@
-// Public surface of the beautyfact library.
+// Public surface of the beautifact library.
 export type * from './types.js';
 export { build } from './build.js';
 export { adapterWatchList, createConfig, legend, watchAdd, writeConfig } from './config.js';

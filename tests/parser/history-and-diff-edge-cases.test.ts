@@ -93,7 +93,7 @@ describe('History and diff, edge cases', () => {
     // Test T35.12 «Path outside the root is refused»: each prints exactly one error line and no classification line. No file is changed. Exit code 1.
     const { parent, project } = makeNestedProject({ 'docs/login.md': LOGIN_SOURCE }, { 'outside.md': LOGIN_SOURCE });
     await runCli(project, ['build', 'docs/login.md']);
-    const versions = readdirSync(project.path('beautyfact/history/docs/login.md')).map((name) => basename(name, '.md'));
+    const versions = readdirSync(project.path('beautifact/history/docs/login.md')).map((name) => basename(name, '.md'));
     expect(versions, 'saved versions').toContain('v0001');
     expect(versions, 'saved versions').not.toContain('v0009');
 
@@ -113,7 +113,7 @@ describe('History and diff, edge cases', () => {
   });
 
   it('T35.20 three builds keep every earlier source with its page', async () => {
-    // Test T35.20 «Rebuild keeps the previous pair»: `beautyfact/history/docs/login.md/` holds versions whose sources are A and B (and C), each with its `.html` page.
+    // Test T35.20 «Rebuild keeps the previous pair»: `beautifact/history/docs/login.md/` holds versions whose sources are A and B (and C), each with its `.html` page.
     const sources = ['15 min', '30 min', '45 min'].map((time) => LOGIN_SOURCE.replace('15 min', time));
     const project = makeProject({ 'docs/login.md': sources[0] ?? '' });
     await runCli(project, ['build', 'docs/login.md']);
@@ -122,7 +122,7 @@ describe('History and diff, edge cases', () => {
     project.write('docs/login.md', sources[2] ?? '');
     await runCli(project, ['build', 'docs/login.md']);
 
-    const folder = 'beautyfact/history/docs/login.md';
+    const folder = 'beautifact/history/docs/login.md';
     const names = readdirSync(project.path(folder));
     const saved = names.filter((name) => name.endsWith('.md')).map((name) => project.text(`${folder}/${name}`));
     for (const [label, source] of [['A', sources[0]], ['B', sources[1]]] as const) {

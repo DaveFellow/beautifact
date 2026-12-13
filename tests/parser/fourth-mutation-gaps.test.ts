@@ -5,9 +5,9 @@ import { ancestors, attr, classes, contains, descendants, textOf, type HtmlEleme
 import { makeProject, pagePathFor, SHARED_CONFIG } from '../support/project.js';
 import { namesWord, runSplit } from '../support/split-run.js';
 
-const CONFIG = 'beautyfact/config.json';
+const CONFIG = 'beautifact/config.json';
 const USAGE_DIFF = 'diff <file> [--from <version>]';
-const IDS = 'beautyfact/ids.json';
+const IDS = 'beautifact/ids.json';
 
 const NUMBER_WORDS = [
   'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
@@ -43,7 +43,7 @@ function fieldsOf(block: HtmlElement): string[] {
 
 describe('Mutation gaps, fourth run', () => {
   it('T41.1 an unknown verb followed by add prints the usage line and leaves the config alone', async () => {
-    // Test T41.1 «Unknown verb prints the usage line»: the usage line is on the error stream, the standard output is empty, the exit code is 1, and `beautyfact/config.json` is byte-identical.
+    // Test T41.1 «Unknown verb prints the usage line»: the usage line is on the error stream, the standard output is empty, the exit code is 1, and `beautifact/config.json` is byte-identical.
     const project = makeProject();
     const before = project.bytes(CONFIG);
 
@@ -56,7 +56,7 @@ describe('Mutation gaps, fourth run', () => {
   });
 
   it('T41.2 identify with the default id source gives thirty hints thirty distinct ids', async () => {
-    // Test T41.2 «Typed blocks get ids»: 30 `wrote:` lines. The 30 hints hold 30 distinct ids, and `beautyfact/ids.json` lists all 30. There is no `E-` line.
+    // Test T41.2 «Typed blocks get ids»: 30 `wrote:` lines. The 30 hints hold 30 distinct ids, and `beautifact/ids.json` lists all 30. There is no `E-` line.
     const source = Array.from({ length: 30 }, (_, at) => `<!-- bf:sec -->\nParagraph number ${at + 1}.\n`).join('\n');
     const project = makeProject({ 'docs/many.md': source });
 
@@ -197,7 +197,7 @@ text
 
     await runSplit(project, ['export', '--feature', 'docs/f.md']);
 
-    const feature = project.text('beautyfact/features/docs-f.feature');
+    const feature = project.text('beautifact/features/docs-f.feature');
     expect(feature, 'feature file').toBeTypeOf('string');
     const lines = (feature ?? '').split('\n').map((line) => line.trim());
     expect(lines.filter((line) => line === 'Scenario: Login'), 'Scenario: Login lines').toHaveLength(1);
@@ -206,7 +206,7 @@ text
   });
 
   it('T41.9 a folder named with .mdx keeps that part in the feature file name', async () => {
-    // Test T41.9 «Feature file name comes from the path»: `beautyfact/features/docs-x.mdx-login.feature` exists and no other `.feature` file does.
+    // Test T41.9 «Feature file name comes from the path»: `beautifact/features/docs-x.mdx-login.feature` exists and no other `.feature` file does.
     const project = makeProject(
       {
         'docs/x.mdx/login.md': `#### Scenario: Fifth failure
@@ -222,7 +222,7 @@ text
     await runSplit(project, ['export', '--feature', 'docs/x.mdx/login.md']);
 
     const features = [...project.snapshot().keys()].filter((path) => path.endsWith('.feature'));
-    expect(features).toEqual(['beautyfact/features/docs-x.mdx-login.feature']);
+    expect(features).toEqual(['beautifact/features/docs-x.mdx-login.feature']);
   });
 
   // Skipped as root, which reads any file. Skipped on Windows: chmod there cannot make a file unreadable.

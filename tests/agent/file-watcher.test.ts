@@ -30,7 +30,7 @@ function writeFromAnotherProcess(path: string, content: string): void {
 /** The saved source versions of `docs/login.md`, such as `v0001.md`, sorted. */
 function loginVersions(project: Project): string[] {
   try {
-    return readdirSync(project.path('beautyfact/history/docs/login.md'))
+    return readdirSync(project.path('beautifact/history/docs/login.md'))
       .filter((name) => /^v\d+\.md$/.test(name))
       .sort();
   } catch {
@@ -40,7 +40,7 @@ function loginVersions(project: Project): string[] {
 
 describe('File watcher', () => {
   it('001-S03-T4.1 «Archive is rebuilt by the watcher»', async () => {
-    // Test 001-S03-T4.1 «Archive is rebuilt by the watcher»: within `2 s`, `beautyfact/docs/docs/login.html` holds `30 min` and not `15 min`
+    // Test 001-S03-T4.1 «Archive is rebuilt by the watcher»: within `2 s`, `beautifact/docs/docs/login.html` holds `30 min` and not `15 min`
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE }, HOOK_CONFIG);
     await build({ root: project.root, files: ['docs/login.md'] });
 
@@ -56,7 +56,7 @@ describe('File watcher', () => {
   }, 20_000);
 
   it('001-S03-T4.2 «Archive is rebuilt by the watcher»', async () => {
-    // Test 001-S03-T4.2 «Archive is rebuilt by the watcher»: within `2 s`, `beautyfact/docs/docs/plan.html` exists and holds the id `x8r5`
+    // Test 001-S03-T4.2 «Archive is rebuilt by the watcher»: within `2 s`, `beautifact/docs/docs/plan.html` exists and holds the id `x8r5`
     const ways: [string, (project: Project) => void][] = [
       ['new write', (project) => { writeFileSync(project.path('docs/plan.md'), SESSION_SOURCE); }],
       ['rename from tmp/', (project) => { renameSync(project.path('tmp/plan.md'), project.path('docs/plan.md')); }],
@@ -74,7 +74,7 @@ describe('File watcher', () => {
   }, 30_000);
 
   it('001-S03-T4.3 «Watcher ignores the tool directory»', async () => {
-    // Test 001-S03-T4.3 «Watcher ignores the tool directory»: `beautyfact/build.log` holds exactly one new missing-hint line that names «Notes», so the rebuild's own writes (such as `beautyfact/history/docs/login.md/v0001.md`) started no second rebuild
+    // Test 001-S03-T4.3 «Watcher ignores the tool directory»: `beautifact/build.log` holds exactly one new missing-hint line that names «Notes», so the rebuild's own writes (such as `beautifact/history/docs/login.md/v0001.md`) started no second rebuild
     const source = `${LOGIN_SOURCE}${NOTES_TAIL}`;
     const project = makeProject({ 'docs/login.md': source }, { ...HOOK_CONFIG, watch: ['**/*.md'] });
     await build({ root: project.root, files: ['docs/login.md'] });
@@ -82,7 +82,7 @@ describe('File watcher', () => {
     const before = notesLines().length;
 
     await whileWatching(project, async () => {
-      // The rebuild saves the old source as beautyfact/history/docs/login.md/v0001.md, which matches `**/*.md`.
+      // The rebuild saves the old source as beautifact/history/docs/login.md/v0001.md, which matches `**/*.md`.
       writeFileSync(project.path('docs/login.md'), source.replace('15 min', '30 min'));
       await pause(2000);
     });
@@ -91,20 +91,20 @@ describe('File watcher', () => {
   }, 20_000);
 
   it('001-S03-T4.4 «Watcher ignores the tool directory»', async () => {
-    // Test 001-S03-T4.4 «Watcher ignores the tool directory»: `beautyfact/docs/beautyfact/notes.html` does not exist; no file under `beautyfact/` other than `notes.md` is created or changed
+    // Test 001-S03-T4.4 «Watcher ignores the tool directory»: `beautifact/docs/beautifact/notes.html` does not exist; no file under `beautifact/` other than `notes.md` is created or changed
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE }, { ...HOOK_CONFIG, watch: ['**/*.md'] });
 
     await whileWatching(project, async () => {
-      const before = tree(project, 'beautyfact');
-      writeFileSync(project.path('beautyfact/notes.md'), SESSION_SOURCE);
+      const before = tree(project, 'beautifact');
+      writeFileSync(project.path('beautifact/notes.md'), SESSION_SOURCE);
       await pause(2000);
 
-      expect(project.bytes('beautyfact/docs/beautyfact/notes.html'), 'beautyfact/docs/beautyfact/notes.html').toBeUndefined();
-      const changed = changedPaths(before, tree(project, 'beautyfact')).filter((path) => path !== 'beautyfact/notes.md');
-      expect(changed, 'files created or changed under beautyfact/ other than notes.md').toEqual([]);
+      expect(project.bytes('beautifact/docs/beautifact/notes.html'), 'beautifact/docs/beautifact/notes.html').toBeUndefined();
+      const changed = changedPaths(before, tree(project, 'beautifact')).filter((path) => path !== 'beautifact/notes.md');
+      expect(changed, 'files created or changed under beautifact/ other than notes.md').toEqual([]);
 
       // The two checks above hold for a watcher that never runs, so this proves it was running:
-      // a watched write outside beautyfact/ is rebuilt within 2 s.
+      // a watched write outside beautifact/ is rebuilt within 2 s.
       writeFileSync(project.path('docs/login.md'), LOGIN_SOURCE.replace('15 min', '30 min'));
       const live = await waitFor(() => project.text(PAGE)?.includes('30 min') ?? false);
       expect(live, 'the watcher was running: docs/login.md is rebuilt within 2 s').toBe(true);
@@ -112,7 +112,7 @@ describe('File watcher', () => {
   }, 20_000);
 
   it('001-S03-T4.5 «Watcher skips a symlink that leaves the project»', async () => {
-    // Test 001-S03-T4.5 «Watcher skips a symlink that leaves the project»: `beautyfact/docs/docs/outside.html` does not exist, and no file under `beautyfact/` holds `x8r5`; `beautyfact/build.log` holds exactly one warning line that names `docs/outside.md`; the watcher still rebuilds `docs/login.md` within `2 s`
+    // Test 001-S03-T4.5 «Watcher skips a symlink that leaves the project»: `beautifact/docs/docs/outside.html` does not exist, and no file under `beautifact/` holds `x8r5`; `beautifact/build.log` holds exactly one warning line that names `docs/outside.md`; the watcher still rebuilds `docs/login.md` within `2 s`
     const { parent, project } = makeNestedProject({ 'docs/login.md': LOGIN_SOURCE }, { 'outside.md': SESSION_SOURCE }, HOOK_CONFIG);
 
     await whileWatching(project, async () => {
@@ -126,15 +126,15 @@ describe('File watcher', () => {
     });
 
     expect(project.bytes(pagePathFor('docs/outside.md')), pagePathFor('docs/outside.md')).toBeUndefined();
-    const holdingId = [...project.snapshot('beautyfact')].filter(([, bytes]) => bytes.toString('utf8').includes('x8r5')).map(([path]) => path);
-    expect(holdingId, 'files under beautyfact/ that hold x8r5').toEqual([]);
+    const holdingId = [...project.snapshot('beautifact')].filter(([, bytes]) => bytes.toString('utf8').includes('x8r5')).map(([path]) => path);
+    expect(holdingId, 'files under beautifact/ that hold x8r5').toEqual([]);
     const naming = logLines(project).filter((line) => line.includes('docs/outside.md'));
     expect(naming, 'build.log lines naming docs/outside.md').toHaveLength(1);
     expect(isWarningLine(naming[0] ?? ''), `the line is a warning: ${naming[0] ?? ''}`).toBe(true);
   }, 20_000);
 
   it('001-S03-T4.6 «A burst of writes rebuilds once»', async () => {
-    // Test 001-S03-T4.6 «A burst of writes rebuilds once»: the page holds `5 min`, and none of `1 min` to `4 min`; `beautyfact/history/` holds exactly two versions for `docs/login.md`: `v0001` with the first source (`15 min`) and `v0002` with the last source (`5 min`); no version holds `1 min` to `4 min`, so the burst rebuilt once
+    // Test 001-S03-T4.6 «A burst of writes rebuilds once»: the page holds `5 min`, and none of `1 min` to `4 min`; `beautifact/history/` holds exactly two versions for `docs/login.md`: `v0001` with the first source (`15 min`) and `v0002` with the last source (`5 min`); no version holds `1 min` to `4 min`, so the burst rebuilt once
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE }, HOOK_CONFIG);
     await build({ root: project.root, files: ['docs/login.md'] });
 
@@ -151,10 +151,10 @@ describe('File watcher', () => {
     for (const minutes of [1, 2, 3, 4]) expect(html, 'page').not.toContain(`lock for ${minutes} min`);
     const versions = loginVersions(project);
     expect(versions, 'history versions of docs/login.md').toEqual(['v0001.md', 'v0002.md']);
-    expect(project.text('beautyfact/history/docs/login.md/v0001.md'), 'v0001 source').toBe(LOGIN_SOURCE);
-    expect(project.text('beautyfact/history/docs/login.md/v0002.md'), 'v0002 source').toBe(LOGIN_SOURCE.replace('15 min', '5 min'));
+    expect(project.text('beautifact/history/docs/login.md/v0001.md'), 'v0001 source').toBe(LOGIN_SOURCE);
+    expect(project.text('beautifact/history/docs/login.md/v0002.md'), 'v0002 source').toBe(LOGIN_SOURCE.replace('15 min', '5 min'));
     for (const version of versions) {
-      const saved = project.text(`beautyfact/history/docs/login.md/${version}`) ?? '';
+      const saved = project.text(`beautifact/history/docs/login.md/${version}`) ?? '';
       for (const minutes of [1, 2, 3, 4]) expect(saved, `${version} source`).not.toContain(`lock for ${minutes} min`);
     }
   }, 20_000);

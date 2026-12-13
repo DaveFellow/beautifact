@@ -11,12 +11,12 @@
 
 ## Shared values
 - **Root:** `<root>` is the project root, which is the working folder of `bf hook` and `bf watch`.
-- **Config:** `beautyfact/config.json` is the `specs.md` §7 example, with these changes unless an entry says otherwise:
+- **Config:** `beautifact/config.json` is the `specs.md` §7 example, with these changes unless an entry says otherwise:
   - `watch` is `["docs/*.md"]`
   - `practice` is `[]`
   - `mode` is `"auto"`
   - added types `sec` (tag `section`) and `steps` (tag `ol`), as in slice 2
-- **Source:** `docs/login.md` is the `specs.md` §7 «Source» example. Its page is `beautyfact/docs/docs/login.html`.
+- **Source:** `docs/login.md` is the `specs.md` §7 «Source» example. Its page is `beautifact/docs/docs/login.html`.
 - **Source P** has exactly one practice miss when `practice` is `["must-task"]`. `docs/login.md` holds, in order:
   - `## Login` with `<!-- bf:sec m4q1 -->` under it
   - `### Requirement: Login lockout` with `<!-- bf:req.must k7m2 -->` under it, then `WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min`
@@ -35,7 +35,7 @@
 - [x] T1.1 🟣 [e2e] «Watched write rebuilds with no agent output»
   - 📥 **Input:** the built `bf hook` runs from `<root>` with the Claude Code call on stdin. No page exists yet.
   - 🎯 **Expected output:**
-    - `beautyfact/docs/docs/login.html` exists and holds the ids `m4q1`, `k7m2`, and `t2n8`
+    - `beautifact/docs/docs/login.html` exists and holds the ids `m4q1`, `k7m2`, and `t2n8`
     - no agent output
     - the bytes of `docs/login.md` are unchanged
 
@@ -44,12 +44,12 @@
   - 🎯 **Expected output:**
     - the page is written
     - no agent output
-    - `beautyfact/build.log` holds a missing-hint line that names «Notes»
+    - `beautifact/build.log` holds a missing-hint line that names «Notes»
 
 - [x] T1.3 🔵 [logic] «Unwatched write builds nothing»
   - 📥 **Input:** `notes/todo.md` holds `## Session timeout` with `<!-- bf:sec x8r5 -->` under it. The hook runs with the Claude Code call for `<root>/notes/todo.md`. Every file read is traced.
   - 🎯 **Expected output:**
-    - no file under `beautyfact/` is created or changed
+    - no file under `beautifact/` is created or changed
     - `notes/todo.md` and `docs/login.md` are never read
     - no agent output
 
@@ -60,7 +60,7 @@
     - `{"tool_name":"Write"`, cut off
     - `{"hello":1}`
   - 🎯 **Expected output:** each run:
-    - creates or changes no file under `beautyfact/`
+    - creates or changes no file under `beautifact/`
     - gives no agent output
 
 - [x] T1.5 🔵 [logic] 🔒 «Hook input that is not a tool call builds nothing»
@@ -70,7 +70,7 @@
     - `docs\..\..\outside.md`
     - `<root>/docs/outside.md`, a symlink (a file that points to another file) to `<root>/../outside.md`
   - 🎯 **Expected output:** each run:
-    - writes no page, and creates or changes no file under `beautyfact/` except `beautyfact/build.log`
+    - writes no page, and creates or changes no file under `beautifact/` except `beautifact/build.log`
     - leaves the bytes of `outside.md` unchanged
     - gives no agent output
 
@@ -95,14 +95,14 @@
 - [x] T2.2 🔵 [logic] «Practice prompt lists only the failing block»
   - 📥 **Input:** the T2.1 run
   - 🎯 **Expected output:**
-    - `beautyfact/docs/docs/login.html` is written
+    - `beautifact/docs/docs/login.html` is written
     - stdout holds no page markup: no `<html`, no `<article`, and no `<!DOCTYPE`
 
 - [x] T2.3 🔵 [logic] «Practice prompt lists only the failing block»
   - 📥 **Input:** Source P plus a top-level `## Notes` heading with the paragraph «Open items» and no hint. `practice` is `["must-task"]`. The hook runs with the Claude Code call.
   - 🎯 **Expected output:**
     - the prompt names `k7m2` and does not name «Notes»
-    - `beautyfact/build.log` holds a missing-hint line that names «Notes»
+    - `beautifact/build.log` holds a missing-hint line that names «Notes»
 
 - [x] T2.4 🔵 [logic] «Subagent gets only the failing lines»
   - 📥 **Input:** `practice` is `["must-task"]`. `docs/login.md` is Source P with two changes:
@@ -180,25 +180,25 @@
 
 - [x] T4.1 🔵 [logic] «Archive is rebuilt by the watcher»
   - 📥 **Input:** `docs/login.md` is built once. The watcher starts. Then another process, not the hook, rewrites `docs/login.md` with `15 min` changed to `30 min`.
-  - 🎯 **Expected output:** within `2 s`, `beautyfact/docs/docs/login.html` holds `30 min` and not `15 min`
+  - 🎯 **Expected output:** within `2 s`, `beautifact/docs/docs/login.html` holds `30 min` and not `15 min`
 
 - [x] T4.2 🔵 [logic] «Archive is rebuilt by the watcher»
   - 📥 **Input:** the watcher starts. Then `docs/plan.md` appears, holding `## Session timeout` with `<!-- bf:sec x8r5 -->` under it. It appears once by a new write, and once in a fresh copy by renaming `tmp/plan.md` to `docs/plan.md`.
-  - 🎯 **Expected output:** within `2 s`, `beautyfact/docs/docs/plan.html` exists and holds the id `x8r5`
+  - 🎯 **Expected output:** within `2 s`, `beautifact/docs/docs/plan.html` exists and holds the id `x8r5`
 
 - [x] T4.3 🔵 [logic] «Watcher ignores the tool directory»
   - 📥 **Input:** `watch` is `["**/*.md"]`. `docs/login.md` is the §7 source plus `## Notes` with the paragraph «Open items» and no hint. In order:
-    1. `docs/login.md` is built once, and the missing-hint lines that name «Notes» in `beautyfact/build.log` are counted
+    1. `docs/login.md` is built once, and the missing-hint lines that name «Notes» in `beautifact/build.log` are counted
     2. the watcher starts
-    3. `docs/login.md` is written with `15 min` changed to `30 min`. The rebuild then writes `beautyfact/history/docs/login.md/v0001.md`, which matches the watch list
+    3. `docs/login.md` is written with `15 min` changed to `30 min`. The rebuild then writes `beautifact/history/docs/login.md/v0001.md`, which matches the watch list
     4. the test waits `2 s`
-  - 🎯 **Expected output:** `beautyfact/build.log` holds exactly one new missing-hint line that names «Notes», so the rebuild's own writes started no second rebuild
+  - 🎯 **Expected output:** `beautifact/build.log` holds exactly one new missing-hint line that names «Notes», so the rebuild's own writes started no second rebuild
 
 - [x] T4.4 🔵 [logic] «Watcher ignores the tool directory»
-  - 📥 **Input:** `watch` is `["**/*.md"]`. The watcher starts. Then `beautyfact/notes.md` is written, holding `## Session timeout` with `<!-- bf:sec x8r5 -->` under it. The test waits `2 s`.
+  - 📥 **Input:** `watch` is `["**/*.md"]`. The watcher starts. Then `beautifact/notes.md` is written, holding `## Session timeout` with `<!-- bf:sec x8r5 -->` under it. The test waits `2 s`.
   - 🎯 **Expected output:**
-    - `beautyfact/docs/beautyfact/notes.html` does not exist
-    - no file under `beautyfact/` other than `notes.md` is created or changed
+    - `beautifact/docs/beautifact/notes.html` does not exist
+    - no file under `beautifact/` other than `notes.md` is created or changed
 
 - [x] T4.5 🔵 [logic] 🔒 «Watcher skips a symlink that leaves the project»
   - 📥 **Input:**
@@ -207,15 +207,15 @@
     - `docs/outside.md` is created as a symlink to `<root>/../outside.md`, then written through
     - after `2 s`, `docs/login.md` is written
   - 🎯 **Expected output:**
-    - `beautyfact/docs/docs/outside.html` does not exist, and no file under `beautyfact/` holds `x8r5`
-    - `beautyfact/build.log` holds exactly one warning line that names `docs/outside.md`
+    - `beautifact/docs/docs/outside.html` does not exist, and no file under `beautifact/` holds `x8r5`
+    - `beautifact/build.log` holds exactly one warning line that names `docs/outside.md`
     - the watcher still rebuilds `docs/login.md` within `2 s`
 
 - [x] T4.6 🔵 [logic] «A burst of writes rebuilds once»
   - 📥 **Input:** `docs/login.md` is built once. The watcher starts. `docs/login.md` is written five times, `20 ms` apart, with `15 min` replaced by `1 min`, `2 min`, `3 min`, `4 min`, then `5 min`. The test then waits `2 s`.
   - 🎯 **Expected output:**
     - the page holds `5 min`, and none of `1 min` to `4 min`
-    - `beautyfact/history/` holds exactly two versions for `docs/login.md`:
+    - `beautifact/history/` holds exactly two versions for `docs/login.md`:
       - `v0001` with the first source (`15 min`)
       - `v0002` with the last source (`5 min`)
     - no version holds `1 min` to `4 min`, so the burst rebuilt once
@@ -226,18 +226,18 @@
   - 📥 **Input:** `docs/f1.md` to `docs/f8.md` each hold `### Requirement: Rule <n>` with `<!-- bf:req -->` under it. Eight built `bf identify docs/f<n>.md` processes start together. This repeats `5` times in fresh copies.
   - 🎯 **Expected output:** in every round:
     - each file's hint holds an id, and the eight ids differ
-    - `beautyfact/ids.json` lists all eight ids
+    - `beautifact/ids.json` lists all eight ids
     - every process exits with code 0
 
 - [x] T5.2 🔵 [logic] «Two rebuilds at once keep both ids»
   - 📥 **Input:** `docs/f1.md` to `docs/f8.md` each hold one `### Requirement: Rule <n>`. Their hints carry the ids `k7m2`, `m4q1`, `t2n8`, `x8r5`, `p9w3`, `r6v1`, `h6c4`, and `d3k8`. Eight builds start together, each in its own process. This repeats `5` times in fresh copies.
-  - 🎯 **Expected output:** in every round, `beautyfact/ids.json` lists all eight ids as active
+  - 🎯 **Expected output:** in every round, `beautifact/ids.json` lists all eight ids as active
 
 - [x] T5.3 🔵 [logic] «Two rebuilds at once keep both ids»
   - 📥 **Input:** `docs/f1.md` to `docs/f8.md` each hold one `### Requirement: Rule <n>`, hinted with the T5.2 ids, and a top-level `## Notes <n>` with no hint. Eight builds start together, each in its own process. This repeats `5` times in fresh copies.
   - 🎯 **Expected output:** in every round:
-    - `beautyfact/ids.json` lists all eight ids as active
-    - `beautyfact/build.log` holds eight missing-hint lines, one for each of «Notes 1» to «Notes 8»
+    - `beautifact/ids.json` lists all eight ids as active
+    - `beautifact/build.log` holds eight missing-hint lines, one for each of «Notes 1» to «Notes 8»
     - no log line names two of them
 
 - [x] T5.4 🟣 [e2e] «Two rebuilds at once keep both history versions»
@@ -256,54 +256,54 @@
 
 - [x] T5.5 🔵 [logic] «Two rebuilds at once keep both history versions»
   - 📥 **Input:** in order:
-    1. `beautyfact/.lock` holds the test's own process id, and its modified time is set one hour ahead, so it is neither gone nor too old
+    1. `beautifact/.lock` holds the test's own process id, and its modified time is set one hour ahead, so it is neither gone nor too old
     2. the clock is faked (`Date`, `performance.now`, and `process.hrtime`; timers stay real), and `bf build docs/login.md` starts in the same process on the §7 source
     3. after `300 ms`, the clock jumps `2 min` ahead, past the old `60 s` give-up
-    4. after `500 ms` more, the test removes `beautyfact/.lock`
+    4. after `500 ms` more, the test removes `beautifact/.lock`
   - 🎯 **Expected output:**
     - before the removal, the build is still waiting and the page is not written
     - within `5 s` of the removal:
       - the build exits with code 0
       - it prints no `E-lock` line
-      - `beautyfact/docs/docs/login.html` is written
+      - `beautifact/docs/docs/login.html` is written
 
 - [x] T5.6 🔵 [logic] 🔒 «Two rebuilds at once keep both history versions»
-  - 📥 **Input:** `beautyfact/.lock` is a folder. The built `bf build docs/login.md` runs on the §7 source as its own process, and is killed if it still runs after `10 s`.
+  - 📥 **Input:** `beautifact/.lock` is a folder. The built `bf build docs/login.md` runs on the §7 source as its own process, and is killed if it still runs after `10 s`.
   - 🎯 **Expected output:**
-    - the build exits with code 0 within `10 s`, and `beautyfact/docs/docs/login.html` is written
+    - the build exits with code 0 within `10 s`, and `beautifact/docs/docs/login.html` is written
     - exactly one output line names `.lock`, and it is a warning
-    - `beautyfact/.lock` is still a folder
+    - `beautifact/.lock` is still a folder
 
 - [x] T5.7 🔵 [logic] 🔒 «Two rebuilds at once keep both history versions»
-  - 📥 **Input:** the T5.6 run, with `beautyfact/.lock` a named pipe (made with `mkfifo`) instead of a folder
+  - 📥 **Input:** the T5.6 run, with `beautifact/.lock` a named pipe (made with `mkfifo`) instead of a folder
   - 🎯 **Expected output:**
-    - the build exits with code 0 within `10 s`, and `beautyfact/docs/docs/login.html` is written
+    - the build exits with code 0 within `10 s`, and `beautifact/docs/docs/login.html` is written
     - exactly one output line names `.lock`, and it is a warning
-    - `beautyfact/.lock` is still a pipe
+    - `beautifact/.lock` is still a pipe
 
 - [x] T5.8 🔵 [logic] 🔒 «Two rebuilds at once keep both history versions»
   - 📥 **Input:** the T5.6 run, with these files instead:
-    - `beautyfact/.lock` is stale: it holds the id of a process that has ended, and its modified time is one hour ago
-    - `beautyfact/.lock.break` is a folder
+    - `beautifact/.lock` is stale: it holds the id of a process that has ended, and its modified time is one hour ago
+    - `beautifact/.lock.break` is a folder
   - 🎯 **Expected output:**
-    - the build exits with code 0 within `10 s`, and `beautyfact/docs/docs/login.html` is written
+    - the build exits with code 0 within `10 s`, and `beautifact/docs/docs/login.html` is written
     - exactly one output line names `.lock`, and it is a warning
-    - `beautyfact/.lock.break` is still a folder
+    - `beautifact/.lock.break` is still a folder
 
 - [x] T5.9 🔵 [logic] 🔒 «Two rebuilds at once keep both history versions»
-  - 📥 **Input:** the T5.8 run, with `beautyfact/.lock.break` a named pipe (made with `mkfifo`) instead of a folder
+  - 📥 **Input:** the T5.8 run, with `beautifact/.lock.break` a named pipe (made with `mkfifo`) instead of a folder
   - 🎯 **Expected output:**
-    - the build exits with code 0 within `10 s`, and `beautyfact/docs/docs/login.html` is written
+    - the build exits with code 0 within `10 s`, and `beautifact/docs/docs/login.html` is written
     - exactly one output line names `.lock`, and it is a warning
-    - `beautyfact/.lock.break` is still a pipe
+    - `beautifact/.lock.break` is still a pipe
 
 - [x] T5.10 🔵 [logic] «Two rebuilds at once keep both history versions»
   - 📥 **Input:** in order, in the test's own process:
     1. `bf build docs/login.md` runs on the §7 source
-    2. `15 min` becomes `30 min`, and the build runs again. While it runs, the test replaces the content of `beautyfact/.lock` with another live process id (the test runner's parent)
+    2. `15 min` becomes `30 min`, and the build runs again. While it runs, the test replaces the content of `beautifact/.lock` with another live process id (the test runner's parent)
   - 🎯 **Expected output:**
-    - after step 1, the build exits with code 0 and `beautyfact/.lock` is gone
-    - after step 2, the build exits with code 0, and `beautyfact/.lock` is still there and holds the other process id
+    - after step 1, the build exits with code 0 and `beautifact/.lock` is gone
+    - after step 2, the build exits with code 0, and `beautifact/.lock` is still there and holds the other process id
 
 ## 6. «Auto and manual modes»
 
@@ -325,7 +325,7 @@
     4. `bf status` runs
   - 🎯 **Expected output:**
     - the hook gives no agent output, and prints no prompt
-    - the page bytes and `beautyfact/history/` are unchanged by the hook
+    - the page bytes and `beautifact/history/` are unchanged by the hook
     - `bf status` lists the page for `docs/login.md` as stale
 
 ## Assumptions
@@ -336,7 +336,7 @@
 - [agent] «Practice prompt layout»: a first line that names the file and says to rewrite only the listed blocks. Then one line per failing block: rule, id, and the source text as one JSON string — JSON quoting keeps source text from ending the quote. Change it in the prompt writer in `src/`.
 - [agent] «Burst window»: writes less than `200 ms` apart are one burst, and the rebuild starts `200 ms` after the last one — this is short enough to feel instant. Change it in the watcher constant in `src/`.
 - [agent] «Watch start line»: watching for writes, press Ctrl+C to stop — tells the user the watcher is running and how to stop it. Change it in src/cli.ts.
-- [agent] «Folders never watched»: `node_modules/`, `.git/`, and `beautyfact/` are skipped by the hook and the watcher even when a watch pattern matches — they hold dependencies and tool files, not SDD artifacts. Change it in SKIPPED in src/files.ts.
+- [agent] «Folders never watched»: `node_modules/`, `.git/`, and `beautifact/` are skipped by the hook and the watcher even when a watch pattern matches — they hold dependencies and tool files, not SDD artifacts. Change it in SKIPPED in src/files.ts.
 
 ## Checked at acceptance
 These have no automated test. They are checked by hand at acceptance.
@@ -347,31 +347,31 @@ These have no automated test. They are checked by hand at acceptance.
 
 - [x] T4.7 🔵 [logic] «Archive is rebuilt by the watcher»
   - 📥 **Input:** `docs/login.md` is built once. `main(["watch"])` runs in the test's own process from `<root>`. Then another process changes `15 min` to `30 min` in `docs/login.md`.
-  - 🎯 **Expected output:** the command prints `watching for writes, press Ctrl+C to stop`. Within `2 s`, `beautyfact/docs/docs/login.html` holds `30 min` and not `15 min`.
+  - 🎯 **Expected output:** the command prints `watching for writes, press Ctrl+C to stop`. Within `2 s`, `beautifact/docs/docs/login.html` holds `30 min` and not `15 min`.
 
 - [x] T6.4 🔵 [logic] «Manual flags a stale page»
   - 📥 **Input:** `mode` is `"manual"`. `docs/login.md` is built once. The watcher starts. `15 min` becomes `30 min` in `docs/login.md`. The test waits `2 s`.
-  - 🎯 **Expected output:** the page bytes and `beautyfact/history/` are unchanged, and `bf status` lists the page for `docs/login.md` as stale.
+  - 🎯 **Expected output:** the page bytes and `beautifact/history/` are unchanged, and `bf status` lists the page for `docs/login.md` as stale.
 
 - [x] T4.8 🔵 [logic] «A burst of writes rebuilds once»
-  - 📥 **Input:** `docs/login.md` is the §7 source plus a top-level `## Notes` heading with the paragraph «Open items» and no hint. It is built once, and the missing-hint lines that name «Notes» in `beautyfact/build.log` are counted. The watcher starts. `docs/login.md` is written five times, `20 ms` apart, with `15 min` replaced by `1 min` to `5 min`. The test waits `2 s`.
-  - 🎯 **Expected output:** `beautyfact/build.log` holds exactly one new missing-hint line that names «Notes».
+  - 📥 **Input:** `docs/login.md` is the §7 source plus a top-level `## Notes` heading with the paragraph «Open items» and no hint. It is built once, and the missing-hint lines that name «Notes» in `beautifact/build.log` are counted. The watcher starts. `docs/login.md` is written five times, `20 ms` apart, with `15 min` replaced by `1 min` to `5 min`. The test waits `2 s`.
+  - 🎯 **Expected output:** `beautifact/build.log` holds exactly one new missing-hint line that names «Notes».
 
 - [x] T4.9 🔵 [logic] «Archive is rebuilt by the watcher»
   - 📥 **Input:** `watch` is `["docs/**/*.md"]`. The watcher starts. Then `tmp/2026-12-04-login/` is renamed to `docs/archive/2026-12-04-login/`. That folder holds `spec.md` with `## Session timeout` and `<!-- bf:sec x8r5 -->` under it.
-  - 🎯 **Expected output:** within `2 s`, `beautyfact/docs/docs/archive/2026-12-04-login/spec.html` exists and holds `x8r5`.
+  - 🎯 **Expected output:** within `2 s`, `beautifact/docs/docs/archive/2026-12-04-login/spec.html` exists and holds `x8r5`.
 
 - [x] T4.10 🔵 [logic] «Archive is rebuilt by the watcher»
   - 📥 **Input:** `watch` is `["docs/**/*.md"]`. `docs/specs/login.md` holds the §7 source and is built once. The watcher starts. Another process changes `15 min` to `30 min` in it.
-  - 🎯 **Expected output:** within `2 s`, `beautyfact/docs/docs/specs/login.html` holds `30 min` and not `15 min`.
+  - 🎯 **Expected output:** within `2 s`, `beautifact/docs/docs/specs/login.html` holds `30 min` and not `15 min`.
 
 - [x] T4.11 🔵 [logic] «Archive is rebuilt by the watcher»
   - 📥 **Input:** `docs/login.md` is built once. The watcher starts. `docs/` is deleted. After `500 ms`, `docs/` is created again and `docs/login.md` is written with `30 min` in place of `15 min`.
-  - 🎯 **Expected output:** within `2 s`, `beautyfact/docs/docs/login.html` holds `30 min`.
+  - 🎯 **Expected output:** within `2 s`, `beautifact/docs/docs/login.html` holds `30 min`.
 
 - [x] T1.8 🔵 [logic] «Watched write rebuilds with no agent output»
   - 📥 **Input:** `watch` is `["*.md"]`. `<root>/notes.md` holds `## Session timeout` with `<!-- bf:sec x8r5 -->` under it. The hook runs with the Claude Code call for `<root>/notes.md`.
-  - 🎯 **Expected output:** `beautyfact/docs/notes.html` exists and holds `x8r5`, and there is no agent output.
+  - 🎯 **Expected output:** `beautifact/docs/notes.html` exists and holds `x8r5`, and there is no agent output.
 
 - [x] T1.9 🔵 [logic] «Watched write rebuilds with no agent output»
   - 📥 **Input:** `watch` is `["docs/*.md", "notes/*.md"]`. `docs/login.md` is built, then `15 min` becomes `30 min`. The hook runs with the Claude Code call.
@@ -379,19 +379,19 @@ These have no automated test. They are checked by hand at acceptance.
 
 - [x] T4.12 🔵 [logic] «Archive is rebuilt by the watcher»
   - 📥 **Input:** `watch` is `["*.md"]`. The watcher starts. Then `<root>/notes.md` is written holding `## Session timeout` with `<!-- bf:sec x8r5 -->` under it.
-  - 🎯 **Expected output:** within `2 s`, `beautyfact/docs/notes.html` exists and holds `x8r5`.
+  - 🎯 **Expected output:** within `2 s`, `beautifact/docs/notes.html` exists and holds `x8r5`.
 
 - [x] T5.11 🔵 [logic] «Two rebuilds at once keep both history versions»
-  - 📥 **Input:** `beautyfact/.lock` holds the id of a child process that has already exited, with its modified time set to now. `bf build docs/login.md` runs in the test's own process on the §7 source.
-  - 🎯 **Expected output:** within `5 s`, the build exits with code 0, `beautyfact/docs/docs/login.html` is written, and `beautyfact/.lock` is gone.
+  - 📥 **Input:** `beautifact/.lock` holds the id of a child process that has already exited, with its modified time set to now. `bf build docs/login.md` runs in the test's own process on the §7 source.
+  - 🎯 **Expected output:** within `5 s`, the build exits with code 0, `beautifact/docs/docs/login.html` is written, and `beautifact/.lock` is gone.
 
 - [x] T5.12 🔵 [logic] «Two rebuilds at once keep both history versions»
-  - 📥 **Input:** `beautyfact/.lock` holds a live process id (the test runner's parent), with its modified time set to one hour ago. `bf build docs/login.md` runs in the test's own process.
-  - 🎯 **Expected output:** within `5 s`, the build exits with code 0 and `beautyfact/docs/docs/login.html` is written.
+  - 📥 **Input:** `beautifact/.lock` holds a live process id (the test runner's parent), with its modified time set to one hour ago. `bf build docs/login.md` runs in the test's own process.
+  - 🎯 **Expected output:** within `5 s`, the build exits with code 0 and `beautifact/docs/docs/login.html` is written.
 
 - [x] T5.13 🔵 [logic] 🔒 «Two rebuilds at once keep both history versions»
-  - 📥 **Input:** `beautyfact/` has mode `0555` (no one can write in it) and holds no `.lock`. `bf build docs/login.md` runs in the test's own process. The mode is restored afterwards.
-  - 🎯 **Expected output:** within `5 s`, the build returns with exit code 0 and does not hang. `beautyfact/.lock` does not exist.
+  - 📥 **Input:** `beautifact/` has mode `0555` (no one can write in it) and holds no `.lock`. `bf build docs/login.md` runs in the test's own process. The mode is restored afterwards.
+  - 🎯 **Expected output:** within `5 s`, the build returns with exit code 0 and does not hang. `beautifact/.lock` does not exist.
 
 - [x] T2.6 🔵 [logic] «Subagent gets only the failing lines»
   - 📥 **Input:** `practice` is `["task-done-when"]`. `docs/login.md` holds `## Tasks` with `<!-- bf:sec m4q1 -->` under it, then a list whose first item holds `<!-- bf:steps t2n8 -->` and the text `Add the lockout counter`, with no "done when". The hook runs with the Claude Code call.
@@ -400,30 +400,30 @@ These have no automated test. They are checked by hand at acceptance.
 ## Return round 2 · mutation gaps
 
 - [x] T5.14 🔵 [logic] «Two rebuilds at once keep both history versions»
-  - 📥 **Input:** run once in a fresh copy for each case. `beautyfact/.lock` is either empty, or holds `1` (a live process the test user may not signal). Its modified time is now. `bf build docs/login.md` starts in the test's own process. After `1 s`, the test removes `beautyfact/.lock`.
-  - 🎯 **Expected output:** before the removal, the build is still waiting and the page is not written. Within `5 s` after the removal, the build exits with code 0 and `beautyfact/docs/docs/login.html` is written.
+  - 📥 **Input:** run once in a fresh copy for each case. `beautifact/.lock` is either empty, or holds `1` (a live process the test user may not signal). Its modified time is now. `bf build docs/login.md` starts in the test's own process. After `1 s`, the test removes `beautifact/.lock`.
+  - 🎯 **Expected output:** before the removal, the build is still waiting and the page is not written. Within `5 s` after the removal, the build exits with code 0 and `beautifact/docs/docs/login.html` is written.
 
 - [x] T5.16 🔵 [logic] «Two rebuilds at once keep both history versions»
-  - 📥 **Input:** `beautyfact/.lock` and `beautyfact/.lock.break` are both regular files. Each holds the id of a child process that has already exited, and each was last modified one hour ago. `bf build docs/login.md` runs in the test's own process on the §7 source.
-  - 🎯 **Expected output:** within `5 s`, the build exits with code 0 and `beautyfact/docs/docs/login.html` is written. Neither `beautyfact/.lock` nor `beautyfact/.lock.break` is left behind.
+  - 📥 **Input:** `beautifact/.lock` and `beautifact/.lock.break` are both regular files. Each holds the id of a child process that has already exited, and each was last modified one hour ago. `bf build docs/login.md` runs in the test's own process on the §7 source.
+  - 🎯 **Expected output:** within `5 s`, the build exits with code 0 and `beautifact/docs/docs/login.html` is written. Neither `beautifact/.lock` nor `beautifact/.lock.break` is left behind.
 
 - [x] T5.15 🔵 [logic] «Two rebuilds at once keep both ids»
-  - 📥 **Input:** the T5.3 files (`docs/f1.md` to `docs/f8.md`, with the T5.2 ids and an unhinted `## Notes <n>`). `beautyfact/.lock` holds the id of a process that has exited, and was last modified one hour ago. Eight builds start together, each in its own process. This repeats `20` times in fresh copies.
-  - 🎯 **Expected output:** in every round, `beautyfact/ids.json` lists all eight ids as active. `beautyfact/build.log` holds eight missing-hint lines, one for each of «Notes 1» to «Notes 8». No log line names two of them.
+  - 📥 **Input:** the T5.3 files (`docs/f1.md` to `docs/f8.md`, with the T5.2 ids and an unhinted `## Notes <n>`). `beautifact/.lock` holds the id of a process that has exited, and was last modified one hour ago. Eight builds start together, each in its own process. This repeats `20` times in fresh copies.
+  - 🎯 **Expected output:** in every round, `beautifact/ids.json` lists all eight ids as active. `beautifact/build.log` holds eight missing-hint lines, one for each of «Notes 1» to «Notes 8». No log line names two of them.
 
 - [x] T4.13 🔵 [logic] «Archive is rebuilt by the watcher»
   - 📥 **Input:** `watch` is `["docs/**/*.md"]`. `docs/specs/login.md` holds the §7 source and is built once. The watcher starts. In one step, `docs/specs/` is renamed to `old-specs/`, then `tmp/specs/` is renamed to `docs/specs/`. `tmp/specs/` holds `plan.md` with `## Session timeout` and `<!-- bf:sec x8r5 -->` under it. After `500 ms`, another process writes `docs/specs/login.md` with the §7 source, with `15 min` changed to `30 min`.
-  - 🎯 **Expected output:** within `2 s`, `beautyfact/docs/docs/specs/plan.html` holds `x8r5`. `beautyfact/docs/docs/specs/login.html` holds `30 min` and not `15 min`.
+  - 🎯 **Expected output:** within `2 s`, `beautifact/docs/docs/specs/plan.html` holds `x8r5`. `beautifact/docs/docs/specs/login.html` holds `30 min` and not `15 min`.
 
 ## Return round 3 · mutation gaps
 
 - [x] T5.17 🔵 [logic] «Two rebuilds at once keep both ids»
-  - 📥 **Input:** `beautyfact/.lock` is stale: it holds the id of a child process that has exited, and was last modified one hour ago. `beautyfact/.lock.break` is a regular file that holds a live process id (the test runner's parent), modified now. `bf build docs/login.md` starts in the test's own process on the §7 source. After `1 s`, the test removes `beautyfact/.lock.break`.
-  - 🎯 **Expected output:** before the removal, the build is still waiting, the page is not written, and both `beautyfact/.lock` and `beautyfact/.lock.break` still exist with unchanged content. Within `5 s` after the removal, the build exits with code 0 and `beautyfact/docs/docs/login.html` is written.
+  - 📥 **Input:** `beautifact/.lock` is stale: it holds the id of a child process that has exited, and was last modified one hour ago. `beautifact/.lock.break` is a regular file that holds a live process id (the test runner's parent), modified now. `bf build docs/login.md` starts in the test's own process on the §7 source. After `1 s`, the test removes `beautifact/.lock.break`.
+  - 🎯 **Expected output:** before the removal, the build is still waiting, the page is not written, and both `beautifact/.lock` and `beautifact/.lock.break` still exist with unchanged content. Within `5 s` after the removal, the build exits with code 0 and `beautifact/docs/docs/login.html` is written.
 
 - [x] T1.10 🔵 [logic] «Unwatched write builds nothing»
-  - 📥 **Input:** `watch` is `["**/*.md"]`. In a fresh copy for each, `beautyfact/notes.md` or `docs/node_modules/notes.md` holds `## Session timeout` with `<!-- bf:sec x8r5 -->` under it. The hook runs with the Claude Code call for `<root>/beautyfact/notes.md`, then for `<root>/docs/node_modules/notes.md`.
-  - 🎯 **Expected output:** each run gives no agent output. `beautyfact/docs/beautyfact/notes.html` and `beautyfact/docs/docs/node_modules/notes.html` do not exist. No file under `beautyfact/` other than `notes.md` is created or changed, and no file holds `x8r5` except the source.
+  - 📥 **Input:** `watch` is `["**/*.md"]`. In a fresh copy for each, `beautifact/notes.md` or `docs/node_modules/notes.md` holds `## Session timeout` with `<!-- bf:sec x8r5 -->` under it. The hook runs with the Claude Code call for `<root>/beautifact/notes.md`, then for `<root>/docs/node_modules/notes.md`.
+  - 🎯 **Expected output:** each run gives no agent output. `beautifact/docs/beautifact/notes.html` and `beautifact/docs/docs/node_modules/notes.html` do not exist. No file under `beautifact/` other than `notes.md` is created or changed, and no file holds `x8r5` except the source.
 
 ## Summary
 - [ ] 1. «Hook after an agent write» (7 tests)

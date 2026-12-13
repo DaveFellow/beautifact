@@ -12,9 +12,9 @@ Choices the AI made without asking. To change one, name its id.
   - Other options: only `req` and `ac` (every must requirement would fail `must-task`).
 - D5 «Init questions»: `Use OpenSpec? [Y/n] ` (`n` means none), then `Mode, auto or manual? [auto] `; Enter takes the value in brackets — auto is the mode the hook needs. Change it in the init prompts in `src/`. (change 001, slice 4)
   - Other options: manual as the default (pages would not build on write).
-- D6 «Framework message»: `beautyfact never changes OpenSpec files, so its commands and validation keep working.`, also printed when `--framework` names the framework — the person sees it in both paths. Change it in the init messages in `src/`. (change 001, slice 4)
+- D6 «Framework message»: `beautifact never changes OpenSpec files, so its commands and validation keep working.`, also printed when `--framework` names the framework — the person sees it in both paths. Change it in the init messages in `src/`. (change 001, slice 4)
   - Other options: only when a folder is found (the `--yes` user never sees it).
-- D7 «Config on a second run»: an existing `beautyfact/config.json` is kept byte for byte, and the skill is made from it; the flags fill only a new config — init never replaces what a file holds. Change it in the init flow in `src/`. (change 001, slice 4)
+- D7 «Config on a second run»: an existing `beautifact/config.json` is kept byte for byte, and the skill is made from it; the flags fill only a new config — init never replaces what a file holds. Change it in the init flow in `src/`. (change 001, slice 4)
   - Other options: apply the flags to the old config (replaces what it holds).
 - D8 «Warnings for symlinked targets»: one line per file not written, exit code 0 — the spec asks for one line per refused file. Change it in the init writer in `src/`. (change 001, slice 4)
 - D9 «Cursor hooks version»: a new `.cursor/hooks.json` holds `"version": 1` — Cursor's hooks file format asks for it. Change it in the init writer in `src/`. (change 001, slice 4)
@@ -24,7 +24,7 @@ Choices the AI made without asking. To change one, name its id.
   - Other options: one generic message (the person cannot tell what to fix).
 - D12 «Question with no usable answer»: input that ends, or an answer other than Enter/`y`/`yes`/`n`/`no` (framework) or Enter/`auto`/`manual` (mode), prints `init stopped: no usable answer, so nothing is written` and exits 0 — no files are written without an answer. Change it in src/init.ts. (change 001, slice 4)
   - Other options: take the default (writes without consent); ask again (loops on piped input).
-- D13 «Flags on a second run»: `kept: beautyfact/config.json already holds its own choices, so the flags change nothing` — the person sees why a flag did nothing. Change it in `src/init.ts`. (change 001, slice 4)
+- D13 «Flags on a second run»: `kept: beautifact/config.json already holds its own choices, so the flags change nothing` — the person sees why a flag did nothing. Change it in `src/init.ts`. (change 001, slice 4)
   - Other options: stay silent (hides the ignored flag).
 - D14 «Hard-linked file with nothing to add»: no warning line when init would not change the file — nothing is written to it. Change it in `applyChange` in `src/install-files.ts`. (change 001, slice 4)
   - Other options: warn on every run (repeats a warning for a file init leaves alone).
@@ -36,7 +36,7 @@ Choices the AI made without asking. To change one, name its id.
   - Other options: rewrite only a marked block (more markers for the agent to read).
 - D19 «Both framework folders»: OpenSpec is asked first and Spec Kit after an `n`; `--yes` without `--framework` takes the first one found, or none — one framework per config. Change it in src/init.ts. (change 001, slice 4)
   - Other options: Spec Kit first (OpenSpec is the one the specs lead with).
-- D20 «Questions on a second run»: none are asked when `beautyfact/config.json` exists; a flag that differs prints `kept: beautyfact/config.json already holds its own choices, so the flags change nothing` — the answers would be ignored. Change it in src/init.ts. (change 001, slice 4)
+- D20 «Questions on a second run»: none are asked when `beautifact/config.json` exists; a flag that differs prints `kept: beautifact/config.json already holds its own choices, so the flags change nothing` — the answers would be ignored. Change it in src/init.ts. (change 001, slice 4)
   - Other options: ask anyway (the answer has no effect); stay silent (the ignored flag is hidden).
 - D21 «Unusable existing config»: the one `E-config` line, nothing written, exit 0 — same as design «Bad input». Change it in src/init.ts. (change 001, slice 4)
   - Other options: write the other files from the default config (the skill would not match the project).

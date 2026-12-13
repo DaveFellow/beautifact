@@ -1,4 +1,4 @@
-// `beautyfact/ids.json`: every id the project has used, and the replacements of duplicate ids.
+// `beautifact/ids.json`: every id the project has used, and the replacements of duplicate ids.
 import { randomInt } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -13,7 +13,7 @@ export interface Registry {
   warning?: string;
 }
 
-const REGISTRY_PATH = 'beautyfact/ids.json';
+const REGISTRY_PATH = 'beautifact/ids.json';
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz';
 const ALPHANUMERIC = `${LETTERS}0123456789`;
 

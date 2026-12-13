@@ -9,7 +9,7 @@ Init detects a framework by its folder, confirms the framework and the mode, and
 ## ADDED Requirements
 
 ### Requirement: Detect framework
-Init SHALL detect a framework by its folder, ask to confirm the framework or none, ask the mode, and then write the config, the skill, the always-on line, and the hooks. Init SHALL write only the files the design lists. It SHALL add to a file that already exists and SHALL NOT replace what that file holds, except the two skill files, which beautyfact owns and rewrites. It SHALL NOT write through a symlink.
+Init SHALL detect a framework by its folder, ask to confirm the framework or none, ask the mode, and then write the config, the skill, the always-on line, and the hooks. Init SHALL write only the files the design lists. It SHALL add to a file that already exists and SHALL NOT replace what that file holds, except the two skill files, which beautifact owns and rewrites. It SHALL NOT write through a symlink.
 
 #### Scenario: Framework folder is proposed
 - **WHEN** init runs in a project that contains a framework folder
@@ -37,7 +37,7 @@ Init SHALL detect a framework by its folder, ask to confirm the framework or non
 - **THEN** that file is unchanged under every name, one warning line names it, the other files are written, and the command exits with code 0
 
 #### Scenario: Unusable config stops init
-- **WHEN** `beautyfact/config.json` exists and is a folder or broken JSON
+- **WHEN** `beautifact/config.json` exists and is a folder or broken JSON
 - **THEN** init writes nothing, prints one config error line, and exits with code 0
 
 #### Scenario: Invalid tag shows as div in the skill

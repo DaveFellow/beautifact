@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { globMatcher, jsonDepth, LINK_WORDS, linkedPart, MAX_BYTES, MAX_JSON_DEPTH, symlinkLine, writeGuarded } from './files.js';
 import type { CommandOutput, Config, ConfigChoice, Framework, RootOptions, TypeConfig, WatchAddOptions } from './types.js';
 
-export const CONFIG_PATH = 'beautyfact/config.json';
+export const CONFIG_PATH = 'beautifact/config.json';
 
 const WATCH_LISTS: Record<Framework | 'none', string[]> = {
   none: [],
@@ -48,7 +48,7 @@ export function createConfig(choice: ConfigChoice): Config {
   };
 }
 
-/** The text of `beautyfact/config.json` for a config. */
+/** The text of `beautifact/config.json` for a config. */
 export function configText(config: Config): string {
   return `${JSON.stringify(config, null, 2)}\n`;
 }
@@ -57,7 +57,7 @@ function saveConfig(root: string, config: Config): Promise<string | undefined> {
   return writeGuarded(root, CONFIG_PATH, configText(config));
 }
 
-/** Writes `beautyfact/config.json` under `root` for a framework choice. */
+/** Writes `beautifact/config.json` under `root` for a framework choice. */
 export async function writeConfig(root: string, choice: ConfigChoice): Promise<void> {
   const skipped = await saveConfig(root, createConfig(choice));
   if (skipped !== undefined) throw new Error(skipped);
@@ -140,7 +140,7 @@ export async function loadConfig(root: string): Promise<{ config: Config; text: 
   }
 }
 
-/** `bf watch add <glob>`: adds the pattern to `watch` in `beautyfact/config.json`, once. */
+/** `bf watch add <glob>`: adds the pattern to `watch` in `beautifact/config.json`, once. */
 export async function watchAdd(options: WatchAddOptions): Promise<CommandOutput> {
   const loaded = await loadConfig(options.root);
   if ('line' in loaded) return { lines: [loaded.line] };
@@ -152,7 +152,7 @@ export async function watchAdd(options: WatchAddOptions): Promise<CommandOutput>
   return { lines: [skipped ?? `watching: ${options.pattern}`] };
 }
 
-/** `bf legend`: the compact legend generated from `beautyfact/config.json`. */
+/** `bf legend`: the compact legend generated from `beautifact/config.json`. */
 export async function legend(options: RootOptions): Promise<CommandOutput> {
   const loaded = await loadConfig(options.root);
   if ('line' in loaded) return { lines: [loaded.line] };

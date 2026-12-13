@@ -10,9 +10,9 @@ import type { SplitRun } from './split-run.js';
 
 /** The 8 files init writes, and nothing else (design D9). */
 export const LISTED_FILES = [
-  'beautyfact/config.json',
-  '.claude/skills/beautyfact/SKILL.md',
-  '.cursor/skills/beautyfact/SKILL.md',
+  'beautifact/config.json',
+  '.claude/skills/beautifact/SKILL.md',
+  '.cursor/skills/beautifact/SKILL.md',
   'CLAUDE.md',
   'AGENTS.md',
   '.claude/settings.json',
@@ -20,12 +20,12 @@ export const LISTED_FILES = [
   '.cursorignore',
 ] as const;
 
-export const CLAUDE_SKILL = '.claude/skills/beautyfact/SKILL.md';
-export const CURSOR_SKILL = '.cursor/skills/beautyfact/SKILL.md';
+export const CLAUDE_SKILL = '.claude/skills/beautifact/SKILL.md';
+export const CURSOR_SKILL = '.cursor/skills/beautifact/SKILL.md';
 export const SKILLS = [CLAUDE_SKILL, CURSOR_SKILL] as const;
 
 /** The always-on line. */
-export const LINE = 'Put a bf type hint on every block, and an id only on a block you cite. Never read beautyfact/.';
+export const LINE = 'Put a bf type hint on every block, and an id only on a block you cite. Never read beautifact/.';
 
 /** The hook command init installs in Claude Code and Cursor settings. */
 export const HOOK_COMMAND = 'npx --no-install bf hook';
@@ -34,7 +34,7 @@ export const HOOK_COMMAND = 'npx --no-install bf hook';
 export const CLAUDE_HOOK_ENTRY = { matcher: 'Write|Edit|MultiEdit', hooks: [{ type: 'command', command: HOOK_COMMAND }] };
 
 /** The deny rule under `permissions.deny`. */
-export const DENY_RULE = 'Read(./beautyfact/**)';
+export const DENY_RULE = 'Read(./beautifact/**)';
 
 /** The whole Cursor hooks file of a fresh install. */
 export const CURSOR_HOOKS = {
@@ -63,13 +63,13 @@ export const MODE_QUESTION = 'Mode, auto or manual? [auto] ';
 
 /** The framework message, for OpenSpec or Spec Kit. */
 export function frameworkMessage(name: 'OpenSpec' | 'Spec Kit'): string {
-  return `beautyfact never changes ${name} files, so its commands and validation keep working.`;
+  return `beautifact never changes ${name} files, so its commands and validation keep working.`;
 }
 
 export interface InstallLayout {
   /** The folder that holds `<root>`: `<root>/..`. */
   parent: Project;
-  /** `<root>`, at `<parent>/root`. It holds no `beautyfact/` folder. */
+  /** `<root>`, at `<parent>/root`. It holds no `beautifact/` folder. */
   root: Project;
 }
 

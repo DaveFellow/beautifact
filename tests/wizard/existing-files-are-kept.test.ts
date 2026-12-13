@@ -107,7 +107,7 @@ describe('Existing files are kept', () => {
   });
 
   it('001-S04-T5.2 «Init keeps what a settings file already holds»', async () => {
-    // Test 001-S04-T5.2 «Init keeps what a settings file already holds»: in each file, the old bytes all appear, in their old order (init only inserted text); `.claude/settings.json` parses with `allow` `["Bash(npm test)"]`, `deny` holding `Read(./.env)` and `Read(./beautyfact/**)`, and `PostToolUse` holding the `Bash` entry and the Claude Code hook entry; `.cursor/hooks.json` parses with `afterFileEdit` holding `{"command":"./format.sh"}` and `{"command":"npx --no-install bf hook"}`, and `postToolUse` holding the Cursor entry; `.cursorignore` holds `.env` and `beautyfact/`, one per line
+    // Test 001-S04-T5.2 «Init keeps what a settings file already holds»: in each file, the old bytes all appear, in their old order (init only inserted text); `.claude/settings.json` parses with `allow` `["Bash(npm test)"]`, `deny` holding `Read(./.env)` and `Read(./beautifact/**)`, and `PostToolUse` holding the `Bash` entry and the Claude Code hook entry; `.cursor/hooks.json` parses with `afterFileEdit` holding `{"command":"./format.sh"}` and `{"command":"npx --no-install bf hook"}`, and `postToolUse` holding the Cursor entry; `.cursorignore` holds `.env` and `beautifact/`, one per line
     const bashEntry = { matcher: 'Bash', hooks: [{ type: 'command', command: 'echo done' }] };
     const old = {
       [SETTINGS]: pretty({ permissions: { allow: ['Bash(npm test)'], deny: ['Read(./.env)'] }, hooks: { PostToolUse: [bashEntry] } }),
@@ -131,7 +131,7 @@ describe('Existing files are kept', () => {
     expect(countOf(at(cursor, 'hooks', 'afterFileEdit'), { command: './format.sh' }), 'afterFileEdit holds ./format.sh').toBe(1);
     expect(countOf(at(cursor, 'hooks', 'afterFileEdit'), { command: HOOK_COMMAND }), `afterFileEdit holds ${HOOK_COMMAND}`).toBe(1);
     expect(countOf(at(cursor, 'hooks', 'postToolUse'), CURSOR_TOOL_ENTRY), 'postToolUse holds the Cursor entry').toBe(1);
-    expect(linesOf(root.text('.cursorignore')).filter((line) => line !== ''), '.cursorignore lines').toEqual(['.env', 'beautyfact/']);
+    expect(linesOf(root.text('.cursorignore')).filter((line) => line !== ''), '.cursorignore lines').toEqual(['.env', 'beautifact/']);
   });
 
   it('001-S04-T5.3 «Init keeps what a settings file already holds»', async () => {

@@ -1,7 +1,7 @@
 # Evidence: A1 «Skill token cap»
 date:   2026-12-12T22:38:00Z
 project: C:\bf-demo
-file:   C:\bf-demo\.claude\skills\beautyfact\SKILL.md
+file:   C:\bf-demo\.claude\skills\beautifact\SKILL.md
 copy:   SKILL.md in this folder
 
 ## Measured
@@ -13,7 +13,7 @@ Cursor copy bytes: 814
 Cursor copy matches the Claude Code skill: yes
 
 ## How to check
-In Windows Explorer, right-click C:\bf-demo\.claude\skills\beautyfact\SKILL.md and open Properties.
+In Windows Explorer, right-click C:\bf-demo\.claude\skills\beautifact\SKILL.md and open Properties.
 Size should be 814 bytes, which is at most 4,000 bytes.
 The same file is SKILL.md in this folder.
 

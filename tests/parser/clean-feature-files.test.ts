@@ -4,7 +4,7 @@ import { hasControl, runCli } from '../support/outside-root.js';
 import { makeProject, type Project } from '../support/project.js';
 import { ESC, hasBidiOrSeparator, unsafeText } from '../support/unsafe-text.js';
 
-const FEATURE = 'beautyfact/features/docs-login.feature';
+const FEATURE = 'beautifact/features/docs-login.feature';
 const PHRASE = 'the user fails once more';
 
 /** The T4.5 source, with `when` as the text of the «Fifth failure» `When` step. */
@@ -41,7 +41,7 @@ function whenLinesWithPhrase(lines: string[]): string[] {
 
 describe('Clean feature files', () => {
   it('T28.1 a color escape sequence in a step is kept out of the feature file', async () => {
-    // Test T28.1 «Control character stays out of the feature file»: `beautyfact/features/docs-login.feature` holds no ESC, no `[31m`, and no `[0m`; one `When` line in it holds `the user fails once more`
+    // Test T28.1 «Control character stays out of the feature file»: `beautifact/features/docs-login.feature` holds no ESC, no `[31m`, and no `[0m`; one `When` line in it holds `the user fails once more`
     const project = makeProject({ 'docs/login.md': featureSource(`the user ${ESC}[31mfails${ESC}[0m once more`) });
 
     await runCli(project, ['export', '--feature', 'docs/login.md']);
@@ -54,7 +54,7 @@ describe('Clean feature files', () => {
   });
 
   it('T28.2 control characters, bidi controls, and escape sequences in a step never reach the feature file', async () => {
-    // Test T28.2 «Control character stays out of the feature file»: no line of `beautyfact/features/docs-login.feature` holds a character from `U+0000` to `U+001F` other than tab; no line of it holds `U+007F`, `U+0080` to `U+009F`, `U+202A` to `U+202E`, `U+2066` to `U+2069`, `U+2028`, or `U+2029`; one `When` line in it holds `the user fails once more`; it has the same number of lines as the fresh copy's feature file
+    // Test T28.2 «Control character stays out of the feature file»: no line of `beautifact/features/docs-login.feature` holds a character from `U+0000` to `U+001F` other than tab; no line of it holds `U+007F`, `U+0080` to `U+009F`, `U+202A` to `U+202E`, `U+2066` to `U+2069`, `U+2028`, or `U+2029`; one `When` line in it holds `the user fails once more`; it has the same number of lines as the fresh copy's feature file
     await fc.assert(
       fc.asyncProperty(fc.integer({ min: 1, max: 4 }), unsafeText, async (at, text) => {
         const fails = `${'fails'.slice(0, at)}${text}${'fails'.slice(at)}`;

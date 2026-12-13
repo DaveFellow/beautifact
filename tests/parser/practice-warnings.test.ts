@@ -48,7 +48,7 @@ describe('Practice warnings', () => {
   });
 
   it('T9.2 bf build of a source with a practice warning exits 0 and writes the page', async () => {
-    // Test T9.2 «Must requirement without a task»: the command exits with code 0, and `beautyfact/docs/docs/login.html` is written
+    // Test T9.2 «Must requirement without a task»: the command exits with code 0, and `beautifact/docs/docs/login.html` is written
     const project = makeProject({ 'docs/login.md': mustSource('must') });
 
     const code = await runCli(project, ['build', 'docs/login.md']);
@@ -58,14 +58,14 @@ describe('Practice warnings', () => {
   });
 
   it('T9.3 the practice line is copied to the build log', async () => {
-    // Test T9.3 «Must requirement without a task»: `beautyfact/build.log` contains the same `must-task` line as the report
+    // Test T9.3 «Must requirement without a task»: `beautifact/build.log` contains the same `must-task` line as the report
     const project = makeProject({ 'docs/login.md': mustSource('must') });
 
     const result = await build({ root: project.root, files: ['docs/login.md'] });
 
     const line = result.report.find((entry) => entry.includes('must-task'));
     expect(line).toBeTypeOf('string');
-    expect(project.text('beautyfact/build.log') ?? '').toContain(line ?? '(no must-task line)');
+    expect(project.text('beautifact/build.log') ?? '').toContain(line ?? '(no must-task line)');
   });
 
   it('T9.4 a should requirement gets no must-task line', async () => {

@@ -45,7 +45,7 @@ describe('Practice prompt', () => {
   });
 
   it('001-S03-T2.2 «Practice prompt lists only the failing block»', async () => {
-    // Test 001-S03-T2.2 «Practice prompt lists only the failing block»: `beautyfact/docs/docs/login.html` is written; stdout holds no page markup: no `<html`, no `<article`, and no `<!DOCTYPE`
+    // Test 001-S03-T2.2 «Practice prompt lists only the failing block»: `beautifact/docs/docs/login.html` is written; stdout holds no page markup: no `<html`, no `<article`, and no `<!DOCTYPE`
     const project = makeProject({ 'docs/login.md': SOURCE_P }, MUST_TASK_CONFIG);
 
     const run = await runHook(project, claudeCall(project.path('docs/login.md')));
@@ -58,7 +58,7 @@ describe('Practice prompt', () => {
   });
 
   it('001-S03-T2.3 «Practice prompt lists only the failing block»', async () => {
-    // Test 001-S03-T2.3 «Practice prompt lists only the failing block»: the prompt names `k7m2` and does not name «Notes»; `beautyfact/build.log` holds a missing-hint line that names «Notes»
+    // Test 001-S03-T2.3 «Practice prompt lists only the failing block»: the prompt names `k7m2` and does not name «Notes»; `beautifact/build.log` holds a missing-hint line that names «Notes»
     const project = makeProject({ 'docs/login.md': `${SOURCE_P}${NOTES_TAIL}` }, MUST_TASK_CONFIG);
 
     const run = await runHook(project, claudeCall(project.path('docs/login.md')));

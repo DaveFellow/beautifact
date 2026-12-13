@@ -5,8 +5,8 @@ import { LOGIN_SOURCE, makeProject, pagePathFor } from '../support/project.js';
 import { runSplit } from '../support/split-run.js';
 import { HOOK_CONFIG, pause } from '../support/hook.js';
 
-const LOCK = 'beautyfact/.lock';
-const BREAKER = 'beautyfact/.lock.break';
+const LOCK = 'beautifact/.lock';
+const BREAKER = 'beautifact/.lock.break';
 const PAGE = pagePathFor('docs/login.md');
 const LIMIT_MS = 5_000;
 const STILL_WAITING = `still running after ${LIMIT_MS} ms`;
@@ -18,7 +18,7 @@ function endedPid(): string {
 
 describe('Stale lock while another process holds its breaker', () => {
   it('001-S03-T5.17 «Two rebuilds at once keep both ids»', async () => {
-    // Test 001-S03-T5.17 «Two rebuilds at once keep both ids»: before the removal, the build is still waiting, the page is not written, and both `beautyfact/.lock` and `beautyfact/.lock.break` still exist with unchanged content. Within `5 s` after the removal, the build exits with code 0 and `beautyfact/docs/docs/login.html` is written.
+    // Test 001-S03-T5.17 «Two rebuilds at once keep both ids»: before the removal, the build is still waiting, the page is not written, and both `beautifact/.lock` and `beautifact/.lock.break` still exist with unchanged content. Within `5 s` after the removal, the build exits with code 0 and `beautifact/docs/docs/login.html` is written.
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE }, HOOK_CONFIG);
     const lockContent = endedPid();
     const breakerContent = String(process.ppid);

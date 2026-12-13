@@ -7,7 +7,7 @@ const SESSION_SOURCE = '## Session timeout\n<!-- bf:sec x8r5 -->\n';
 
 describe('Hook and the watch list patterns', () => {
   it('001-S03-T1.8 «Watched write rebuilds with no agent output»', async () => {
-    // Test 001-S03-T1.8 «Watched write rebuilds with no agent output»: `beautyfact/docs/notes.html` exists and holds `x8r5`, and there is no agent output.
+    // Test 001-S03-T1.8 «Watched write rebuilds with no agent output»: `beautifact/docs/notes.html` exists and holds `x8r5`, and there is no agent output.
     const project = makeProject({ 'notes.md': SESSION_SOURCE }, { ...HOOK_CONFIG, watch: ['*.md'] });
 
     const run = await runHook(project, claudeCall(project.path('notes.md')));

@@ -22,7 +22,7 @@ describe('Symlinked install targets', () => {
   });
 
   it('001-S04-T6.2 «Init refuses a symlinked target»', async () => {
-    // Test 001-S04-T6.2 «Init refuses a symlinked target»: `<root>/../shared-claude/` still holds only `settings.json`, with `{}`; `.claude` is still a symlink to `<root>/../shared-claude`; exactly one output line names `.claude/settings.json`, and exactly one names `.claude/skills/beautyfact/SKILL.md`; the other 6 listed files are written, and the command exits with code 0
+    // Test 001-S04-T6.2 «Init refuses a symlinked target»: `<root>/../shared-claude/` still holds only `settings.json`, with `{}`; `.claude` is still a symlink to `<root>/../shared-claude`; exactly one output line names `.claude/settings.json`, and exactly one names `.claude/skills/beautifact/SKILL.md`; the other 6 listed files are written, and the command exits with code 0
     const { root, parent } = makeRoot(OPENSPEC_PROJECT, { 'shared-claude/settings.json': '{}' });
     const shared = parent.path('shared-claude');
     symlinkSync(shared, root.path('.claude'), 'dir');
@@ -34,8 +34,8 @@ describe('Symlinked install targets', () => {
     expect(lstatSync(root.path('.claude')).isSymbolicLink(), '.claude is a symlink').toBe(true);
     expect(readlinkSync(root.path('.claude')), '.claude target').toBe(shared);
     expect(linesNaming(run, '.claude/settings.json'), 'lines naming .claude/settings.json').toHaveLength(1);
-    expect(linesNaming(run, '.claude/skills/beautyfact/SKILL.md'), 'lines naming .claude/skills/beautyfact/SKILL.md').toHaveLength(1);
-    for (const file of otherFiles('.claude/settings.json', '.claude/skills/beautyfact/SKILL.md')) {
+    expect(linesNaming(run, '.claude/skills/beautifact/SKILL.md'), 'lines naming .claude/skills/beautifact/SKILL.md').toHaveLength(1);
+    for (const file of otherFiles('.claude/settings.json', '.claude/skills/beautifact/SKILL.md')) {
       expect(isPlainFile(root, file), `${file} is written`).toBe(true);
     }
     expect(run.code, 'exit code').toBe(0);
@@ -58,19 +58,19 @@ describe('Symlinked install targets', () => {
   });
 
   it('001-S04-T6.4 «Init refuses a symlinked target»', async () => {
-    // Test 001-S04-T6.4 «Init refuses a symlinked target»: `<root>/../outside.json` still holds `{}`; `beautyfact/config.json` is still a symlink to `<root>/../outside.json`; exactly one output line names `beautyfact/config.json`; the other 7 listed files are written, and the command exits with code 0
+    // Test 001-S04-T6.4 «Init refuses a symlinked target»: `<root>/../outside.json` still holds `{}`; `beautifact/config.json` is still a symlink to `<root>/../outside.json`; exactly one output line names `beautifact/config.json`; the other 7 listed files are written, and the command exits with code 0
     const { root, parent } = makeRoot(OPENSPEC_PROJECT, { 'outside.json': '{}' });
     const outside = parent.path('outside.json');
-    mkdirSync(root.path('beautyfact'));
-    symlinkSync(outside, root.path('beautyfact/config.json'), 'file');
+    mkdirSync(root.path('beautifact'));
+    symlinkSync(outside, root.path('beautifact/config.json'), 'file');
 
     const run = await runBfIn(root, FRESH_INSTALL);
 
     expect(parent.text('outside.json'), '<root>/../outside.json').toBe('{}');
-    expect(lstatSync(root.path('beautyfact/config.json')).isSymbolicLink(), 'beautyfact/config.json is a symlink').toBe(true);
-    expect(readlinkSync(root.path('beautyfact/config.json')), 'beautyfact/config.json target').toBe(outside);
-    expect(linesNaming(run, 'beautyfact/config.json'), 'lines naming beautyfact/config.json').toHaveLength(1);
-    for (const file of otherFiles('beautyfact/config.json')) expect(isPlainFile(root, file), `${file} is written`).toBe(true);
+    expect(lstatSync(root.path('beautifact/config.json')).isSymbolicLink(), 'beautifact/config.json is a symlink').toBe(true);
+    expect(readlinkSync(root.path('beautifact/config.json')), 'beautifact/config.json target').toBe(outside);
+    expect(linesNaming(run, 'beautifact/config.json'), 'lines naming beautifact/config.json').toHaveLength(1);
+    for (const file of otherFiles('beautifact/config.json')) expect(isPlainFile(root, file), `${file} is written`).toBe(true);
     expect(run.code, 'exit code').toBe(0);
   });
 });

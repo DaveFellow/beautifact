@@ -94,7 +94,7 @@ describe('Acceptance blocks and diagrams', () => {
   });
 
   it('T4.5 two acceptance blocks export as two Gherkin scenarios', async () => {
-    // Test T4.5 «Acceptance blocks become a feature file»: the file `beautyfact/features/docs-login.feature` contains `Scenario: Fifth failure` and `Scenario: Lock expires`, and each scenario's `Given`, `When`, and `Then` lines
+    // Test T4.5 «Acceptance blocks become a feature file»: the file `beautifact/features/docs-login.feature` contains `Scenario: Fifth failure` and `Scenario: Lock expires`, and each scenario's `Given`, `When`, and `Then` lines
     const project = makeProject({
       'docs/login.md': `### Requirement: Login lockout
 <!-- bf:req k7m2 -->
@@ -116,7 +116,7 @@ WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
 
     await exportFeature({ root: project.root, file: 'docs/login.md' });
 
-    const feature = project.text('beautyfact/features/docs-login.feature');
+    const feature = project.text('beautifact/features/docs-login.feature');
     expect(feature).toBeTypeOf('string');
     const lines = (feature ?? '').split(/\r?\n/).map((line) => line.trim());
     const expected = [
@@ -190,7 +190,7 @@ graph TD; A-->B
   });
 
   it('T4.9 the feature file name is the source path with its folders joined by a dash', async () => {
-    // Test T4.9 «Feature file name comes from the path»: the file `beautyfact/features/openspec-changes-001-demo-specs-auth-spec.feature` exists, and it is the only file in `beautyfact/features/`
+    // Test T4.9 «Feature file name comes from the path»: the file `beautifact/features/openspec-changes-001-demo-specs-auth-spec.feature` exists, and it is the only file in `beautifact/features/`
     const delta = 'openspec/changes/001-demo/specs/auth/spec.md';
     const project = makeProject({
       [delta]: `#### Scenario: Fifth failure
@@ -203,8 +203,8 @@ graph TD; A-->B
 
     await exportFeature({ root: project.root, file: delta });
 
-    expect([...project.snapshot('beautyfact/features').keys()]).toEqual([
-      'beautyfact/features/openspec-changes-001-demo-specs-auth-spec.feature',
+    expect([...project.snapshot('beautifact/features').keys()]).toEqual([
+      'beautifact/features/openspec-changes-001-demo-specs-auth-spec.feature',
     ]);
   });
 });

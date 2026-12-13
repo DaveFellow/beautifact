@@ -6,7 +6,7 @@ import { isInside, traceReads } from '../support/read-trace.js';
 import { link, linkTarget, makeNestedProject, runCli } from '../support/outside-root.js';
 import { idSource, LOGIN_SOURCE, makeProject } from '../support/project.js';
 
-const IDS = 'beautyfact/ids.json';
+const IDS = 'beautifact/ids.json';
 
 /** The T14.1 source: two typed blocks with no id. */
 const IDENTIFY_SOURCE = `### Requirement: Login lockout
@@ -27,7 +27,7 @@ function hintIds(source: string): (string | undefined)[] {
 
 describe('Identify and history through symlinks', () => {
   it('T25.1 identify on a symlink to a file inside the root writes the ids into the target', async () => {
-    // Test T25.1 «Identify writes through an inside symlink»: the bytes of `notes/login.md` equal the fresh copy's `docs/login.md`, so both hints gained ids; `docs/login.md` is still a symlink to `../notes/login.md`; `beautyfact/ids.json` lists both new ids; the output is exactly two `wrote:` lines, and the command exits with code 0
+    // Test T25.1 «Identify writes through an inside symlink»: the bytes of `notes/login.md` equal the fresh copy's `docs/login.md`, so both hints gained ids; `docs/login.md` is still a symlink to `../notes/login.md`; `beautifact/ids.json` lists both new ids; the output is exactly two `wrote:` lines, and the command exits with code 0
     // Windows stores a symlink target with backslash separators; Linux keeps `../notes/login.md`.
     const target = process.platform === 'win32' ? '..\\notes\\login.md' : '../notes/login.md';
     const project = makeProject({ 'notes/login.md': IDENTIFY_SOURCE });
@@ -49,7 +49,7 @@ describe('Identify and history through symlinks', () => {
   });
 
   it('T25.2 identify through a symlinked source folder inside the root writes the ids into the target', async () => {
-    // Test T25.2 «Identify writes through an inside symlink»: both hints in `notes/login.md` now hold an id, and the two ids differ; `beautyfact/ids.json` lists both ids; `docs` is still a symlink to `notes`; the output is exactly two `wrote:` lines, and the command exits with code 0
+    // Test T25.2 «Identify writes through an inside symlink»: both hints in `notes/login.md` now hold an id, and the two ids differ; `beautifact/ids.json` lists both ids; `docs` is still a symlink to `notes`; the output is exactly two `wrote:` lines, and the command exits with code 0
     const project = makeProject({ 'notes/login.md': IDENTIFY_SOURCE });
     link(project, 'docs', 'notes');
 
@@ -69,12 +69,12 @@ describe('Identify and history through symlinks', () => {
   });
 
   it('T25.3 diff does not read a history version whose files are symlinks', async () => {
-    // Test T25.3 «Symlinked history is not read»: no read of a file in `victim/` is attempted; the output is exactly one line. It names a path under `beautyfact/history/` and has no added, changed, removed, or style-only result.; the command exits with code 0
+    // Test T25.3 «Symlinked history is not read»: no read of a file in `victim/` is attempted; the output is exactly one line. It names a path under `beautifact/history/` and has no added, changed, removed, or style-only result.; the command exits with code 0
     const { parent, project } = makeNestedProject({ 'docs/login.md': LOGIN_SOURCE });
     await runCli(project, ['build', 'docs/login.md']);
     project.write('docs/login.md', LOGIN_SOURCE.replace('15 min', '30 min'));
     await runCli(project, ['build', 'docs/login.md']);
-    const stored = [...project.snapshot('beautyfact/history').keys()].filter((path) => /^v0001(\.|$)/.test(basename(path)));
+    const stored = [...project.snapshot('beautifact/history').keys()].filter((path) => /^v0001(\.|$)/.test(basename(path)));
     expect(stored.length, 'files stored for v0001').toBeGreaterThan(0);
     const victim = parent.path('victim');
     mkdirSync(victim, { recursive: true });
@@ -92,7 +92,7 @@ describe('Identify and history through symlinks', () => {
     const victimReads = trace.paths.filter((path) => isInside(path, victimReal) || isInside(path, victim));
     expect(victimReads, 'reads of files in victim/').toEqual([]);
     expect(run.lines, 'printed lines').toHaveLength(1);
-    expect(run.lines[0]).toContain('beautyfact/history/');
+    expect(run.lines[0]).toContain('beautifact/history/');
     expect(run.lines[0]).not.toMatch(/\b(added|changed|removed|style-only)\b/);
     expect(run.code).toBe(0);
   });

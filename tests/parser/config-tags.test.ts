@@ -5,7 +5,7 @@ import { build, type Config } from '../../src/index.js';
 import { attr, classes } from '../support/html.js';
 import { LOGIN_SOURCE, makeProject, pagePathFor, type Project, SHARED_CONFIG } from '../support/project.js';
 
-const CONFIG_PATH = 'beautyfact/config.json';
+const CONFIG_PATH = 'beautifact/config.json';
 const PAGE = pagePathFor('docs/login.md');
 const FORBIDDEN_TAGS = ['script', 'style', 'iframe', 'object', 'embed'];
 
@@ -20,7 +20,7 @@ function diagramConfig(tag: string): Config {
   return { ...SHARED_CONFIG, types: { ...SHARED_CONFIG.types, diagram: { tag, class: ['diagram'] } } };
 }
 
-/** The 1-based line number in `beautyfact/config.json` of the line that sets `"tag"` to `tag`. */
+/** The 1-based line number in `beautifact/config.json` of the line that sets `"tag"` to `tag`. */
 function tagLine(project: Project, tag: string): number {
   const lines = (project.text(CONFIG_PATH) ?? '').split('\n');
   const index = lines.findIndex((line) => line.includes(`"tag": ${JSON.stringify(tag)}`));
@@ -65,7 +65,7 @@ const invalidTag = fc.oneof(
 
 describe('Config tags', () => {
   it('T18.1 a type with the tag script is reported at its config line and renders as a plain div', async () => {
-    // Test T18.1 «Invalid tag is refused»: the report has a line that names `beautyfact/config.json`, the line number of `"tag": "script"`, and the type `diagram`; block `d3k8` is a plain `div` with the class `diagram`; `beautyfact/docs/docs/login.html` is written; the build reports success and exits with code 0
+    // Test T18.1 «Invalid tag is refused»: the report has a line that names `beautifact/config.json`, the line number of `"tag": "script"`, and the type `diagram`; block `d3k8` is a plain `div` with the class `diagram`; `beautifact/docs/docs/login.html` is written; the build reports success and exits with code 0
     const project = makeProject({ 'docs/login.md': DIAGRAM_SOURCE }, diagramConfig('script'));
     const lineNumber = tagLine(project, 'script');
 
@@ -112,7 +112,7 @@ describe('Config tags', () => {
   }, 60_000);
 
   it('T18.3 a rebuild after the tag changes to script replaces the page and renders the diagram as a plain div', async () => {
-    // Test T18.3 «Invalid tag is refused»: the command exits with code 0; `beautyfact/docs/docs/login.html` no longer equals page P, and block `d3k8` in it is a plain `div` with the class `diagram`; the only `script` element on the new page is the parser's JSON index, with `type="application/json"`
+    // Test T18.3 «Invalid tag is refused»: the command exits with code 0; `beautifact/docs/docs/login.html` no longer equals page P, and block `d3k8` in it is a plain `div` with the class `diagram`; the only `script` element on the new page is the parser's JSON index, with `type="application/json"`
     const project = makeProject({ 'docs/login.md': DIAGRAM_SOURCE }, diagramConfig('figure'));
     await runCli(project, ['build', 'docs/login.md']);
     const pageP = project.bytes(PAGE);

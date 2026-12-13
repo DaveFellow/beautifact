@@ -97,16 +97,16 @@ async function buildLocked(options: BuildOptions, files: string[], config: Confi
   if (report.length > 0) {
     const clean = report.map(cleanLine);
     try {
-      const skipped = await writeGuarded(options.root, 'beautyfact/build.log', `${clean.join('\n')}\n`, true);
+      const skipped = await writeGuarded(options.root, 'beautifact/build.log', `${clean.join('\n')}\n`, true);
       if (skipped !== undefined) report.push(skipped);
     } catch (error) {
-      report.push(`E-build ${JSON.stringify('beautyfact/build.log')} cannot be written (${errorMessage(error)})`);
+      report.push(`E-build ${JSON.stringify('beautifact/build.log')} cannot be written (${errorMessage(error)})`);
     }
   }
   return { ok, report: report.map(cleanLine), failing };
 }
 
-/** `bf build <file…>`: writes `beautyfact/docs/<source folders>/<name>.html` for each file. */
+/** `bf build <file…>`: writes `beautifact/docs/<source folders>/<name>.html` for each file. */
 export async function build(options: BuildOptions): Promise<BuildResult> {
   const { ok, report } = await buildDetailed(options);
   return { ok, report };

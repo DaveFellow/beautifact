@@ -68,13 +68,13 @@ function expectOneErrorLine(run: SplitRun, label: string): void {
   expect(isErrorLine(run.err[0] ?? ''), `«${run.err[0] ?? ''}» is an error line (${label})`).toBe(true);
 }
 
-/** The T38.4 layout, with or without the root file `n\..\L\x.md`. `beautyfact/docs/L` links to the empty `<root>/../outside/`. */
+/** The T38.4 layout, with or without the root file `n\..\L\x.md`. `beautifact/docs/L` links to the empty `<root>/../outside/`. */
 function backslashLayout(withBackslashFile: boolean): Layout {
   const files: Record<string, string> = { 'docs/login.md': LOGIN_SOURCE };
   if (withBackslashFile) files[BACKSLASH_FILE] = '## Notes\n<!-- bf:sec x8r5 -->\n\nOpen items\n';
   const layout = makeNestedProject(files, {}, { ...SHARED_CONFIG, watch: ['docs/*.md', '*.md'] });
   mkdirSync(layout.parent.path('outside'), { recursive: true });
-  link(layout.project, 'beautyfact/docs/L', layout.parent.path('outside'));
+  link(layout.project, 'beautifact/docs/L', layout.parent.path('outside'));
   return layout;
 }
 
@@ -109,7 +109,7 @@ async function expectPlanStaleAndOneLoginLine(project: Project, run: SplitRun, l
 
 describe('Dot segments in paths', () => {
   it('T39.1 build refuses an absolute path with a dot segment and writes nothing', async () => {
-    // Test T39.1 «Absolute path with a dot segment is refused»: the error stream is exactly one line, an error, and the standard output is empty; no file is created or changed, so `beautyfact/` gets no page, no history version, no `build.log`, and no `ids.json`; the command exits with code 1
+    // Test T39.1 «Absolute path with a dot segment is refused»: the error stream is exactly one line, an error, and the standard output is empty; no file is created or changed, so `beautifact/` gets no page, no history version, no `build.log`, and no `ids.json`; the command exits with code 1
     const project = projectWithEmptyA(LOGIN_SOURCE);
     const before = tree(project);
 
@@ -118,15 +118,15 @@ describe('Dot segments in paths', () => {
     expectOneErrorLine(run, 'build');
     expect(run.out, 'standard output').toEqual([]);
     expect(changedPaths(before, tree(project)), 'files created or changed').toEqual([]);
-    expect([...tree(project, 'beautyfact').keys()].filter((path) => path.endsWith('.html')), 'pages').toEqual([]);
-    expect(tree(project, 'beautyfact/history').size, 'history versions').toBe(0);
-    expect(project.bytes('beautyfact/build.log'), 'beautyfact/build.log').toBeUndefined();
-    expect(project.bytes('beautyfact/ids.json'), 'beautyfact/ids.json').toBeUndefined();
+    expect([...tree(project, 'beautifact').keys()].filter((path) => path.endsWith('.html')), 'pages').toEqual([]);
+    expect(tree(project, 'beautifact/history').size, 'history versions').toBe(0);
+    expect(project.bytes('beautifact/build.log'), 'beautifact/build.log').toBeUndefined();
+    expect(project.bytes('beautifact/ids.json'), 'beautifact/ids.json').toBeUndefined();
     expect(run.code).toBe(1);
   });
 
   it('T39.2 identify refuses an absolute path with a dot segment and adds no id', async () => {
-    // Test T39.2 «Absolute path with a dot segment is refused»: the error stream is exactly one line, an error, and no `wrote:` line is printed; the bytes of `docs/login.md` are unchanged, and `beautyfact/ids.json` is not created; the command exits with code 1
+    // Test T39.2 «Absolute path with a dot segment is refused»: the error stream is exactly one line, an error, and no `wrote:` line is printed; the bytes of `docs/login.md` are unchanged, and `beautifact/ids.json` is not created; the command exits with code 1
     const project = projectWithEmptyA(IDENTIFY_SOURCE);
     const source = project.bytes('docs/login.md');
 
@@ -135,7 +135,7 @@ describe('Dot segments in paths', () => {
     expectOneErrorLine(run, 'identify');
     expect(run.lines.filter((line) => line.startsWith('wrote:')), 'wrote: lines').toEqual([]);
     expect(project.bytes('docs/login.md'), 'bytes of docs/login.md').toEqual(source);
-    expect(project.bytes('beautyfact/ids.json'), 'beautyfact/ids.json').toBeUndefined();
+    expect(project.bytes('beautifact/ids.json'), 'beautifact/ids.json').toBeUndefined();
     expect(run.code).toBe(1);
   });
 
@@ -145,7 +145,7 @@ describe('Dot segments in paths', () => {
     await runSplit(project, ['build', 'docs/login.md']);
     project.write('docs/login.md', LOGIN_SOURCE.replace('15 min', '30 min'));
     await runSplit(project, ['build', 'docs/login.md']);
-    expect(project.bytes('beautyfact/history/docs/login.md/v0002.md'), 'saved version v0002').toBeDefined();
+    expect(project.bytes('beautifact/history/docs/login.md/v0002.md'), 'saved version v0002').toBeDefined();
     const before = tree(project);
 
     const run = await runSplit(project, ['diff', dotPath(project)]);
@@ -157,15 +157,15 @@ describe('Dot segments in paths', () => {
   });
 
   it('T39.4 export refuses an absolute path with a dot segment and writes no feature file', async () => {
-    // Test T39.4 «Absolute path with a dot segment is refused»: the error stream is exactly one line, an error; no `.feature` file exists under `beautyfact/`, and `beautyfact/feature-sources.json` is not created; no other file is created or changed, and the command exits with code 1
+    // Test T39.4 «Absolute path with a dot segment is refused»: the error stream is exactly one line, an error; no `.feature` file exists under `beautifact/`, and `beautifact/feature-sources.json` is not created; no other file is created or changed, and the command exits with code 1
     const project = projectWithEmptyA(FEATURE_SOURCE);
     const before = tree(project);
 
     const run = await runSplit(project, ['export', '--feature', dotPath(project)]);
 
     expectOneErrorLine(run, 'export');
-    expect([...tree(project, 'beautyfact').keys()].filter((path) => path.endsWith('.feature')), 'feature files').toEqual([]);
-    expect(project.bytes('beautyfact/feature-sources.json'), 'beautyfact/feature-sources.json').toBeUndefined();
+    expect([...tree(project, 'beautifact').keys()].filter((path) => path.endsWith('.feature')), 'feature files').toEqual([]);
+    expect(project.bytes('beautifact/feature-sources.json'), 'beautifact/feature-sources.json').toBeUndefined();
     expect(changedPaths(before, tree(project)), 'files created or changed').toEqual([]);
     expect(run.code).toBe(1);
   });
@@ -226,7 +226,7 @@ describe('Dot segments in paths', () => {
 
   // Skipped on Windows: a backslash there is a folder separator, so it cannot create a file name that holds one.
   it.skipIf(process.platform === 'win32')('T39.7 a refused watched file in build --all is one extra standard output line and exits 0', async () => {
-    // Test T39.7 «Backslash path cannot skip the symlink check»: the standard output has exactly one line more than the fresh copy's, and that line is a warning that names `n\..\L\x.md`; the error stream is empty; `beautyfact/docs/docs/login.html` is written, and `outside/` is still empty; the command exits with code 0
+    // Test T39.7 «Backslash path cannot skip the symlink check»: the standard output has exactly one line more than the fresh copy's, and that line is a warning that names `n\..\L\x.md`; the error stream is empty; `beautifact/docs/docs/login.html` is written, and `outside/` is still empty; the command exits with code 0
     const fresh = await runSplit(backslashLayout(false).project, ['build', '--all']);
     const layout = backslashLayout(true);
     const { parent, project } = layout;
@@ -246,7 +246,7 @@ describe('Dot segments in paths', () => {
   });
 
   it('T39.8 status never touches an outside path stored with a backslash dot segment', async () => {
-    // Test T39.8 «Stored page source with a backslash dot segment is not checked»: no traced call names a path that holds `outside.md`, in either form; the output lists the `docs/plan.md` page as stale and has exactly one other line, which names `beautyfact/docs/docs/login.html`; the command exits with code 0
+    // Test T39.8 «Stored page source with a backslash dot segment is not checked»: no traced call names a path that holds `outside.md`, in either form; the output lists the `docs/plan.md` page as stale and has exactly one other line, which names `beautifact/docs/docs/login.html`; the command exits with code 0
     const { parent, project } = makeNestedProject(
       { 'docs/login.md': LOGIN_SOURCE, 'docs/plan.md': PLAN_SOURCE },
       { 'outside.md': LOGIN_SOURCE },
@@ -267,7 +267,7 @@ describe('Dot segments in paths', () => {
   });
 
   it('T39.9 status refuses a stored source path with a dot segment even when it resolves inside', async () => {
-    // Test T39.9 «Stored page source with a backslash dot segment is not checked»: for each case: no read of `docs/login.md` is attempted; the output lists the `docs/plan.md` page as stale and has exactly one other line, which names `beautyfact/docs/docs/login.html`; it does not list the `docs/login.md` page as stale; the command exits with code 0
+    // Test T39.9 «Stored page source with a backslash dot segment is not checked»: for each case: no read of `docs/login.md` is attempted; the output lists the `docs/plan.md` page as stale and has exactly one other line, which names `beautifact/docs/docs/login.html`; it does not list the `docs/login.md` page as stale; the command exits with code 0
     const cases: [string, (project: Project) => string][] = [
       ['relative with backslashes', () => 'a\\..\\docs\\login.md'],
       ['absolute with forward slashes', (project) => `${project.root}/a/../docs/login.md`],

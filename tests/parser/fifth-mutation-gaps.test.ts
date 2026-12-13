@@ -37,7 +37,7 @@ describe('Mutation gaps, fifth run', () => {
   });
 
   it('T42.2 100,000 characters of a list line followed by a lazy line build within 500 ms', async () => {
-    // Test T42.2 «Large source builds in time»: the build finishes within `500 ms` and `beautyfact/docs/docs/big.html` is written.
+    // Test T42.2 «Large source builds in time»: the build finishes within `500 ms` and `beautifact/docs/docs/big.html` is written.
     const unit = '- a\nb\n';
     const source = unit.repeat(Math.ceil(LENGTH / unit.length)).slice(0, LENGTH);
     expect(source, 'generated source').toHaveLength(LENGTH);

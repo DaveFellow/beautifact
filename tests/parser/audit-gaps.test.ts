@@ -9,7 +9,7 @@ import { idSource, LOGIN_SOURCE, makeProject, pagePathFor, SHARED_CONFIG, type P
 import { isInside, traceReads } from '../support/read-trace.js';
 import { isErrorLine, isWarningLine, namesWord, runSplit } from '../support/split-run.js';
 
-const IDS = 'beautyfact/ids.json';
+const IDS = 'beautifact/ids.json';
 const MANUAL: Config = { ...SHARED_CONFIG, mode: 'manual' };
 const LOGIN_PAGE = pagePathFor('docs/login.md');
 const ESC = '\u001b';
@@ -60,7 +60,7 @@ const LOCK_EXPIRES = `#### Scenario: Lock expires
 - **Then** login is allowed
 `;
 
-const FEATURE = 'beautyfact/features/docs-a-b.feature';
+const FEATURE = 'beautifact/features/docs-a-b.feature';
 
 describe('Audit gaps', () => {
   it('T37.1 identify keeps bytes that are not valid UTF-8 and changes only the hint', async () => {
@@ -82,7 +82,7 @@ describe('Audit gaps', () => {
   });
 
   it('T37.2 status does not read a symlinked page, whether it points outside or inside the root', async () => {
-    // Test T37.2 «Symlinked page is not read by status»: no read of `victim.html` or `notes/login.html` is attempted; the output is exactly one line, a warning that names `beautyfact/docs/docs/login.html`; it does not list the `docs/login.md` page as stale, and the command exits with code 0
+    // Test T37.2 «Symlinked page is not read by status»: no read of `victim.html` or `notes/login.html` is attempted; the output is exactly one line, a warning that names `beautifact/docs/docs/login.html`; it does not list the `docs/login.md` page as stale, and the command exits with code 0
     const cases: [string, (parent: Project, project: Project) => string][] = [
       ['outside the root', (parent) => parent.path('victim.html')],
       ['inside the root', (_parent, project) => project.path('notes/login.html')],
@@ -111,13 +111,13 @@ describe('Audit gaps', () => {
   });
 
   it('T37.3 status does not list or read a symlinked page folder when no other page exists', async () => {
-    // Test T37.3 «Symlinked page is not read by status»: no listing or read of `victim-dir/` or a file in it is attempted; the output is exactly one line, a warning that names `beautyfact/docs/docs`; the command exits with code 0
+    // Test T37.3 «Symlinked page is not read by status»: no listing or read of `victim-dir/` or a file in it is attempted; the output is exactly one line, a warning that names `beautifact/docs/docs`; the command exits with code 0
     const { parent, project } = makeNestedProject({ 'docs/login.md': LOGIN_SOURCE }, {}, MANUAL);
     await build({ root: project.root, files: ['docs/login.md'] });
     project.write('docs/login.md', `${LOGIN_SOURCE}\nA note added by hand.\n`);
     const victim = parent.path('victim-dir');
-    renameSync(project.path('beautyfact/docs/docs'), victim);
-    symlinkSync(victim, project.path('beautyfact/docs/docs'));
+    renameSync(project.path('beautifact/docs/docs'), victim);
+    symlinkSync(victim, project.path('beautifact/docs/docs'));
     const trace = traceListingsAndReads(project.root);
 
     const run = await runCli(project, ['status']);
@@ -126,17 +126,17 @@ describe('Audit gaps', () => {
     expect(accessesInside(trace, victim), 'listings and reads of victim-dir/').toEqual([]);
     expect(run.lines, 'printed lines').toHaveLength(1);
     expect(isWarningLine(run.lines[0] ?? ''), `«${run.lines[0] ?? ''}» is a warning`).toBe(true);
-    expect(run.lines[0]).toContain('beautyfact/docs/docs');
+    expect(run.lines[0]).toContain('beautifact/docs/docs');
     expect(run.code).toBe(0);
   });
 
   it('T37.4 diff refuses a from value that is not exactly a version, before reading any history', async () => {
-    // Test T37.4 «Path outside the root is refused»: for each run: the error stream is exactly one line, an error, and the standard output is empty; there is no added, changed, removed, or style-only result; no file under `beautyfact/history/` or outside `<root>` is read; no file is created or changed, and the command exits with code 1
+    // Test T37.4 «Path outside the root is refused»: for each run: the error stream is exactly one line, an error, and the standard output is empty; there is no added, changed, removed, or style-only result; no file under `beautifact/history/` or outside `<root>` is read; no file is created or changed, and the command exits with code 1
     const { parent, project } = makeNestedProject({ 'docs/login.md': LOGIN_SOURCE });
     await runCli(project, ['build', 'docs/login.md']);
     await runCli(project, ['build', 'docs/login.md']);
-    expect(project.bytes('beautyfact/history/docs/login.md/v0001.md'), 'saved version v0001').toBeDefined();
-    const history = project.path('beautyfact/history');
+    expect(project.bytes('beautifact/history/docs/login.md/v0001.md'), 'saved version v0001').toBeDefined();
+    const history = project.path('beautifact/history');
     const historyReal = realpathSync(history);
     const root = project.root;
     const rootReal = realpathSync(root);
@@ -154,7 +154,7 @@ describe('Audit gaps', () => {
       expect(run.out, `standard output (${label})`).toEqual([]);
       expect(run.lines.filter((line) => /\b(added|changed|removed|style-only)\b/.test(line)), `classifications (${label})`).toEqual([]);
       const historyReads = trace.paths.filter((path) => isInside(path, history) || isInside(path, historyReal));
-      expect(historyReads, `reads under beautyfact/history/ (${label})`).toEqual([]);
+      expect(historyReads, `reads under beautifact/history/ (${label})`).toEqual([]);
       const outsideReads = trace.paths.filter(
         (path) => (isInside(path, parent.root) || isInside(path, realpathSync(parent.root))) && !isInside(path, root) && !isInside(path, rootReal),
       );
@@ -174,7 +174,7 @@ describe('Audit gaps', () => {
       project.write('docs/login.md', source);
       await runCli(project, ['build', 'docs/login.md']);
     }
-    expect(project.text('beautyfact/history/docs/login.md/v0003.md'), 'v0003 equals the source').toBe(v3);
+    expect(project.text('beautifact/history/docs/login.md/v0003.md'), 'v0003 equals the source').toBe(v3);
 
     const run = await runSplit(project, ['diff', 'docs/login.md']);
 
@@ -184,7 +184,7 @@ describe('Audit gaps', () => {
   });
 
   it('T37.6 a variant the type does not have is reported once and adds no event', async () => {
-    // Test T37.6 «Half pair is not guessed»: for each case: exactly one report line names both `tile` and `req`; block `k7m2` has no `data-on` and no `data-call`; `beautyfact/docs/docs/login.html` is written, and the command exits with code 0
+    // Test T37.6 «Half pair is not guessed»: for each case: exactly one report line names both `tile` and `req`; block `k7m2` has no `data-on` and no `data-call`; `beautifact/docs/docs/login.html` is written, and the command exits with code 0
     for (const hint of ['<!-- bf:req/tile k7m2 -->', '<!-- bf:req/tile k7m2|openModal -->']) {
       const project = makeProject({
         'docs/login.md': `### Requirement: Login lockout\n${hint}\nWHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min\n`,
@@ -202,11 +202,11 @@ describe('Audit gaps', () => {
   });
 
   it('T37.7 identify skips a proposal the file already uses even when the registry does not list it', async () => {
-    // Test T37.7 «Typed blocks get ids»: the second hint becomes `<!-- bf:sec p9w3 -->`, and the first is unchanged; the output is exactly one `wrote:` line, and it names `p9w3`; `beautyfact/ids.json` lists `k7m2` and `p9w3`
+    // Test T37.7 «Typed blocks get ids»: the second hint becomes `<!-- bf:sec p9w3 -->`, and the first is unchanged; the output is exactly one `wrote:` line, and it names `p9w3`; `beautifact/ids.json` lists `k7m2` and `p9w3`
     const project = makeProject({
       'docs/login.md': '## Login\n<!-- bf:sec k7m2 -->\n\nUsers sign in.\n\n## Session timeout\n<!-- bf:sec -->\n\nSessions end.\n',
     });
-    expect(project.text(IDS), 'beautyfact/ids.json before identify').toBeUndefined();
+    expect(project.text(IDS), 'beautifact/ids.json before identify').toBeUndefined();
 
     const result = await identify({ root: project.root, files: ['docs/login.md'], newId: idSource(['k7m2', 'p9w3']) });
 
@@ -218,7 +218,7 @@ describe('Audit gaps', () => {
   });
 
   it('T37.8 a fixed duplicate drops its replacement and leaves another file’s replacement alone', async () => {
-    // Test T37.8 «Duplicate id is replaced only on the page»: the `docs/a.md` page gives «Session timeout» the id `x8r5`, and the last build prints no `fixed:` line; `beautyfact/ids.json` holds no replacement for `docs/a.md`; a rebuild of `docs/b.md` still gives «Sign up» the id R
+    // Test T37.8 «Duplicate id is replaced only on the page»: the `docs/a.md` page gives «Session timeout» the id `x8r5`, and the last build prints no `fixed:` line; `beautifact/ids.json` holds no replacement for `docs/a.md`; a rebuild of `docs/b.md` still gives «Sign up» the id R
     const project = makeProject({
       'docs/b.md': '## Login\n<!-- bf:sec m4q1 -->\n\nUsers sign in.\n\n## Sign up\n<!-- bf:sec m4q1 -->\n\nNew users register.\n',
     });
@@ -249,7 +249,7 @@ describe('Audit gaps', () => {
   });
 
   it('T37.9 OSC, CSI with a space, and an unended CSI are removed from the missing-hint line', async () => {
-    // Test T37.9 «Escape sequence in a heading is removed»: for each case: the missing-hint line in the output and in `beautyfact/build.log` holds no ESC; it still holds `after` in cases 1 and 2, and `before` in case 3; in case 1 it holds no `]0;`, and in case 2 no `[0 q`
+    // Test T37.9 «Escape sequence in a heading is removed»: for each case: the missing-hint line in the output and in `beautifact/build.log` holds no ESC; it still holds `after` in cases 1 and 2, and `before` in case 3; in case 1 it holds no `]0;`, and in case 2 no `[0 q`
     const cases: [string, string, string, string | undefined][] = [
       ['OSC closed by ESC \\', `Notes${ESC}]0;x${ESC}\\ after`, 'after', ']0;'],
       ['CSI with a space', `Notes${ESC}[0 q after`, 'after', '[0 q'],
@@ -284,7 +284,7 @@ describe('Audit gaps', () => {
   });
 
   it('T37.17 status prints one orphan line for a page whose source was deleted', async () => {
-    // Test T37.17 «Page whose source was deleted is listed»: the output is exactly one line. It starts with `orphan:` and names `beautyfact/docs/docs/plan.html`. That line is on the standard output, and the command exits with code 0
+    // Test T37.17 «Page whose source was deleted is listed»: the output is exactly one line. It starts with `orphan:` and names `beautifact/docs/docs/plan.html`. That line is on the standard output, and the command exits with code 0
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE, 'docs/plan.md': PLAN_SOURCE }, MANUAL);
     await build({ root: project.root, files: ['docs/login.md', 'docs/plan.md'] });
     project.remove('docs/plan.md');
@@ -299,7 +299,7 @@ describe('Audit gaps', () => {
   });
 
   it('T37.18 a second source with the same feature file name does not overwrite it and is named in one line', async () => {
-    // Test T37.18 «Two sources with the same feature file name»: `beautyfact/features/docs-a-b.feature` keeps the bytes of the first export. It holds «Fifth failure» and not «Lock expires». The second export prints exactly one line, on the standard output, and it names both `docs/a-b.md` and `docs/a/b.md`. The command exits with code 0
+    // Test T37.18 «Two sources with the same feature file name»: `beautifact/features/docs-a-b.feature` keeps the bytes of the first export. It holds «Fifth failure» and not «Lock expires». The second export prints exactly one line, on the standard output, and it names both `docs/a-b.md` and `docs/a/b.md`. The command exits with code 0
     const project = makeProject(
       { 'docs/a-b.md': FIFTH_FAILURE, 'docs/a/b.md': LOCK_EXPIRES },
       { ...SHARED_CONFIG, watch: ['docs/*.md', 'docs/a/*.md'] },
@@ -321,7 +321,7 @@ describe('Audit gaps', () => {
   });
 
   it('T37.19 a second export of the same source rewrites its feature file', async () => {
-    // Test T37.19 «Two sources with the same feature file name»: `beautyfact/features/docs-a-b.feature` now holds `the user fails twice more`. Exit code 0.
+    // Test T37.19 «Two sources with the same feature file name»: `beautifact/features/docs-a-b.feature` now holds `the user fails twice more`. Exit code 0.
     const project = makeProject({ 'docs/a-b.md': FIFTH_FAILURE }, { ...SHARED_CONFIG, watch: ['docs/*.md', 'docs/a/*.md'] });
     await runSplit(project, ['export', '--feature', 'docs/a-b.md']);
     project.write('docs/a-b.md', FIFTH_FAILURE.replace('**When** the user fails once more', '**When** the user fails twice more'));

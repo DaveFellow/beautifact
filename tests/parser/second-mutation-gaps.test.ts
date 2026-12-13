@@ -4,8 +4,8 @@ import { attr, textOf, type HtmlElement } from '../support/html.js';
 import { runCli } from '../support/outside-root.js';
 import { idSource, LOGIN_SOURCE, makeProject, OPENSPEC_WATCH, pagePathFor, SHARED_CONFIG } from '../support/project.js';
 
-const IDS = 'beautyfact/ids.json';
-const CONFIG = 'beautyfact/config.json';
+const IDS = 'beautifact/ids.json';
+const CONFIG = 'beautifact/config.json';
 
 /** The text nodes of `element` joined as they are, with no space added. */
 function rawText(element: HtmlElement): string {
@@ -79,7 +79,7 @@ WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
     await runCli(project, ['build', '--all']);
 
     const expected = ['proposal.md', 'design.md', 'tasks.md', 'specs/spec.md', 'specs/auth/spec.md', 'specs/auth/deep/spec.md'];
-    expect([...project.snapshot('beautyfact/docs').keys()].sort()).toEqual(expected.map((file) => pagePathFor(`${change}/${file}`)).sort());
+    expect([...project.snapshot('beautifact/docs').keys()].sort()).toEqual(expected.map((file) => pagePathFor(`${change}/${file}`)).sort());
   });
 
   it('T36.4 a block moved to another watched file keeps its id before the old file is rebuilt', async () => {
@@ -97,7 +97,7 @@ WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
   });
 
   it('T36.5 a registry entry whose file is not text is ignored with one line', async () => {
-    // Test T36.5 «Malformed id registry is ignored»: exactly one line more than the fresh copy, naming `beautyfact/ids.json`. The registry bytes are unchanged. Exit code 0.
+    // Test T36.5 «Malformed id registry is ignored»: exactly one line more than the fresh copy, naming `beautifact/ids.json`. The registry bytes are unchanged. Exit code 0.
     const registry = '{"ids":{"k7m2":{"title":"Login lockout","file":1,"status":"active"}}}';
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE, [IDS]: registry });
     const fresh = makeProject({ 'docs/login.md': LOGIN_SOURCE });

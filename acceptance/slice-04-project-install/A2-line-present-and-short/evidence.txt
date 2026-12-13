@@ -6,7 +6,7 @@ copy:   CLAUDE.md in this folder
 
 ## Measured
 CLAUDE.md text:
-Put a bf type hint on every block, and an id only on a block you cite. Never read beautyfact/.
+Put a bf type hint on every block, and an id only on a block you cite. Never read beautifact/.
 
 characters: 94
 bytes, including the final newline: 95

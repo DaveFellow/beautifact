@@ -12,7 +12,7 @@ describe('Always-on line and read guard', () => {
   });
 
   it('001-S04-T2.2 «Read of the tool directory is denied»', async () => {
-    // Test 001-S04-T2.2 «Read of the tool directory is denied»: `.claude/settings.json` parses as JSON, and `permissions.deny` holds `Read(./beautyfact/**)` exactly once
+    // Test 001-S04-T2.2 «Read of the tool directory is denied»: `.claude/settings.json` parses as JSON, and `permissions.deny` holds `Read(./beautifact/**)` exactly once
     const { root } = makeRoot();
     await runBfIn(root, FRESH_INSTALL);
 
@@ -22,11 +22,11 @@ describe('Always-on line and read guard', () => {
   });
 
   it('001-S04-T2.3 «Read of the tool directory is denied»', async () => {
-    // Test 001-S04-T2.3 «Read of the tool directory is denied»: `.cursorignore` holds the line `beautyfact/` exactly once
+    // Test 001-S04-T2.3 «Read of the tool directory is denied»: `.cursorignore` holds the line `beautifact/` exactly once
     const { root } = makeRoot();
     await runBfIn(root, FRESH_INSTALL);
 
     const lines = linesOf(root.text('.cursorignore'));
-    expect(lines.filter((line) => line === 'beautyfact/'), 'beautyfact/ lines in .cursorignore').toHaveLength(1);
+    expect(lines.filter((line) => line === 'beautifact/'), 'beautifact/ lines in .cursorignore').toHaveLength(1);
   });
 });

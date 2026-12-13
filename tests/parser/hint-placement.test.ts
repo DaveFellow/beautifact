@@ -24,7 +24,7 @@ function elementWithText(page: Page, text: string): HtmlElement {
 
 describe('Hint placement', () => {
   it('T16.1 a hint above a heading types nothing, and the heading is reported as missing a hint', async () => {
-    // Test T16.1 «Hint above a heading is ignored»: no element has id `k7m2` or the class `card`; the «Login lockout» block has no type from `beautyfact/config.json`; the report has a missing-hint line that names «Login lockout»; the source bytes are unchanged
+    // Test T16.1 «Hint above a heading is ignored»: no element has id `k7m2` or the class `card`; the «Login lockout» block has no type from `beautifact/config.json`; the report has a missing-hint line that names «Login lockout»; the source bytes are unchanged
     const project = makeProject({
       'docs/login.md': `<!-- bf:req k7m2 -->
 ### Requirement: Login lockout
@@ -69,7 +69,7 @@ ${LOCKOUT_BODY}
   });
 
   it('T16.3 a hint under one heading and above the next types only the first heading', async () => {
-    // Test T16.3 «Hint above a heading counts for the heading above it»: element `k7m2` is an `article` that contains «Requirement: Login lockout» and not «Session timeout»; the «Session timeout» block has no type from `beautyfact/config.json`; the report has a missing-hint line that names «Session timeout»
+    // Test T16.3 «Hint above a heading counts for the heading above it»: element `k7m2` is an `article` that contains «Requirement: Login lockout» and not «Session timeout»; the «Session timeout» block has no type from `beautifact/config.json`; the report has a missing-hint line that names «Session timeout»
     const project = makeProject({
       'docs/login.md': `### Requirement: Login lockout
 <!-- bf:req k7m2 -->

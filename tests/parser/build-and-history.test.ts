@@ -22,21 +22,21 @@ describe('Build and history', () => {
     );
   }, 60_000);
 
-  it('T6.3 the page mirrors the source path and the build writes only under beautyfact/', async () => {
-    // Test T6.3 «Mirrored page and unchanged source»: the page is `beautyfact/docs/docs/login.html`, and every path the build creates or changes is under `beautyfact/`
+  it('T6.3 the page mirrors the source path and the build writes only under beautifact/', async () => {
+    // Test T6.3 «Mirrored page and unchanged source»: the page is `beautifact/docs/docs/login.html`, and every path the build creates or changes is under `beautifact/`
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE });
     const before = project.snapshot();
 
     await build({ root: project.root, files: ['docs/login.md'] });
 
     const after = project.snapshot();
-    expect(after.has('beautyfact/docs/docs/login.html')).toBe(true);
+    expect(after.has('beautifact/docs/docs/login.html')).toBe(true);
     const touched = [...new Set([...before.keys(), ...after.keys()])].filter((path) => {
       const old = before.get(path);
       const now = after.get(path);
       return old === undefined || now === undefined || !old.equals(now);
     });
-    expect(touched.filter((path) => !path.startsWith('beautyfact/'))).toEqual([]);
+    expect(touched.filter((path) => !path.startsWith('beautifact/'))).toEqual([]);
   });
 
   it('T6.4 the same source and config build byte-identical pages', async () => {
@@ -58,7 +58,7 @@ describe('Build and history', () => {
   }, 60_000);
 
   it('T6.5 a rebuild saves the previous source and page in history', async () => {
-    // Test T6.5 «Rebuild keeps the previous pair»: `beautyfact/history/` holds the first source bytes and the first page bytes
+    // Test T6.5 «Rebuild keeps the previous pair»: `beautifact/history/` holds the first source bytes and the first page bytes
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE });
     await build({ root: project.root, files: ['docs/login.md'] });
     const firstSource = project.bytes('docs/login.md');
@@ -67,7 +67,7 @@ describe('Build and history', () => {
 
     await build({ root: project.root, files: ['docs/login.md'] });
 
-    const history = [...project.snapshot('beautyfact/history').values()];
+    const history = [...project.snapshot('beautifact/history').values()];
     expect(firstPage, 'first page is written').toBeDefined();
     expect(history.some((file) => firstSource !== undefined && file.equals(firstSource))).toBe(true);
     expect(history.some((file) => firstPage !== undefined && file.equals(firstPage))).toBe(true);

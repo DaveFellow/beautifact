@@ -22,8 +22,8 @@ paths:
 
 ## Layers
 
-1. `src/`: the parser, the lint, and the `bf` command. It reads Markdown and writes only under `beautyfact/`.
-2. `beautyfact/`: config, pages, history, and the log when the tool runs. Library source does not live here.
+1. `src/`: the parser, the lint, and the `bf` command. It reads Markdown and writes only under `beautifact/`.
+2. `beautifact/`: config, pages, history, and the log when the tool runs. Library source does not live here.
 3. `tests/`: the only place tests live.
 
 Rules:

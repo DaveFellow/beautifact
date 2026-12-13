@@ -9,11 +9,11 @@ The parser turns hinted Markdown into one HTML page, with stable ids, lint, hist
 ## ADDED Requirements
 
 ### Requirement: Build writes a page
-A build SHALL write one HTML page under `beautyfact/docs/`, in the same folders as the source, with the source's `.md` replaced by `.html` (`specs/auth/spec.md` becomes `beautyfact/docs/specs/auth/spec.html`). It SHALL NOT write the source, and lint SHALL NOT either. The same source and the same config SHALL produce byte-identical HTML. A build of 1000 blocks SHALL finish within 500 ms. A source with one line of 100,000 characters SHALL also build within 500 ms, whatever the line holds, including a line that starts like a hint, a heading, or a code fence. A source of 100,000 characters made of any lines SHALL also build within 500 ms. List nesting SHALL stop at 32 levels, and deeper list markers SHALL stay text. No source content SHALL make a build fail: the page SHALL be written and the command SHALL exit with code 0. The hook that calls a build SHALL add at most 1 s per write. Every file the tool creates SHALL live in the tool directory.
+A build SHALL write one HTML page under `beautifact/docs/`, in the same folders as the source, with the source's `.md` replaced by `.html` (`specs/auth/spec.md` becomes `beautifact/docs/specs/auth/spec.html`). It SHALL NOT write the source, and lint SHALL NOT either. The same source and the same config SHALL produce byte-identical HTML. A build of 1000 blocks SHALL finish within 500 ms. A source with one line of 100,000 characters SHALL also build within 500 ms, whatever the line holds, including a line that starts like a hint, a heading, or a code fence. A source of 100,000 characters made of any lines SHALL also build within 500 ms. List nesting SHALL stop at 32 levels, and deeper list markers SHALL stay text. No source content SHALL make a build fail: the page SHALL be written and the command SHALL exit with code 0. The hook that calls a build SHALL add at most 1 s per write. Every file the tool creates SHALL live in the tool directory.
 
 #### Scenario: Mirrored page and unchanged source
 - **WHEN** a build runs on hinted Markdown
-- **THEN** the page exists under `beautyfact/docs/` at the source's folders with a `.html` name, and the source bytes are unchanged
+- **THEN** the page exists under `beautifact/docs/` at the source's folders with a `.html` name, and the source bytes are unchanged
 
 #### Scenario: Same input same page
 - **WHEN** a build runs twice on the same source and the same config
@@ -93,11 +93,11 @@ The tool SHALL write only under the tool directory, except that the identify com
 - **THEN** that file's watch list is not used, one warning line is printed, and the command exits with code 0
 
 #### Scenario: Symlinked feature owner record is not read
-- **WHEN** `beautyfact/feature-sources.json` is a symlink to a file outside the project root and export runs
+- **WHEN** `beautifact/feature-sources.json` is a symlink to a file outside the project root and export runs
 - **THEN** that file is not read, it counts as empty, one warning line is printed, and the command exits with code 0
 
 #### Scenario: Backslash path cannot skip the symlink check
-- **WHEN** a watched file is named `n\..\L\x.md`, `beautyfact/docs/L` is a symlink to a folder outside the project root, and a build of all files runs
+- **WHEN** a watched file is named `n\..\L\x.md`, `beautifact/docs/L` is a symlink to a folder outside the project root, and a build of all files runs
 - **THEN** nothing is written outside the project root, one warning line on the standard output names that file, the other files build, and the command exits with code 0
 - **AND** this applies on Linux, where a file name can hold a backslash
 - **AND** on Windows a backslash always separates folders, so this behavior is not verified

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Cursor adapter for the beautyfact Claude Code hooks.
+"""Cursor adapter for the beautifact Claude Code hooks.
 
 Translates Cursor hook JSON into the tool_input.file_path shape the kit
 expects, and Cursor's additional_context back out. Project policy on top
 of automatic mode:
 
 - A spec (specs.md or spec.md) is never mirrored. A change asks the
-  subagent to apply the beautyfact format to that file itself.
+  subagent to apply the beautifact format to that file itself.
 - Any other review document with no mirror yet asks for the mirror, then
   for the agent to stop so the user can read and approve it.
 - A later change to one of those documents asks for the mirror to be updated.
@@ -20,9 +20,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 HOOKS = {
-    "companion": ROOT / ".claude" / "hooks" / "beautyfact_companion.py",
-    "check": ROOT / ".claude" / "hooks" / "beautyfact_check.py",
-    "guard": ROOT / ".claude" / "hooks" / "beautyfact_read_guard.py",
+    "companion": ROOT / ".claude" / "hooks" / "beautifact_companion.py",
+    "check": ROOT / ".claude" / "hooks" / "beautifact_check.py",
+    "guard": ROOT / ".claude" / "hooks" / "beautifact_read_guard.py",
 }
 # Kit review names, plus this project's root spec.
 ROOT_REVIEW = {
@@ -101,7 +101,7 @@ def root_review(path: Path) -> bool:
     return (
         len(parts) == 1
         and path.suffix.lower() == ".md"
-        and not path.stem.endswith("_beautyfact")
+        and not path.stem.endswith("_beautifact")
         and path.name.lower() in ROOT_REVIEW
     )
 
@@ -109,15 +109,15 @@ def root_review(path: Path) -> bool:
 def is_spec(path: Path) -> bool:
     return (
         path.suffix.lower() == ".md"
-        and not path.stem.endswith("_beautyfact")
+        and not path.stem.endswith("_beautifact")
         and path.name.lower() in {"spec.md", "specs.md"}
     )
 
 
 def spec_message(target: str) -> str:
     return (
-        f"Spec changed: {target}. Do not write a _beautyfact.md mirror of this spec. "
-        "Delegate to the bflegacy subagent to apply the beautyfact format to this file itself. "
+        f"Spec changed: {target}. Do not write a _beautifact.md mirror of this spec. "
+        "Delegate to the bflegacy subagent to apply the beautifact format to this file itself. "
         "Pass the path, not the file body. The skill is .claude/skills/bflegacy/SKILL.md. "
         "Leave every other file untouched."
     )
@@ -127,15 +127,15 @@ def root_message(target: str) -> str:
     path = Path(target)
     if not root_review(path) or is_spec(path):
         return ""
-    companion = path.with_name(path.stem + "_beautyfact" + path.suffix)
+    companion = path.with_name(path.stem + "_beautifact" + path.suffix)
     need = (
-        f"Its beautyfact mirror {companion} already exists: ask the subagent to update it. "
+        f"Its beautifact mirror {companion} already exists: ask the subagent to update it. "
         if companion.is_file()
-        else f"A beautyfact mirror is required at {companion}. "
+        else f"A beautifact mirror is required at {companion}. "
     )
     return (
         f"Artifact written: {target}. {need}"
-        "Do not write it yourself and do not read the beautyfact examples. "
+        "Do not write it yourself and do not read the beautifact examples. "
         "ALWAYS delegate to the bflegacy subagent and wait for it "
         "(Cursor: Task tool, subagent_type bflegacy, foreground). "
         f"Pass paths, not the file body: source {target}, destination {companion}, "
@@ -151,14 +151,14 @@ def apply_policy(ctx: str) -> str:
         ctx += UPDATE
     elif "mirror is required" in ctx:
         ctx += NEW
-    if "beautyfact subagent" in ctx and "generalPurpose" not in ctx:
+    if "beautifact subagent" in ctx and "generalPurpose" not in ctx:
         ctx += FALLBACK
     return ctx
 
 
 def claim(kind: str, path: str) -> bool:
     """Drop a second hook event for the same file a moment later."""
-    folder = ROOT / ".beautyfact"
+    folder = ROOT / ".beautifact"
     folder.mkdir(exist_ok=True)
     stamp = folder / "cursor-hook-stamp"
     now = time.time()

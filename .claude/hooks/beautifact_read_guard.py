@@ -1,6 +1,6 @@
-"""PostToolUse hook: the source is mandatory, the beautyfact mirror never replaces it.
+"""PostToolUse hook: the source is mandatory, the beautifact mirror never replaces it.
 
-Runs after Read. A `_beautyfact.md` file repeats its source file's content in a
+Runs after Read. A `_beautifact.md` file repeats its source file's content in a
 different, usually longer format (diagrams added, nothing cut) meant for human
 reading, so it has no advantage for an agent. This is a safety net for when an agent
 reads the mirror without reading the source: through additionalContext, it tells the
@@ -13,7 +13,7 @@ import json
 import sys
 from pathlib import Path
 
-SUFFIX = "_beautyfact"
+SUFFIX = "_beautifact"
 
 
 def main() -> None:
@@ -30,7 +30,7 @@ def main() -> None:
         if not source.is_file():
             return
         message = (
-            f"{path.name} is the beautyfact (human-readable) mirror of {source.name}, made for human "
+            f"{path.name} is the beautifact (human-readable) mirror of {source.name}, made for human "
             f"reading and with no advantage for you. It does not replace {source.name}: you still "
             f"have to read {source.name}, the actual source, before relying on this content."
         )
@@ -39,7 +39,7 @@ def main() -> None:
         if not companion.is_file():
             return
         message = (
-            f"{path.name} has a beautyfact mirror at {companion.name}, kept for human reading only "
+            f"{path.name} has a beautifact mirror at {companion.name}, kept for human reading only "
             f"(it has no advantage for you). You already have the content from {path.name}; you do "
             f"not need to also read {companion.name} (only the bflegacy subagent updating it does)."
         )

@@ -1,6 +1,6 @@
 # Pattern: overview with ▓ bars: decision map, threat table
 
-Excerpt from a real `_beautyfact` file. Copy the shape, not the content.
+Excerpt from a real `_beautifact` file. Copy the shape, not the content.
 
 ## 3. 🗺️ Decision map
 

@@ -1,0 +1,26 @@
+# Tasks
+
+## 1. Slice 1 · Open tags and live diagrams
+
+- **Status:** pending
+- **Delivers:** `config` › «One config»; `hints` › «Live diagram»
+- **Depends on:** nothing
+
+- [ ] 1.1 Accept any tag that matches the tag pattern, including script, style, iframe, object, and embed. Keep the report for a tag that does not match.
+- [ ] 1.2 Write an SVG in a diagram block as live markup, with no checks.
+- [ ] 1.3 Write a `mermaid` fence in a diagram block as escaped source inside `<pre class="mermaid">`.
+- [ ] 1.4 Keep raw HTML outside a diagram block, code fences, and inline code escaped.
+- [ ] 1.5 Update `specs.md` RF-09 and RF-13, and their acceptance criteria, to match.
+
+## 2. Slice 2 · Page assets and trusted sources
+
+- **Status:** pending
+- **Delivers:** `config` › «Page assets», «Trusted sources»; `parser` › «Offline build»
+- **Depends on:** nothing
+
+- [ ] 2.1 Read `assets` and write one head tag per entry, in list order, for string and object entries with their defaults.
+- [ ] 2.2 Adjust each relative asset path for the page's folder, starting from the tool directory.
+- [ ] 2.3 Report and skip entries with the wrong shape. Write odd entries with one warning line each.
+- [ ] 2.4 Read `trustedSources`, skip untrusted web assets with one warning line, and write the Content-Security-Policy for a restrictive list.
+- [ ] 2.5 Keep the build offline: never read or fetch an asset.
+- [ ] 2.6 Update `specs.md` RNF-04 and its acceptance criteria to match.

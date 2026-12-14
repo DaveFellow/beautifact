@@ -1,6 +1,6 @@
 # Pattern: UI spec: a modal mockup that copies the real layout, and 💬 on every literal UI string
 
-Excerpt from a real `_beautyfact` file. Copy the shape, not the content.
+Excerpt from a real `_beautifact` file. Copy the shape, not the content.
 
 ### ✅ En ambos casos 🔗 [L50–L61](Honsuki%20Specs.md#L50)
 

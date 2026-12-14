@@ -1,6 +1,6 @@
 # Pattern: entries with an ID, a title, a link and labeled lines
 
-Excerpt from a real `_beautyfact` file. Copy the shape, not the content.
+Excerpt from a real `_beautifact` file. Copy the shape, not the content.
 
 ## 4. 🧱 Foundations
 

@@ -1,21 +1,21 @@
 ---
 name: bflegacy
-description: Procedure for the bflegacy subagent. It generates spec, plan/design, task list, and test list artifacts in a segmented, light format with diagrams (Mermaid or ASCII), and the `<name>_beautyfact.md` mirror of a Markdown artifact (OpenSpec, Spec Kit, or plain docs). Any other agent delegates that process to the bflegacy subagent and does not execute this skill.
+description: Procedure for the bflegacy subagent. It generates spec, plan/design, task list, and test list artifacts in a segmented, light format with diagrams (Mermaid or ASCII), and the `<name>_beautifact.md` mirror of a Markdown artifact (OpenSpec, Spec Kit, or plain docs). Any other agent delegates that process to the bflegacy subagent and does not execute this skill.
 ---
 
-# Beautyfact
+# Beautifact
 
 **Who executes this.** Only the bflegacy subagent. If your instructions name you that subagent, follow the rest of this file and do not delegate. Any other agent stops here: delegate once, in the foreground, to the bflegacy subagent (`subagent_type: bflegacy`), pass the request and the file paths, and wait. Do not read the examples. Do not write the file.
 
 **Diagram style: Mermaid.** Diagram rules: `references/diagrams-mermaid.md`. Examples: `references/examples-mermaid/`.
 
-**Hard rule: mechanical work stays in the tool.** Counting characters, aligning columns, checking a line's width, checking that a link's file and line exist, wrapping « » in bold, and rewriting a short arrow to `──▶` are mechanical. `beautyfact_check.py` does them. Run that script. Do not read its source. Do not reimplement it in a shell script, a private checker, or by printing indexes. Do not measure again something the script already reported. The same rule covers every mechanical task: if a script or hook already does it, run that and do not redo it by hand. After it runs, change only the lines it names.
+**Hard rule: mechanical work stays in the tool.** Counting characters, aligning columns, checking a line's width, checking that a link's file and line exist, wrapping « » in bold, and rewriting a short arrow to `──▶` are mechanical. `beautifact_check.py` does them. Run that script. Do not read its source. Do not reimplement it in a shell script, a private checker, or by printing indexes. Do not measure again something the script already reported. The same rule covers every mechanical task: if a script or hook already does it, run that and do not redo it by hand. After it runs, change only the lines it names.
 
-The four artifacts (spec, plan/design, task list, test list) share one style and are linked by IDs. A `_beautyfact` version of an existing artifact uses the same style. The core rules below are source-agnostic; format-specific mappings live in `references/source-formats.md` (OpenSpec, Spec Kit).
+The four artifacts (spec, plan/design, task list, test list) share one style and are linked by IDs. A `_beautifact` version of an existing artifact uses the same style. The core rules below are source-agnostic; format-specific mappings live in `references/source-formats.md` (OpenSpec, Spec Kit).
 
 **Clarity of the information is king.** When a rule here (size, line count, one diagram per section) conflicts with making the information clear and complete, clarity wins.
 
-**Style examples (mandatory step).** The quality of a `_beautyfact` file comes from copying real examples. Before writing anything:
+**Style examples (mandatory step).** The quality of a `_beautifact` file comes from copying real examples. Before writing anything:
 1. List the sections of the source and the pattern each one has (use the table below).
 2. Read the diagram rules file and EVERY example file the table gives for those patterns, plus `opener.md` and `entries.md` always, in one batch, from the example folder the diagram style names (each is about 1 KB; reading fewer than the table says is the main cause of poor output).
 3. If the source is an OpenSpec or Spec Kit artifact, also read `references/source-formats.md`: it says which diagram to draw for each source section (a small diagram per decision, trees for capabilities and impact). Skipping it makes the file much less graphic.
@@ -46,13 +46,13 @@ Copy their shape: a short summary, a diagram for every structured section, entri
 2. **Segmented.** Numbered sections (`## N. Title`) and emoji subsections (`### 🔄 Title`). No walls of text.
 3. **Graphic before prose.** Every section with structure (flow, relation, hierarchy, sequence, states) gets a diagram; prose only complements what the diagram does not say.
 4. **Complement, do not repeat.** After the diagram, add 2–5 bullets with what is missing (rules, limits, risks, indexes, decisions). Do not explain in text what the drawing already shows.
-5. **Size.** Aim for ~200 lines per generated artifact. If it goes over, cut tables to bullets, merge sections, and drop low-value detail. If the user asks for «normal» or «short», lower the detail without dropping the format. This limit never applies to a `_beautyfact` version, which must keep everything (see its rules).
+5. **Size.** Aim for ~200 lines per generated artifact. If it goes over, cut tables to bullets, merge sections, and drop low-value detail. If the user asks for «normal» or «short», lower the detail without dropping the format. This limit never applies to a `_beautifact` version, which must keep everything (see its rules).
 6. **Language.** The user's language (default English, per the project rules). IDs and code paths stay as they are. When converting an existing artifact, use the artifact's own language.
-7. **Delivery.** A Markdown file. A `_beautyfact` version goes next to its original; anything else goes where the user asks. Diagrams in code blocks.
+7. **Delivery.** A Markdown file. A `_beautifact` version goes next to its original; anything else goes where the user asks. Diagrams in code blocks.
 
 ## Notation (always apply)
 
-Apply these in every artifact and every `_beautyfact` version, even when the source or the project has none of them. They belong to this format, not to the project.
+Apply these in every artifact and every `_beautifact` version, even when the source or the project has none of them. They belong to this format, not to the project.
 
 - **Icons in headings:** every section and subsection heading starts with an emoji (`## 3. 🧭 Decisions`, `### 🔄 Flow`).
 - **Legend:** right under the title, one line naming the icons the document uses, for example `**Legend:** 🔗 source line · 💬 exact UI text · 📌 rule · ⚠️ edge case`. List only icons that appear; add the project's own (🖼️ design reference…).
@@ -100,22 +100,22 @@ Rules:
 - Each criterion carries its ID (`CA-xx`) and the RF/RNF it covers in parentheses.
 - Each criterion produces at least one `TC-xx` row in the test list, without rewriting it.
 
-## The `_beautyfact` version of an existing artifact
+## The `_beautifact` version of an existing artifact
 
 The user or a hook asks for it; this subagent writes it. It is a visual redesign of the same content, not a new artifact, and works for any source format.
 
 ```text
- specs/foo.md  ──▶  specs/foo_beautyfact.md
- (original, untouched)   (same content, beautyfact format)
+ specs/foo.md  ──▶  specs/foo_beautifact.md
+ (original, untouched)   (same content, beautifact format)
 ```
 
-- Write the file next to the original, with the suffix `_beautyfact` before `.md`. Do not touch the original.
+- Write the file next to the original, with the suffix `_beautifact` before `.md`. Do not touch the original.
 - Keep every ID, requirement, decision, and criterion; add no new content and invent nothing that is missing.
 - Apply the principles and the diagram rules (numbered sections, diagram + 2–5 bullets). The ~200-line limit yields to the completeness rule below.
 - If the original is very short or has no structure to draw, keep only the segmented format and do not force diagrams.
-- An `_beautyfact` version never generates another version.
+- An `_beautifact` version never generates another version.
 
-### Writing rules for the `_beautyfact` version
+### Writing rules for the `_beautifact` version
 
 ```text
  original ──▶ each section ──▶ 🔗 Source + summary + diagram + entries
@@ -132,21 +132,21 @@ The user or a hook asks for it; this subagent writes it. It is a visual redesign
   - Source headings, numbering, wording and cross-references ("see section 19") are kept; nothing is renamed or paraphrased, and apart from the one-line header under the title (see `opener.md`) no sentence says what the file is.
   - Bullets repeat nothing the diagram already holds in full. When a diagram holds an item's whole text (a tree with two-line entries), the bullets add only what it lacks; when it holds only labels, the bullets carry the full text.
   - A diagram that belongs to one entry goes before the entry line, never between the entry line and its sub-bullets (that breaks the list).
-- **Source link per section.** Under each heading, `🔗 Source: [file.md L13–L18](file.md#L13)`. Paths are relative to the `_beautyfact` file. The href is always the range's *start* line only (`#L13`, never `#L13-L18`, which VS Code and Cursor do not jump to); the full range stays in the visible text.
+- **Source link per section.** Under each heading, `🔗 Source: [file.md L13–L18](file.md#L13)`. Paths are relative to the `_beautifact` file. The href is always the range's *start* line only (`#L13`, never `#L13-L18`, which VS Code and Cursor do not jump to); the full range stays in the visible text.
 - **Link per point, beside the title.** Each acceptance criterion (WHEN/THEN or Given/When/Then) and each entry with an ID (`D1`, `T-03`, `FR-001`, `Q1`…) keeps its title as is and carries `🔗 [L62](file.md#L62)` or `🔗 [L81–L84](file.md#L81)` next to it (same rule: the href is the start line, the range is only in the text).
   - Examples: `- 🎯 **Add a unit** 🔗 [L62](source.md#L62)` · `- [ ] D1 🧭 «**Writer**» ownership 🔗 [L81–L84](source.md#L81)` (the checkbox only because that source has one).
   - An item without a title: `- ❓ Q1 🔗 [L148](source.md#L148): text`.
 - **Summary before the diagram.** If a section has only a diagram (no bullets or entries that explain it), put a 1–3 line paragraph BEFORE the diagram saying what it shows.
 - **Language of the original.** An English original stays in English.
-- **Run the relink script first, every time.** Before writing a mirror, new or existing, run `beautyfact_relink.py <file_beautyfact.md>` (next to `beautyfact_check.py`; do not read its source). It records the source version the mirror will follow, shifts every source link of an existing mirror to the new line numbers, and prints a verdict:
+- **Run the relink script first, every time.** Before writing a mirror, new or existing, run `beautifact_relink.py <file_beautifact.md>` (next to `beautifact_check.py`; do not read its source). It records the source version the mirror will follow, shifts every source link of an existing mirror to the new line numbers, and prints a verdict:
   - `no snapshot` or `rewrite`: write the whole mirror as above.
   - `unchanged`: nothing to do; report the path.
   - `edit`: read the mirror (it already has the new link numbers; you already have the source), plus the examples for the patterns of the listed sections. Edit only the listed «**sections to update**» and place any change no link covers in the section it belongs to. Every writing rule above still applies to each edited section. Then update what depends on the whole file: the legend's icons, and any count, overview, or coverage diagram that the change makes wrong. If the edits would touch most sections, write the whole mirror instead.
-- **Verified by a script.** Run `beautyfact_check.py` on the file you wrote (see the hard rule at the top). It fixes bold « » and the `──▶` arrows by itself and names every other problem it finds. `ok` means done.
+- **Verified by a script.** Run `beautifact_check.py` on the file you wrote (see the hard rule at the top). It fixes bold « » and the `──▶` arrows by itself and names every other problem it finds. `ok` means done.
 
 
 ## Load on demand
 
 - **Writing a spec, plan/design, task list, or test list from scratch:** read `references/generate.md` (templates, traceability, workflow, adjustments).
 - **Converting an artifact and its format is OpenSpec or Spec Kit:** read `references/source-formats.md` (which diagram fits each source section).
-- **Always, before writing a `_beautyfact` file:** the diagram rules file and the matching example files from the folder the diagram style names (table at the top of this file).
+- **Always, before writing a `_beautifact` file:** the diagram rules file and the matching example files from the folder the diagram style names (table at the top of this file).

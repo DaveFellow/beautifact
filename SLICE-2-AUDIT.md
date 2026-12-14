@@ -58,12 +58,12 @@ Each is a place where a wrong implementation would still pass every test. The pl
 
 - [ ] G1 🔒 «Stale page» · a symlinked page or page folder
   - 🔎 **Evidence:** `src/commands.ts` lines 110 to 112 never run in the suite.
-  - 📥 **Input:** `beautyfact/docs/docs/login.html` is a symlink to a file outside the root. In a second case, `beautyfact/docs/docs` is a symlink to a folder.
+  - 📥 **Input:** `beautifact/docs/docs/login.html` is a symlink to a file outside the root. In a second case, `beautifact/docs/docs` is a symlink to a folder.
   - 🎯 **Expected output:** status prints one warning line naming the link, reads nothing through it, and exits with code 0.
 - [ ] G2 🔒 «Diff» · a version name that carries a path
   - 🔎 **Evidence:** removing either anchor of the version pattern survives (`src/commands.ts` line 178).
   - 📥 **Input:** `bf diff docs/login.md --from v0001/../../x`, then `--from v00012`, then `--from xv0001`.
-  - 🎯 **Expected output:** one `E-bad-version` line each, exit code 1, and no file outside `beautyfact/history/` is read.
+  - 🎯 **Expected output:** one `E-bad-version` line each, exit code 1, and no file outside `beautifact/history/` is read.
 - [ ] G3 «Diff» · three saved versions
   - 🔎 **Evidence:** replacing "the last version" with "the second version" survives (lines 193 and 197). No test saves more than two.
   - 📥 **Input:** `v0001`, `v0002`, `v0003` exist, and the source equals `v0003`.
@@ -108,8 +108,8 @@ The code already chose an answer for each. No scenario states it, so no test hol
   - 🅱️ Print one line, such as `orphan: <page>`.
   - ⭐ **Recommended:** 🅱️. A page with no source is exactly what a reviewer needs to know about.
 - [ ] Q4 ❓ What if two sources map to the same output file?
-  - 🔎 **Probe:** `docs/a` and `docs/a.md` both write `beautyfact/docs/docs/a.html`. The second replaces the first with no line.
-  - 🔎 **Probe:** `docs/a-b.md` and `docs/a/b.md` both export `beautyfact/features/docs-a-b.feature`.
+  - 🔎 **Probe:** `docs/a` and `docs/a.md` both write `beautifact/docs/docs/a.html`. The second replaces the first with no line.
+  - 🔎 **Probe:** `docs/a-b.md` and `docs/a/b.md` both export `beautifact/features/docs-a-b.feature`.
   - 🅰️ Report one line and keep the first.
   - 🅱️ Leave it. The default watch lists only name `.md` files.
   - ⭐ **Recommended:** 🅰️ for the feature file, 🅱️ for the page.

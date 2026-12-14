@@ -1,8 +1,8 @@
-"""PostToolUse hook: ask for a `_beautyfact` version of each newly written artifact.
+"""PostToolUse hook: ask for a `_beautifact` version of each newly written artifact.
 
 Runs after the Write tool. When the written file is a document the user reviews
-(see is_artifact; never a `_beautyfact` version), it tells the parent agent, through
-additionalContext, to delegate `<name>_beautyfact.md` to the bflegacy subagent.
+(see is_artifact; never a `_beautifact` version), it tells the parent agent, through
+additionalContext, to delegate `<name>_beautifact.md` to the bflegacy subagent.
 The parent does not write it. A hook cannot write the diagrams itself. It never
 blocks: any problem (unexpected input) is ignored silently.
 
@@ -31,7 +31,7 @@ REVIEW_DIRS = ("contracts", "checklists")
 SKIP_DIRS = ("archive", "templates", "scripts", "node_modules")
 
 ROOT = Path(__file__).resolve().parents[2]
-SUFFIX = "_beautyfact"
+SUFFIX = "_beautifact"
 
 
 def is_artifact(path: Path) -> bool:
@@ -62,8 +62,8 @@ def main() -> None:
     path = Path(target)
     if path.name.lower() in ("spec.md", "specs.md"):
         message = (
-            f"Spec changed: {target}. Do not write a _beautyfact.md mirror of this spec. "
-            "Delegate to the bflegacy subagent to apply the beautyfact format to this file itself. "
+            f"Spec changed: {target}. Do not write a _beautifact.md mirror of this spec. "
+            "Delegate to the bflegacy subagent to apply the beautifact format to this file itself. "
             "Pass the path, not the file body. The skill is .claude/skills/bflegacy/SKILL.md. "
             "Leave every other file untouched."
         )
@@ -81,13 +81,13 @@ def main() -> None:
         else ""
     )
     need = (
-        f"Its beautyfact mirror {companion} already exists: ask the subagent to update it. "
+        f"Its beautifact mirror {companion} already exists: ask the subagent to update it. "
         if companion.is_file()
-        else f"A beautyfact mirror is required at {companion}. "
+        else f"A beautifact mirror is required at {companion}. "
     )
     message = (
         f"Artifact written: {target}. {need}"
-        f"Do not write it yourself and do not read the beautyfact examples. "
+        f"Do not write it yourself and do not read the beautifact examples. "
         f"ALWAYS delegate to the bflegacy subagent and wait for it "
         f"(Cursor: Task tool, subagent_type bflegacy, foreground). "
         f"Pass paths, not the file body: source {target}, destination {companion}, "

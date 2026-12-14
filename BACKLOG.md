@@ -36,7 +36,7 @@ Then plan the change with the user.
   - TP-1.7.3 attributes filled from the block's own text, such as `label` on a checkbox
   - TP-1.7.4 item tags, so each list item becomes one component, with pairs such as `wa-tab` plus `wa-tab-panel`
   - TP-1.7.5 splitting a list when one item in the middle goes to another slot
-  - TP-1.7.6 the library's files bundled locally, never loaded from a network (a new dependency: ask first)
+  - TP-1.7.6 ~~the library's files bundled locally, never loaded from a network~~ Dropped by change 003: pages may load assets from the network, through `assets` and `trustedSources`.
 - TP-1.8 Cost check: config defaults should cover about 90% of blocks, so slot hints stay rare. The legend has a token cap.
 
 ## Parser
@@ -151,6 +151,20 @@ Not decided, noted when this was added:
 - SET-2.2 A `javascript:` or `data:` link is written as an `href`. Today the label stays text and the page has no `href` for it.
 - SET-2.3 A `diagram` block's SVG is written as live markup. Today [RF-09](specs.md#L98) writes it as escaped text, so a `<script>` element and an `onclick` attribute from the Markdown never run.
 
+### SET-3 Remove the practice property
+
+Remove `practice` from `beautifact/config.json` and the behavior it turns on. A config that still has the key stays usable. The build ignores that key.
+
+- SET-3.1 Drop the default list `must-task`, `task-done-when`, and `removed-reason` in `src/config.ts`.
+- SET-3.2 Stop the three warnings in `src/practice.ts`. Today the page is still written, and the miss is copied to `beautifact/build.log`.
+  - SET-3.2.1 `must-task`: a `req` with class `must` that no `steps` block cites.
+  - SET-3.2.2 `task-done-when`: a `steps` block whose text has no "done when".
+  - SET-3.2.3 `removed-reason`: a `req` under a heading that starts with `REMOVED`, whose text has no word "reason".
+- SET-3.3 Stop the practice prompt. Today `bf hook` prints it, and the parent passes it to a subagent (`src/hook.ts`, `src/prompt.ts`).
+- SET-3.4 Drop these three sentences from both `SKILL.md` files (`src/install-files.ts`). Cite every `.must` requirement from a task. Write "done when" on every task. Give a reason when a requirement is removed.
+- SET-3.5 Keep the skill line for `bf watch add <glob>` when an approval file matches no watch pattern. That line is a separate rule in the same list.
+- SET-3.6 This replaces [INS-7](#ins-7-practice-sentences-in-the-skill). Row REQ-8 in [UI-COMPONENTS-BACKLOG.md](UI-COMPONENTS-BACKLOG.md) is the card flag for the `must-task` gap, so that row goes with this removal.
+
 ## Install
 
 ### INS-1 Name shape in the skill file
@@ -181,10 +195,19 @@ Not decided, noted when this was added:
 ### INS-7 Practice sentences in the skill
 
 - INS-7.1 The generated skill lists all three practice sentence shapes even when `config.practice` turns a check off. Build the sentences from `config.practice`.
+- INS-7.2 [SET-3](#set-3-remove-the-practice-property) removes `practice` and these sentences, so this item is dropped.
 
 ### INS-8 Standard blocks and keywords
 
 The setup should indicate to the agent to use standard beautifact-friendly blocks and keywords.
+
+### INS-9 Install helper for design systems
+
+During install, the agent helps you add a design system.
+
+- INS-9.1 It installs the library's files into the `beautifact/` folder when you want them local.
+- INS-9.2 It adds the library's files to `assets` in `beautifact/config.json`.
+- INS-9.3 It adds every origin the library loads from on its own, such as an icon or font library, to `trustedSources`.
 
 ## Editing
 

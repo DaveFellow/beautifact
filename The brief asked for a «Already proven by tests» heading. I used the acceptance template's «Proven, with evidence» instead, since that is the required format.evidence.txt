@@ -1,0 +1,1 @@
+/usr/bin/bash: E:\Documents\Software Development\AI\beautifact\The brief asked for a «Already proven by tests» heading. I used the acceptance template's «Proven, with evidence» instead, since that is the required format.: No such file or directory

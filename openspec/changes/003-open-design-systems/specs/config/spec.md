@@ -1,0 +1,91 @@
+# config Specification
+
+## MODIFIED Requirements
+
+### Requirement: One config
+One JSON config SHALL define each type's tag, classes, variants, the events each variant carries, child functions, allowed modifiers, and fields. It SHALL also define the practice list, the mode, the framework, the watch patterns, the page assets, and the trusted sources. The framework SHALL be absent when none is chosen. A type or child tag SHALL match `^[a-z][a-z0-9-]*$`. Any name that matches SHALL be accepted, including script, style, iframe, object, and embed. For a type with an invalid tag, the parser SHALL report the config line, render that type's blocks as a plain `div` with the type's classes, and still write the page. A child with an invalid tag SHALL be reported the same way and render as a plain `div`.
+
+#### Scenario: Invalid tag is refused
+- **WHEN** the config gives a type the tag `My Card`
+- **THEN** the report names that config line, the page is written, and that type's blocks are plain `div` elements
+
+#### Scenario: Any matching tag is accepted
+- **WHEN** the config gives one type the tag `script` and another type the tag `iframe`, and a build runs
+- **THEN** those types' blocks render as `script` and `iframe` elements, and nothing is reported about either tag
+
+#### Scenario: Config drives the page
+- **WHEN** a build runs with a config that allows a modifier on a type
+- **THEN** a hint that uses that modifier produces the class, and a modifier absent from the config does not
+
+## ADDED Requirements
+
+### Requirement: Page assets
+The config SHALL accept an assets list. Each entry SHALL become one tag in the head of every page, in list order.
+- A string entry whose path ends in `.css` SHALL become a stylesheet link. Any other string entry SHALL become a module script.
+- An object entry with `src` SHALL become a script, and an object entry with `href` SHALL become a link. Every key SHALL become an attribute, with its value escaped.
+- A script with no `type` SHALL get `type="module"`. A link with no `rel` SHALL get `rel="stylesheet"`. A key the entry gives SHALL replace that default.
+- A relative path SHALL be read relative to the tool directory, and each page SHALL get the path that reaches the same file from where that page sits.
+- The parser SHALL NOT read, fetch, or check an asset file.
+- An entry with the wrong shape SHALL be reported with its config line and ignored, and the page SHALL still be written. This includes an object with both `src` and `href`, an object with neither, and a string that is neither a web URL nor a relative path.
+- These odd entries SHALL be written with one warning line each: an attribute that the tag's standard attributes do not include, other than global, `data-*`, and `aria-*` attributes; a string entry that does not end in `.css`, `.js`, or `.mjs`; and a relative path that leaves the project root.
+- With no assets list, a page SHALL have no asset tags.
+
+#### Scenario: String entries load a library
+- **WHEN** the assets list holds `https://cdn.example/theme.css` and `https://cdn.example/lib.js`, and a build runs
+- **THEN** every page's head holds a stylesheet link to `theme.css` and then a module script for `lib.js`
+
+#### Scenario: Object entry keeps its keys
+- **WHEN** an asset entry is an object with `src`, `type` set to `text/javascript`, and `defer`
+- **THEN** the page holds a script with that `src`, `type="text/javascript"`, and `defer`, and no `type="module"`
+
+#### Scenario: Object entry fills a missing default
+- **WHEN** one asset entry is an object with only `src` and another is an object with only `href`
+- **THEN** the page holds a script with `type="module"` and a link with `rel="stylesheet"`
+
+#### Scenario: Relative path is adjusted per page
+- **WHEN** the assets list holds `assets/start.js`, and a build writes `beautifact/docs/a.html` and `beautifact/docs/specs/auth/spec.html`
+- **THEN** both pages load the same file, `beautifact/assets/start.js`, each through its own relative path
+
+#### Scenario: Entry with both src and href is skipped
+- **WHEN** an asset entry is an object with both `src` and `href`
+- **THEN** the report names that config line, the page is written, and no tag comes from that entry
+
+#### Scenario: Odd attribute is written with a warning
+- **WHEN** an asset entry is an object with `src` and `rel`
+- **THEN** the page holds a script with that `rel` attribute, and one warning line names the entry and `rel`
+
+#### Scenario: Odd file ending is written with a warning
+- **WHEN** the assets list holds the string `https://cdn.example/inter.woff2`
+- **THEN** the page holds a module script for it, and one warning line suggests an object entry
+
+#### Scenario: Path outside the project is written with a warning
+- **WHEN** the assets list holds `../../shared/theme.css`
+- **THEN** the page holds a stylesheet link for it, and one warning line says the path leaves the project root
+
+### Requirement: Trusted sources
+The config SHALL accept a trusted sources list, with `["*"]` as its default. Each entry SHALL be `*` or a web origin (scheme, host, and optional port).
+- When the list holds `*`, every asset SHALL be written and the page SHALL have no Content-Security-Policy.
+- Otherwise, an asset with a web URL SHALL be written only when its origin is listed. Any other web asset SHALL be skipped with one warning line that names it. A relative asset SHALL always be written.
+- Otherwise, every page SHALL carry a Content-Security-Policy that allows the listed origins and the page's own files, and still allows inline scripts, inline styles, `eval`, `data:` URLs, and `blob:` URLs.
+- An entry with the wrong shape SHALL be reported with its config line and ignored. A trusted sources value that is not a list SHALL count as `["*"]`, with one warning line.
+- Skipped assets and these reports SHALL NOT stop the build, and the command SHALL exit with code 0.
+
+#### Scenario: Default trusts every source
+- **WHEN** the config has no trusted sources list and an asset comes from `https://cdn.example`
+- **THEN** the page holds that asset's tag and has no Content-Security-Policy
+
+#### Scenario: Untrusted asset is skipped
+- **WHEN** the trusted sources list is `["https://unpkg.com"]` and an asset comes from `https://cdn.jsdelivr.net`
+- **THEN** the page has no tag for that asset, one warning line names it, the page is written, and the command exits with code 0
+
+#### Scenario: Restrictive list becomes a policy
+- **WHEN** the trusted sources list is `["https://cdn.jsdelivr.net"]` and a build runs
+- **THEN** every page carries a Content-Security-Policy that allows `https://cdn.jsdelivr.net`, the page's own files, inline scripts and styles, `eval`, `data:`, and `blob:`, and no other origin
+
+#### Scenario: Relative asset is always trusted
+- **WHEN** the trusted sources list is `["https://cdn.jsdelivr.net"]` and the assets list holds `assets/start.js`
+- **THEN** the page holds the script for `assets/start.js` and no warning names it
+
+#### Scenario: Trusted sources that is not a list
+- **WHEN** the trusted sources value is the string `https://cdn.jsdelivr.net`
+- **THEN** one warning line names that value, every asset is written, and the page has no Content-Security-Policy

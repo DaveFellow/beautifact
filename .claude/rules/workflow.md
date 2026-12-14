@@ -17,6 +17,8 @@ paths:
 - The user approves it once. Slices get their detail from these global documents; nothing is planned per slice.
 - The capability specs are compiled from the user's approved specs. They are AI-facing: the user reviews only what changed or is uncertain, through a review file.
 - OpenSpec skills and commands in `.claude/` stay vanilla; project rules live in `openspec/config.yaml` and here.
+- A later small feature, or a small group of features, is planned by the `feature` interview skill. The user approves in conversation and does not read the planning artifacts. Approved answers become a brief change, then `/tdd`.
+- During that interview, keep the stack, the rules, and every behavior the user did not change. Do not ask whether those stay the same. Slice split and build order are the agent's decision. An unchanged design is decided, not asked.
 
 ## Implementation (`/tdd`)
 

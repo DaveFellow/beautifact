@@ -1,6 +1,6 @@
-"""PostToolUse hook (and CLI): normalize and check a `_beautyfact.md` file.
+"""PostToolUse hook (and CLI): normalize and check a `_beautifact.md` file.
 
-Runs after Write or Edit. When the file ends in `_beautyfact.md` it:
+Runs after Write or Edit. When the file ends in `_beautifact.md` it:
   1. fixes in place what is mechanical: bold text inside « », and the long arrow `──▶` on
      THEN/NOT/AND lines, in diagrams and in text (the short `→ ↓ ↑ ←` are never right);
   2. checks each source link `(file.md#L10)` or `(file.md#L10-L20)`: the file and lines exist,
@@ -8,11 +8,11 @@ Runs after Write or Edit. When the file ends in `_beautyfact.md` it:
      and Cursor do not jump to GitHub's `#L10-L20` range fragment), but both are still accepted;
   3. checks text diagrams (lines over MAX_WIDTH characters, misaligned box edges) and Mermaid
      diagrams (a safe syntax subset, so a block never renders as an error);
-  4. confirms the copy of the source that beautyfact_relink.py set aside in SNAPSHOT_DIR
+  4. confirms the copy of the source that beautifact_relink.py set aside in SNAPSHOT_DIR
      beside the mirror, so the next relink compares against the version this mirror follows.
 
 Fixes are silent. Problems come back to the agent as additionalContext. It never blocks.
-Manual use: python beautyfact_check.py <file_beautyfact.md>
+Manual use: python beautifact_check.py <file_beautifact.md>
 """
 
 import json
@@ -21,9 +21,9 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote
 
-SUFFIX = "_beautyfact.md"
-# Beside each mirror: the copy of its source from the last clean check (read by beautyfact_relink.py).
-SNAPSHOT_DIR = ".beautyfact"
+SUFFIX = "_beautifact.md"
+# Beside each mirror: the copy of its source from the last clean check (read by beautifact_relink.py).
+SNAPSHOT_DIR = ".beautifact"
 MAX_WIDTH = 74
 ARROW_LINE = re.compile(r"^(\s*- )(?:──▶ |→ )?(THEN|NOT|AND|Then|And|But)\b")
 LINK_MARK = "🔗"
@@ -277,7 +277,7 @@ def process(path: Path, fix: bool = True) -> list[str]:
 
 
 def save_snapshot(path: Path) -> None:
-    """The mirror was written: confirm the source copy beautyfact_relink.py set aside for it.
+    """The mirror was written: confirm the source copy beautifact_relink.py set aside for it.
 
     Without a pending copy nothing changes, so a hand check of a stale mirror cannot
     make it look current.
@@ -304,7 +304,7 @@ def main() -> None:
     problems = process(target)
     save_snapshot(target)
     if problems:
-        message = f"beautyfact_check found problems in {target.name}; fix them:\n" + "\n".join(problems[:20])
+        message = f"beautifact_check found problems in {target.name}; fix them:\n" + "\n".join(problems[:20])
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": message}}))
 
 

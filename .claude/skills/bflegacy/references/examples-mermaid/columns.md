@@ -1,6 +1,6 @@
 # Pattern: goals / non-goals or in / out as a two-column table
 
-Excerpt from a real `_beautyfact` file. Copy the shape, not the content.
+Excerpt from a real `_beautifact` file. Copy the shape, not the content.
 
 ## 1. 🎯 Context and goals
 

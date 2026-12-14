@@ -508,12 +508,34 @@ def agents(state, briefs):
     lines = [f"STEP: {state['step']}"]
     lines.append("DO: start these agents in parallel, each with exactly its brief:" if many
                  else "DO: start this agent with exactly this brief:")
+    targets = config().get("agent_targets") or {}
     for agent, brief in briefs:
         path = report_path(state, agent if many else None)
         path.unlink(missing_ok=True)
-        lines += ["", f"--- agent: {agent}", brief.strip(), f"--- save its final report to: {path.relative_to(ROOT)}"]
+        target = targets.get(agent)
+        if target:
+            lines += ["", f"--- agent: {agent}", delegate_line(target), delegate_task_text(agent, brief)]
+        else:
+            lines += ["", f"--- agent: {agent}", brief.strip()]
+        lines.append(f"--- save its final report to: {path.relative_to(ROOT)}")
     lines += ["", f"THEN: {SELF} done"]
     raise Action("\n".join(lines))
+
+
+def delegate_line(target):
+    """How to start an agent that `agent_targets` sends to another provider."""
+    options = json.dumps(target.get("options") or {}, ensure_ascii=False)
+    return (f"--- start it with delegate_task: provider `{target['provider']}`, model `{target['model']}`, "
+            f"options {options}. Its whole `task` is the text below, up to the save line.")
+
+
+def delegate_task_text(agent, brief):
+    """The task for a child on another provider. It has no agent definition, so it reads the agent's file."""
+    return (f"You are the `{agent}` agent of the /tdd pipeline.\n"
+            f"First read `.claude/agents/{agent}.md` and follow it exactly: it gives your role, your rules, "
+            "and the exact format of your final report. Ignore its `model` and `effort` lines. "
+            "Use only the tools its `tools` line names. Your final message is that report and nothing else.\n\n"
+            "Your brief:\n" + brief.strip())
 
 
 def base_brief(state):
@@ -1989,6 +2011,11 @@ def cmd_doctor(args):
         runs = [key for key in COMMAND_KEYS if re.search(rf"\b[Rr]un[^.\n]*`{key}`", text)]
         if runs and tools and "Bash" not in tools.group(1):
             bad.append(f"agent {path.stem} is told to run `{runs[0]}` but has no Bash tool.")
+    for agent, target in (cfg.get("agent_targets") or {}).items():
+        if not (CLAUDE / "agents" / f"{agent}.md").exists():
+            bad.append(f"`agent_targets` names `{agent}`, which has no file in .claude/agents/.")
+        elif not isinstance(target, dict) or not target.get("provider") or not target.get("model"):
+            bad.append(f"`agent_targets.{agent}` needs a `provider` and a `model`.")
     settings = (CLAUDE / "settings.json").read_text(encoding="utf-8") if (CLAUDE / "settings.json").exists() else ""
     for hook, what in (("hook-prompt", "gate replies are not checked"), ("hook-edit", "specs are not guarded")):
         if f"tdd.py\\\" {hook}" not in settings and f"tdd.py {hook}" not in settings:

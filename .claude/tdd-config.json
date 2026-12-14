@@ -16,11 +16,15 @@
   "verify_command": "npm run verify",
   "shot_command": "",
   "start_command": "npm run build && node dist/bin.js",
-  "setup_docs": "openspec/changes/001-beautyfact-v1/setup.md",
+  "setup_docs": "openspec/changes/001-beautifact-v1/setup.md",
   "acceptance_dir": "acceptance",
   "design_mcp_server": "",
   "design_file_key": "",
   "design_reference_doc": "",
+  "agent_targets": {
+    "implementer": { "provider": "cursor", "model": "grok-4.7", "options": { "reasoning_effort": "high", "fastMode": false } },
+    "refactorer": { "provider": "cursor", "model": "grok-4.7", "options": { "reasoning_effort": "high", "fastMode": false } }
+  },
   "locked_config": [
     "tsconfig.json",
     "vitest.config.ts",

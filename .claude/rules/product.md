@@ -9,7 +9,7 @@ paths:
 
 ## «Formatter»
 
-- beautyfact formats SDD artifacts. It is not an SDD framework and it does not replace one.
+- beautifact formats SDD artifacts. It is not an SDD framework and it does not replace one.
 - The command and the hint prefix are `bf`.
 - A hint is an HTML comment on its own line. The source stays valid Markdown.
 - One hint names the type, an optional variant, modifiers, a new random id, optional events, and optional citations.

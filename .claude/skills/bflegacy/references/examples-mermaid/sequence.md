@@ -1,6 +1,6 @@
 # Pattern: two actors and a shared resource over time
 
-Excerpt from a real `_beautyfact` file. Copy the shape, not the content.
+Excerpt from a real `_beautifact` file. Copy the shape, not the content.
 
 ### 🔐 D14 + D15 · two parallel hooks, no lost update 🔗 [L66–L73](design.md#L66)
 

@@ -27,7 +27,8 @@ You are the **orchestrator**. You do not decide what comes next: the engine does
    | Output starts with | What you do |
    |---|---|
    | `STEP:` … `DO: start this agent` | Start each named agent with its brief, copied exactly. Save each agent's final report, unchanged, to the file named under it. Then run `python .claude/hooks/tdd.py done`. |
-      | `GATE:` | Show the user the lines under it and the question, with 🟨 ***YOUR CALL***. Stop and wait. When they reply, run the matching `answer` command it lists. |
+   | `STEP:` with `--- start it with delegate_task` | That agent runs on another provider. Call `delegate_task` with the provider, model, and options the line names, and the text under it, copied exactly, as `task`. Wait for the child's result as the tool says. Save its final report, unchanged, like any other. |
+   | `GATE:` | Show the user the lines under it and the question, with 🟨 ***YOUR CALL***. Stop and wait. When they reply, run the matching `answer` command it lists. |
    | `🟥 STOP` | Show the user the reason, the text, and every choice with what it does, with 🟥 ***STOP***. Wait. When they answer, run `python .claude/hooks/tdd.py resume "<their words, verbatim>"`; for a bare «done», «retry» or «resume», run it without words. |
    | `REFUSED:` | The engine would not do it. Read the reason. Fix what it names, or show it to the user. Never work around it. |
 
@@ -67,4 +68,8 @@ Follow the **Reply format** in `CLAUDE.md` and `.claude/rules/writing.md`:
 
 ## Model
 
-Any model can run this loop, because the engine holds the pipeline. The step agents pin their own models.
+Any Claude model can run this loop, because the engine holds the pipeline. The step agents pin their own models.
+
+The orchestrator must be Claude. The gate check counts user messages through a Claude Code hook, and the named agents exist only in Claude Code.
+
+`agent_targets` in `.claude/tdd-config.json` sends a named agent to another provider through T3 Code's `delegate_task`. The engine prints the provider, the model, and the whole task. If `delegate_task` or that provider is not available, stop and tell the user. Do not start the Claude agent instead. The user removes the entry from `agent_targets` to run that agent on Claude again.

@@ -1,6 +1,6 @@
 # Pattern: inputs merged, then a vertical chain
 
-Excerpt from a real `_beautyfact` file. Copy the shape, not the content.
+Excerpt from a real `_beautifact` file. Copy the shape, not the content.
 
 ## 7. 🖥️ Panel
 

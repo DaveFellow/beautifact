@@ -1,6 +1,6 @@
 # Pattern: risk ──▶ mitigation rows
 
-Excerpt from a real `_beautyfact` file. Copy the shape, not the content.
+Excerpt from a real `_beautifact` file. Copy the shape, not the content.
 
 ## 10. ⚠️ Risks / Trade-offs
 

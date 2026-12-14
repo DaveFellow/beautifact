@@ -1,0 +1,88 @@
+# Design
+
+## What to check
+
+- D3 and D4: the shape of *«assets»* entries, and where a relative path starts.
+- D5 and D6: what *«trustedSources»* does, and what its policy still allows.
+- The Security section: script from a diagram block and from assets now runs in the page.
+
+## Context
+
+- The stack, layers, and allowed dependencies stay as `CLAUDE.md` and `.claude/rules/` set them.
+- This file records only the choices this change adds.
+- There is no design file.
+
+## Decisions
+
+### «Tags and diagrams»
+
+- [x] D1 🧭 «No forbidden tags»
+  - 📌 **Decision:** a tag only has to match `^[a-z][a-z0-9-]*$`. The list of five forbidden names is removed.
+  - ❌ **Rejected:** keeping a shorter forbidden list.
+  - 💡 **Why:** each web component library handles its own safety, and any list can block a library.
+- [x] D2 🧭 «Live diagram»
+  - 📌 **Decision:** an SVG in a diagram block is written live, with no checks. A `mermaid` fence is written as escaped text inside `<pre class="mermaid">`.
+  - ❌ **Rejected:** a sanitized SVG, which limits the SVG. Live Mermaid output from the parser, which needs a browser at build time.
+  - 💡 **Why:** you asked for no limits on SVG and Mermaid. Mermaid reads its source as text, so escaped text loses nothing.
+- [x] D3 🧭 «Raw HTML stays text»
+  - 📌 **Decision:** an SVG or HTML outside a diagram block, code fences, and inline code stay escaped.
+  - ❌ **Rejected:** live raw HTML everywhere.
+  - 💡 **Why:** the config picks each block's tag, so a design system needs no raw HTML. The hint system will be redesigned later.
+
+### «Assets»
+
+- [x] D4 🧭 «Asset entry shape»
+  - 📌 **Decision:** `assets` holds strings and objects.
+    - A string ending in `.css` is a stylesheet link. Any other string is a module script.
+    - An object with `src` is a `<script>`, and an object with `href` is a `<link>`. Every key is copied as an escaped attribute.
+    - A missing `type` becomes `module`, and a missing `rel` becomes `stylesheet`.
+  - ❌ **Rejected:** strings only, which cannot carry `integrity`, `crossorigin`, or a classic script. Objects only, which is longer for the common case.
+  - 💡 **Why:** most libraries ship one stylesheet and one module script. An object covers every other case with no limit.
+- [x] D5 🧭 «Relative paths start at `beautifact/`»
+  - 📌 **Decision:** a relative asset path is written once, relative to `beautifact/`. Each page gets the path that reaches the same file from its own folder.
+  - ❌ **Rejected:** paths relative to each page, which break for pages at different depths.
+  - 💡 **Why:** you write the path once and every page works.
+- [x] D6 🧭 «Warnings, not checks»
+  - 📌 **Decision:** an odd entry is still written, with one warning line. Only an entry whose tag is unclear, or whose value has the wrong shape, is skipped.
+  - ❌ **Rejected:** refusing an attribute the tag does not use.
+  - 💡 **Why:** a refusal is a limit. A warning tells you about a likely mistake and still lets the library decide.
+
+### «Trusted sources»
+
+- [x] D7 🧭 «One list, two jobs»
+  - 📌 **Decision:** `trustedSources` skips an untrusted asset, and a restrictive list also becomes each page's Content-Security-Policy. `["*"]` is the default and writes no policy.
+  - ❌ **Rejected:** a filter only, which cannot stop a library from loading files on its own. A policy only, which writes a tag the browser then refuses.
+  - 💡 **Why:** the filter catches your own mistakes at build time, and the policy is the only limit on what a page loads.
+- [x] D8 🧭 «The policy limits origins only»
+  - 📌 **Decision:** the policy lists the trusted origins and the page's own files. It also allows inline scripts, inline styles, `eval`, `data:`, and `blob:`.
+  - ❌ **Rejected:** a strict policy, which breaks live SVG, Mermaid, and many libraries.
+  - 💡 **Why:** the list says where files come from. It is not meant to limit how a library runs.
+
+### «Product surface»
+
+- [x] D9 🧭 «Two config fields, nothing else»
+  - 📌 **Decision:** the change adds `assets` and `trustedSources` to `beautifact/config.json`. When they are absent, a page has no assets and no policy. There is no new command and no new dependency.
+  - ❌ **Rejected:** writing both fields into a new config at init.
+  - 💡 **Why:** absent fields already mean the defaults. The install helper (`INS-9`) will fill them later.
+
+## Security
+
+- The trust model changes. Script in an SVG in a diagram block, and every configured asset, run when a page opens. You approved this, and each library handles its own safety.
+- Markdown stays untrusted input everywhere else. Raw HTML, code fences, and inline code stay escaped.
+- The parser still makes no network call, and it never reads or fetches an asset file.
+- Every attribute value from the config is escaped, so a value cannot break out of its tag.
+- An attribute name must be a valid HTML attribute name, or the entry has the wrong shape and is skipped.
+- The path and symlink rules stay as they are. They cover the files the parser reads and writes, and an asset is neither.
+- `.claude/rules/security.md` and `.claude/rules/ui.md` record this model for the security-auditor.
+
+## Assumptions
+
+Recorded in `decisions/config.md`: D1 origin match, D2 asset URL shapes, D3 boolean attributes, D4 standard attribute lists, D5 policy for pages on disk, D6 tag order in the head.
+
+## Summary
+
+- [x] «Tags and diagrams»: D1–D3
+- [x] «Assets»: D4–D6
+- [x] «Trusted sources»: D7–D8
+- [x] «Product surface»: D9
+- [x] «Security»

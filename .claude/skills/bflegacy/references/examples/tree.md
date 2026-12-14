@@ -1,6 +1,6 @@
 # Pattern: folder tree and a short chain of steps
 
-Excerpt from a real `_beautyfact` file. Copy the shape, not the content.
+Excerpt from a real `_beautifact` file. Copy the shape, not the content.
 
 ## 8. 📦 Distribution and adapters
 

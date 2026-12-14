@@ -1,12 +1,12 @@
-"""CLI: shift the source links of a `_beautyfact.md` mirror after its source changed.
+"""CLI: shift the source links of a `_beautifact.md` mirror after its source changed.
 
 Run it before every mirror write, new or update. It sets the current source aside in
-`.beautyfact/` beside the mirror, and beautyfact_check.py keeps that copy once the mirror
+`.beautifact/` beside the mirror, and beautifact_check.py keeps that copy once the mirror
 is written. On the next run, this script compares that copy with the current source, rewrites every link line number in the mirror to the new numbering, and prints
 which source lines changed and which mirror sections link to them, so only those sections
 need editing. Mechanical work only: it never touches the mirror's prose or diagrams.
 
-Usage: python3 beautyfact_relink.py <file_beautyfact.md>
+Usage: python3 beautifact_relink.py <file_beautifact.md>
 The first output line is the verdict:
   no snapshot  write the mirror from scratch (no mirror yet, or no saved copy of the source)
   unchanged    the source is the same as when the mirror last passed
@@ -19,8 +19,8 @@ import re
 import sys
 from pathlib import Path
 
-SUFFIX = "_beautyfact.md"
-SNAPSHOT_DIR = ".beautyfact"
+SUFFIX = "_beautifact.md"
+SNAPSHOT_DIR = ".beautifact"
 # Above this share of changed source lines, a fresh mirror is clearer than many edits.
 REWRITE_RATIO = 0.5
 LINK = re.compile(r"\[([^\]]*)\]\(([^)#\s]+\.md)#L(\d+)(?:-L(\d+))?\)")
@@ -64,7 +64,7 @@ def changed_regions(opcodes) -> list[tuple[int, int, str]]:
 
 
 def set_aside(source: Path, snapshot: Path) -> None:
-    """Keep the source the mirror is about to follow; beautyfact_check.py confirms it once the mirror is written."""
+    """Keep the source the mirror is about to follow; beautifact_check.py confirms it once the mirror is written."""
     snapshot.parent.mkdir(exist_ok=True)
     snapshot.with_name(snapshot.name + ".pending").write_text(source.read_text())
 
@@ -136,7 +136,7 @@ def relink(mirror: Path) -> list[str]:
 
 def main() -> None:
     if len(sys.argv) != 2 or not sys.argv[1].endswith(SUFFIX):
-        sys.exit("Usage: python3 beautyfact_relink.py <file_beautyfact.md>")
+        sys.exit("Usage: python3 beautifact_relink.py <file_beautifact.md>")
     print("\n".join(relink(Path(sys.argv[1]))))
 
 

@@ -15,12 +15,26 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def is_interview_change(path: Path) -> bool:
+    """Interview changes are approved in chat. Do not open their files."""
+    try:
+        resolved = path.resolve()
+        parts = resolved.relative_to(ROOT).parts
+    except ValueError:
+        return False
+    if parts[:2] != ("openspec", "changes") or len(parts) < 4:
+        return False
+    return (ROOT / "openspec" / "changes" / parts[2] / "interview.md").is_file()
+
+
 def is_artifact(path: Path) -> bool:
     if path.suffix.lower() != ".md":
         return False
     try:
         parts = path.resolve().relative_to(ROOT).parts
     except ValueError:
+        return False
+    if path.name.lower() == "interview.md" or is_interview_change(path):
         return False
     return parts[:1] == ("openspec",) or "acceptance" in parts[:-1]
 

@@ -1,6 +1,6 @@
 # Pattern: architecture as stacked boxes that call each other
 
-Excerpt from a real `_beautyfact` file. Copy the shape, not the content.
+Excerpt from a real `_beautifact` file. Copy the shape, not the content.
 
 ## 2. 🏗️ Architecture
 

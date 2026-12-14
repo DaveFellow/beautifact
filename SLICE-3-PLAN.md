@@ -13,7 +13,7 @@ Written on 2026-11-16. It was a proposal. Your decisions of the same day are rec
 ## What to check
 
 - **I now recommend not splitting slice 3** (D1). My earlier advice to split it was given before I counted it: it has 15 scenarios.
-- **One security rule contradicts slice 3** (Q1): the design says the tool writes only under `beautyfact/`, and `bf init` must write elsewhere.
+- **One security rule contradicts slice 3** (Q1): the design says the tool writes only under `beautifact/`, and `bf init` must write elsewhere.
 - **Five questions should be settled before red** (Q1 to Q5). Each is the kind that caused a return round in slice 2.
 - **`bf` cannot be started yet** (P1): `package.json` has no `bin`, so you could not walk the acceptance.
 - **Four scenarios cannot be tested automatically** (D3). They go to your acceptance walk.
@@ -42,16 +42,16 @@ Written on 2026-11-16. It was a proposal. Your decisions of the same day are rec
 Each of these would otherwise surface during audits, one at a time.
 
 - [ ] Q1 ❓ Where may `bf init` write?
-  - 🔎 **Conflict:** `design.md` › Security › «Writes» says the tool writes only under `beautyfact/`, except `bf identify`.
+  - 🔎 **Conflict:** `design.md` › Security › «Writes» says the tool writes only under `beautifact/`, except `bf identify`.
   - 🔎 **Conflict:** «Detect framework» says init writes the config, the skill, the always-on line, and the hooks. Those live in `.claude/`, `.cursor/`, and the always-loaded agent file.
-  - 🅰️ A fixed list: `beautyfact/config.json`, one skill file per tool, the one line in each tool's always-loaded file, and the hook and deny entries in each tool's settings file.
-  - 🅱️ Init writes only under `beautyfact/` and prints what you must paste elsewhere.
+  - 🅰️ A fixed list: `beautifact/config.json`, one skill file per tool, the one line in each tool's always-loaded file, and the hook and deny entries in each tool's settings file.
+  - 🅱️ Init writes only under `beautifact/` and prints what you must paste elsewhere.
   - ⭐ **Recommended:** 🅰️, with three rules: merge and never overwrite, change nothing outside that list, and refuse to write through a symlink.
 - [ ] Q2 ❓ How does the practice prompt reach a subagent?
   - 🔎 **Gap:** `bf hook` is a command. It cannot start a subagent. It can only print something the parent agent reads.
   - 🔎 **Gap:** design D4 says `bf hook` "reads the tool call from stdin and exits 0". It does not say what it prints.
   - 🅰️ The hook prints one short instruction to the parent: start a subagent with this prompt. The prompt lists only the failing blocks.
-  - 🅱️ The hook writes the prompt to a file under `beautyfact/` and prints one line that points to it.
+  - 🅱️ The hook writes the prompt to a file under `beautifact/` and prints one line that points to it.
   - ⭐ **Recommended:** 🅱️. The parent's context gets one line, never the failing text. It needs a check of what each tool passes back from a hook.
 - [ ] Q3 ❓ What does the watcher use?
   - 🔎 **Constraint:** no file-watching package is in the allowed dependencies of `.claude/rules/architecture.md`.
@@ -64,9 +64,9 @@ Each of these would otherwise surface during audits, one at a time.
   - 🅱️ An automated wall-clock test.
   - ⭐ **Recommended:** 🅰️.
 - [ ] Q5 ❓ What happens to a write the watcher itself causes?
-  - 🔎 **Gap:** a build writes a page under `beautyfact/`. No scenario says the watcher ignores that folder.
+  - 🔎 **Gap:** a build writes a page under `beautifact/`. No scenario says the watcher ignores that folder.
   - 🔎 **Gap:** no scenario covers a watched path that is a symlink, or a file written twice within a moment.
-  - 🅰️ The watcher ignores `beautyfact/`, follows the same symlink rule as build, and rebuilds once per burst of writes.
+  - 🅰️ The watcher ignores `beautifact/`, follows the same symlink rule as build, and rebuilds once per burst of writes.
   - 🅱️ Leave it to the implementer.
   - ⭐ **Recommended:** 🅰️, as three new scenarios under «File watcher».
 

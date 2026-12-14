@@ -1,6 +1,6 @@
 ---
 name: feature
-description: Interviews the user about a small feature or group of features, writes brief OpenSpec planning artifacts from the approved answers, mirrors the review files through the bflegacy subagent for the user's approval, and hands the approved change to /tdd. Use when the user names a feature or group of features to plan or build, asks to shape a feature by discussion, or invokes /feature. The user approves each step in conversation and approves the mirrors once, at handoff.
+description: Interviews the user about a small feature or group of features, writes brief OpenSpec planning artifacts from the approved answers, and hands the approved change to /tdd. Use when the user names a feature or group of features to plan or build, asks to shape a feature by discussion, or invokes /feature. The user approves everything in conversation and never reads a planning file.
 model: opus
 ---
 
@@ -10,7 +10,7 @@ This skill plans a small feature, or a small group of features, by talking with 
 
 - You ask the questions, and the user approves each step in chat.
 - You write the planning artifacts from the approved answers.
-- At handoff, the user reads and approves the beautifact mirrors of the review files.
+- The user never reads a planning file. Everything the artifacts say is settled in chat first.
 - `/tdd` then implements what the user approved.
 
 This skill runs on Opus, which is set by the `model` field above.
@@ -19,9 +19,9 @@ This skill runs on Opus, which is set by the `model` field above.
 
 - Show one step at a time, and keep each turn short.
 - Ask only about points that are still unclear, that need a confirmation, or that conflict with an earlier answer.
-- Do not ask the user to open, read, or approve a file during the interview. The only file review is the mirror review at handoff.
+- Do not ask the user to open, read, or approve a file, at any step.
 - Do not paste an artifact, and do not repeat earlier answers at length.
-- Do not create `_beautifact.md` mirrors before handoff. Do not rewrite a spec into beautifact format.
+- Do not create `_beautifact.md` mirrors, and do not delegate to the `bflegacy` subagent. Do not rewrite a spec into beautifact format.
 
 ## Settled means settled
 
@@ -89,7 +89,7 @@ When the user corrects a step, update that step. Then ask again only about what 
 6. **Another feature?** Always ask whether to add another feature to this batch, even when the user named a group.
    - If the answer is yes, run steps 1 to 5 for the new feature, then ask again.
    - If the answer is no, go to the handoff.
-7. **Handoff.** Finish and check the artifacts, get the mirrors approved, and send the change to `/tdd`.
+7. **Handoff.** Finish and check the artifacts, settle in chat anything they hold that the chat did not, and send the change to `/tdd`.
 
 Create the change folder only after the scope is approved. Until then, keep the settled points in the conversation.
 
@@ -151,7 +151,7 @@ Write the artifacts that `/tdd` needs, using approved answers only:
 
 Reuse an existing capability path when the feature changes that capability. Add a new capability only when none fits.
 
-`proposal.md`, the delta specs, and `design.md` are review files, because the user approves their mirrors at handoff. Write them by the rules in `.claude/rules/writing.md` for files the user reads and approves:
+Write `proposal.md`, the delta specs, and `design.md` by the rules in `.claude/rules/writing.md` for files the user reads and approves:
 
 - Write them in the chat style of `.claude/rules/chat-style.md`.
 - Use lists before paragraphs.
@@ -181,14 +181,11 @@ Run these steps when the user has no other feature to add:
    ```
 
 3. Fix planning gaps yourself. Ask the user only when a fix needs a product decision.
-4. Delegate the mirrors once, in the foreground, to the `bflegacy` subagent. Follow `.claude/rules/beautifact-subagent.md`.
-   - Pass the paths, not the file contents.
-   - Ask for a `<name>_beautifact.md` mirror beside `proposal.md`, beside each `specs/<capability>/spec.md`, and beside `design.md`.
-5. List each mirror path as a link, and ask the user to read and approve the mirrors.
-   - If the user asks for a change, update the source artifact and `interview.md`.
-   - Then delegate the mirror update to the `bflegacy` subagent again, and ask again.
-6. Do not implement anything, and do not start `/tdd` in this chat.
-7. After the user approves the mirrors, end with the new-chat handoff:
+4. Compare the artifacts with the chat. List in chat every point they hold that the user did not see: an assumption the user could notice, a requirement detail, a default, a rule file change. Give each one a concrete example and a clickable link to the line in the artifact that holds it (absolute path with `:line`), and ask for approval in one turn.
+   - If the user asks for a change, update the artifacts, `interview.md`, and `decisions/`, and ask again only about what is still open.
+   - Do not create mirrors and do not ask the user to open a file.
+5. Do not implement anything, and do not start `/tdd` in this chat.
+6. After the user approves, end with the new-chat handoff:
 
 🟩 ***NEXT · new chat***
 
@@ -211,5 +208,7 @@ During the interview, end each turn with the current question or the step approv
 Then write the exact question, and nothing after it.
 
 When a step is ready for approval, restate only that step's decisions in a few short lines. Then ask whether the step is right.
+
+Whenever you ask for approval after artifacts exist, also list each point the artifacts hold that the chat did not settle, with a link to its line in the artifact.
 
 Keep replies short. Add one concrete example when a name or a behavior would otherwise stay unclear.

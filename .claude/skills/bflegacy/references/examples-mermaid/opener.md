@@ -1,8 +1,8 @@
 # Pattern: title, legend and a short «what to check» opener
 
-Excerpt from a real `_beautyfact` file. Copy the shape, not the content.
+Excerpt from a real `_beautifact` file. Copy the shape, not the content.
 
-# Design · beautyfact
+# Design · beautifact
 
 > Visual version of [design.md](design.md) (original untouched). Nothing omitted. Every section links to its raw source lines.
 

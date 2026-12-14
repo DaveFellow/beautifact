@@ -1,6 +1,6 @@
 # Pattern: steps over states: a table that changes row by row
 
-Excerpt from a real `_beautyfact` file. Copy the shape, not the content.
+Excerpt from a real `_beautifact` file. Copy the shape, not the content.
 
 ## 5. ✍️ State and writes
 

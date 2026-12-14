@@ -15,7 +15,8 @@ Everything mechanical (coverage, the red check, ticks, the lock, the ledger,
 slice status) happens inside this script.
 
 Commands:
-  start <change>          begin or resume a change (number or folder name)
+  start [<change>]        begin or resume a change (number or folder name; default:
+                          the run in progress, else the lowest-numbered open change)
   next                    run pending mechanical steps, print the next action
   done                    the agent reports for the current step are saved
   answer <choice> [text]  the user's reply to the open gate
@@ -82,7 +83,7 @@ def config():
 def load_state():
     state = read_json(STATE)
     if state is None:
-        raise Refused(f"No run in progress. Start one with: {SELF} start <change>")
+        raise Refused(f"No run in progress. Start one with: {SELF} start")
     return state
 
 
@@ -386,6 +387,10 @@ def red_check(state):
 
     In a return round the new tests come from mutation gaps: the code is already right and the
     test was missing. Such a test passes at once, and the mutation step proves it kills its mutant.
+
+    A first round may also hold tests that already pass: a change that removes behavior has to pin
+    what must survive. They are accepted only beside at least one failing new test, after the test
+    audit. They are locked with the rest and must still pass once the code changes.
     """
     results = test_results(state)
     if results is None:
@@ -393,13 +398,14 @@ def red_check(state):
     new = {full_id(state, short) for short in state["new_tests"]}
     problems = []
     state["red_passing"] = []
+    may_pass = state["round"] > 0 or any(results.get(test) == ["fail"] for test in new)
     for test in sorted(new):
         statuses = results.get(test, [])
         if not statuses:
             problems.append(f"test {test}: no test carries this id in its name")
         elif len(statuses) > 1:
             problems.append(f"test {test}: {len(statuses)} tests carry this id; one entry is one test")
-        elif statuses[0] == "pass" and state["round"] > 0:
+        elif statuses[0] == "pass" and may_pass:
             state["red_passing"].append(test)
         elif statuses[0] == "pass":
             problems.append(f"test {test}: it passes before any implementation, so it checks nothing")
@@ -414,6 +420,7 @@ def red_check(state):
 # ---------------------------------------------------------------- agent reports
 
 FIELD = re.compile(r"^([A-Z][A-Z -]{2,}):[ \t]*(.*)$")
+TRAILING_FENCE = re.compile(r"(\n[ \t]*```[ \t]*)+$")
 
 
 def parse_report(text):
@@ -426,7 +433,8 @@ def parse_report(text):
             fields[current] = match.group(2)
         elif current:
             fields[current] += "\n" + line
-    return {key: value.strip() for key, value in fields.items()}
+    # A report often ends by closing its code fence: that line is not part of the last field.
+    return {key: TRAILING_FENCE.sub("", value.strip()).strip() for key, value in fields.items()}
 
 
 def is_none(value):
@@ -873,8 +881,9 @@ def implementer_notes(state, fields, after):
 def step_red_unlock(state):
     code, output = lock_tool("status")
     lock_tool("unlock", "--keep-baseline") if output.startswith("locked") or "baseline" in output else lock_tool("unlock")
-    if state.get("fix_tests"):
-        files = files_with_tests(state, state["fix_tests"])
+    if state.get("fix_tests") or state.get("older_fix"):
+        files = files_with_tests(state, state["fix_tests"]) if state.get("fix_tests") else []
+        files = list(dict.fromkeys(files + [item["file"] for item in state.get("older_fix") or []]))
         code, output = lock_tool("release", *files)
         if code:
             raise Refused(f"The test files could not be released:\n{output}")
@@ -893,6 +902,41 @@ def files_with_tests(state, short_ids):
     return found
 
 
+def older_tests(state, suspect):
+    """Suspect tests that are not this slice's, though they may share a number with one: {short id: file}.
+
+    Numbers restart in every slice and change, so a test is told apart by its file and its number.
+    A suspect line that names a file without this slice's full id for that number is an older test.
+    """
+    tests_dir = config().get("tests_dir", "tests")
+    path_in = re.compile(re.escape(tests_dir) + r"/[^\s\"'`:]+")
+    planned = {entry["id"] for entry in plan_entries(state)}
+    older = {}
+    for line in suspect.splitlines():
+        path, match = path_in.search(line), SHORT_ID.search(line)
+        if not path or not match or not (ROOT / path.group(0)).is_file():
+            continue
+        short = f"T{match.group(1)}.{match.group(2)}"
+        full = full_id(state, short)
+        if full in (ROOT / path.group(0)).read_text(encoding="utf-8", errors="ignore"):
+            continue
+        elsewhere = any(full in other.read_text(encoding="utf-8", errors="ignore")
+                        for other in (ROOT / tests_dir).rglob("*") if other.is_file())
+        if short not in planned or elsewhere:
+            older[short] = path.group(0)
+    return older
+
+
+def older_brief(state):
+    older = state.get("older_fix") or []
+    if not older:
+        return ""
+    return ("\nThese older tests were found wrong. Each is in the file named, under the id shown. It belongs to an "
+            "earlier slice or change, so it is not in this test plan. It is rewritten in place to match the corrected "
+            "entry: it keeps its id, its title changes if it now says the opposite, and nothing else changes.\n"
+            + "".join(f"\nFile: {item['file']}\n{item['entry']}\n" for item in older))
+
+
 def step_red_agent(state):
     ids = "\n".join(f"- {short} → name the test `{full_id(state, short)} «<scenario>»`" for short in state["new_tests"])
     drop = "Remove any test of this slice whose id is no longer in the plan, unless it is locked.\n"
@@ -901,8 +945,9 @@ def step_red_agent(state):
                  + ", ".join(full_id(state, t) for t in state["drop_tests"]) + "\n")
     fix = ("These tests exist and were found wrong. Their plan entries are corrected: rewrite each one "
            "to match its entry, in place, and change nothing else in their files.\n") if state.get("fix_tests") else ""
-    brief = (base_brief(state) + f"Test plan: {plan_file(state).relative_to(ROOT)}\n" + fix + drop +
-             f"Write exactly these tests. Each test's name starts with its full id:\n{ids}\n"
+    write = f"Write exactly these tests. Each test's name starts with its full id:\n{ids}\n" if ids else ""
+    brief = (base_brief(state) + f"Test plan: {plan_file(state).relative_to(ROOT)}\n" + fix + drop + write
+             + older_brief(state)
              + verbatim("Findings to fix from the last round", state["feedback"]))
     agents(state, [("test-writer", brief)])
 
@@ -926,11 +971,12 @@ def step_red_audit(state):
     ids = ", ".join(full_id(state, short) for short in state["new_tests"])
     brief = (base_brief(state) + f"Test plan: {plan_file(state).relative_to(ROOT)}\n"
              f"Test ids: {ids}\nTest files:\n" + "\n".join(f"- {f}" for f in state["test_files"]))
+    brief += older_brief(state)
     if state.get("drop_tests"):
         brief += ("\nThese locked tests were removed because their scenarios moved to a later slice: "
                   + ", ".join(full_id(state, t) for t in state["drop_tests"])
                   + ". Removing any other test is a finding.\n")
-    if state.get("fix_tests") or state.get("drop_tests"):
+    if state.get("fix_tests") or state.get("older_fix") or state.get("drop_tests"):
         code, changes = lock_tool("diff")
         brief += ("\nThese tests replace locked ones that were found wrong. Below is every change to their files. "
                   "A change to any other test is a finding.\n" + verbatim("Changes to the locked files", changes))
@@ -984,7 +1030,7 @@ def step_red_lock(state):
     if code:
         raise Refused(f"The lock failed:\n{output}")
     state["locked_tests"] = sorted(set(state.get("locked_tests", [])) | set(state["new_tests"]))
-    state["retries"], state["fix_tests"] = {}, []
+    state["retries"], state["fix_tests"], state["older_fix"] = {}, [], []
     ledger(state, "locked", output, len(state["new_tests"]))
     commit(state, f"{state['change'][:3]} slice {state['slice']}: tests locked (round {state['round']})")
     if state.get("drop_tests"):
@@ -1102,15 +1148,19 @@ def done_arbiter_agent(state):
     if critical:
         stop(state, "a critical security issue needs your decision", "\n".join(f"- {c}" for c in critical),
              "arbiter.agent", spec=True, answers=SECURITY_ANSWERS, words_to=("spec", "arbiter.agent"))
-    state["suspect"] = ""
+    suspect, state["suspect"] = state.get("suspect", ""), ""
     if verdict.startswith("TEST WRONG"):
         entries = proposed_entries(need(fields, "PLAN FIX", "test-arbiter"))
         if not entries:
             raise Refused("The arbiter found a wrong test but gave no corrected plan entry in plan format.")
-        ids = replace_entries(state, entries)
+        older = older_tests(state, suspect)
+        mine = [entry for entry in entries if ENTRY_ID.match(entry).group(1) not in older]
+        state["older_fix"] = [{"file": older[short], "entry": entry} for entry in entries
+                              if (short := ENTRY_ID.match(entry).group(1)) in older]
+        ids = replace_entries(state, mine) if mine else []
         state["hard_choices"].append("test corrected by the test-arbiter: " + fields.get("WHY", "").strip())
         state.update({"fix_tests": ids, "new_tests": ids, "round": state["round"] + 1})
-        ledger(state, "test wrong", ", ".join(ids))
+        ledger(state, "test wrong", ", ".join(ids + [f"{item['file']}" for item in state["older_fix"]]))
         after = "red.unlock"
     else:
         state["feedback"] = "The test-arbiter checked the suspect tests against the specs: they are right.\n" \
@@ -1481,7 +1531,7 @@ def done_accept_agent(state):
     fields = parse_report(read_report(state))
     state["acceptance"] = {"files": items(need(fields, "FILES", "acceptance-writer")),
                            "start": fields.get("START COMMAND", "").strip(),
-                           "evidence": [e for e in items(fields.get("EVIDENCE")) if not is_none(e)]}
+                           "evidence": [e for e in items(fields.get("EVIDENCE")) if e.endswith(".sh")]}
     state["feedback"] = ""
     ledger(state, "written")
     go(state, "accept.evidence" if state["acceptance"]["evidence"] else "accept.gate")
@@ -1496,6 +1546,8 @@ def step_accept_evidence(state):
     acc = state["acceptance"]
     bash = shutil.which("bash") or "bash"
     results, outputs = {}, {}
+    # An agent may add notes under its list: only script paths are run.
+    acc["evidence"] = [e for e in acc["evidence"] if e.endswith(".sh")]
     for script in acc["evidence"]:
         path = ROOT / script
         work = WORK / "evidence" / path.stem
@@ -1728,10 +1780,20 @@ def advance(state):
             return advance(state)
 
 
+def default_change():
+    """The run in progress, else the lowest-numbered open change outside archive/."""
+    existing = read_json(STATE)
+    if existing:
+        return existing["change"]
+    base = ROOT / "openspec" / "changes"
+    found = sorted(p.name for p in base.glob("[0-9][0-9][0-9]-*") if p.is_dir())
+    if not found:
+        raise Refused("No open change under openspec/changes/. Plan one first with /feature.")
+    return found[0]
+
+
 def cmd_start(args):
-    if not args:
-        raise Refused("Usage: start <change number or folder name>")
-    change = resolve_change(args[0])
+    change = resolve_change(args[0]) if args else default_change()
     existing = read_json(STATE)
     if existing and existing["change"] != change:
         raise Refused(f"A run of {existing['change']} is in progress. Finish it or delete .claude/tdd/state.json.")

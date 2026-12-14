@@ -1,7 +1,7 @@
 ---
 name: tdd
-description: "Implement a planned OpenSpec change slice by slice through the strict TDD pipeline: test plan → red (test-writer) → oracle (test-auditor) → lock → green (implementer) → optional refactor → VERIFY → audits (reviewer, design-auditor, security-auditor) → mutation → acceptance, each step in a fresh subagent, with one user gate: acceptance. Slices run one after another automatically; the change is archived after the last one. Replaces OpenSpec apply. Use for /tdd <change number or name>, or when the user asks to implement, continue, or resume a change."
-argument-hint: "<change number or name>"
+description: "Implement a planned OpenSpec change slice by slice through the strict TDD pipeline: test plan → red (test-writer) → oracle (test-auditor) → lock → green (implementer) → optional refactor → VERIFY → audits (reviewer, design-auditor, security-auditor) → mutation → acceptance, each step in a fresh subagent, with one user gate: acceptance. Slices run one after another automatically; the change is archived after the last one. Replaces OpenSpec apply. Use for /tdd, /tdd <change number or name>, or when the user asks to implement, continue, or resume a change."
+argument-hint: "[change number or name]"
 ---
 
 # /tdd — strict TDD implementation, slice by slice
@@ -15,8 +15,10 @@ You are the **orchestrator**. You do not decide what comes next: the engine does
 1. Run the engine:
 
    ```
-   python .claude/hooks/tdd.py start <change>
+   python .claude/hooks/tdd.py start
    ```
+
+   Add the change number or folder name after `start` only when the user gave one. Without it, the engine resumes the run in progress, or else starts the open change with the lowest number.
 
    Use `next` instead of `start` when a run is already in progress.
 

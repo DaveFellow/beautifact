@@ -55,10 +55,10 @@ Start it in a new chat:
 ```
 
 ```text
-/tdd <change number>
+/tdd
 ```
 
-It runs every slice of the change in order, and resumes where it stopped if the session closes.
+It picks the open change with the lowest number, runs every slice of it in order, and resumes where it stopped if the session closes.
 
 ### Your gate, per slice
 
@@ -113,7 +113,7 @@ You can answer "approve D1–D6, change D7".
 
 | Situation | What to do |
 |---|---|
-| The session closed mid-pipeline | Run `/tdd <number>` again; it resumes from `.claude/tdd/state.json`. |
+| The session closed mid-pipeline | Run `/tdd` again; it resumes from `.claude/tdd/state.json`. |
 | 🟥 the design server is down | Bring the design tool up (for Figma: open the file with the Desktop Bridge plugin), then answer "retry". |
 | 🟥 any stop | It lists your choices and what each one does. Answer in your own words. |
 | A loop keeps failing | Nothing to do. The agents take another way out each time. After three, the failing part moves to a later slice if it can, and the rest goes on. If it can't, the run stops and explains; you choose «drop it», a new promise, or «keep trying». You see each one at acceptance and in `decisions/to-review.md`. |

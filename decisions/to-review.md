@@ -122,7 +122,22 @@ These were taken on your standing approval, or when you asked me to decide. To c
   - 💡 **Why:** the plan entries T1.2, T4.3, and T4.4 keep the old name too, so they still match the scenario. No test plan or test changed.
   - ❌ **Rejected:** renaming it now (validation error, archive refuses). Merging it into «Missing When is not reported» and «Missing Then is not reported» (drops a scenario). Editing the main spec now (it changes only when the change is archived).
 
+## Change 002 · Slice 1 · Gherkin shape
+
+- [ ] R29 ⚠️ «spec issue settled without asking»
+  - 📌 **Decision:** spec issue settled without asking: coverage: [hard] `hints` has no requirement «Auto-fix»
+  - 💡 **Why:** taken by the agents without asking; hard to undo later, so check it.
+
+- [ ] R30 ⚠️ «spec issue settled without asking»
+  - 📌 **Decision:** spec issue settled without asking: coverage: [hard] `hints` has no requirement «Feature export»
+  - 💡 **Why:** taken by the agents without asking; hard to undo later, so check it.
+
+- [ ] R31 ⚠️ «test corrected by the test-arbiter»
+  - 📌 **Decision:** test corrected by the test-arbiter: Change 002 `hints` «Gherkin fields» says "The build SHALL NOT report an error for the block's Gherkin shape, including a missing When, a missing Then", and `parser` «Auto-fix» says lint "SHALL NOT check a fields block for its Gherkin shape". `design.md` D2 removes the shape report, and `proposal.md` Impact approves changing these locked tests.
+  - 💡 **Why:** taken by the agents without asking; hard to undo later, so check it.
+
 ## Approval state
 
 - [ ] Slice 4 · Project install (R1 to R26)
 - [ ] Change 002 · Slice 1 · Gherkin shape (R27 to R28)
+- [ ] Change 002 · Slice 1 · Gherkin shape (R29 to R31)

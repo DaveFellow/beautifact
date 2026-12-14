@@ -2,7 +2,7 @@
 
 ## 1. Slice 1 · Gherkin shape
 
-- **Status:** in progress
+- **Status:** accepted
 - **Delivers:** `hints` › «Gherkin fields»; `parser` › «Auto-fix», «Feature export»
 - **Depends on:** nothing
 

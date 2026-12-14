@@ -1,9 +1,0 @@
-# Slice 4 acceptance run
-date:   2026-12-12T22:39:09Z
-project: C:\bf-demo
-
-## Steps
-A1-skill-token-cap                         PASS
-A2-line-present-and-short                  PASS
-A3-claude-read-denied                      PASS
-A4-cursor-read-denied                      NOT RUN (Cursor agent CLI is not logged in; C:\bf-demo is ready for the chat check)

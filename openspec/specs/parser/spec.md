@@ -143,7 +143,7 @@ The block id SHALL be the id in the hint, when the hint has one, and SHALL NOT b
 - **THEN** the id is retired and the citation is reported as unknown
 
 ### Requirement: Auto-fix
-Lint SHALL check a missing hint, an unknown type, an unknown modifier, a dangling hint, a broken reference, and an acceptance block without When or Then. An unambiguous issue SHALL be fixed in the page only, reported as a fixed line, and the source SHALL stay untouched. A duplicate id SHALL be one of those fixes. A missing hint SHALL NOT be guessed.
+Lint SHALL check a missing hint, an unknown type, an unknown modifier, a dangling hint, and a broken reference. Lint SHALL NOT check a fields block for its Gherkin shape, including a missing When, a missing Then, more than one When, an unusual order, And or But as the first step, and a block with no steps. An unambiguous issue SHALL be fixed in the page only, reported as a fixed line, and the source SHALL stay untouched. A duplicate id SHALL be one of those fixes. A missing hint SHALL NOT be guessed.
 
 #### Scenario: Near modifier is fixed in the page
 - **WHEN** a hint uses a modifier one edit away from exactly one allowed modifier
@@ -152,6 +152,10 @@ Lint SHALL check a missing hint, an unknown type, an unknown modifier, a danglin
 #### Scenario: Dangling hint is reported
 - **WHEN** a hint is followed by nothing
 - **THEN** the report calls it dangling and the source is unchanged
+
+#### Scenario: Fields block shape is not linted
+- **WHEN** a fields block has no When, no Then, or more than one When
+- **THEN** the build does not report that shape, the page is written, and the source is unchanged
 
 ### Requirement: Ambiguous issue
 An ambiguous issue SHALL leave the element untyped or unstyled and SHALL be reported. The page SHALL still build. A build that reports warnings or issues SHALL exit with code 0.
@@ -250,7 +254,7 @@ The index command SHALL print one line per block, the id and then the title, for
 - **THEN** each line is an id followed by that block's title
 
 ### Requirement: Feature export
-The export command SHALL write the acceptance blocks as a Gherkin feature file in the tool directory's features folder. The file name SHALL be the source path without `.md`, with its folders joined by a dash. The tool SHALL record the source that wrote each feature file in `feature-sources.json` in the tool directory, and SHALL record none when the feature file's write was skipped. When that file was already written for another source, export SHALL leave it byte-identical and print one line that names both sources.
+The export command SHALL write the acceptance blocks as a Gherkin feature file in the tool directory's features folder. The file name SHALL be the source path without `.md`, with its folders joined by a dash. The tool SHALL record the source that wrote each feature file in `feature-sources.json` in the tool directory, and SHALL record none when the feature file's write was skipped. When that file was already written for another source, export SHALL leave it byte-identical and print one line that names both sources. Export SHALL write the steps that are present, in source order, and SHALL NOT invent a missing When or Then.
 
 #### Scenario: Acceptance blocks become a feature file
 - **WHEN** export runs on a file with two acceptance blocks
@@ -263,6 +267,14 @@ The export command SHALL write the acceptance blocks as a Gherkin feature file i
 #### Scenario: Two sources with the same feature file name
 - **WHEN** export ran on `docs/a-b.md`, and then runs on `docs/a/b.md`
 - **THEN** `docs-a-b.feature` is byte-identical, one line names both sources, and the command exits with code 0
+
+#### Scenario: Export writes the steps that are present
+- **WHEN** export runs on a fields block that lists Given and Then and has no When
+- **THEN** the feature file contains those Given and Then lines, and does not contain a When line for that scenario
+
+#### Scenario: Export writes an unusual order as written
+- **WHEN** export runs on a fields block that lists Then, then When, then And
+- **THEN** the feature file contains those three steps in that source order
 
 ### Requirement: Identify command
 The identify command SHALL give every typed block with no id a free random id, write it into that block's hint, and register all ids. It SHALL print one wrote line per change. It SHALL edit hints only. A build and lint SHALL NOT edit the source.

@@ -2,7 +2,7 @@
 
 ## 1. Slice 1 · Open tags and live diagrams
 
-- **Status:** pending
+- **Status:** in progress
 - **Delivers:** `config` › «One config»; `hints` › «Live diagram»
 - **Depends on:** nothing
 

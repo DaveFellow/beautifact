@@ -60,5 +60,5 @@ Every reply in every chat, including `/opsx:*` and `/tdd` runs:
   - `npm test` and `npx vitest run --reporter=dot`
   - `npm run verify`; `npm run mutation` (the mutation-auditor)
   - the `openspec` CLI, `python .claude/hooks/tdd.py …`, and `python .claude/hooks/tests_lock.py …`
-- **The user runs, from exact commands I hand over:** installs, dependency syncs, and git commits or pushes unless asked. The `/tdd` engine commits locally on its own (tests locked, before a refactor, slice accepted, change archived), and installs packages that `architecture.md` already allows. Nothing is ever pushed. `start_command` is in `.claude/tdd-config.json`.
+- **The user runs, from exact commands I hand over:** installs, dependency syncs, and git commits or pushes unless asked. The `/tdd` engine commits locally on its own (before each agent step if anything is uncommitted, tests locked, before a refactor, slice accepted, change archived), and installs packages that `architecture.md` already allows. Nothing is ever pushed. `start_command` is in `.claude/tdd-config.json`.
 - **Setup:** [`setup.md`](openspec/changes/001-beautifact-v1/setup.md).

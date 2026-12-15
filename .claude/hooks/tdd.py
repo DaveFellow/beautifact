@@ -505,6 +505,7 @@ def open_gate(state, gate, show, question, choices):
 def agents(state, briefs):
     """Ask the orchestrator to start one or more agents."""
     REPORTS.mkdir(parents=True, exist_ok=True)
+    commit_before_step(state)
     many = len(briefs) > 1
     lines = [f"STEP: {state['step']}"]
     lines.append("DO: start these agents in parallel, each with exactly its brief:" if many
@@ -1260,6 +1261,23 @@ def commit(state, message):
     ledger(state, "commit" if unchanged else "nothing to commit", f"{sha.strip()[:12]} {message}")
     print(f"Committed locally: {sha.strip()[:12]} {message}" if unchanged else f"Nothing new to commit for: {message}")
     return sha.strip()
+
+
+def commit_before_step(state):
+    """Commit every uncommitted change locally before an agent step starts. Never pushed.
+
+    The user asked for a clean tree before each step, so each step's changes can be seen and undone alone.
+    Ignored files stay out, and so do Python caches. When nothing changed, no commit is made.
+    """
+    git("add", "-A", "--", ".", ":(exclude,glob)**/__pycache__/**")
+    staged, _ = git("diff", "--cached", "--quiet")
+    if not staged:
+        return
+    message = f"{state['change'][:3]} slice {state['slice']}: before {state['step']}"
+    run(f'git commit -q -m "{message}" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"')
+    code, sha = git("rev-parse", "HEAD")
+    ledger(state, "commit", f"{sha.strip()[:12]} {message}")
+    print(f"Committed locally: {sha.strip()[:12]} {message}")
 
 
 def checkpoint(state, label):

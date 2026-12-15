@@ -76,7 +76,7 @@ The test plan and red do not stop:
 - A setup slice has no tests: the implementer does its file tasks, and its installs appear in your acceptance checklist.
 - A test the implementer suspects is judged by the `test-arbiter`, from the specs only. A wrong test is rewritten through a red round.
 - Say "refactor: <what>" at any time. It runs from a checkpoint commit, and is rolled back if it breaks tests twice.
-- The engine commits locally when tests lock, before a refactor, when a slice is accepted, and after the archive. It never pushes.
+- The engine commits locally before each agent step if anything is uncommitted, when tests lock, before a refactor, when a slice is accepted, and after the archive. It never pushes.
 
 ### What the agents ask you, and what they decide
 

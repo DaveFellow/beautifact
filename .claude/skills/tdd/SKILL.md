@@ -46,7 +46,7 @@ Lines that start with ⚠️ or 🟧 are for the user: pass them on in your next
 - **A gate answer is the user's.** Pass their words verbatim as the quoted argument. The engine refuses an answer when no user message arrived after the gate opened.
 - **Specs and `design.md` are guarded during a run.** They change in a `spec.fix` step, through `/opsx:update`, after a stop for a spec issue, or after the user agrees and you run `python .claude/hooks/tdd.py spec-window open`.
 - **Never edit `.claude/tdd/`** except to save agent reports under `.claude/tdd/reports/`.
-- **The engine makes its own local commits,** of the pipeline's files only: when tests lock, before a refactor, when a slice is accepted, and after the archive. Never commit, push, revert, or reset anything yourself.
+- **The engine makes its own local commits,** before each agent step it commits every uncommitted change, except Python caches. After that it commits the pipeline's files only: when tests lock, before a refactor, when a slice is accepted, and after the archive. Never commit, push, revert, or reset anything yourself.
 - **Spec fixes are the `spec-fixer` agent's,** not yours: start it like any other agent the engine names.
 
 ## What the user may say at any time

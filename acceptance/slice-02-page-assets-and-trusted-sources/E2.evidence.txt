@@ -1,0 +1,10 @@
+=== E2.1
+FAIL E2.1: a relative path was not adjusted for the page folder, or holds a backslash
+=== E2.2
+FAIL E2.2: the link is wrong, or the warning does not name ../../shared/theme.css
+=== E2.2b
+FAIL E2.2b: ../theme.css was not written as ../../../theme.css with no extra output
+=== E2.3
+FAIL E2.3: the path could be read as a scheme URL
+=== E2.4
+FAIL E2.4: the history page or the docs page has the wrong asset path

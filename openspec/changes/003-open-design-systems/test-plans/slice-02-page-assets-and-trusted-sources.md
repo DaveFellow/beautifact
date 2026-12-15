@@ -566,27 +566,27 @@ In this group, a history page is a `.html` file under `beautifact/history/<sourc
 
 ## Return round 4 · mutation gaps
 
-- [ ] T11.1 🔵 [logic] «Object entry keeps its keys»
+- [x] T11.1 🔵 [logic] «Object entry keeps its keys»
   - 📥 **Input:** `"assets": [{"src": "https://cdn.example/legacy.js", "type": "text/javascript", "defer": true}, {"href": "https://cdn.example/inter.woff2", "rel": "preload"}]`
   - 🎯 **Expected output:** the raw page text holds `type=` exactly once inside the `script` tag and `rel=` exactly once inside the `link` tag. The raw page text holds no `type="module"` and no `rel="stylesheet"`.
 
-- [ ] T11.2 🔵 [logic] «Path outside the project is written with a warning»
+- [x] T11.2 🔵 [logic] «Path outside the project is written with a warning»
   - 📥 **Input:** `"assets": ["../../shared/theme.css"]`. A fresh copy builds with no `assets`.
   - 🎯 **Expected output:** the one extra output line holds `../../shared/theme.css` and the words `leaves the project root`.
 
-- [ ] T11.3 🔵 [logic] «Untrusted asset is skipped»
+- [x] T11.3 🔵 [logic] «Untrusted asset is skipped»
   - 📥 **Input:** `"trustedSources": ["https://unpkg.com"]`, `"assets": ["https://cdn.jsdelivr.net/x/lib.js"]`
   - 🎯 **Expected output:** the one extra output line starts with `W-` and names `https://cdn.jsdelivr.net/x/lib.js`. The command exits with code 0.
 
-- [ ] T11.4 🔵 [logic] «Odd attribute is written with a warning»
+- [x] T11.4 🔵 [logic] «Odd attribute is written with a warning»
   - 📥 **Input:** one build per item: `{"src": "https://cdn.example/lib.js", "rel": "preload"}`, `"https://cdn.example/inter.woff2"`, `"../../shared/theme.css"`
   - 🎯 **Expected output:** for each build, the one extra output line starts with `W-`.
 
-- [ ] T11.5 🔵 [logic] «Trusted sources that is not a list»
+- [x] T11.5 🔵 [logic] «Trusted sources that is not a list»
   - 📥 **Input:** `"trustedSources": "https://cdn.jsdelivr.net"`, `"assets": ["https://cdn.example/lib.js"]`
   - 🎯 **Expected output:** the one extra output line starts with `W-` and names `https://cdn.jsdelivr.net`. The page holds the script and has no policy.
 
-- [ ] T11.6 🔵 [logic] «Entry with both src and href is skipped»
+- [x] T11.6 🔵 [logic] «Entry with both src and href is skipped»
   - 📥 **Input:** one build per item, with no `trustedSources`: `"ftp://cdn.example/https://x.js"`, `""`, `{"src": "ftp://cdn.example/https://x.js"}`
   - 🎯 **Expected output:** the page has no asset tag. One report line names the entry's config line. The page is written, and the command exits with code 0.
 

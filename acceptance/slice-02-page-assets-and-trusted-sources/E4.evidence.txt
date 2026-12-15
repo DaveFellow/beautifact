@@ -1,0 +1,10 @@
+=== E4.1
+FAIL E4.1: a policy was written, or the asset is missing
+=== E4.2
+FAIL E4.2: the untrusted asset was written, or no warning names it
+=== E4.3
+FAIL E4.3: a relative asset was skipped or reported
+=== E4.4
+FAIL E4.4: the value was not written as one W- line, or a policy was written
+=== E4.5
+FAIL E4.5: the policy is missing, or it does not allow the trusted origin

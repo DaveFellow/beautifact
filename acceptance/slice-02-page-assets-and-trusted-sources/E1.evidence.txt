@@ -1,0 +1,10 @@
+=== E1.1
+FAIL E1.1: string entries did not give a stylesheet link and a module script with the same output as no assets
+=== E1.2
+FAIL E1.2: object entry lost a key, or a default was added
+=== E1.2b
+FAIL E1.2b: an attribute value was not escaped
+=== E1.3
+FAIL E1.3: a missing type or rel was not filled with its default
+=== E1.4
+FAIL E1.4: rel was not kept, or the warning line does not name rel

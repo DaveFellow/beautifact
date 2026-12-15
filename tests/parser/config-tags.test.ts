@@ -4,10 +4,10 @@ import { main } from '../../src/cli.js';
 import { build, type Config } from '../../src/index.js';
 import { attr, classes } from '../support/html.js';
 import { LOGIN_SOURCE, makeProject, pagePathFor, type Project, SHARED_CONFIG } from '../support/project.js';
+import { namesWord, runSplit } from '../support/split-run.js';
 
 const CONFIG_PATH = 'beautifact/config.json';
 const PAGE = pagePathFor('docs/login.md');
-const FORBIDDEN_TAGS = ['script', 'style', 'iframe', 'object', 'embed'];
 
 /** The §7 source plus a diagram block. */
 const DIAGRAM_SOURCE = `${LOGIN_SOURCE}
@@ -58,25 +58,24 @@ function configWithTag(target: Target, tag: string): Config {
 }
 
 const invalidTag = fc.oneof(
-  fc.constantFrom(...FORBIDDEN_TAGS),
   fc.constantFrom('Div', '1x', '-a', 'my tag', 'img onerror=x'),
   fc.string({ maxLength: 8 }).filter((tag) => !/^[a-z][a-z0-9-]*$/.test(tag)),
 );
 
 describe('Config tags', () => {
-  it('T18.1 a type with the tag script is reported at its config line and renders as a plain div', async () => {
-    // Test T18.1 «Invalid tag is refused»: the report has a line that names `beautifact/config.json`, the line number of `"tag": "script"`, and the type `diagram`; block `d3k8` is a plain `div` with the class `diagram`; `beautifact/docs/docs/login.html` is written; the build reports success and exits with code 0
+  it('T18.1 a type with the tag script is accepted and renders as a script element', async () => {
+    // Test T18.1 «Any matching tag is accepted»: when the page is parsed, block `d3k8` is a `script` element with the class `diagram`; no report line names `beautifact/config.json` or the type `diagram`; `beautifact/docs/docs/login.html` is written; the build reports success and exits with code 0
     const project = makeProject({ 'docs/login.md': DIAGRAM_SOURCE }, diagramConfig('script'));
-    const lineNumber = tagLine(project, 'script');
 
     const result = await build({ root: project.root, files: ['docs/login.md'] });
 
     expect(
-      result.report.some((line) => namesConfigLine(line, lineNumber) && line.includes('diagram')),
-      `report line naming ${CONFIG_PATH}, line ${lineNumber}, and diagram`,
-    ).toBe(true);
+      result.report.filter((line) => line.includes(CONFIG_PATH) || namesWord(line, 'diagram')),
+      `report lines naming ${CONFIG_PATH} or diagram`,
+    ).toEqual([]);
+    expect(project.bytes(PAGE), 'page is written').toBeDefined();
     const block = project.page().get('d3k8');
-    expect(block.tag).toBe('div');
+    expect(block.tag).toBe('script');
     expect(classes(block)).toContain('diagram');
     expect(result.ok).toBe(true);
     expect(await runCli(project, ['build', 'docs/login.md'])).toBe(0);
@@ -111,25 +110,28 @@ describe('Config tags', () => {
     );
   }, 60_000);
 
-  it('T18.3 a rebuild after the tag changes to script replaces the page and renders the diagram as a plain div', async () => {
-    // Test T18.3 «Invalid tag is refused»: the command exits with code 0; `beautifact/docs/docs/login.html` no longer equals page P, and block `d3k8` in it is a plain `div` with the class `diagram`; the only `script` element on the new page is the parser's JSON index, with `type="application/json"`
+  it('T18.3 a rebuild after the tag changes to script replaces the page and renders the diagram as a script element', async () => {
+    // Test T18.3 «Any matching tag is accepted»: the command exits with code 0; `beautifact/docs/docs/login.html` no longer equals page P; block `d3k8` in it is a `script` element with the class `diagram`; the new page has exactly two `script` elements: block `d3k8` and the parser's JSON index with `type="application/json"`; no output line names `beautifact/config.json`
     const project = makeProject({ 'docs/login.md': DIAGRAM_SOURCE }, diagramConfig('figure'));
     await runCli(project, ['build', 'docs/login.md']);
     const pageP = project.bytes(PAGE);
     project.writeConfig(diagramConfig('script'));
 
-    const code = await runCli(project, ['build', 'docs/login.md']);
+    const run = await runSplit(project, ['build', 'docs/login.md']);
 
     expect(pageP, 'page P is written').toBeDefined();
-    expect(code).toBe(0);
+    expect(run.code).toBe(0);
     expect(project.bytes(PAGE)).not.toEqual(pageP);
     const page = project.page();
     const block = page.get('d3k8');
-    expect(block.tag).toBe('div');
+    expect(block.tag).toBe('script');
     expect(classes(block)).toContain('diagram');
     const scripts = page.elements().filter((element) => element.tag === 'script');
-    expect(scripts, 'script elements on the new page').toHaveLength(1);
-    expect(scripts.map((element) => attr(element, 'type'))).toEqual(['application/json']);
+    expect(scripts, 'script elements on the new page').toHaveLength(2);
+    expect(scripts.filter((element) => element === block), 'block d3k8 among the scripts').toHaveLength(1);
+    const others = scripts.filter((element) => element !== block);
+    expect(others.map((element) => attr(element, 'type')), 'the other script is the JSON index').toEqual(['application/json']);
     page.jsonIndex();
+    expect(run.lines.filter((line) => line.includes(CONFIG_PATH)), `output lines naming ${CONFIG_PATH}`).toEqual([]);
   });
 });

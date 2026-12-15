@@ -180,7 +180,6 @@ export function legendLines(config: Config): string[] {
 }
 
 const TAG = /^[a-z][a-z0-9-]*$/;
-const FORBIDDEN_TAGS = new Set(['script', 'style', 'iframe', 'object', 'embed']);
 
 /** A config problem, shaped like a document issue so the build reports it the same way. */
 export interface ConfigIssue {
@@ -230,7 +229,7 @@ export async function readCheckedConfig(root: string): Promise<{ config: Config;
   const issues: ConfigIssue[] = [];
   const check = (owner: { tag: string }, label: string, path: string[]): void => {
     const { tag } = owner;
-    if (typeof tag === 'string' && TAG.test(tag) && !FORBIDDEN_TAGS.has(tag)) return;
+    if (typeof tag === 'string' && TAG.test(tag)) return;
     const line = lines.get([...path, 'tag'].join('\0')) ?? 1;
     issues.push({
       code: 'invalid-tag',

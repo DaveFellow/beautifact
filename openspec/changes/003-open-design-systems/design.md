@@ -5,6 +5,7 @@
 - D3 and D4: the shape of *«assets»* entries, and where a relative path starts.
 - D5 and D6: what *«trustedSources»* does, and what its policy still allows.
 - The Security section: script from a diagram block and from assets now runs in the page.
+- D10 and D11: six locked tests from change 001 are rewritten in slice 1, and keep their ids.
 
 ## Context
 
@@ -65,6 +66,25 @@
   - ❌ **Rejected:** writing both fields into a new config at init.
   - 💡 **Why:** absent fields already mean the defaults. The install helper (`INS-9`) will fill them later.
 
+### «Locked tests from change 001»
+
+- [ ] D10 🧭 «Six reversed tests are rewritten in place»
+  - 📌 **Decision:** the slice 1 red round rewrites only six locked tests from change 001, slice 2: T4.6, T4.8, T18.1, T18.2, T18.3, and T35.36.
+  - 📌 **Decision:** each test keeps its legacy id. Its corrected entry replaces the old entry in `openspec/changes/archive/2026-12-12-001-beautifact-v1/test-plans/slice-02-parser.md`.
+  - 📌 **Decision:** the slice 1 plan does not copy these entries. Its T1.4, T1.5, and T2.1–T2.3 pin the new behavior with new ids.
+  - ❌ **Rejected:** new ids in the slice 1 plan for the corrected tests, which leaves the six old tests failing. Deleting the six tests, which drops checks that still apply, such as the report for a tag that does not match.
+  - 💡 **Why:** red rewrites a test only from a plan entry. The slice 1 plan names the reversal under «What to check», but holds no entry to rewrite these tests from.
+- [ ] D11 🧭 «Legacy entries cite this change's scenarios»
+  - 📌 **Decision:** the corrected entries cite scenarios of change 003:
+    - T4.6, T4.8, and T35.36 cite «SVG renders live».
+    - T18.1 and T18.3 cite «Any matching tag is accepted».
+    - T18.2 keeps «Invalid tag is refused».
+  - 📌 **Decision:** T4.7 also cited «Diagram source is copied». Its entry now cites «Mermaid source is handed to Mermaid», and its test is not rewritten.
+  - 📌 **Decision:** the coverage check needs no map from legacy ids. It reads only the slice 1 plan, and every name above is a scenario of a requirement slice 1 delivers.
+  - ❌ **Rejected:** a map from legacy ids to new names inside the coverage check, which is engine code and has nothing to map today. Keeping the old names, which belong to the removed requirement «Diagram source».
+  - 💡 **Why:** «Diagram source is copied» and «Diagram script stays text» no longer exist, so an entry that cites them points at nothing.
+  - ⚠️ **Known limit:** no tool checks the scenario name of an entry in an archived plan. The test-auditor checks it when it reviews the rewritten tests. See `ENG-1` in `BACKLOG.md`.
+
 ## Security
 
 - The trust model changes. Script in an SVG in a diagram block, and every configured asset, run when a page opens. You approved this, and each library handles its own safety.
@@ -85,4 +105,5 @@ Recorded in `decisions/config.md`: D1 origin match, D2 asset URL shapes, D3 bool
 - [x] «Assets»: D4–D6
 - [x] «Trusted sources»: D7–D8
 - [x] «Product surface»: D9
+- [ ] «Locked tests from change 001»: D10–D11
 - [x] «Security»

@@ -1,8 +1,8 @@
 // Writes one self-contained HTML page for a parsed source file.
 import type { Doc } from './document.js';
 import { gherkinStep } from './document.js';
-import { renderInline } from './markdown.js';
-import type { Block, BlockNode, Node } from './model.js';
+import { isSvgBlock, renderInline } from './markdown.js';
+import type { Block, BlockNode, CodeNode, Node } from './model.js';
 import { escapeHtml } from './text.js';
 
 export interface IndexEntry {
@@ -21,21 +21,34 @@ export interface PageInput {
 
 const RELATION = { '^': 'depends', '~': 'mentions', '>': 'builds' } as const;
 const CONTAINER: Record<string, string> = { ol: 'li', ul: 'li', dl: 'div' };
+const DIAGRAM = 'diagram';
+const MERMAID = 'mermaid';
 
 const attrs = (pairs: [string, string | undefined][]): string =>
   pairs.map(([name, value]) => (value === undefined || value === '' ? '' : ` ${name}="${escapeHtml(value)}"`)).join('');
 
 const classAttr = (classes: string[]): string => attrs([['class', classes.join(' ')]]);
 
-function renderItem(item: Node[]): string {
-  return item.map((node, index) => (index === 0 && node.kind === 'paragraph' ? renderInline(node.text) : renderNode(node))).join('');
+function renderItem(item: Node[], inDiagram: boolean): string {
+  return item.map((node, index) => (index === 0 && node.kind === 'paragraph' ? renderInline(node.text) : renderNode(node, inDiagram))).join('');
 }
 
-function renderNodes(nodes: Node[]): string {
-  return nodes.map((node) => renderNode(node)).join('\n');
+function renderNodes(nodes: Node[], inDiagram = false): string {
+  return nodes.map((node) => renderNode(node, inDiagram)).join('\n');
 }
 
-function renderNode(node: Node): string {
+/** A `mermaid` fence in a diagram block: escaped source, so Mermaid reads the same text the fence held. */
+function renderMermaid(node: CodeNode): string {
+  const classes = [MERMAID, ...node.classes].join(' ');
+  return `<pre class="${escapeHtml(classes)}">${escapeHtml(node.text)}</pre>`;
+}
+
+function renderCode(node: CodeNode, cls: string): string {
+  const lang = node.lang === '' ? '' : ` class="language-${escapeHtml(node.lang)}"`;
+  return `<pre${cls}><code${lang}>${escapeHtml(node.text)}</code></pre>`;
+}
+
+function renderNode(node: Node, inDiagram = false): string {
   const cls = classAttr(node.classes);
   switch (node.kind) {
     case 'heading':
@@ -44,29 +57,28 @@ function renderNode(node: Node): string {
       return `<p${cls}>${renderInline(node.text)}</p>`;
     case 'list': {
       const tag = node.ordered ? 'ol' : 'ul';
-      return `<${tag}${cls}>${node.items.map((item) => `<li>${renderItem(item)}</li>`).join('')}</${tag}>`;
+      return `<${tag}${cls}>${node.items.map((item) => `<li>${renderItem(item, inDiagram)}</li>`).join('')}</${tag}>`;
     }
-    case 'code': {
-      const lang = node.lang === '' ? '' : ` class="language-${escapeHtml(node.lang)}"`;
-      return `<pre${cls}><code${lang}>${escapeHtml(node.text)}</code></pre>`;
-    }
+    case 'code':
+      return inDiagram && node.lang === MERMAID ? renderMermaid(node) : renderCode(node, cls);
     case 'html':
-      return `<pre class="html">${escapeHtml(node.text)}</pre>`;
+      // An SVG in a diagram block is written as the source wrote it, with no checks.
+      return inDiagram && isSvgBlock(node.text) ? node.text : `<pre class="html">${escapeHtml(node.text)}</pre>`;
     default:
       return renderBlock((node as BlockNode).block);
   }
 }
 
-function renderFields(block: Block, allowed: string[]): string {
+function renderFields(block: Block, allowed: string[], inDiagram: boolean): string {
   return block.children
     .map((node) => {
-      if (node.kind !== 'list') return `<div>${renderNode(node)}</div>`;
+      if (node.kind !== 'list') return `<div>${renderNode(node, inDiagram)}</div>`;
       return node.items
         .map((item) => {
           const step = gherkinStep(item, allowed);
-          if (!step) return `<div><dd>${renderItem(item)}</dd></div>`;
+          if (!step) return `<div><dd>${renderItem(item, inDiagram)}</dd></div>`;
           const rest = [{ ...(item[0] as Node & { kind: 'paragraph' }), text: step.text }, ...item.slice(1)];
-          return `<div data-field="${step.field}"><dt>${step.label}</dt><dd>${renderItem(rest)}</dd></div>`;
+          return `<div data-field="${step.field}"><dt>${step.label}</dt><dd>${renderItem(rest, inDiagram)}</dd></div>`;
         })
         .join('');
     })
@@ -75,10 +87,11 @@ function renderFields(block: Block, allowed: string[]): string {
 
 function renderBody(block: Block): string {
   const tag = block.config.tag;
-  if (block.config.fields !== undefined) return renderFields(block, block.config.fields);
-  if (tag !== 'ol' && tag !== 'ul') return renderNodes(block.children);
+  const inDiagram = block.type === DIAGRAM;
+  if (block.config.fields !== undefined) return renderFields(block, block.config.fields, inDiagram);
+  if (tag !== 'ol' && tag !== 'ul') return renderNodes(block.children, inDiagram);
   return block.children
-    .map((node) => (node.kind === 'list' ? node.items.map((item) => `<li>${renderItem(item)}</li>`).join('') : `<li>${renderNode(node)}</li>`))
+    .map((node) => (node.kind === 'list' ? node.items.map((item) => `<li>${renderItem(item, inDiagram)}</li>`).join('') : `<li>${renderNode(node, inDiagram)}</li>`))
     .join('');
 }
 

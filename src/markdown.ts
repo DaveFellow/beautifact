@@ -100,10 +100,15 @@ function readFence(lines: Line[], at: number, match: RegExpExecArray): [Node, nu
   return [{ kind: 'code', lang: match[2] as string, text: body.join('\n'), line: first.no, classes: [] }, i];
 }
 
+/** True when `text` starts an SVG block. The reader keeps that block together up to its closing tag. */
+export function isSvgBlock(text: string): boolean {
+  return /^ {0,3}<svg\b/i.test(text);
+}
+
 /** Reads a raw HTML block: up to a blank line, or for an SVG up to its closing tag. */
 function readHtml(lines: Line[], at: number): [Node, number] {
   const first = lines[at] as Line;
-  const svg = /^ {0,3}<svg\b/i.test(first.text);
+  const svg = isSvgBlock(first.text);
   const body: string[] = [];
   let i = at;
   while (i < lines.length && (svg || !isBlank(lines[i] as Line))) {

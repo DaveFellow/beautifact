@@ -215,6 +215,14 @@ During install, the agent helps you add a design system.
 
 The AI edits one block by its ID instead of rewriting the Markdown file. Estimate: −58% tokens per one-block edit. After v1.
 
+## TDD engine
+
+### ENG-1 Coverage for rewritten legacy tests
+
+- ENG-1.1 A change can rewrite a locked test from an archived change, such as T4.6 from change 001 in change 003. Its entry stays in the archived plan.
+- ENG-1.2 The coverage check reads only the current slice's plan, so it never checks the scenario name of that entry.
+- ENG-1.3 Let the coverage check read rewritten legacy entries, and map a legacy id to a renamed scenario. Change 003 `design.md` D11 lists the first case.
+
 ## Acceptance kit
 
 ### KIT-1 Fix arrow in the terminal

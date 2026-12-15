@@ -6,11 +6,11 @@
 - **Delivers:** `config` › «One config»; `hints` › «Live diagram»
 - **Depends on:** nothing
 
-- [ ] 1.1 Accept any tag that matches the tag pattern, including script, style, iframe, object, and embed. Keep the report for a tag that does not match.
-- [ ] 1.2 Write an SVG in a diagram block as live markup, with no checks.
-- [ ] 1.3 Write a `mermaid` fence in a diagram block as escaped source inside `<pre class="mermaid">`.
-- [ ] 1.4 Keep raw HTML outside a diagram block, code fences, and inline code escaped.
-- [ ] 1.5 Update `specs.md` RF-09 and RF-13, and their acceptance criteria, to match.
+- [x] 1.1 Accept any tag that matches the tag pattern, including script, style, iframe, object, and embed. Keep the report for a tag that does not match.
+- [x] 1.2 Write an SVG in a diagram block as live markup, with no checks.
+- [x] 1.3 Write a `mermaid` fence in a diagram block as escaped source inside `<pre class="mermaid">`.
+- [x] 1.4 Keep raw HTML outside a diagram block, code fences, and inline code escaped.
+- [x] 1.5 Update `specs.md` RF-09 and RF-13, and their acceptance criteria, to match.
 
 ## 2. Slice 2 · Page assets and trusted sources
 

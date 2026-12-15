@@ -203,11 +203,20 @@ WHEN B happens THE SYSTEM SHALL act
     expect(page.find('x8r5'), 'block x8r5').toBeUndefined();
   });
 
-  it('T35.36 a diagram keeps its whole fragment, ends at its markup, and survives an unclosed tag', async () => {
-    // Test T35.36 «Diagram source is copied»: case 1: the block text equals the fragment byte for byte; cases 2 and 3: `x8r5` is its own block, outside the diagram; case 4: the page is written and the exit code is 0
+  it('T35.36 a diagram renders its whole fragment live, ends at its markup, and survives an unclosed tag', async () => {
+    // Test T35.36 «SVG renders live»: case 1: the page HTML holds the fragment byte for byte. When the page is parsed, block `d3k8` holds exactly one `svg`, which holds one `rect` and one `circle`, and the text of `d3k8` does not hold `<rect` or `<circle`; cases 2 and 3: `x8r5` is its own block, outside the diagram; case 4: the page is written and the exit code is 0
     const fragment = '  <svg viewBox="0 0 10 10">\n    <rect width="10" height="10"/>\n\n    <circle r="2"/>\n  </svg>';
     const first = await built(`<!-- bf:diagram d3k8 -->\n${fragment}\n`);
-    expect(rawText(first.page.get('d3k8')).replace(/\n$/, ''), 'case 1: diagram text').toBe(fragment);
+    expect(first.page.html, 'case 1: page HTML holds the fragment').toContain(fragment);
+    const diagram = first.page.get('d3k8');
+    const svgs = descendants(diagram).filter((element) => element.tag === 'svg');
+    expect(svgs, 'case 1: svg elements in d3k8').toHaveLength(1);
+    const inSvg = descendants(svgs[0] ?? diagram);
+    expect(inSvg.filter((element) => element.tag === 'rect'), 'case 1: rect elements in the svg').toHaveLength(1);
+    expect(inSvg.filter((element) => element.tag === 'circle'), 'case 1: circle elements in the svg').toHaveLength(1);
+    const diagramText = textOf(diagram);
+    expect(diagramText, 'case 1: diagram text').not.toContain('<rect');
+    expect(diagramText, 'case 1: diagram text').not.toContain('<circle');
 
     const second = await built(`<!-- bf:diagram d3k8 -->\n${fragment}\n\n<!-- bf:sec x8r5 -->\nSessions end after 30 min idle.\n`);
     expect(contains(second.page.get('d3k8'), second.page.get('x8r5')), 'case 2: x8r5 inside the diagram').toBe(false);

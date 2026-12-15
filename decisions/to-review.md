@@ -6,6 +6,7 @@
 - R6 is a likely fix for lost ids. It is not confirmed.
 - R9 and R10 leave security limits open.
 - R24 leaves a hang in place. Check this one first.
+- R32 rewrites six locked tests from change 001.
 
 These were taken on your standing approval, or when you asked me to decide. To change one, name its id, such as "change R9".
 
@@ -136,8 +137,22 @@ These were taken on your standing approval, or when you asked me to decide. To c
   - 📌 **Decision:** test corrected by the test-arbiter: Change 002 `hints` «Gherkin fields» says "The build SHALL NOT report an error for the block's Gherkin shape, including a missing When, a missing Then", and `parser` «Auto-fix» says lint "SHALL NOT check a fields block for its Gherkin shape". `design.md` D2 removes the shape report, and `proposal.md` Impact approves changing these locked tests.
   - 💡 **Why:** taken by the agents without asking; hard to undo later, so check it.
 
+## Change 003 · Slice 1 · Open tags and live diagrams
+
+- [ ] R32 🧭 «Six locked tests from change 001 are rewritten» ⚠️ hard to undo
+  - 📌 **Decision:** the slice 1 red round rewrites only T4.6, T4.8, T18.1, T18.2, T18.3, and T35.36 from change 001, slice 2. Each keeps its legacy id.
+  - 📌 **Decision:** their corrected entries replace the old ones in `openspec/changes/archive/2026-12-12-001-beautifact-v1/test-plans/slice-02-parser.md`. Written as D10 in `openspec/changes/003-open-design-systems/design.md`.
+  - 💡 **Why:** `proposal.md` approves changing these tests, but red can rewrite a test only from a plan entry, and the slice 1 plan has none for them.
+  - ❌ **Rejected:** new ids in the slice 1 plan, which leaves the six old tests failing. Deleting the six tests, which drops checks that still apply.
+- [ ] R33 🧭 «Legacy entries cite this change's scenarios» ↩️ easy to undo
+  - 📌 **Decision:** T4.6, T4.8, and T35.36 cite «SVG renders live». T18.1 and T18.3 cite «Any matching tag is accepted». T4.7 cites «Mermaid source is handed to Mermaid», with no test change. Written as D11 in `design.md`.
+  - 📌 **Decision:** the coverage check is not changed. It reads only the slice 1 plan, and each name above is a scenario slice 1 delivers. The gap is `ENG-1` in `BACKLOG.md`.
+  - 💡 **Why:** the old names, «Diagram source is copied» and «Diagram script stays text», left with the removed requirement «Diagram source».
+  - ❌ **Rejected:** a map from legacy ids inside the coverage check, which is engine code with nothing to map today. Keeping the old names, which point at nothing.
+
 ## Approval state
 
 - [ ] Slice 4 · Project install (R1 to R26)
 - [ ] Change 002 · Slice 1 · Gherkin shape (R27 to R28)
 - [ ] Change 002 · Slice 1 · Gherkin shape (R29 to R31)
+- [ ] Change 003 · Slice 1 · Open tags and live diagrams (R32 to R33)

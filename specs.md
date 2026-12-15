@@ -95,7 +95,7 @@ AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML c
 - RF-06 In an `ac` block, list items starting with a bold Gherkin label (`**Given**`, `**When**`, `**Then**`, `**And**`, `**But**`, any case) fill those fields: one When, one or more Then. Rendered as `<dl>` with `data-field`. [M]
 - RF-07 A citation sits in the hint, separated by a space. `^m4q1` depends on that block. `~m4q1` only mentions it. `>m4q1` builds it: a task builds a requirement. A citation always needs `^`, `~`, or `>`; a bare token is the block's own ID, never a citation. The page records a citation as a data attribute: `data-depends`, `data-mentions`, or `data-builds`. It adds no visible sentence, and the prose does not carry the words. An ID that matches no block is reported. [M]
 - RF-08 A hint inside a code fence, in inline code or not on its own line is plain text. [M]
-- RF-09 A `diagram` type holds Mermaid or SVG source. The parser emits it as escaped text, never live markup, and validates nothing visual. Script and handler text stays text: the page has no script element or event-handler attribute from the Markdown. A later component renders it. [S]
+- RF-09 A `diagram` type holds Mermaid or SVG source as written, and the parser checks nothing in it. An SVG in a diagram block is written as live markup, exactly as the source holds it, including script elements and event-handler attributes. A `mermaid` code fence in a diagram block is written as its source text inside `<pre class="mermaid">`, escaped so the text reads the same as the source. Other content in a diagram block renders as it does outside a diagram block. An SVG or other HTML outside a diagram block, a code fence, and inline code stay escaped text. [S]
 
 ### 🧭 Adapters
 - RF-10 Every block has a type hint. A block with no hint stays untyped and is reported. The parser does not infer a type. A typed block with no ID is the normal state until `bf identify` runs, and it is not an error. [M]
@@ -103,7 +103,7 @@ AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML c
 - RF-12 Each adapter lists the framework files that need human approval, used as the default watch patterns. OpenSpec: the proposal, design, tasks, and spec deltas of a change. Spec Kit: `specs/*/{spec,plan,tasks}.md`. [M]
 
 ### ⚙️ Config and legend
-- RF-13 One JSON config (`beautifact/config.json`) defines types (tag, classes, variants and the events each one carries (`name`, `on`, `call`), child functions, allowed modifiers, fields), the `practice` list, mode, framework and watch patterns. `framework` is absent when none is chosen. A type name or child tag must match `^[a-z][a-z0-9-]*$` and is never `script`, `style`, `iframe`, `object`, or `embed`. For a type with an invalid tag, the parser reports the config line, renders that type's blocks as a plain `div` with the type's classes, and still writes the page. A child with an invalid tag is reported the same way and renders as a plain `div`. The build still exits with code 0. [M]
+- RF-13 One JSON config (`beautifact/config.json`) defines types (tag, classes, variants and the events each one carries (`name`, `on`, `call`), child functions, allowed modifiers, fields), the `practice` list, mode, framework and watch patterns. `framework` is absent when none is chosen. A type or child tag must match `^[a-z][a-z0-9-]*$`. Any name that matches is accepted, including `script`, `style`, `iframe`, `object`, and `embed`. For a type with an invalid tag, the parser reports the config line, renders that type's blocks as a plain `div` with the type's classes, and still writes the page. A child with an invalid tag is reported the same way and renders as a plain `div`. The build still exits with code 0. [M]
 - RF-14 The parser generates a compact AI legend from the config, listing every type, so the AI puts a type hint on every block, and an ID only on a block it cites. [M]
 - RF-48 `bf watch add <glob>` adds a pattern to `watch` in `beautifact/config.json`. It is idempotent, prints one line, and works with or without a framework. The generated skill tells the agent to run it for an approval file that no pattern matches. [M]
 
@@ -328,7 +328,7 @@ UI items are in [UI-BACKLOG.md](UI-BACKLOG.md). Other deferred items are in [BAC
 - [ ] CA-20 · Watch add (RF-48)
   GIVEN a config with no pattern for `docs/plan.md` · WHEN `bf watch add docs/plan.md` runs twice · THEN `watch` lists the pattern once and each run prints one line
 - [ ] CA-21 · Diagram script (RF-09)
-  GIVEN a `diagram` block with an SVG that has a `<script>` element and an `onclick` attribute · WHEN it is built · THEN both appear as escaped text, and the page has no script element or event-handler attribute from the Markdown
+  GIVEN a `diagram` block with an SVG that has a `<script>` element and an `onclick` attribute · WHEN it is built · THEN the page holds that SVG as live markup, with its script element and its `onclick` attribute
 - [ ] CA-22 · Symlink outside the root (RNF-08)
   GIVEN a watched source that is a symlink to a file outside the project root · WHEN `bf build --all` runs · THEN that file is skipped with one warning line, the other files build, and the command exits with code 0
 - [ ] CA-23 · Symlink inside the root (RNF-08)

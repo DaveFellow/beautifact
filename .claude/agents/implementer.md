@@ -45,6 +45,7 @@ Read:
 7. Run `test_command` from `workdir`. If `verify_command` is not empty, run it too, and fix your production code until both pass. Run no other command.
 8. When a detail is unsettled, follow **Ask or assume** in `.claude/rules/workflow.md`. Only a new dependency or a critical security choice is a question. It goes under NOTES, which stops the run when the note names a package, a dependency or a security choice. The engine logs any other note for acceptance and does not stop. Any other choice goes under ASSUMPTIONS, which does not; start it with `⚠️ ` when it is hard to undo (saved data, a file format, a public API). Keep it on one line, with every option you really considered; leave `Other options` out when there was only one. Adjustable values are named constants.
 9. On a fix round, fix exactly the quoted failures or findings, then rerun both commands.
+   - **Mutation setup fix:** when the brief says the mutation run tested no mutant, change only the mutation setup it names, such as `vitest.stryker.config.mjs`. Change no file in `source_dir`, no test, and no file in `locked_config`. The engine runs mutation again after you.
 10. **Setup slice:** when the brief says the slice is setup, do its tasks that write or change files. Install nothing yourself: put each install, as the exact `npm install` command, under INSTALLS. The engine runs approved ones. Skip the test steps.
 
 ## Report

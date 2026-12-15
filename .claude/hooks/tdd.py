@@ -565,6 +565,7 @@ def begin_slice(state, slice_):
         "feedback": "", "refactor": "", "audit_agents": [], "after_audit": "mutation.agent", "locked_tests": [],
         "non_blocking": [], "assumptions": [], "hard_choices": [], "gate": {}, "stop": None, "spec_window": False,
         "installs": [], "setup": False, "evidence": {}, "evidence_retry": False, "mutants": "", "suspect": "", "fix_tests": [], "checkpoint": "",
+        "audited_at": "", "spec_pending": [], "mutation_stays": "",
     })
     set_slice_status(state["change"], slice_["number"], "in progress")
     go(state, "plan.agent")
@@ -586,6 +587,9 @@ RUNAWAY_HELP = {
     "verify": ("the implementer could not make VERIFY pass", [
         "a rule or config conflicts with design.md: settle design.md",
         "a check cannot pass in this slice: record it as a known limit (BACKLOG.md)"]),
+    "mutation": ("the mutation run kept testing no mutant", [
+        "a test cannot run under mutation: record it as a known limit (BACKLOG.md) and leave it out of the mutation config",
+        "the mutation tool cannot run here: record it as a known limit (BACKLOG.md)"]),
     "audit": ("blocking audit findings kept coming back", [
         "the auditor and design.md disagree: settle design.md",
         "the finding is out of the slice's scope: record it as a known limit (BACKLOG.md)"]),
@@ -1114,10 +1118,41 @@ def step_green_agent(state):
     agents(state, [("implementer", brief)])
 
 
+def changed_paths(lines):
+    """Clean `CHANGED FILES` lines into paths: drop a trailing note such as «(new)», and skip «none» lines."""
+    paths = [re.sub(r"\s*\([^)]*\)\s*$", "", line).strip() for line in lines if not is_none(line)]
+    return [p for p in paths if p and not is_none(p)]
+
+
+def under_source(path):
+    """True when the path is inside `source_dir`, the production code the audits review."""
+    source = (ROOT / config().get("source_dir", "src")).resolve()
+    candidate = Path(path.replace("\\", "/"))
+    candidate = candidate if candidate.is_absolute() else ROOT / candidate
+    try:
+        candidate.resolve().relative_to(source)
+        return True
+    except ValueError:
+        return False
+
+
+def uncommitted_paths():
+    """Paths changed since the last commit. The engine commits before each agent step, so this is that step's work."""
+    paths = []
+    for args in (("diff", "--name-only", "HEAD"), ("ls-files", "--others", "--exclude-standard")):
+        code, output = git(*args)
+        if not code:
+            # `run` mixes in stderr, so git's own warning lines are left out.
+            paths += [line.strip().strip('"') for line in output.splitlines()
+                      if line.strip() and not re.match(r"(warning|hint|fatal):", line.strip())]
+    return paths
+
+
 def note_changes(state, fields):
     known = state.setdefault("assumptions", [])
     known += [a for a in items(fields.get("ASSUMPTIONS")) if not is_none(a) and a not in known]
-    state["changed_files"] = sorted(set(state["changed_files"]) | set(items(fields.get("CHANGED FILES"))))
+    state["changed_files"] = sorted(set(changed_paths(state["changed_files"]))
+                                    | set(changed_paths(items(fields.get("CHANGED FILES")))))
     if not is_none(fields.get("STORIES")):
         state["stories"] = fields["STORIES"]
 
@@ -1357,6 +1392,9 @@ def step_verify_run(state):
     ledger(state, "pass")
     if state.get("refactor"):
         return go(state, "refactor.agent")
+    if state.pop("skip_audit", False):
+        ledger(state, "audits skipped", "the fix changed no production code")
+        return audits_passed(state)
     go(state, "audit.agents")
 
 
@@ -1366,6 +1404,10 @@ def done_fix(state):
     note_changes(state, fields)
     state["feedback"] = ""
     ledger(state, "fixed")
+    # An acceptance or mutation fix that left the production code alone (a rebuild, an evidence script, the
+    # mutation config) has nothing new for the reviewer or the security auditor: VERIFY runs, the audits do not.
+    touched = changed_paths(items(fields.get("CHANGED FILES"))) + uncommitted_paths()
+    state["skip_audit"] = state["step"] in ("accept.fix", "mutation.fix") and not any(map(under_source, touched))
     installs = [i for i in items(fields.get("INSTALLS")) if not is_none(i)]
     if installs:
         install_or_ask(state, installs, "verify.run")
@@ -1380,16 +1422,75 @@ def audit_list(state):
     return wanted
 
 
+def files_since(sha):
+    """Paths changed since a commit, committed or not, plus new files."""
+    paths = []
+    for args in (("diff", "--name-only", sha), ("ls-files", "--others", "--exclude-standard")):
+        code, output = git(*args)
+        if not code:
+            paths += [line.strip().strip('"') for line in output.splitlines()
+                      if line.strip() and not re.match(r"(warning|hint|fatal):", line.strip())]
+    return list(dict.fromkeys(paths))
+
+
+def audit_scope(state):
+    """The files the audits review: the slice's changed files, or after a passed audit, only what changed since."""
+    slice_files = changed_paths(state["changed_files"])
+    if not state.get("audited_at"):
+        return slice_files, False
+    known = {Path(f.replace("\\", "/")).as_posix() for f in slice_files}
+    recent = [p for p in files_since(state["audited_at"]) if under_source(p) or Path(p).as_posix() in known]
+    return recent, True
+
+
+def earlier_findings(state, agent):
+    """This auditor's findings already logged in this slice, so it does not report them again in other words."""
+    mine = [n.split(": ", 1)[1] for n in state.get("non_blocking", []) if n.startswith(f"{agent}: ")]
+    if not mine:
+        return ""
+    return ("Already reported in this slice. Do not report these again, even in other words:\n"
+            + "".join(f"- {n}\n" for n in mine))
+
+
 def step_audit_agents(state):
+    files, scoped = audit_scope(state)
+    if scoped and not files:
+        # Nothing the audits review changed since they last passed: a new round would only repeat them.
+        ledger(state, "audits skipped", "no reviewed file changed since the last passed audit")
+        state["audit_agents"] = []
+        return audits_passed(state)
     if not state["audit_agents"]:
         state["audit_agents"] = audit_list(state)
         save_state(state)
-    files = "\n".join(f"- {f}" for f in state["changed_files"])
+    head = (f"Changed files to review. They changed since the last passed audit, at commit {state['audited_at'][:12]}; "
+            "the slice's other files passed it, so read those only as context:\n" if scoped else "Changed files:\n")
+    listing = "\n".join(f"- {f}" for f in files)
     briefs = []
     for agent in state["audit_agents"]:
         extra = f"Stories: {state['stories']}\n" if agent == "design-auditor" else ""
-        briefs.append((agent, base_brief(state) + f"Changed files:\n{files}\n{extra}"))
+        briefs.append((agent, base_brief(state) + f"{head}{listing}\n{extra}" + earlier_findings(state, agent)))
     agents(state, briefs)
+
+
+LOCATION = re.compile(r"([\w./\\-]+\.\w+):(\d+)")
+
+
+def finding_key(note):
+    """Two findings are the same when one auditor names the same file and line; else when their words match."""
+    agent, _, text = note.partition(": ")
+    where = LOCATION.search(text)
+    if where:
+        return (agent, Path(where.group(1).replace("\\", "/")).as_posix(), where.group(2))
+    return (agent, re.sub(r"[^a-z0-9]+", " ", text.lower()).strip())
+
+
+def add_findings(state, notes):
+    seen = {finding_key(n) for n in state["non_blocking"]}
+    for note in notes:
+        key = finding_key(note)
+        if key not in seen:
+            seen.add(key)
+            state["non_blocking"].append(note)
 
 
 SECURITY_ANSWERS = [
@@ -1429,8 +1530,7 @@ def done_audit_agents(state):
         if not is_none(fields.get("BLOCKING")):
             blockers.append(agent)
             blocking += [f"{agent}: {item}" for item in items(fields["BLOCKING"])]
-        notes = [f"{agent}: {item}" for item in items(fields.get("NON-BLOCKING"))]
-        state["non_blocking"] += [note for note in notes if note not in state["non_blocking"]]
+        add_findings(state, [f"{agent}: {item}" for item in items(fields.get("NON-BLOCKING")) if not is_none(item)])
     FINDINGS.parent.mkdir(parents=True, exist_ok=True)
     with FINDINGS.open("a", encoding="utf-8") as handle:
         for kind, found in (("critical security issue", spec), ("spec issue", easy), ("blocking", blocking)):
@@ -1453,24 +1553,34 @@ def done_audit_agents(state):
                      "in two rounds, and leaving them is exploitable:\n" + "\n".join(f"- {b}" for b in exploitable),
                      "audit.fix", answers=SECURITY_ANSWERS, words_to=("spec", "audit.fix"))
             # The code cannot meet the finding as designed: settle the design, then fix again.
+            pending, state["spec_pending"] = state.get("spec_pending", []) + easy, []
             state.update({"audit_settled": True, "after_spec_fix": "audit.fix", "spec_window": True,
                           "spec_fix": [f"[hard] the implementer could not fix this in two rounds; settle design.md or "
-                                       f"record a known limit: {b}" for b in blocking] + easy})
+                                       f"record a known limit: {b}" for b in blocking] + pending})
             state["feedback"] = "\n".join(f"- {b}" for b in blocking)
             return go(state, "spec.fix")
-        loop(state, "audit", "\n".join(f"- {b}" for b in blocking), "audit.fix")
-    else:
-        state["audit_agents"], after = [], state["after_audit"]
-        state["after_audit"] = "mutation.agent"
-        state["retries"].pop("audit", None)
-        state["audit_settled"] = False
-        ledger(state, "pass", f"{len(state['non_blocking'])} non-blocking")
-        go(state, after)
-    if easy:
-        # No stop: fix the planning text first, then carry on where the audit pointed.
-        state.update({"spec_fix": easy, "after_spec_fix": state["step"], "spec_window": True})
-        ledger(state, "easy spec issues", str(len(easy)))
-        go(state, "spec.fix")
+        # Spec issues wait until the audits pass: settling them now would send a half-fixed slice round again.
+        state["spec_pending"] = list(dict.fromkeys(state.get("spec_pending", []) + easy))
+        return loop(state, "audit", "\n".join(f"- {b}" for b in blocking), "audit.fix")
+    state["spec_pending"] = list(dict.fromkeys(state.get("spec_pending", []) + easy))
+    code, sha = git("rev-parse", "HEAD")
+    state["audited_at"] = sha.strip() if not code else ""
+    ledger(state, "pass", f"{len(state['non_blocking'])} non-blocking")
+    audits_passed(state)
+
+
+def audits_passed(state):
+    """Carry on where the audits pointed. Spec issues they raised are settled once, in one spec-fixer step."""
+    state["audit_agents"], after = [], state["after_audit"]
+    state["after_audit"] = "mutation.agent"
+    state["retries"].pop("audit", None)
+    state["audit_settled"] = False
+    pending, state["spec_pending"] = state.get("spec_pending", []), []
+    if not pending:
+        return go(state, after)
+    state.update({"spec_fix": pending, "after_spec_fix": after, "spec_window": True, "spec_from_audit": True})
+    ledger(state, "spec issues", str(len(pending)))
+    go(state, "spec.fix")
 
 
 def step_spec_fix(state):
@@ -1480,6 +1590,10 @@ def step_spec_fix(state):
              "settle it the same way; it is shown first at acceptance.\n"
              "For each: the recommended fix is design.md wording, a known limit (also a BACKLOG.md line), or a "
              "scenario under a requirement this slice delivers.\n"
+             + ("These came from the audits, and the code already passes every test and VERIFY. A new scenario "
+                "sends the whole slice through another round, so settle an `[easy]` one in design.md wording or as "
+                "a known limit, and do not add or change a scenario for it. Add a scenario only for a `[hard]` one "
+                "that the slice cannot be accepted without.\n" if state.get("spec_from_audit") else "")
              + verbatim("To settle", "\n".join(f"- {item}" for item in state["spec_fix"])))
     agents(state, [("spec-fixer", brief)])
 
@@ -1505,7 +1619,7 @@ def done_spec_fix(state):
         else:
             state["non_blocking"].append(f"spec issue settled without asking: {item}")
     after = state["after_spec_fix"]
-    state.update({"spec_fix": [], "spec_window": False})
+    state.update({"spec_fix": [], "spec_window": False, "spec_from_audit": False})
     ledger(state, "fixed")
     if coverage(state)[1]:
         # A new scenario needs its test: a return round, which later runs every audit again.
@@ -1530,7 +1644,38 @@ def step_mutation_agent(state):
     if not config().get("mutation_command"):
         state["non_blocking"].append("⚠️ mutation testing skipped: you chose to skip it for this change")
         return go(state, "accept.agent")
-    agents(state, [("mutation-auditor", base_brief(state) + f"Test plan: {plan_file(state).relative_to(ROOT)}\n")])
+    cfg = config()
+    brief = base_brief(state) + f"Test plan: {plan_file(state).relative_to(ROOT)}\n"
+    files = [f for f in changed_paths(state["changed_files"]) if under_source(f)]
+    if files:
+        brief += ("Production files this slice changed. Judge the survivors in these files only: the other files "
+                  "were judged in their own slices.\n" + "".join(f"- {f}\n" for f in files))
+    if cfg.get("mutation_survivors_command"):
+        listing = " ".join(f'"{f}"' if " " in f else f for f in files)
+        brief += ("List the survivors with this command, one line each, instead of reading the mutation tool's "
+                  "own output:\n" + cfg["mutation_survivors_command"].replace("{files}", listing).strip() + "\n")
+    brief += verbatim("Survivors already judged as stays in an earlier mutation run of this slice. Do not judge "
+                      "them again unless their line changed", state.get("mutation_stays", ""))
+    agents(state, [("mutation-auditor", brief)])
+
+
+def mutation_counts(state):
+    """`<total> total, <killed> killed, <survived> survived, <other> other` from the mutation report, or ''.
+
+    Only a report written during this step counts. Uncovered mutants count as survived.
+    """
+    name = config().get("mutation_report", "")
+    path = ROOT / config().get("workdir", ".") / name if name else None
+    if not path or not path.exists() or path.stat().st_mtime < (state.get("step_started") or 0):
+        return ""
+    try:
+        files = json.loads(path.read_text(encoding="utf-8")).get("files", {})
+    except (ValueError, OSError):
+        return ""
+    statuses = [m.get("status") for entry in files.values() for m in entry.get("mutants", [])]
+    killed = statuses.count("Killed")
+    survived = statuses.count("Survived") + statuses.count("NoCoverage")
+    return f"{len(statuses)} total, {killed} killed, {survived} survived, {len(statuses) - killed - survived} other"
 
 
 ENTRY_START = re.compile(r"^\s*- \[[ x]\] T\d+\.\d+")
@@ -1564,6 +1709,20 @@ def done_mutation_agent(state):
         # The mutation tool is missing: install it (or ask, if not approved), then run mutation again.
         install_or_ask(state, setup, "mutation.agent")
         return go(state, "mutation.agent")
+    # The engine reads the counts from the report itself when it can, so a run that tested nothing cannot pass.
+    fields["MUTANTS"] = mutation_counts(state) or fields.get("MUTANTS", "")
+    tested = re.match(r"\s*(\d+)\s+total", fields["MUTANTS"])
+    if not tested or int(tested.group(1)) == 0:
+        # A run that tested no mutant proves nothing about the tests: fix the mutation setup, then run it again.
+        state["after_audit"] = "mutation.agent"
+        return loop(state, "mutation", (
+            "The mutation run tested no mutant, so it proves nothing about the tests. Make Stryker test the "
+            "mutants: change only the mutation setup, such as vitest.stryker.config.mjs. Never change src/, a "
+            "test, or a file in locked_config. The mutation-auditor reported:\n"
+            f"MUTANTS: {fields.get('MUTANTS', '(missing)')}\n{fields.get('STAYS', '')}").strip(), "mutation.fix")
+    state["retries"].pop("mutation", None)
+    if not is_none(fields.get("STAYS")):
+        state["mutation_stays"] = fields["STAYS"]
     blocking = need(fields, "BLOCKING", "mutation-auditor")
     count = re.match(r"\d+", blocking)
     if not count:
@@ -1598,10 +1757,11 @@ def step_accept_agent(state):
         brief += f"These scenarios have no automated test. Each one needs its own step:\n{manual}"
     proven = [e for e in plan_entries(state) if e["ticked"]]
     if proven and not state.get("setup"):
-        brief += ("These tests passed in VERIFY. A scenario they prove that is not [ui] goes under «Already proven by "
-                  "tests», not in a walk:\n"
+        brief += ("These tests passed in VERIFY. A scenario they prove that is not [ui] goes in an evidence walk "
+                  "under «Proven, with evidence», not in a user walk:\n"
                   + "".join(f"- {full_id(state, e['id'])} «{e['scenario']}»{' [ui]' if e['ui'] else ''}\n" for e in proven))
-    brief += verbatim("Evidence checks that failed on the last run. For each: if your script or its expectation "
+    brief += verbatim("Evidence checks that failed on the last run. Change only what these checks need, and keep "
+                      "every other script and check as it is. For each: if your script or its expectation "
                       "is wrong against the spec, fix it; if the tool is wrong, leave the check as it is",
                       state.get("feedback", "") if state.get("evidence_retry") else "")
     agents(state, [("acceptance-writer", brief)])
@@ -1614,7 +1774,29 @@ def done_accept_agent(state):
                            "evidence": [e for e in items(fields.get("EVIDENCE")) if e.endswith(".sh")]}
     state["feedback"] = ""
     ledger(state, "written")
+    prune_evidence(state)
     go(state, "accept.evidence" if state["acceptance"]["evidence"] else "accept.gate")
+
+
+def prune_evidence(state):
+    """Remove evidence scripts, and their outputs, that the writer's report no longer lists.
+
+    Only folders that hold a listed script are cleaned. The engine committed before the writer ran,
+    so a removed script can still be found in git.
+    """
+    listed = {(ROOT / e).resolve() for e in state["acceptance"]["evidence"]}
+    removed = []
+    for folder in {path.parent for path in listed if path.parent.is_dir()}:
+        for path in sorted(folder.glob("*.sh")):
+            if path.resolve() in listed:
+                continue
+            for old in (path, path.with_suffix(".evidence.txt")):
+                if old.exists():
+                    old.unlink()
+                    removed.append(old.relative_to(ROOT).as_posix())
+    if removed:
+        ledger(state, "evidence pruned", ", ".join(removed))
+        print("Removed evidence scripts no check uses: " + ", ".join(removed))
 
 
 EVIDENCE_TIMEOUT = 300
@@ -1624,6 +1806,14 @@ EVIDENCE_LINES = 12
 def step_accept_evidence(state):
     """Run each evidence script on the real built tool, then put what it printed into the checklist."""
     acc = state["acceptance"]
+    cfg = config()
+    if cfg.get("build_command"):
+        # The scripts run the built tool: build it from the current source first, or they test an old build.
+        code, output = run(cfg["build_command"], ROOT / cfg.get("workdir", "."))
+        if code:
+            state.update({"evidence_retry": False, "after_audit": "accept.evidence"})
+            return loop(state, "evidence", f"`{cfg['build_command']}` failed before the evidence ran:\n"
+                        + output[-4000:], "accept.fix")
     bash = shutil.which("bash") or "bash"
     results, outputs = {}, {}
     # An agent may add notes under its list: only script paths are run.
@@ -1669,8 +1859,9 @@ def step_accept_evidence(state):
         state.update({"evidence_retry": True, "feedback": problems})
         ledger(state, "evidence failed", "back to the writer")
         return go(state, "accept.agent")
-    # The scripts are right and the tool is not: the implementer fixes it, then VERIFY, audits, and evidence again.
-    state.update({"evidence_retry": False, "after_audit": "accept.agent"})
+    # The scripts are right and the tool is not: the implementer fixes it, then VERIFY, the audits when production
+    # code changed, and the same evidence again. The writer does not start over, so working scripts are kept.
+    state.update({"evidence_retry": False, "after_audit": "accept.evidence"})
     return loop(state, "evidence", "These evidence checks fail on the real built tool:\n" + problems, "accept.fix")
 
 
@@ -1717,7 +1908,10 @@ def step_accept_gate(state):
         show.append(f"- 📄 Evidence: {state['evidence']['passed']} checks ran on the real tool and matched. "
                     "The output of each is in the checklist, with a rerun command.")
     if state.get("mutants"):
-        show.append(f"- 🧬 Mutation: {state['mutants']}. The tests catch wrong code.")
+        killed = re.search(r"(\d+)\s+killed", state["mutants"])
+        show.append(f"- 🧬 Mutation: {state['mutants']}."
+                    + (" The tests catch wrong code." if killed and int(killed.group(1)) else
+                       " ⚠️ No mutant was killed, so this proves nothing about the tests."))
     if state.get("installs"):
         show.append("- Installed for this setup slice (approved in architecture.md):")
         show += [f"  - {i}" for i in state["installs"]]
@@ -1822,7 +2016,7 @@ STEPS = {
     "red.check": step_red_check, "red.lock": step_red_lock, "green.agent": step_green_agent,
     "refactor.agent": step_refactor_agent, "setup.agent": step_setup_agent, "move.later": step_move_later, "arbiter.agent": step_arbiter_agent, "verify.run": step_verify_run, "verify.fix": step_fix,
     "audit.agents": step_audit_agents, "spec.fix": step_spec_fix, "audit.fix": step_fix, "accept.fix": step_fix,
-    "mutation.agent": step_mutation_agent, "accept.agent": step_accept_agent,
+    "mutation.fix": step_fix, "mutation.agent": step_mutation_agent, "accept.agent": step_accept_agent,
     "accept.gate": step_accept_gate, "accept.evidence": step_accept_evidence, "slice.close": step_slice_close, "archive": step_archive,
 }
 DONE = {
@@ -1830,7 +2024,7 @@ DONE = {
     "green.agent": done_green_agent, "refactor.agent": done_refactor_agent, "setup.agent": done_setup_agent,
     "arbiter.agent": done_arbiter_agent, "move.later": done_move_later, "verify.fix": done_fix,
     "audit.agents": done_audit_agents, "spec.fix": done_spec_fix, "audit.fix": done_fix, "accept.fix": done_fix,
-    "mutation.agent": done_mutation_agent, "accept.agent": done_accept_agent,
+    "mutation.fix": done_fix, "mutation.agent": done_mutation_agent, "accept.agent": done_accept_agent,
 }
 ANSWERS = {"acceptance": answer_acceptance}
 

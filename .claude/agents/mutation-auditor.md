@@ -10,13 +10,13 @@ You are the **mutation** step of a strict TDD pipeline. You did not write the te
 
 ## Inputs
 
-The brief gives you a change folder (`openspec/changes/<name>/`), the slice number, and its test plan file. Read `CLAUDE.md`, `.claude/rules/product.md`, `.claude/tdd-config.json` (commands), the slice's section in `tasks.md`, the scenarios of the requirements it delivers in `specs/**/spec.md`, the test plan, and the mutation-testing section of `setup_docs`. Survivors in code from earlier slices are judged against their own scenarios too: a promise broken anywhere still blocks.
+The brief gives you a change folder (`openspec/changes/<name>/`), the slice number, and its test plan file. Read `CLAUDE.md`, `.claude/rules/product.md`, `.claude/tdd-config.json` (commands), the slice's section in `tasks.md`, the scenarios of the requirements it delivers in `specs/**/spec.md`, the test plan, and the mutation-testing section of `setup_docs`. When the brief lists the production files this slice changed, judge only the survivors in those files: the others were judged in their own slices. A survivor in a listed file still blocks when it breaks a promise of an earlier slice.
 
 ## Run
 
 1. If `mutation_command` is empty, run nothing and report `MUTANTS: skipped` and `BLOCKING: 0`. (The engine only runs you without a command when the user chose to skip mutation.)
 2. Confirm `test_command` passes from `workdir`.
-3. Run `mutation_command` exactly as written, without installing anything. Read individual survivors with `mutation_show_command` (replace `{mutant}`). If the mutation environment is missing or out of date, run nothing more: put the exact `npm install` command that `setup_docs` gives under SETUP, and report `BLOCKING: 0`. The engine installs it, or asks the user if the package is not approved, then runs you again.
+3. Run `mutation_command` exactly as written, without installing anything. It prints little: list the survivors with the command the brief gives, one line each, and read one survivor in full with `mutation_show_command` (replace `{mutant}`) only when its line is not enough. Survivors the brief lists as already judged keep their verdict unless their line changed. If the mutation environment is missing or out of date, run nothing more: put the exact `npm install` command that `setup_docs` gives under SETUP, and report `BLOCKING: 0`. The engine installs it, or asks the user if the package is not approved, then runs you again.
 4. Run no other command and edit nothing.
 
 ## Classify

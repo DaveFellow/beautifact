@@ -422,12 +422,19 @@ def red_check(state):
 
 FIELD = re.compile(r"^([A-Z][A-Z -]{2,}):[ \t]*(.*)$")
 TRAILING_FENCE = re.compile(r"(\n[ \t]*```[ \t]*)+$")
+CLOSING_FENCE = re.compile(r"^[ \t]*```[ \t]*$")
+# A note that asks for one of the two decisions the implementer may stop for: a new package or a security choice.
+DECISION_NOTE = re.compile(r"package|dependenc|npm (install|i|add)\b|secur", re.I)
 
 
 def parse_report(text):
     """Split an agent's final report into {FIELD: text}. The last value of a field wins."""
     fields, current = {}, None
     for line in text.splitlines():
+        if current and CLOSING_FENCE.match(line):
+            # The report's closing fence ends its last field: text after it is prose, not a value.
+            current = None
+            continue
         match = FIELD.match(line)
         if match:
             current = match.group(1).strip()
@@ -892,14 +899,25 @@ def install_or_ask(state, commands, after):
 
 
 def implementer_notes(state, fields, after):
-    """NOTES now holds only what must stop: a new dependency or a critical security choice."""
-    if not is_none(fields.get("NOTES")):
-        stop(state, "the implementer needs your decision", fields["NOTES"], after, answers=[
-            "a new package: «yes» adds it to architecture.md and gives you its install command; "
-            "«no» makes the implementer build it without the package, logged ⚠️",
-            "a critical security choice: " + SECURITY_ANSWERS[0],
-            "whatever you answer is passed to the implementer word for word, and the run goes on"],
-            words_to=("agent", "verify.fix"))
+    """NOTES stops the run only for a new dependency or a critical security choice.
+
+    Any other note asks the user nothing: it is logged as non-blocking and shown at acceptance.
+    """
+    note = fields.get("NOTES")
+    if is_none(note):
+        return
+    if not DECISION_NOTE.search(note):
+        flat = " ".join(note.split())
+        state["non_blocking"].append(f"implementer note: {flat}")
+        ledger(state, "note", flat[:200])
+        print(f"⚠️ Implementer note, logged for acceptance (no decision needed): {flat}")
+        return
+    stop(state, "the implementer needs your decision", fields["NOTES"], after, answers=[
+        "a new package: «yes» adds it to architecture.md and gives you its install command; "
+        "«no» makes the implementer build it without the package, logged ⚠️",
+        "a critical security choice: " + SECURITY_ANSWERS[0],
+        "whatever you answer is passed to the implementer word for word, and the run goes on"],
+        words_to=("agent", "verify.fix"))
 
 
 def step_red_unlock(state):

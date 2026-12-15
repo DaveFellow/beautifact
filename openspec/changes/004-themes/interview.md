@@ -2,7 +2,7 @@
 
 AI-facing. The user does not review this file.
 
-- **Step:** handoff
+- **Step:** approved (2026-12-15)
 - **Feature:** themes and templates (replaces the config `types` property; TP-1 is dropped)
 - **Approved:** intent, scope, spec (template language, hints, themes, events, serve), design choices below
 

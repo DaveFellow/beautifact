@@ -1,0 +1,377 @@
+# Test plan · Slice 2 - Page assets and trusted sources
+
+## What to check
+- ⚠️ T6.1–T6.6 assume the policy is a `meta` tag in the `head`, holding one `default-src` directive. The other choice is one directive per kind of file.
+- T3.1–T3.5 pin each relative asset path as the shortest relative path with `/` separators. Example: `../../assets/start.js`, on Windows too.
+- T4.2 assumes the `src` or `href` of an object entry follows the same shape rules as a string entry. For example, `{"src": "//cdn.example/lib.js"}` is skipped.
+- T5.4 expects lookalike origins to be skipped: `http` instead of `https`, another port, a subdomain, and a `user@host` URL.
+- T6.4 expects `"trustedSources": []` to skip every web asset and to write a policy that allows no web origin.
+
+🔵 `[logic]` · 🟠 `[ui]` · 🟣 `[e2e]` · ⚪ `[perf]` · 🔒 security
+
+## Shared values
+- **Config:** `beautifact/config.json` is the `specs.md` §7 config, with `watch` set to `["docs/*.md"]`. It adds these test types:
+  - `sec`, tag `section`, class `area`
+  - `steps`, tag `ol`
+  - `diagram`, tag `figure`
+- **Assets and trusted sources:** each entry gives the `assets` and `trustedSources` values it needs. A field the entry does not name is absent from the config.
+- **One line per item:** each `assets` item and each `trustedSources` item sits on its own line of the config file.
+- **Sources:**
+  - `docs/login.md` holds `## Login`, with `<!-- bf:sec m4q1 -->` under it and the paragraph «Users sign in with email.». Its page is `beautifact/docs/docs/login.html`.
+  - `docs/signup.md` holds `## Signup`, with `<!-- bf:sec s5p2 -->` under it and the paragraph «Users create an account.». Its page is `beautifact/docs/docs/signup.html`.
+  - Unless an entry says otherwise, it builds `docs/login.md` with `bf build docs/login.md`.
+  - "Both pages" means the entry runs `bf build --all`, which writes both pages.
+- **Parsed:** the page is read by an HTML5 parser, the way a browser reads it. No script runs, and no file or URL is loaded.
+- **Asset tag:** a `link` element, or a `script` element with a `src` attribute.
+- **Policy:** a `meta` element whose `http-equiv` is `Content-Security-Policy`, compared without case.
+- **Base sources:** `'self'`, `file:`, `'unsafe-inline'`, `'unsafe-eval'`, `data:`, and `blob:`.
+- **Report line for a config item:** an output line that names `beautifact/config.json` and the line number of that item.
+- **Fresh copy:** the same project, built with the config the entry names. "One more line" compares the output lines of the two builds.
+
+## 1. «Asset tags»
+
+- [ ] T1.1 🔵 [logic] «String entries load a library»
+  - 📥 **Input:** `"assets": ["https://cdn.example/theme.css", "https://cdn.example/lib.js"]`. The build writes both pages. A fresh copy builds with no `assets`.
+  - 🎯 **Expected output:** on both pages, when parsed:
+    - the `head` holds exactly two asset tags
+    - the first is a `link` whose only attributes are `rel="stylesheet"` and `href="https://cdn.example/theme.css"`
+    - the second is a `script` whose only attributes are `type="module"` and `src="https://cdn.example/lib.js"`, with no text
+    - the output has the same lines as the fresh copy's output, and the command exits with code 0
+
+- [ ] T1.2 🔵 [logic] «String entries load a library»
+  - 📥 **Input:** `"assets": ["https://cdn.example/lib.js", "https://cdn.example/theme.css", "https://cdn.example/extra.mjs"]`. A fresh copy builds with no `assets`.
+  - 🎯 **Expected output:** when the page is parsed:
+    - the asset tags in the `head`, in document order, are: the `script` for `lib.js`, the `link` for `theme.css`, then the `script` for `extra.mjs`
+    - both scripts have `type="module"`, and the `link` has `rel="stylesheet"`
+    - the output has the same lines as the fresh copy's output
+
+- [ ] T1.3 🔵 [logic] «String entries load a library»
+  - 📥 **Input:** one case per build: the config has no `assets` field, or it has `"assets": []`
+  - 🎯 **Expected output:**
+    - when the page is parsed, the page has no `link` element and no `script` element with a `src`
+    - no output line names `assets`
+    - the page is written, and the command exits with code 0
+
+- [ ] T1.4 🔵 [logic] «String entries load a library»
+  - 📥 **Input:** `"assets": ["https://cdn.example/a.css", "https://cdn.example/b.js", "https://cdn.example/c.mjs"]`. The build writes both pages. A fresh copy builds with no `assets`.
+  - 🎯 **Expected output:**
+    - both pages hold the same three asset tags, in that order
+    - `a.css` is a `link` with `rel="stylesheet"`, and `b.js` and `c.mjs` are each a `script` with `type="module"`
+    - the output has the same lines as the fresh copy's output
+
+## 2. «Object entries»
+
+- [ ] T2.1 🔵 [logic] «Object entry keeps its keys»
+  - 📥 **Input:** `"assets": [{"src": "https://cdn.example/legacy.js", "type": "text/javascript", "defer": true}]`. A fresh copy builds with no `assets`.
+  - 🎯 **Expected output:** when the page is parsed:
+    - the `head` holds one `script` whose only attributes are `src="https://cdn.example/legacy.js"`, `type="text/javascript"`, and `defer`
+    - `defer` has an empty value
+    - the page has no element with `type="module"`
+    - the output has the same lines as the fresh copy's output
+
+- [ ] T2.2 🔵 [logic] «Object entry keeps its keys»
+  - 📥 **Input:** `"assets": [{"href": "https://cdn.example/inter.woff2", "rel": "preload", "as": "font", "crossorigin": "anonymous", "integrity": "sha384-abc", "data-theme": "dark", "aria-hidden": "true"}]`. A fresh copy builds with no `assets`.
+  - 🎯 **Expected output:**
+    - when the page is parsed, the `head` holds one `link` with exactly those 7 attributes and values
+    - that `link` has `rel="preload"`, and the page has no element with `rel="stylesheet"`
+    - the output has the same lines as the fresh copy's output
+
+- [ ] T2.3 🔵 [logic] «Object entry fills a missing default»
+  - 📥 **Input:** `"assets": [{"src": "https://cdn.example/lib.js"}, {"href": "https://cdn.example/theme.css"}]`
+  - 🎯 **Expected output:** when the page is parsed:
+    - the first asset tag is a `script` whose only attributes are `src="https://cdn.example/lib.js"` and `type="module"`
+    - the second asset tag is a `link` whose only attributes are `href="https://cdn.example/theme.css"` and `rel="stylesheet"`
+
+- [ ] T2.4 🔵 [logic] «Object entry keeps its keys»
+  - 📥 **Input:** `"assets": [{"src": "https://cdn.example/lib.js", "async": false, "nomodule": true}]`
+  - 🎯 **Expected output:** when the page is parsed:
+    - the `script` for `lib.js` has the attribute `nomodule` with an empty value
+    - it has no `async` attribute
+    - it has `type="module"`
+
+- [ ] T2.5 🔵 [logic] 🔒 «Object entry keeps its keys»
+  - 📥 **Input:** `"assets": [{"src": "https://cdn.example/lib.js", "data-x": "a\"><script>go()</script>", "title": "Tom & 'Jerry' <b>"}]`. A fresh copy builds with `"assets": [{"src": "https://cdn.example/lib.js"}]`.
+  - 🎯 **Expected output:** when the page is parsed:
+    - the `script` for `lib.js` has `data-x` equal to `a"><script>go()</script>` exactly
+    - it has `title` equal to `Tom & 'Jerry' <b>` exactly
+    - the page has as many `script` elements as the fresh copy's page, and no `b` element
+
+## 3. «Relative paths»
+
+- [ ] T3.1 🔵 [logic] «Relative path is adjusted per page»
+  - 📥 **Input:** `"assets": ["assets/start.js"]`. The project also holds `a.md` with `## A` and `<!-- bf:sec a1b2 -->` under it, and `specs/auth/spec.md` with `## Auth` and `<!-- bf:sec c3d4 -->` under it. `bf build a.md specs/auth/spec.md` runs. `beautifact/assets/start.js` does not exist.
+  - 🎯 **Expected output:**
+    - `beautifact/docs/a.html` holds a `script` with `src="../assets/start.js"` and `type="module"`
+    - `beautifact/docs/specs/auth/spec.html` holds a `script` with `src="../../../assets/start.js"` and `type="module"`
+    - each `src`, read from its page's folder, reaches `beautifact/assets/start.js`
+    - no output line names `start.js`, and the command exits with code 0
+
+- [ ] T3.2 🔵 [logic] «Relative path is adjusted per page»
+  - 📥 **Input:** `"assets": [{"href": "assets/theme.css", "media": "print"}, "./assets/start.js"]`
+  - 🎯 **Expected output:** when `beautifact/docs/docs/login.html` is parsed:
+    - it holds a `link` with `href="../../assets/theme.css"`, `media="print"`, and `rel="stylesheet"`
+    - it holds a `script` with `src="../../assets/start.js"`
+    - no `href` or `src` on the page holds `\`
+
+- [ ] T3.3 🔵 [logic] «Path outside the project is written with a warning»
+  - 📥 **Input:** `"assets": ["../../shared/theme.css"]`. A fresh copy builds with no `assets`.
+  - 🎯 **Expected output:**
+    - when the page is parsed, it holds a `link` with `rel="stylesheet"` and `href="../../../../shared/theme.css"`
+    - the output has exactly one more line than the fresh copy's output, and that line names `../../shared/theme.css`
+    - the page is written, and the command exits with code 0
+
+- [ ] T3.4 🔵 [logic] «Path outside the project is written with a warning»
+  - 📥 **Input:** one case per build. Each path reaches `theme.css` at the project root, which is still inside it:
+    - `"assets": ["../theme.css"]`
+    - `"assets": ["assets/../../theme.css"]`
+    - A fresh copy builds with no `assets`.
+  - 🎯 **Expected output:**
+    - when the page is parsed, it holds a `link` with `rel="stylesheet"` and `href="../../../theme.css"`
+    - the output has the same lines as the fresh copy's output
+
+- [ ] T3.5 🔵 [logic] «Path outside the project is written with a warning»
+  - 📥 **Input:** `"assets": ["assets/../../../x.css", "../../../a/b.js"]`. A fresh copy builds with no `assets`.
+  - 🎯 **Expected output:**
+    - the page holds a `link` with `href="../../../../x.css"` and a `script` with `src="../../../../../a/b.js"`
+    - the output has exactly two more lines than the fresh copy's output
+    - one of those lines names `assets/../../../x.css`, and the other names `../../../a/b.js`
+
+## 4. «Skipped and odd entries»
+
+- [ ] T4.1 🔵 [logic] «Entry with both src and href is skipped»
+  - 📥 **Input:** `assets` holds three items, in order:
+    - `"https://cdn.example/theme.css"`
+    - `{"src": "https://cdn.example/a.js", "href": "https://cdn.example/a.css"}`
+    - `"https://cdn.example/lib.js"`
+  - 🎯 **Expected output:**
+    - one report line names `beautifact/config.json` and the line number of the object item
+    - when the page is parsed, the asset tags are exactly the `link` for `theme.css` and the `script` for `lib.js`
+    - no element has an `href` or `src` that holds `a.js` or `a.css`
+    - the page is written, and the command exits with code 0
+
+- [ ] T4.2 🔵 [logic] «Entry with both src and href is skipped»
+  - 📥 **Input:** property: `assets` holds `"https://cdn.example/theme.css"`, then one item with the wrong shape, then `"https://cdn.example/lib.js"`. The item is one of:
+    - an object with neither key: `{"type": "module"}` or `{}`
+    - a string that is neither a web URL nor a relative path: `//cdn.example/lib.js`, `/assets/start.js`, `data:text/javascript,go()`, `file:///C:/lib.js`, `javascript:go()`, or `ftp://cdn.example/lib.js`
+    - a value that is neither a string nor an object: `42`, `null`, `true`, or `["https://cdn.example/x.js"]`
+    - an object whose path is not a string: `{"src": true}` or `{"href": 7}`
+    - an object whose path has the wrong shape: `{"src": "//cdn.example/x.js"}` or `{"href": "/x.css"}`
+    - an object with an attribute value that is not a string or a boolean: `{"src": "https://cdn.example/x.js", "defer": 1}` or `{"src": "https://cdn.example/x.js", "data-x": null}`
+  - 🎯 **Expected output:**
+    - one report line names `beautifact/config.json` and the line number of the bad item
+    - when the page is parsed, the asset tags are exactly the `link` for `theme.css` and the `script` for `lib.js`
+    - the page is written, and the command exits with code 0
+
+- [ ] T4.3 🔵 [logic] 🔒 «Entry with both src and href is skipped»
+  - 📥 **Input:** property: `"assets": [{"src": "https://cdn.example/lib.js", "<name>": "v"}]`, where `<name>` is not a valid HTML attribute name. It is one of: `on load`, `a"b`, `a'b`, `x>y`, `a=b`, `/x`, or the empty string.
+  - 🎯 **Expected output:**
+    - one report line names `beautifact/config.json` and the line number of the object item
+    - when the page is parsed, the page has no `script` with a `src`, and no element has an attribute whose name starts with `on`
+    - the page is written, and the command exits with code 0
+
+- [ ] T4.4 🔵 [logic] «Odd attribute is written with a warning»
+  - 📥 **Input:** `"assets": [{"src": "https://cdn.example/lib.js", "rel": "preload"}]`. A fresh copy builds with `"assets": [{"src": "https://cdn.example/lib.js"}]`.
+  - 🎯 **Expected output:**
+    - when the page is parsed, the `script` for `lib.js` has `rel="preload"` and `type="module"`
+    - the output has exactly one more line than the fresh copy's output
+    - that line names `https://cdn.example/lib.js` and `rel`
+    - the command exits with code 0
+
+- [ ] T4.5 🔵 [logic] «Odd attribute is written with a warning»
+  - 📥 **Input:** one case per build. A fresh copy builds the same item without the attribute that is listed for it.
+    - odd: `{"href": "https://cdn.example/theme.css", "async": true}`, listed `async`
+    - odd: `{"src": "https://cdn.example/lib.js", "as": "script"}`, listed `as`
+    - not odd: `{"src": "https://cdn.example/lib.js", "id": "lib", "nonce": "n1", "data-theme": "dark", "aria-label": "Library", "crossorigin": "anonymous", "integrity": "sha384-abc", "referrerpolicy": "no-referrer", "async": true}`, listed every key but `src`
+  - 🎯 **Expected output:**
+    - every listed attribute is on the tag, with its value
+    - for each odd case, the output has exactly one more line than the fresh copy's output, and that line names the listed attribute
+    - for the case that is not odd, the output has the same lines as the fresh copy's output
+
+- [ ] T4.6 🔵 [logic] «Odd file ending is written with a warning»
+  - 📥 **Input:** `"assets": ["https://cdn.example/inter.woff2"]`. A fresh copy builds with no `assets`.
+  - 🎯 **Expected output:**
+    - when the page is parsed, it holds a `script` with `type="module"` and `src="https://cdn.example/inter.woff2"`
+    - the output has exactly one more line than the fresh copy's output
+    - that line names `https://cdn.example/inter.woff2` and holds the word `object`
+    - the command exits with code 0
+
+- [ ] T4.7 🔵 [logic] «Odd file ending is written with a warning»
+  - 📥 **Input:** `"assets": ["assets/start.ts", "https://cdn.example/lib"]`. A fresh copy builds with no `assets`.
+  - 🎯 **Expected output:**
+    - the page holds a `script` with `type="module"` and `src="../../assets/start.ts"`
+    - it holds a `script` with `type="module"` and `src="https://cdn.example/lib"`
+    - the output has exactly two more lines than the fresh copy's output: one names `assets/start.ts`, and the other names `https://cdn.example/lib`
+
+## 5. «Trusted sources»
+
+- [ ] T5.1 🔵 [logic] «Default trusts every source»
+  - 📥 **Input:** `"assets": ["https://cdn.example/lib.js"]`, and no `trustedSources` field. A fresh copy builds with no `assets`.
+  - 🎯 **Expected output:**
+    - when the page is parsed, it holds the `script` for `https://cdn.example/lib.js`
+    - the page has no policy
+    - the output has the same lines as the fresh copy's output
+
+- [ ] T5.2 🔵 [logic] «Default trusts every source»
+  - 📥 **Input:** `"assets": ["https://cdn.example/lib.js", "https://unpkg.com/x/theme.css"]`. One case per build: `"trustedSources": ["*"]`, or `"trustedSources": ["https://unpkg.com", "*"]`. A fresh copy builds with no `trustedSources`.
+  - 🎯 **Expected output:**
+    - both pages hold both asset tags, and neither page has a policy
+    - the output has the same lines as the fresh copy's output
+
+- [ ] T5.3 🔵 [logic] «Untrusted asset is skipped»
+  - 📥 **Input:** `"trustedSources": ["https://unpkg.com"]` and `"assets": ["https://unpkg.com/x/lib.js", "https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.esm.min.mjs"]`. A fresh copy builds with only the `unpkg.com` asset.
+  - 🎯 **Expected output:**
+    - when the page is parsed, it holds the `script` for `https://unpkg.com/x/lib.js`
+    - no element has an `href` or `src` that holds `cdn.jsdelivr.net`
+    - the output has exactly one more line than the fresh copy's output, and that line names `https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.esm.min.mjs`
+    - the page is written, and the command exits with code 0
+
+- [ ] T5.4 🔵 [logic] 🔒 «Untrusted asset is skipped»
+  - 📥 **Input:** property: `"trustedSources": ["https://unpkg.com"]`, and `assets` holds one item. A fresh copy builds with no `assets`. The item is one of:
+    - `http://unpkg.com/lib.js`
+    - `https://unpkg.com:8443/lib.js`
+    - `https://cdn.unpkg.com/lib.js`
+    - `https://unpkg.com.evil.example/lib.js`
+    - `https://evil.example/unpkg.com/lib.js`
+    - `https://unpkg.com@evil.example/lib.js`
+    - `{"src": "https://evil.example/x.js"}` or `{"href": "https://evil.example/x.css"}`
+  - 🎯 **Expected output:**
+    - when the page is parsed, it has no asset tag
+    - the output has exactly one more line than the fresh copy's output, and that line names the item's URL
+    - the command exits with code 0
+
+- [ ] T5.5 🔵 [logic] «Relative asset is always trusted»
+  - 📥 **Input:** `"trustedSources": ["https://cdn.jsdelivr.net"]` and `"assets": ["assets/start.js", {"href": "assets/theme.css"}]`
+  - 🎯 **Expected output:**
+    - when the page is parsed, it holds a `script` with `src="../../assets/start.js"` and a `link` with `href="../../assets/theme.css"`
+    - no output line names `assets/start.js` or `assets/theme.css`
+
+- [ ] T5.6 🔵 [logic] «Trusted sources that is not a list»
+  - 📥 **Input:** `"trustedSources": "https://cdn.jsdelivr.net"` and `"assets": ["https://unpkg.com/x/lib.js", "https://cdn.jsdelivr.net/x/theme.css"]`. A fresh copy builds with no `trustedSources`.
+  - 🎯 **Expected output:**
+    - the output has exactly one more line than the fresh copy's output, and that line names `https://cdn.jsdelivr.net`
+    - when the page is parsed, it holds both asset tags and has no policy
+    - the command exits with code 0
+
+- [ ] T5.7 🔵 [logic] «Trusted sources that is not a list»
+  - 📥 **Input:** property: `trustedSources` is one of `{}`, `{"0": "https://unpkg.com"}`, `42`, `true`, or `null`. `"assets": ["https://cdn.example/lib.js"]`. A fresh copy builds with no `trustedSources`.
+  - 🎯 **Expected output:**
+    - the output has exactly one more line than the fresh copy's output
+    - when the page is parsed, it holds the `script` for `https://cdn.example/lib.js` and has no policy
+    - the command exits with code 0
+
+## 6. «Content-Security-Policy»
+
+- [ ] T6.1 🔵 [logic] «Restrictive list becomes a policy»
+  - 📥 **Input:** `"trustedSources": ["https://cdn.jsdelivr.net"]` and `"assets": ["https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.esm.min.mjs"]`. The build writes both pages.
+  - 🎯 **Expected output:** on both pages, when parsed:
+    - the `head` holds exactly one policy, and the page has no other policy
+    - its `content`, split at `;` with empty parts dropped, is one directive
+    - that directive's first word is `default-src`
+    - its other words, as a set, are exactly the base sources plus `https://cdn.jsdelivr.net`
+    - the page holds the `script` for the Mermaid asset
+
+- [ ] T6.2 🔵 [logic] «Restrictive list becomes a policy»
+  - 📥 **Input:** `"trustedSources": ["https://cdn.jsdelivr.net", "https://unpkg.com"]`, and no `assets` field. The build writes both pages.
+  - 🎯 **Expected output:** on both pages, when parsed:
+    - the page has one policy with one `default-src` directive
+    - its sources, as a set, are exactly the base sources plus `https://cdn.jsdelivr.net` and `https://unpkg.com`
+    - the page has no asset tag
+
+- [ ] T6.3 🔵 [logic] «Restrictive list becomes a policy»
+  - 📥 **Input:** `"trustedSources": ["https://cdn.jsdelivr.net"]` and `"assets": ["https://cdn.jsdelivr.net/x/a.css", "assets/start.js"]`
+  - 🎯 **Expected output:** when the page is parsed:
+    - the policy is inside the `head`
+    - it comes before every asset tag, in document order
+
+- [ ] T6.4 🔵 [logic] «Untrusted asset is skipped»
+  - 📥 **Input:** `"trustedSources": []` and `"assets": ["https://cdn.jsdelivr.net/x/lib.js", "assets/start.js"]`. A fresh copy builds with only `assets/start.js`.
+  - 🎯 **Expected output:**
+    - when the page is parsed, it has one policy with one `default-src` directive, whose sources, as a set, are exactly the base sources
+    - the page holds the `script` with `src="../../assets/start.js"` and no element whose `src` holds `cdn.jsdelivr.net`
+    - the output has exactly one more line than the fresh copy's output, and that line names `https://cdn.jsdelivr.net/x/lib.js`
+    - the command exits with code 0
+
+- [ ] T6.5 🔵 [logic] 🔒 «Restrictive list becomes a policy»
+  - 📥 **Input:** property: `trustedSources` holds `"https://cdn.jsdelivr.net"`, then one item with the wrong shape. The item is one of:
+    - `"cdn.jsdelivr.net"`, `"https://unpkg.com/npm"`, `"https://*.example.com"`, `"ftp://files.example"`, or `"**"`
+    - `"https://a.example; script-src *"`, `"https://a.example 'unsafe-hashes'"`, or `"https://a.example,https://b.example"`
+    - `42`, `null`, or `["https://unpkg.com"]`
+  - 🎯 **Expected output:**
+    - one report line names `beautifact/config.json` and the line number of the bad item
+    - when the page is parsed, it has one policy with one `default-src` directive
+    - its sources, as a set, are exactly the base sources plus `https://cdn.jsdelivr.net`
+    - the page is written, and the command exits with code 0
+
+- [ ] T6.6 🔵 [logic] «Restrictive list becomes a policy»
+  - 📥 **Input:** `"trustedSources": ["http://localhost:8080"]` and `"assets": ["http://localhost:8080/lib.js"]`. A fresh copy builds with no `assets`.
+  - 🎯 **Expected output:**
+    - when the page is parsed, it holds the `script` for `http://localhost:8080/lib.js`
+    - the policy's sources, as a set, are exactly the base sources plus `http://localhost:8080`
+    - the output has the same lines as the fresh copy's output
+
+## 7. «Offline build»
+
+- [ ] T7.1 🔵 [logic] 🔒 «Assets are not fetched by the build»
+  - 📥 **Input:** `"assets": ["https://cdn.example/lib.js", "https://cdn.example/theme.css", "assets/start.js"]`. The build runs with every network and DNS entry point trapped.
+  - 🎯 **Expected output:**
+    - no connection and no lookup is attempted
+    - when the page is parsed, it holds the `script` for `https://cdn.example/lib.js`
+    - the bytes of `docs/login.md` are unchanged, and the command exits with code 0
+
+- [ ] T7.2 🔵 [logic] 🔒 «Assets are not fetched by the build»
+  - 📥 **Input:** `"assets": ["assets/start.js", "assets/theme.css"]`. Two copies of the project build the same source:
+    - in one, `beautifact/assets/start.js` and `beautifact/assets/theme.css` do not exist
+    - in the other, `start.js` holds `globalThis.bfRan = 1` and `theme.css` holds `body{color:red}`
+  - 🎯 **Expected output:**
+    - the two pages are byte-identical
+    - the two outputs have the same lines, and no line names `start.js` or `theme.css`
+    - neither page text holds `bfRan` or `color:red`
+
+- [ ] T7.3 🔵 [logic] 🔒 «A URL inside a diagram is not fetched»
+  - 📥 **Input:** `docs/login.md` holds `<!-- bf:diagram d3k8 -->` above `<svg viewBox="0 0 10 10"><image href="https://example.com/x.png" width="10" height="10"/></svg>`. The build runs with every network and DNS entry point trapped.
+  - 🎯 **Expected output:**
+    - no connection and no lookup is attempted
+    - when the page is parsed, block `d3k8` holds a live `image` element with `href="https://example.com/x.png"`
+    - the bytes of `docs/login.md` are unchanged
+
+- [ ] T7.4 🔵 [logic] 🔒 «A URL inside a diagram is not fetched»
+  - 📥 **Input:** `docs/login.md` holds `<!-- bf:diagram d3k8 -->` above `<svg viewBox="0 0 10 10"><script>globalThis.bfRan = 1</script></svg>`. The build runs inside the test process.
+  - 🎯 **Expected output:**
+    - after the build, `globalThis.bfRan` is undefined
+    - the page HTML holds `<script>globalThis.bfRan = 1</script>`
+
+- [ ] T7.5 🔵 [logic] 🔒 «Protocol-relative link stays text»
+  - 📥 **Input:** `"assets": ["https://cdn.example/lib.js"]`. `docs/login.md` also holds the paragraph `See [x](//host/path).` inside block `m4q1`. A fresh copy builds the source without that paragraph.
+  - 🎯 **Expected output:**
+    - when the page is parsed, no element has an `href` or `src` that starts with `//`
+    - the text of block `m4q1` holds `See x.`
+    - the output has exactly one more line than the fresh copy's output, and that line names `//host/path`
+    - the command exits with code 0
+
+- [ ] T7.6 🟣 [e2e] «Page opens from disk»
+  - 📥 **Input:**
+    - `"assets": ["https://cdn.example/theme.css", "https://cdn.example/lib.js"]` and `"trustedSources": ["https://cdn.example"]`
+    - `docs/login.md` is the `specs.md` §7 source
+    - the built tool runs `bf build docs/login.md`
+    - `beautifact/docs/docs/login.html` is then read from disk, with no network, and parsed
+  - 🎯 **Expected output:**
+    - the page body holds the elements `m4q1`, `k7m2`, and `t2n8`
+    - element `m4q1` carries `data-route`, and element `k7m2` carries `data-on` and `data-call`
+    - the page text holds «Login lockout» and «Add lockout counter»
+
+## Assumptions
+- ⚠️ [config] «Policy shape»: the policy is a `meta` tag with `http-equiv="Content-Security-Policy"` in the `head`, holding one `default-src` directive with the base sources and the trusted origins — a page opened from disk has no HTTP headers, and `default-src` covers scripts, styles, images, fonts, and connections at once. Change it in the policy writer in `src/`. Other options: one directive per kind, such as `script-src` and `style-src` (longer, and a missed kind would be left open); a `default-src` plus a separate `script-src` (repeats the same sources).
+- [config] «Relative path form»: a relative asset path is written as the shortest relative path from the page's folder, with `/` separators on every system, such as `../../assets/start.js` — it reads clearly and works in every browser. Change it in the asset path writer in `src/`. Other options: keep `./` and `..` segments as written (`../.././assets/start.js`, harder to read); use the system separator (a `\` path breaks in a browser).
+- [config] «Object paths»: the `src` or `href` of an object entry follows the same shape, relative path, and trust rules as a string entry — otherwise `{"src": "//host/x.js"}` would open a network share from disk, which the `//` link rule forbids. Change it in the asset reader in `src/`. Other options: accept any value in an object (a `//host` path loads from a network share when the page opens from disk).
+- [config] «How a warning names an asset»: an asset warning line names the entry by its path, the string or its `src` or `href`. The odd-ending warning also holds the word `object`, as a hint to use an object entry — the path is what you search for in the config. Change it in the asset reader in `src/`. Other options: name the entry by its config line number (you must count lines to find it).
+- [config] «String entry attributes»: a string entry's tag has only `rel` and `href`, or only `type` and `src` — the spec names no other attribute. Change it in the asset tag writer in `src/`. Other options: add `crossorigin` to web assets (changes how some CDNs answer).
+- [config] «Null trusted sources»: `"trustedSources": null` counts as a value that is not a list, with one warning line — the field is present, so a silent default would hide a mistake. Change it in the trusted sources reader in `src/`. Other options: treat `null` as an absent field (no warning).
+
+## Summary
+- [ ] 1. «Asset tags» (4 tests)
+- [ ] 2. «Object entries» (5 tests)
+- [ ] 3. «Relative paths» (5 tests)
+- [ ] 4. «Skipped and odd entries» (7 tests)
+- [ ] 5. «Trusted sources» (7 tests)
+- [ ] 6. «Content-Security-Policy» (6 tests)
+- [ ] 7. «Offline build» (6 tests)

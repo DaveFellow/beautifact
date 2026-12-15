@@ -5,7 +5,7 @@
 - T2.2 expects script in a diagram SVG to be written live, as the Security section of `design.md` allows.
 - T2.4–T2.6 expect `<pre class="mermaid">` to hold the source text directly, with no `code` element. This is an assumption.
 - T3.6 pins `decisions/config.md` D7: inside a diagram block, only a `mermaid` fence becomes `<pre class="mermaid">`.
-- T1.3 keeps the tag pattern. A name that does not match `^[a-z][a-z0-9-]*$` still becomes a plain `div`.
+- T4.1–T5.5 are new and pin «Live SVG bounds». T5.2 expects the line after the `</svg>` line to stay text. T5.5 expects a `</svg>` after a hint line not to close the SVG.
 
 🔵 `[logic]` · 🟠 `[ui]` · 🟣 `[e2e]` · ⚪ `[perf]` · 🔒 security
 
@@ -21,7 +21,7 @@
 
 ## 1. «Config tags»
 
-- [ ] T1.1 🔵 [logic] «Invalid tag is refused»
+- [x] T1.1 🔵 [logic] «Invalid tag is refused»
   - 📥 **Input:** the shared config, with the `req` type set to `"tag": "My Card"` and `"class": ["card"]`. `docs/login.md` holds `### Requirement: Login lockout`, with `<!-- bf:req k7m2 -->` under it.
   - 🎯 **Expected output:**
     - one report line names `beautifact/config.json`, the line number of `"tag": "My Card"`, and the type `req`
@@ -29,7 +29,7 @@
     - block `k7m2` is a plain `div` with the class `card`
     - the command exits with code 0
 
-- [ ] T1.2 🔵 [logic] «Invalid tag is refused»
+- [x] T1.2 🔵 [logic] «Invalid tag is refused»
   - 📥 **Input:** the shared config, with the `req/card` child `button` set to `"tag": "My Button"`. `docs/login.md` holds `### Requirement: Login lockout`, with `<!-- bf:req/card k7m2|openModal -->` under it.
   - 🎯 **Expected output:**
     - one report line names `beautifact/config.json`, the line number of `"tag": "My Button"`, and the child `button`
@@ -37,7 +37,7 @@
     - the element with `data-part="button"` inside block `k7m2` is a plain `div`
     - block `k7m2` is still an `article`, and the command exits with code 0
 
-- [ ] T1.3 🔵 [logic] 🔒 «Invalid tag is refused»
+- [x] T1.3 🔵 [logic] 🔒 «Invalid tag is refused»
   - 📥 **Input:** property: the `sec` type tag or the `req/card` child `button` tag is set to a value that does not match `^[a-z][a-z0-9-]*$`:
     - fixed values `Div`, `1x`, `-a`, `my tag`, `a_b`, `""`, `script>`, and `img onerror=x`
     - generated strings that start with a character other than `a` to `z`, or hold a character outside `a` to `z`, `0` to `9`, and `-`
@@ -49,7 +49,7 @@
     - when the `sec` tag is the bad value, block `m4q1` is a plain `div` with the class `area`
     - when the page is parsed, no element has an attribute whose name starts with `on`
 
-- [ ] T1.4 🔵 [logic] «Any matching tag is accepted»
+- [x] T1.4 🔵 [logic] «Any matching tag is accepted»
   - 📥 **Input:** the shared config, with `sec` set to `"tag": "script"` and `steps` set to `"tag": "iframe"`. `docs/login.md` holds, in order:
     - `<!-- bf:steps t2n8 -->` above `1. Add lockout counter`, so the list is top-level
     - `## Login` with `<!-- bf:sec m4q1 -->` under it, then the paragraph «Users sign in with email.»
@@ -60,7 +60,7 @@
     - the output has the same lines as the fresh copy's output
     - the page is written, and the command exits with code 0
 
-- [ ] T1.5 🔵 [logic] «Any matching tag is accepted»
+- [x] T1.5 🔵 [logic] «Any matching tag is accepted»
   - 📥 **Input:** property: the `sec` type tag or the `req/card` child `button` tag is set to one of:
     - `script`, `style`, `iframe`, `object`, or `embed`
     - a generated custom element name: a letter from `a` to `z`, then letters and digits, then `-`, then letters, digits, and `-`, such as `md-outlined-card` or `wa-card`
@@ -70,7 +70,7 @@
     - no output line names `beautifact/config.json`
     - the output has the same lines as the fresh copy's output, and the command exits with code 0
 
-- [ ] T1.6 🔵 [logic] «Config drives the page»
+- [x] T1.6 🔵 [logic] «Config drives the page»
   - 📥 **Input:** the shared config, with `req` set to `"tag": "md-outlined-card"`, `"class": ["card"]`, and `"mods": ["wide", "warn"]`. `docs/login.md` holds `### Requirement: Login lockout`, with `<!-- bf:req.wide.purple k7m2 -->` under it.
   - 🎯 **Expected output:**
     - element `k7m2` is an `md-outlined-card` element
@@ -79,7 +79,7 @@
 
 ## 2. «Live diagrams»
 
-- [ ] T2.1 🔵 [logic] «SVG renders live»
+- [x] T2.1 🔵 [logic] «SVG renders live»
   - 📥 **Input:** `docs/login.md` holds `<!-- bf:diagram d3k8 -->` above `<svg><circle onclick="go()" r="4"/></svg>`
   - 🎯 **Expected output:**
     - the page HTML holds the string `<svg><circle onclick="go()" r="4"/></svg>` exactly
@@ -87,7 +87,7 @@
     - that `svg` holds one `circle` element with `onclick="go()"` and `r="4"`
     - the text of element `d3k8` does not hold `<svg`
 
-- [ ] T2.2 🔵 [logic] «SVG renders live»
+- [x] T2.2 🔵 [logic] «SVG renders live»
   - 📥 **Input:** `docs/login.md` holds `<!-- bf:diagram d3k8 -->` above `<svg viewBox="0 0 10 10"><script>globalThis.bfRan = 1</script><rect width="10" height="10" onclick="globalThis.bfRan = 2"/></svg>`
   - 🎯 **Expected output:**
     - the page HTML holds that SVG string exactly
@@ -95,7 +95,7 @@
     - it also holds a `rect` element with `onclick="globalThis.bfRan = 2"`
     - no output line names `d3k8`, and the command exits with code 0
 
-- [ ] T2.3 🔵 [logic] «SVG renders live»
+- [x] T2.3 🔵 [logic] «SVG renders live»
   - 📥 **Input:** `docs/login.md` holds `<!-- bf:diagram d3k8 -->` above this SVG, with LF line endings and one blank line inside:
     - `<svg viewBox="0 0 20 10">`
     - `  <rect width="10" height="10"/>`
@@ -107,14 +107,14 @@
     - when the page is parsed, block `d3k8` holds one `svg` element, which holds one `rect` and one `circle`
     - the text of element `d3k8` does not hold `<rect` or `<circle`
 
-- [ ] T2.4 🔵 [logic] «Mermaid source is handed to Mermaid»
+- [x] T2.4 🔵 [logic] «Mermaid source is handed to Mermaid»
   - 📥 **Input:** `docs/login.md` holds `<!-- bf:diagram d3k8 -->` above a `mermaid` fence that holds `graph TD; A-->B`
   - 🎯 **Expected output:** when the page is parsed:
     - element `d3k8` is a `figure` that holds exactly one `pre` element, and it has the class `mermaid`
     - that `pre` has no child element
     - its text is `graph TD; A-->B`, after removing at most one final line break
 
-- [ ] T2.5 🔵 [logic] 🔒 «Mermaid source is handed to Mermaid»
+- [x] T2.5 🔵 [logic] 🔒 «Mermaid source is handed to Mermaid»
   - 📥 **Input:** `docs/login.md` holds `<!-- bf:diagram d3k8 -->` above a `mermaid` fence that holds two lines:
     - `graph TD`
     - `  A["</pre><img src=x onerror=go()>"] --> B`
@@ -123,7 +123,7 @@
     - its text is those two lines, joined by one LF, after removing at most one final line break
     - the page has no `img` element, and no element has an attribute whose name starts with `on`
 
-- [ ] T2.6 🔵 [logic] «Mermaid source is handed to Mermaid»
+- [x] T2.6 🔵 [logic] «Mermaid source is handed to Mermaid»
   - 📥 **Input:** property: `docs/login.md` holds `<!-- bf:diagram d3k8 -->` above a `mermaid` fence. The fence holds 1 to 6 generated lines with no backtick. The lines mix letters, spaces, `<`, `>`, `&`, `&amp;`, `"`, `'`, `-->`, and `;`.
   - 🎯 **Expected output:** when the page is parsed:
     - block `d3k8` holds exactly one `pre` element with the class `mermaid`, and it has no child element
@@ -131,14 +131,14 @@
 
 ## 3. «Escaped HTML and code»
 
-- [ ] T3.1 🔵 [logic] 🔒 «SVG outside a diagram stays text»
+- [x] T3.1 🔵 [logic] 🔒 «SVG outside a diagram stays text»
   - 📥 **Input:** `docs/login.md` holds `## Login` with `<!-- bf:sec m4q1 -->` under it, the paragraph «Users sign in with email.», a blank line, then `<svg><circle onclick="go()" r="4"/></svg>`
   - 🎯 **Expected output:** when the page is parsed:
     - the text of element `m4q1` holds `<svg><circle onclick="go()" r="4"/></svg>`
     - the page has no `svg` element and no `circle` element
     - no element has an attribute whose name starts with `on`
 
-- [ ] T3.2 🔵 [logic] 🔒 «SVG outside a diagram stays text»
+- [x] T3.2 🔵 [logic] 🔒 «SVG outside a diagram stays text»
   - 📥 **Input:** `docs/login.md` holds, in order:
     - `<!-- bf:diagram d3k8 -->` above `<svg viewBox="0 0 10 10"><rect width="10" height="10"/></svg>`
     - a blank line
@@ -149,7 +149,7 @@
     - the text of block `x8r5` holds its SVG string, and block `x8r5` holds no `svg` element
     - the page has exactly one `svg` element, and no element has an attribute whose name starts with `on`
 
-- [ ] T3.3 🔵 [logic] 🔒 «SVG outside a diagram stays text»
+- [x] T3.3 🔵 [logic] 🔒 «SVG outside a diagram stays text»
   - 📥 **Input:** property: one raw HTML fragment is placed in `docs/login.md`. A fresh copy builds the same source without the fragment.
     - Fragments: `<svg onload="go()"><rect width="4" height="4"/></svg>`, `<img src=x onerror="go()">`, `<iframe src="https://example.com"></iframe>`, `<script>go()</script>`, `<div onclick="go()">x</div>`, `<style>body{display:none}</style>`, `<object data="x.svg"></object>`, `<embed src="x.svg">`
     - Places: its own paragraph inside `sec` block `m4q1`, its own paragraph inside a `req` block `k7m2`, a top-level untyped paragraph, a list item, or after text on the same line
@@ -159,19 +159,19 @@
     - no element has an attribute whose name starts with `on`
     - the page has no more `svg`, `img`, `iframe`, `style`, `object`, or `embed` elements than the fresh copy's page
 
-- [ ] T3.4 🔵 [logic] 🔒 «Code stays escaped»
+- [x] T3.4 🔵 [logic] 🔒 «Code stays escaped»
   - 📥 **Input:** `docs/login.md` holds `## Login` with `<!-- bf:sec m4q1 -->` under it, then a fence with the language `html` that holds `<script>go()</script>`
   - 🎯 **Expected output:** when the page is parsed:
     - the text of element `m4q1` holds `<script>go()</script>`
     - only the index script exists
 
-- [ ] T3.5 🔵 [logic] 🔒 «Code stays escaped»
+- [x] T3.5 🔵 [logic] 🔒 «Code stays escaped»
   - 📥 **Input:** `docs/login.md` holds `## Login` with `<!-- bf:sec m4q1 -->` under it, then the paragraph ``Run `<script>go()</script>` now.``
   - 🎯 **Expected output:** when the page is parsed:
     - the text of element `m4q1` holds `Run <script>go()</script> now.`
     - only the index script exists
 
-- [ ] T3.6 🔵 [logic] 🔒 «Code stays escaped»
+- [x] T3.6 🔵 [logic] 🔒 «Code stays escaped»
   - 📥 **Input:** `docs/login.md` holds `### Diagram: Login flow`, with `<!-- bf:diagram d3k8 -->` under it, then:
     - the paragraph ``See `<script>go()</script>` below.``
     - a fence with the language `html` that holds `<script>go()</script>`
@@ -187,7 +187,7 @@
     - block `d3k8` holds no `pre` element with the class `mermaid`
     - block `d3k8` holds one live `svg` element with one `rect`
 
-- [ ] T3.7 🔵 [logic] 🔒 «Code stays escaped»
+- [x] T3.7 🔵 [logic] 🔒 «Code stays escaped»
   - 📥 **Input:** property: the content `<script>go()</script>` or `<svg onload="go()"></svg>` is placed in `docs/login.md`. A fresh copy builds the same source without it.
     - Forms: a backtick fence, a tilde fence, an indented code block, or inline code with one or two backticks
     - Fence language: none, `html`, `svg`, `js`, or `mermaid`
@@ -198,6 +198,92 @@
     - no element has an attribute whose name starts with `on`
     - the page has no more `svg` elements than the fresh copy's page
 
+## 4. «Where a live SVG starts»
+
+- [ ] T4.1 🔵 [logic] 🔒 «Only an svg element renders live»
+  - 📥 **Input:** `docs/login.md` holds `<!-- bf:diagram d3k8 -->` above `<svg-chart onclick="go()"></svg-chart>`
+  - 🎯 **Expected output:**
+    - the page is written, and the command exits with code 0
+    - when the page is parsed, the text of element `d3k8` holds `<svg-chart onclick="go()"></svg-chart>`
+    - the page has no `svg-chart` element and no `svg` element
+    - no element has an attribute whose name starts with `on`
+
+- [ ] T4.2 🔵 [logic] 🔒 «Only an svg element renders live»
+  - 📥 **Input:** property: `docs/login.md` holds `<!-- bf:diagram d3k8 -->` above two lines, with LF line endings:
+    - line 1 is `<svg`, then one character `c`, then `x onclick="go()">`
+    - line 2 is `</svg>`
+    - `c` is a fixed `:` or `-`, or a generated character from `a` to `z`, `0` to `9`, `_`, or `.`
+  - 🎯 **Expected output:** when the page is parsed:
+    - the page text holds line 1 and `</svg>`
+    - the page has no `svg` element, and no element whose tag name starts with `svg`
+    - no element has an attribute whose name starts with `on`
+    - only the index script exists
+
+- [ ] T4.3 🔵 [logic] «Only an svg element renders live»
+  - 📥 **Input:** `docs/login.md` holds `<!-- bf:diagram d3k8 -->` above one of these sources, one per build, with LF line endings:
+    - `<` then `svg` then `>`: `<svg><rect width="10" height="10"/></svg>`
+    - `<svg` then a space: `<svg viewBox="0 0 10 10"><rect width="10" height="10"/></svg>`
+    - `<svg` then `/`: `<svg/></svg>`
+    - `<svg` then the line end: the 4 lines `<svg`, `  viewBox="0 0 10 10">`, `  <rect width="10" height="10"/>`, and `</svg>`
+  - 🎯 **Expected output:**
+    - the page HTML holds the source lines byte for byte
+    - when the page is parsed, block `d3k8` holds exactly one `svg` element
+    - except for `<svg/></svg>`, that `svg` holds one `rect` element
+    - the text of element `d3k8` does not hold `<svg`
+
+## 5. «Where a live SVG ends»
+
+- [ ] T5.1 🔵 [logic] «SVG renders live»
+  - 📥 **Input:** `docs/login.md` holds `<!-- bf:diagram d3k8 -->` above the line `<svg viewBox="0 0 10 10"><rect width="10" height="10"/></svg><span class="legend">Login flow</span>`
+  - 🎯 **Expected output:** when the page is parsed:
+    - block `d3k8` holds one `svg` element, which holds one `rect` element
+    - block `d3k8` holds one live `span` element with the class `legend` and the text «Login flow»
+    - the text of element `d3k8` does not hold `<span` or `<svg`
+
+- [ ] T5.2 🔵 [logic] 🔒 «Only an svg element renders live»
+  - 📥 **Input:** `docs/login.md` holds `<!-- bf:diagram d3k8 -->` above these two lines, with no blank line between them:
+    - `<svg viewBox="0 0 10 10"><rect width="10" height="10"/></svg>`
+    - `<img src=x onerror="go()">`
+  - 🎯 **Expected output:** when the page is parsed:
+    - block `d3k8` holds one `svg` element, which holds one `rect` element
+    - the page text holds `<img src=x onerror="go()">`
+    - the page has no `img` element
+    - no element has an attribute whose name starts with `on`
+
+- [ ] T5.3 🔵 [logic] 🔒 «Unclosed SVG stays text»
+  - 📥 **Input:** `docs/login.md` holds, in order, with no line holding `</svg>`:
+    - `<!-- bf:diagram d3k8 -->` above the line `<svg onclick="go()">`
+    - a blank line
+    - `<!-- bf:sec x8r5 -->` above the paragraph «Users sign in with email.»
+  - 🎯 **Expected output:**
+    - the page is written, and the command exits with code 0
+    - when the page is parsed, the page text holds `<svg onclick="go()">`
+    - the page has no `svg` element, and no element has an attribute whose name starts with `on`
+    - element `x8r5` is a `section` with the class `area`, and its text holds «Users sign in with email.»
+    - block `x8r5` is not inside block `d3k8`, and its text does not hold `<svg`
+
+- [ ] T5.4 🔵 [logic] 🔒 «Unclosed SVG stays text»
+  - 📥 **Input:** `docs/login.md` ends with `<!-- bf:diagram d3k8 -->` above these two lines, then one LF and the end of the file:
+    - `<svg onclick="go()">`
+    - `  <rect onclick="go()" width="4" height="4"/>`
+  - 🎯 **Expected output:**
+    - the page is written, and the command exits with code 0
+    - when the page is parsed, the page text holds both lines
+    - the page has no `svg` element and no `rect` element
+    - no element has an attribute whose name starts with `on`
+
+- [ ] T5.5 🔵 [logic] 🔒 «Unclosed SVG stays text»
+  - 📥 **Input:** `docs/login.md` holds, in order:
+    - `<!-- bf:diagram d3k8 -->` above the lines `<svg onclick="go()">` and `  <rect onclick="go()" width="4" height="4"/>`
+    - a blank line
+    - `<!-- bf:sec x8r5 -->` above the paragraph «Users sign in with email.»
+    - a blank line, then the line `</svg>`
+  - 🎯 **Expected output:** when the page is parsed:
+    - the page text holds `<svg onclick="go()">` and `</svg>`
+    - the page has no `svg` element and no `rect` element
+    - no element has an attribute whose name starts with `on`
+    - element `x8r5` is a `section` with the class `area`, it is not inside block `d3k8`, and its text holds «Users sign in with email.»
+
 ## Assumptions
 - [hints] «Mermaid markup»: `<pre class="mermaid">` holds the escaped source text directly, with no `code` element inside — Mermaid reads the element's content as its source. Change it in the diagram renderer in `src/`. Other options: `<pre class="mermaid"><code>…</code></pre>` (Mermaid would read the `code` tags as part of the diagram source).
 
@@ -205,3 +291,5 @@
 - [ ] 1. «Config tags» (6 tests)
 - [ ] 2. «Live diagrams» (6 tests)
 - [ ] 3. «Escaped HTML and code» (7 tests)
+- [ ] 4. «Where a live SVG starts» (3 tests)
+- [ ] 5. «Where a live SVG ends» (5 tests)

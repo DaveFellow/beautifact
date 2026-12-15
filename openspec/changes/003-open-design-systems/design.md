@@ -23,8 +23,13 @@
   - 💡 **Why:** each web component library handles its own safety, and any list can block a library.
 - [x] D2 🧭 «Live diagram»
   - 📌 **Decision:** an SVG in a diagram block is written live, with no checks. A `mermaid` fence is written as escaped text inside `<pre class="mermaid">`.
+  - 📌 **Decision:** the live SVG is the whole HTML block, from the `<svg` line through the first line that holds `</svg>`. Other HTML on those two lines is live too.
+  - 📌 **Decision:** only a real `svg` element starts that block: `<svg` followed by a space, `>`, `/`, or the end of the line. `<svg-chart>` and `<svg:rect>` stay escaped text.
+  - 📌 **Decision:** when a hint line or the end of the file comes before any `</svg>` line, the `<svg` line is not live. It is read as ordinary raw HTML, up to a blank line, and stays escaped text.
   - ❌ **Rejected:** a sanitized SVG, which limits the SVG. Live Mermaid output from the parser, which needs a browser at build time.
+  - ❌ **Rejected:** an unclosed SVG that stays live up to the end of the file, which turns every later block into live HTML.
   - 💡 **Why:** you asked for no limits on SVG and Mermaid. Mermaid reads its source as text, so escaped text loses nothing.
+  - 💡 **Why:** an exact start and end keeps live markup inside the diagram block. Blocks after it keep the escaping that D3 promises.
 - [x] D3 🧭 «Raw HTML stays text»
   - 📌 **Decision:** an SVG or HTML outside a diagram block, code fences, and inline code stay escaped.
   - ❌ **Rejected:** live raw HTML everywhere.
@@ -89,6 +94,10 @@
 
 - The trust model changes. Script in an SVG in a diagram block, and every configured asset, run when a page opens. You approved this, and each library handles its own safety.
 - Markdown stays untrusted input everywhere else. Raw HTML, code fences, and inline code stay escaped.
+- The live SVG is exactly the block D2 defines. An unclosed SVG, and a tag such as `<svg-chart>`, stay escaped.
+- A type or child tag of `script` or `style` holds the block's rendered Markdown as its body, as is. The browser reads that body as script or CSS.
+  - The config chooses that tag, and you approved any tag in D1, so this is accepted like the live SVG.
+  - The parser adds no check to that body. A restrictive `trustedSources` policy still allows inline script and inline style (D8), so it limits only where that script loads files from.
 - The parser still makes no network call, and it never reads or fetches an asset file.
 - Every attribute value from the config is escaped, so a value cannot break out of its tag.
 - An attribute name must be a valid HTML attribute name, or the entry has the wrong shape and is skipped.

@@ -30,3 +30,16 @@ A diagram block SHALL hold Mermaid or SVG source as written, and the parser SHAL
 #### Scenario: Code stays escaped
 - **WHEN** a code fence or inline code holds `<script>go()</script>`
 - **THEN** the page shows that text, and has no script element from it
+
+### Requirement: Live SVG bounds
+A live SVG SHALL be the whole HTML block from its `<svg` line through the first line holding `</svg>`, with any other HTML on those lines.
+- Only `<svg` followed by a space, `>`, `/`, or the line end SHALL start it. `<svg-chart>` and `<svg:rect>` SHALL stay escaped.
+- When a hint line or the end of the file comes before a `</svg>` line, the `<svg` line SHALL be read as ordinary raw HTML, up to a blank line, and stay escaped.
+
+#### Scenario: Only an svg element renders live
+- **WHEN** a diagram block holds `<svg-chart onclick="go()"></svg-chart>` and a build runs
+- **THEN** the page shows that source as text and has no live `svg-chart` element from it
+
+#### Scenario: Unclosed SVG stays text
+- **WHEN** a diagram block holds the line `<svg onclick="go()">`, no line holds `</svg>`, and a hinted block follows it
+- **THEN** the page shows `<svg onclick="go()">` as text, has no live SVG from it, and the following hinted block renders as its own block

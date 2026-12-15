@@ -209,6 +209,14 @@ During install, the agent helps you add a design system.
 - INS-9.2 It adds the library's files to `assets` in `beautifact/config.json`.
 - INS-9.3 It adds every origin the library loads from on its own, such as an icon or font library, to `trustedSources`.
 
+### INS-10 Install a theme
+
+A command and an agent wizard that install a theme. Installing a theme means taking a component library and porting it to beautifact as a theme in `beautifact/themes/<theme-name>/`: one folder per block type, one template file per variation.
+
+- INS-10.1 The wizard asks for the theme name. With no name given, it uses the library's own name. When that folder already exists, it adds an incremental number, such as `webawesome-2`.
+- INS-10.2 It writes a `default.html` and the variations for each block type, with descriptions that tell the agent where each one works best.
+- INS-10.3 It may build on [INS-9](#ins-9-install-helper-for-design-systems) to add the library's files to `assets` and its origins to `trustedSources`.
+
 ## Editing
 
 ### EDT-1 Patch by ID

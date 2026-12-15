@@ -3,7 +3,7 @@
 ## 1. Slice 1 · Open tags and live diagrams
 
 - **Status:** in progress
-- **Delivers:** `config` › «One config»; `hints` › «Live diagram»
+- **Delivers:** `config` › «One config»; `hints` › «Live diagram», «Live SVG bounds»
 - **Depends on:** nothing
 
 - [x] 1.1 Accept any tag that matches the tag pattern, including script, style, iframe, object, and embed. Keep the report for a tag that does not match.
@@ -11,6 +11,8 @@
 - [x] 1.3 Write a `mermaid` fence in a diagram block as escaped source inside `<pre class="mermaid">`.
 - [x] 1.4 Keep raw HTML outside a diagram block, code fences, and inline code escaped.
 - [x] 1.5 Update `specs.md` RF-09 and RF-13, and their acceptance criteria, to match.
+- [ ] 1.6 Start a live SVG only at a real `<svg` element, end it at the first `</svg>` line, and keep an SVG with no `</svg>` before the next hint line as escaped raw HTML.
+- [ ] 1.7 Update `specs.md` RF-09 to say where the live SVG starts and ends, as in `design.md` D2.
 
 ## 2. Slice 2 · Page assets and trusted sources
 

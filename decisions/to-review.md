@@ -149,10 +149,23 @@ These were taken on your standing approval, or when you asked me to decide. To c
   - 📌 **Decision:** the coverage check is not changed. It reads only the slice 1 plan, and each name above is a scenario slice 1 delivers. The gap is `ENG-1` in `BACKLOG.md`.
   - 💡 **Why:** the old names, «Diagram source is copied» and «Diagram script stays text», left with the removed requirement «Diagram source».
   - ❌ **Rejected:** a map from legacy ids inside the coverage check, which is engine code with nothing to map today. Keeping the old names, which point at nothing.
+- [ ] R34 🔒 «Markdown inside a `script` or `style` tag» ↩️ easy to undo
+  - 📌 **Decision:** a type or child tag of `script` or `style` holds the block's rendered Markdown as its body, as is. The browser reads it as script or CSS. Written in `design.md` Security. No code or test changed.
+  - 📌 **Decision:** `.claude/rules/security.md` was not edited. This step may edit only planning text, so the matching line is in `design.md` Security.
+  - 💡 **Why:** you approved any tag in D1, and the config chooses the tag, as it chooses the live SVG in a diagram block.
+  - 💡 **Why:** a restrictive `trustedSources` still allows inline script (D8). It limits only where that script loads files from.
+  - ❌ **Rejected:** a `script` or `style` tag that renders no Markdown body, only its attributes and parts. It adds a limit you asked not to have, and changes code.
+- [ ] R35 🔒 «Where the live SVG starts and ends» ↩️ easy to undo
+  - 📌 **Decision:** the live SVG is the whole HTML block from the `<svg` line through the first `</svg>` line, with other HTML on those lines. Only `<svg` followed by a space, `>`, `/`, or the line end starts it.
+  - 📌 **Decision:** when a hint line or the end of the file comes first, the `<svg` line is ordinary raw HTML and stays escaped.
+  - 📌 **Decision:** written in `design.md` D2 and Security, and as a new requirement «Live SVG bounds» in the `hints` spec, delivered by slice 1. Its scenarios are «Only an svg element renders live» and «Unclosed SVG stays text». Tasks 1.6 and 1.7 in `tasks.md` cover the code and `specs.md` RF-09.
+  - 💡 **Why:** a separate requirement keeps «Live diagram» short, as `openspec validate --strict` asks.
+  - 💡 **Why:** today `<svg-chart>` starts a live block, and an unclosed SVG makes every later block live HTML.
+  - ❌ **Rejected:** an unclosed SVG that stays live up to the end of the file. Wording only, with no scenario, which leaves the code change untested.
 
 ## Approval state
 
 - [ ] Slice 4 · Project install (R1 to R26)
 - [ ] Change 002 · Slice 1 · Gherkin shape (R27 to R28)
 - [ ] Change 002 · Slice 1 · Gherkin shape (R29 to R31)
-- [ ] Change 003 · Slice 1 · Open tags and live diagrams (R32 to R33)
+- [ ] Change 003 · Slice 1 · Open tags and live diagrams (R32 to R35)

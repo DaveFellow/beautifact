@@ -136,7 +136,7 @@
     - the output has exactly two more lines than the fresh copy's output
     - one of those lines names `assets/../../../x.css`, and the other names `../../../a/b.js`
 
-- [ ] T3.6 🔵 [logic] 🔒 «Relative path never becomes a scheme URL»
+- [x] T3.6 🔵 [logic] 🔒 «Relative path never becomes a scheme URL»
   - 📥 **Input:**
     - `"assets": ["docs/https:evil.example/x.js"]`
     - the project holds `a.md` and `specs/auth/spec.md`, as in T3.1, and `bf build a.md specs/auth/spec.md` runs
@@ -149,7 +149,7 @@
     - `beautifact/docs/specs/auth/spec.html` holds a `script` with `src="../../https:evil.example/x.js"`
     - the output has the same lines as the fresh copy's output, and the command exits with code 0
 
-- [ ] T3.7 🔵 [logic] «Relative path never becomes a scheme URL»
+- [x] T3.7 🔵 [logic] «Relative path never becomes a scheme URL»
   - 📥 **Input:** `"assets": ["docs/x:y/z.js", "docs/sub/c:d.js", "assets/e:f.js"]`. The project holds `a.md`, as in T3.1, and `bf build a.md` runs. A fresh copy builds with no `assets`.
   - 🎯 **Expected output:** when `beautifact/docs/a.html` is parsed:
     - its asset tags, in document order, are three `script` elements with `type="module"`
@@ -494,6 +494,61 @@ In this group, a control character or a space other than U+0020 is written in th
     - with 65 keys, one report line names `beautifact/config.json` and the line number of the object item
     - with 65 keys, the asset tags are exactly the `link` for `theme.css` and the `script` for `app.js`
 
+## 10. «History pages»
+
+In this group, a history page is a `.html` file under `beautifact/history/<source path>/`, such as `beautifact/history/a.md/v0001.html`. Each project starts with no `beautifact/history/` folder.
+
+- [ ] T10.1 🔵 [logic] «History page reaches the same asset»
+  - 📥 **Input:** `"assets": ["assets/start.js"]`. The project holds `a.md`, as in T3.1. `bf build a.md` runs once. `beautifact/assets/start.js` does not exist.
+  - 🎯 **Expected output:**
+    - `beautifact/history/a.md/v0001.html` exists
+    - when that history page is parsed, its `head` holds one `script` whose only attributes are `type="module"` and `src="../../assets/start.js"`
+    - when `beautifact/docs/a.html` is parsed, its `head` holds one `script` whose only attributes are `type="module"` and `src="../assets/start.js"`
+    - each `src`, resolved with `new URL` against the `file:` URL of its own page, is the `file:` URL of `beautifact/assets/start.js`
+    - the command exits with code 0
+
+- [ ] T10.2 🔵 [logic] «History page reaches the same asset»
+  - 📥 **Input:** `"assets": ["assets/start.js"]`. The project holds `a.md`, as in T3.1.
+    - `bf build a.md` runs.
+    - The paragraph «Second version.» is added under `<!-- bf:sec a1b2 -->` in `a.md`.
+    - `bf build a.md` runs again.
+  - 🎯 **Expected output:**
+    - `beautifact/history/a.md/` holds at least one history page
+    - when each history page there is parsed, it holds exactly one `script` with a `src`, and that `src` is `../../assets/start.js`
+    - no history page there holds `src="../assets/start.js"`
+    - `beautifact/docs/a.html` holds a `script` with `src="../assets/start.js"`, and its text holds «Second version.»
+
+- [ ] T10.3 🔵 [logic] 🔒 «History page reaches the same asset»
+  - 📥 **Input:** `bf build docs/login.md` runs once. `assets` holds five items, in order:
+    - `"assets/start.js"`
+    - `{"href": "assets/theme.css", "media": "print"}`
+    - `"../../shared/theme.css"`
+    - `"history/docs/login.md/c:d.js"`
+    - `"https://cdn.example/lib.js"`
+  - 🎯 **Expected output:**
+    - when `beautifact/history/docs/login.md/v0001.html` is parsed, its asset tags, in document order, have these paths:
+      - `src="../../../assets/start.js"`
+      - `href="../../../assets/theme.css"`, with `media="print"` and `rel="stylesheet"`
+      - `href="../../../../../shared/theme.css"`
+      - `src="./c:d.js"`
+      - `src="https://cdn.example/lib.js"`
+    - no element on that history page has a `src` or `href` that starts with `c:`
+    - when `beautifact/docs/docs/login.html` is parsed, its asset tags, in document order, have these paths:
+      - `src="../../assets/start.js"`
+      - `href="../../assets/theme.css"`
+      - `href="../../../../shared/theme.css"`
+      - `src="../../history/docs/login.md/c:d.js"`
+      - `src="https://cdn.example/lib.js"`
+    - each relative path, resolved with `new URL` against the `file:` URL of its own page, reaches the same file from both pages
+
+- [ ] T10.4 🔵 [logic] «History page reaches the same asset»
+  - 📥 **Input:** `bf build docs/login.md` runs once. One case per build:
+    - `"assets": ["assets/start.js", {"href": "assets/theme.css"}, "https://cdn.example/lib.js"]`
+    - no `assets` field
+  - 🎯 **Expected output:**
+    - with `assets`, replace each `"../../../assets/` in `beautifact/history/docs/login.md/v0001.html` with `"../../assets/`. The result is byte-identical to `beautifact/docs/docs/login.html`.
+    - with no `assets` field, `beautifact/history/docs/login.md/v0001.html` is byte-identical to `beautifact/docs/docs/login.html`
+
 ## Assumptions
 - ⚠️ [config] «Policy shape»: the policy is a `meta` tag with `http-equiv="Content-Security-Policy"` in the `head`, holding one `default-src` directive with the base sources and the trusted origins — a page opened from disk has no HTTP headers, and `default-src` covers scripts, styles, images, fonts, and connections at once. Change it in the policy writer in `src/`. Other options: one directive per kind, such as `script-src` and `style-src` (longer, and a missed kind would be left open); a `default-src` plus a separate `script-src` (repeats the same sources).
 - [config] «Relative path form»: a relative asset path is written as the shortest relative path from the page's folder, with `/` separators on every system, such as `../../assets/start.js`; only when its first segment holds `:` does it start with `./`, such as `./https:evil.example/x.js`, as `design.md` Security sets — it reads clearly and works in every browser. Change it in the asset path writer in `src/`. Other options: keep `./` and `..` segments as written (`../.././assets/start.js`, harder to read); use the system separator (a `\` path breaks in a browser); prefix `./` on every relative path (rejected in `decisions/to-review.md` R52).
@@ -518,3 +573,4 @@ In this group, a control character or a space other than U+0020 is written in th
 - [ ] 7. «Offline build» (6 tests)
 - [ ] 8. «Paths with spaces and keys in two cases» (7 tests)
 - [ ] 9. «Size limits» (4 tests)
+- [ ] 10. «History pages» (4 tests)

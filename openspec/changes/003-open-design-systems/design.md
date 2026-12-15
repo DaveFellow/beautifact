@@ -54,7 +54,11 @@
   - 💡 **Why:** most libraries ship one stylesheet and one module script. An object covers every other case with no limit.
 - [x] D5 🧭 «Relative paths start at `beautifact/`»
   - 📌 **Decision:** a relative asset path is written once, relative to `beautifact/`. Each page gets the path that reaches the same file from its own folder.
+  - 📌 **Decision:** a history page counts as its own page. The copy saved as `beautifact/history/<source path>/vNNNN.html` gets asset paths computed for that location, not the paths of the page under `beautifact/docs/`.
+    - Example: for `assets/start.js` and the source `a.md`, `beautifact/docs/a.html` gets `../assets/start.js`, and `beautifact/history/a.md/v0001.html` gets `../../assets/start.js`.
+    - The saved history page differs from the page under `beautifact/docs/` only in those paths.
   - ❌ **Rejected:** paths relative to each page, which break for pages at different depths.
+  - ❌ **Rejected:** saving the `beautifact/docs/` page unchanged in the history, which makes every relative asset in a history page load the wrong file, or no file.
   - 💡 **Why:** you write the path once and every page works.
 - [x] D6 🧭 «Warnings, not checks»
   - 📌 **Decision:** an odd entry is still written, with one warning line. Only an entry whose tag is unclear, or whose value has the wrong shape, is skipped.
@@ -135,6 +139,7 @@
   - A relative asset path is always written into a page as a relative reference. When the path a page gets has `:` in its first segment, it starts with `./`.
     - Without it, `docs/https:evil.example/x.js` becomes `https:evil.example/x.js` in a page under `beautifact/docs/`. A page opened from disk loads that from `https://evil.example`, and the filter read it as a trusted relative path.
     - This adds one case to the shortest-path form that the slice 2 test plan assumes. The `./` appears only on those paths.
+  - A history page, `beautifact/history/<source path>/vNNNN.html`, sits deeper than its page under `beautifact/docs/`. It gets relative asset paths computed for its own location (D5), so it reaches the same configured file.
 - The path and symlink rules stay as they are. They cover the files the parser reads and writes, and an asset is neither.
 - `.claude/rules/security.md` and `.claude/rules/ui.md` record the live SVG and the config assets for the security-auditor.
   - ⚠️ **Known limit:** `security.md` does not yet list the third approved path, a `script` or `style` tag from the config. This Security section is the record of it until then. See `RUL-1` in `BACKLOG.md`.

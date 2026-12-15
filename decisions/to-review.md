@@ -260,6 +260,13 @@ These were taken on your standing approval, or when you asked me to decide. To c
   - 💡 **Why:** today that page gets `https:evil.example/x.js`. A page opened from disk loads it from `https://evil.example`, and the `trustedSources` filter read it as a trusted relative path.
   - 💡 **Why:** `./` is the smallest change. Every other path keeps the shortest form that the test plan assumes, so no locked test changes.
   - ❌ **Rejected:** giving a relative path with `:` in any segment the wrong shape, which refuses a file name you may really use. Prefixing `./` on every relative path, which changes the paths that locked tests T3.1–T3.5 pin. Wording only, with no scenario, which leaves the code change untested.
+- [ ] R53 🧭 «Asset paths in a history page» ↩️ easy to undo
+  - 📌 **Decision:** a history page, `beautifact/history/<source path>/vNNNN.html`, gets relative asset paths computed for its own folder. It no longer copies the paths of the page under `beautifact/docs/`.
+  - 📌 **Decision:** for `assets/start.js` and the source `a.md`, `beautifact/docs/a.html` gets `../assets/start.js`, and `beautifact/history/a.md/v0001.html` gets `../../assets/start.js`.
+  - 📌 **Decision:** written in `design.md` D5 and Security, and in the `config` requirement «Page assets», with a new scenario, «History page reaches the same asset». Task 2.10 in `tasks.md` covers the code and `specs.md` RNF-04.
+  - 📌 **Decision:** the slice 2 test plan was not edited, because this step may not edit test plans. The new scenario makes the coverage check send the planner back for its entry.
+  - 💡 **Why:** a history page sits one folder deeper than its page under `beautifact/docs/`. With the same paths, each relative asset loads the wrong file, or no file.
+  - ❌ **Rejected:** saving the `beautifact/docs/` page unchanged and recording a known limit, which leaves every history page without its design system. Wording only, with no scenario, which leaves the code change untested.
 
 ## Approval state
 
@@ -268,4 +275,4 @@ These were taken on your standing approval, or when you asked me to decide. To c
 - [ ] Change 002 · Slice 1 · Gherkin shape (R29 to R31)
 - [ ] Change 003 · Slice 1 · Open tags and live diagrams (R32 to R46)
 - [ ] Change 003 · Slice 1 · Open tags and live diagrams (R47 to R48)
-- [ ] Change 003 · Slice 2 · Page assets and trusted sources (R49 to R52)
+- [ ] Change 003 · Slice 2 · Page assets and trusted sources (R49 to R53)

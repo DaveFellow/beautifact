@@ -113,7 +113,9 @@ export function pathFromPage(pagePath: string, path: string): string {
   if (target[0] !== '..') {
     while (shared < from.length && shared < target.length - 1 && from[shared] === target[shared]) shared += 1;
   }
-  return [...from.slice(shared).map(() => '..'), ...target.slice(shared)].join('/');
+  const relative = [...from.slice(shared).map(() => '..'), ...target.slice(shared)].join('/');
+  // A first segment with a colon would read as a URL scheme, so mark it as a relative reference.
+  return (relative.split('/')[0] ?? '').includes(':') ? `./${relative}` : relative;
 }
 
 interface Entry {

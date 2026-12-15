@@ -200,7 +200,7 @@
 
 ## 4. «Where a live SVG starts»
 
-- [ ] T4.1 🔵 [logic] 🔒 «Only an svg element renders live»
+- [x] T4.1 🔵 [logic] 🔒 «Only an svg element renders live»
   - 📥 **Input:** `docs/login.md` holds `<!-- bf:diagram d3k8 -->` above `<svg-chart onclick="go()"></svg-chart>`
   - 🎯 **Expected output:**
     - the page is written, and the command exits with code 0
@@ -208,7 +208,7 @@
     - the page has no `svg-chart` element and no `svg` element
     - no element has an attribute whose name starts with `on`
 
-- [ ] T4.2 🔵 [logic] 🔒 «Only an svg element renders live»
+- [x] T4.2 🔵 [logic] 🔒 «Only an svg element renders live»
   - 📥 **Input:** property: `docs/login.md` holds `<!-- bf:diagram d3k8 -->` above two lines, with LF line endings:
     - line 1 is `<svg`, then one character `c`, then `x onclick="go()">`
     - line 2 is `</svg>`
@@ -219,7 +219,7 @@
     - no element has an attribute whose name starts with `on`
     - only the index script exists
 
-- [ ] T4.3 🔵 [logic] «Only an svg element renders live»
+- [x] T4.3 🔵 [logic] «Only an svg element renders live»
   - 📥 **Input:** `docs/login.md` holds `<!-- bf:diagram d3k8 -->` above one of these sources, one per build, with LF line endings:
     - `<` then `svg` then `>`: `<svg><rect width="10" height="10"/></svg>`
     - `<svg` then a space: `<svg viewBox="0 0 10 10"><rect width="10" height="10"/></svg>`
@@ -233,14 +233,14 @@
 
 ## 5. «Where a live SVG ends»
 
-- [ ] T5.1 🔵 [logic] «SVG renders live»
+- [x] T5.1 🔵 [logic] «SVG renders live»
   - 📥 **Input:** `docs/login.md` holds `<!-- bf:diagram d3k8 -->` above the line `<svg viewBox="0 0 10 10"><rect width="10" height="10"/></svg><span class="legend">Login flow</span>`
   - 🎯 **Expected output:** when the page is parsed:
     - block `d3k8` holds one `svg` element, which holds one `rect` element
     - block `d3k8` holds one live `span` element with the class `legend` and the text «Login flow»
     - the text of element `d3k8` does not hold `<span` or `<svg`
 
-- [ ] T5.2 🔵 [logic] 🔒 «Only an svg element renders live»
+- [x] T5.2 🔵 [logic] 🔒 «Only an svg element renders live»
   - 📥 **Input:** `docs/login.md` holds `<!-- bf:diagram d3k8 -->` above these two lines, with no blank line between them:
     - `<svg viewBox="0 0 10 10"><rect width="10" height="10"/></svg>`
     - `<img src=x onerror="go()">`
@@ -250,7 +250,7 @@
     - the page has no `img` element
     - no element has an attribute whose name starts with `on`
 
-- [ ] T5.3 🔵 [logic] 🔒 «Unclosed SVG stays text»
+- [x] T5.3 🔵 [logic] 🔒 «Unclosed SVG stays text»
   - 📥 **Input:** `docs/login.md` holds, in order, with no line holding `</svg>`:
     - `<!-- bf:diagram d3k8 -->` above the line `<svg onclick="go()">`
     - a blank line
@@ -262,7 +262,7 @@
     - element `x8r5` is a `section` with the class `area`, and its text holds «Users sign in with email.»
     - block `x8r5` is not inside block `d3k8`, and its text does not hold `<svg`
 
-- [ ] T5.4 🔵 [logic] 🔒 «Unclosed SVG stays text»
+- [x] T5.4 🔵 [logic] 🔒 «Unclosed SVG stays text»
   - 📥 **Input:** `docs/login.md` ends with `<!-- bf:diagram d3k8 -->` above these two lines, then one LF and the end of the file:
     - `<svg onclick="go()">`
     - `  <rect onclick="go()" width="4" height="4"/>`
@@ -272,7 +272,7 @@
     - the page has no `svg` element and no `rect` element
     - no element has an attribute whose name starts with `on`
 
-- [ ] T5.5 🔵 [logic] 🔒 «Unclosed SVG stays text»
+- [x] T5.5 🔵 [logic] 🔒 «Unclosed SVG stays text»
   - 📥 **Input:** `docs/login.md` holds, in order:
     - `<!-- bf:diagram d3k8 -->` above the lines `<svg onclick="go()">` and `  <rect onclick="go()" width="4" height="4"/>`
     - a blank line
@@ -286,6 +286,23 @@
 
 ## Assumptions
 - [hints] «Mermaid markup»: `<pre class="mermaid">` holds the escaped source text directly, with no `code` element inside — Mermaid reads the element's content as its source. Change it in the diagram renderer in `src/`. Other options: `<pre class="mermaid"><code>…</code></pre>` (Mermaid would read the `code` tags as part of the diagram source).
+
+## Return round 3 · mutation gaps
+
+- [ ] T4.4 🔵 [logic] 🔒 «Only an svg element renders live»
+  - 📥 **Input:** `docs/login.md` holds `### Diagram: Login flow`, with `<!-- bf:diagram d3k8 -->` under it, then the line `<img src=x onerror="go()">`, a blank line, and the line `<svg viewBox="0 0 10 10"><rect width="10" height="10"/></svg>`
+  - 🎯 **Expected output:** when the page is parsed:
+    - the text of element `d3k8` holds `<img src=x onerror="go()">`
+    - the page has no `img` element
+    - no element has an attribute whose name starts with `on`
+    - block `d3k8` holds one live `svg` element with one `rect`
+
+- [ ] T2.7 🔵 [logic] «Mermaid source is handed to Mermaid»
+  - 📥 **Input:** the shared config, with the `diagram` type given `"mods": ["wide"]`. `docs/login.md` holds `### Diagram: Login flow`, with `<!-- bf:diagram d3k8 -->` under it, then `<!-- bf:.wide -->` on the line above a `mermaid` fence that holds `graph TD; A-->B`
+  - 🎯 **Expected output:** when the page is parsed:
+    - block `d3k8` holds exactly one `pre` element, and its classes are `mermaid` and `wide`
+    - that `pre` has no child element
+    - its text is `graph TD; A-->B`, after removing at most one final line break
 
 ## Summary
 - [ ] 1. «Config tags» (6 tests)

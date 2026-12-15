@@ -62,7 +62,7 @@ function renderNode(node: Node, inDiagram = false): string {
     case 'code':
       return inDiagram && node.lang === MERMAID ? renderMermaid(node) : renderCode(node, cls);
     case 'html':
-      // An SVG in a diagram block is written as the source wrote it, with no checks.
+      // A closed SVG in a diagram block is written as the source wrote it, with no checks.
       return inDiagram && isSvgBlock(node.text) ? node.text : `<pre class="html">${escapeHtml(node.text)}</pre>`;
     default:
       return renderBlock((node as BlockNode).block);

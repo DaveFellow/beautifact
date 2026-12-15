@@ -38,6 +38,8 @@ const MAX_LIST_DEPTH = 32;
 const ITEM = /^( {0,3})([-*+]|\d{1,9}[.)])( *)/;
 const HTML_START = /^ {0,3}<[A-Za-z!?/]/;
 const COMMENT_START = /^ {0,3}<!--/;
+const SVG_OPEN = /^ {0,3}<svg/i;
+const SVG_CLOSE = '</svg>';
 
 /** Splits source text into lines, dropping a leading byte order mark and each carriage return. */
 export function toLines(source: string): Line[] {
@@ -100,22 +102,60 @@ function readFence(lines: Line[], at: number, match: RegExpExecArray): [Node, nu
   return [{ kind: 'code', lang: match[2] as string, text: body.join('\n'), line: first.no, classes: [] }, i];
 }
 
-/** True when `text` starts an SVG block. The reader keeps that block together up to its closing tag. */
-export function isSvgBlock(text: string): boolean {
-  return /^ {0,3}<svg\b/i.test(text);
+/** True when `text` opens a real `svg` element: `<svg` then a space, `>`, `/`, or the line end. */
+function svgOpens(text: string): boolean {
+  const open = SVG_OPEN.exec(text);
+  if (open === null) return false;
+  const next = text.charAt(open[0].length);
+  return next === '' || next === ' ' || next === '>' || next === '/';
 }
 
-/** Reads a raw HTML block: up to a blank line, or for an SVG up to its closing tag. */
-function readHtml(lines: Line[], at: number): [Node, number] {
+/** True when `text` holds a closing `svg` tag. */
+function svgCloses(text: string): boolean {
+  return text.toLowerCase().includes(SVG_CLOSE);
+}
+
+/**
+ * For each line, the first `</svg>` at or after it that comes before a hint line.
+ * The value is -1 when a hint line or the end of the file comes first, so the opener stays ordinary HTML.
+ * One backward pass: `parseBlocks` calls this once, then each opener looks up its own line.
+ */
+function nextSvgClose(lines: readonly { text: string }[]): number[] {
+  const end = lines.length;
+  const closeAt = new Array<number>(end);
+  let nextClose = end;
+  let nextHint = end;
+  for (let i = end - 1; i >= 0; i -= 1) {
+    const text = lines[i]?.text ?? '';
+    const hintAfter = nextHint;
+    if (svgCloses(text)) nextClose = i;
+    closeAt[i] = nextClose < hintAfter ? nextClose : -1;
+    if (parseHintLine(text, 0) !== undefined) nextHint = i;
+  }
+  return closeAt;
+}
+
+/** The close index from `nextSvgClose`, or undefined when that line has no live close. */
+function closeAtLine(closeAt: readonly number[], at: number): number | undefined {
+  const found = closeAt[at];
+  return found !== undefined && found >= 0 ? found : undefined;
+}
+
+/** True when `text` is one live SVG: a real `svg` element through its first `</svg>` line, with no hint line before that close. */
+export function isSvgBlock(text: string): boolean {
+  const lines = text.split('\n').map((line) => ({ text: line }));
+  return svgOpens(lines[0]?.text ?? '') && closeAtLine(nextSvgClose(lines), 0) !== undefined;
+}
+
+/** Reads a raw HTML block. A closed SVG runs through its `</svg>` line. Anything else stops at a blank line. */
+function readHtml(lines: Line[], at: number, closeAt: readonly number[]): [Node, number] {
   const first = lines[at] as Line;
-  const svg = isSvgBlock(first.text);
+  const close = svgOpens(first.text) ? closeAtLine(closeAt, at) : undefined;
   const body: string[] = [];
   let i = at;
-  while (i < lines.length && (svg || !isBlank(lines[i] as Line))) {
-    const text = (lines[i] as Line).text;
-    body.push(text);
+  while (i < lines.length && (close === undefined ? !isBlank(lines[i] as Line) : i <= close)) {
+    body.push((lines[i] as Line).text);
     i += 1;
-    if (svg && /<\/svg\s*>/i.test(text)) break;
   }
   return [{ kind: 'html', text: body.join('\n'), line: first.no, classes: [] }, i];
 }
@@ -160,6 +200,7 @@ function readList(lines: Line[], at: number, depth: number): [Node, number] {
 
 /** Reads the lines of one container into nodes. Hint lines stay in place as `hint` nodes. */
 export function parseBlocks(lines: Line[], depth = 0): Node[] {
+  const closeAt = nextSvgClose(lines);
   const nodes: Node[] = [];
   let i = 0;
   while (i < lines.length) {
@@ -202,7 +243,7 @@ export function parseBlocks(lines: Line[], depth = 0): Node[] {
       continue;
     }
     if (HTML_START.test(text)) {
-      const [node, next] = readHtml(lines, i);
+      const [node, next] = readHtml(lines, i, closeAt);
       nodes.push(node);
       i = next;
       continue;

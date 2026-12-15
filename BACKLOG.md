@@ -165,6 +165,12 @@ Remove `practice` from `beautifact/config.json` and the behavior it turns on. A 
 - SET-3.5 Keep the skill line for `bf watch add <glob>` when an approval file matches no watch pattern. That line is a separate rule in the same list.
 - SET-3.6 This replaces [INS-7](#ins-7-practice-sentences-in-the-skill). Row REQ-8 in [UI-COMPONENTS-BACKLOG.md](UI-COMPONENTS-BACKLOG.md) is the card flag for the `must-task` gap, so that row goes with this removal.
 
+### SET-4 Route property
+
+A `route` property in `beautifact/config.json` makes the browser's address bar point to a page in a cleaner way. Today a page opens through its file path under `beautifact/`.
+
+- SET-4.1 Not decided: the URL shape, and whether it needs a small local server or only a different file layout.
+
 ## Install
 
 ### INS-1 Name shape in the skill file

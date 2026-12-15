@@ -162,10 +162,40 @@ These were taken on your standing approval, or when you asked me to decide. To c
   - 💡 **Why:** a separate requirement keeps «Live diagram» short, as `openspec validate --strict` asks.
   - 💡 **Why:** today `<svg-chart>` starts a live block, and an unclosed SVG makes every later block live HTML.
   - ❌ **Rejected:** an unclosed SVG that stays live up to the end of the file. Wording only, with no scenario, which leaves the code change untested.
+- [ ] R36 🧭 «Acceptance criterion for the live SVG bounds» ↩️ easy to undo
+  - 📌 **Decision:** `specs.md` has a new entry, CA-56 «Live SVG bounds» (RF-09). It covers both scenarios of the `hints` requirement «Live SVG bounds».
+  - 📌 **Decision:** `<svg-chart onclick="go()"></svg-chart>` and an unclosed `<svg onclick="go()">` both stay text. After the unclosed one, the next hinted block renders on its own.
+  - 💡 **Why:** CA-21 covered only the live case, so the two escaped cases had no acceptance check.
+  - ❌ **Rejected:** widening CA-21, which mixes the live case with the escaped ones. Two separate entries, which repeat one GIVEN shape twice.
+- [ ] R37 🔒 «Live SVG search stays linear» ↩️ easy to undo
+  - 📌 **Decision:** `design.md` Security now says the search from a `<svg` line to `</svg>` or a hint line runs in one pass over the file. A 5 MB source cannot stall the build. No code or test changed.
+  - 💡 **Why:** earlier slices kept every scan over untrusted Markdown linear (RNF-07). Nothing said the new search must too.
+  - ❌ **Rejected:** a new timing scenario, which widens the slice. The existing large-source checks already bound the build time.
+- [ ] R38 🔒 «Unbalanced live SVG changes later blocks» ↩️ easy to undo
+  - 📌 **Decision:** accepted, and written in `design.md` Security. An unclosed `<g>` or `<script>` in a live SVG can make the browser nest, or run, the escaped blocks after it.
+  - 📌 **Decision:** the D2 promise covers the source text only. Later blocks are still written escaped.
+  - 💡 **Why:** the diagram author can already run script in the page, so this adds no new power. The parser does not balance or check live markup (D2).
+  - ❌ **Rejected:** balancing or sanitizing the live SVG, which is the check you asked not to have and changes code.
+- [ ] R39 🧭 «Raw HTML ends at a hint line» ↩️ easy to undo
+  - 📌 **Decision:** ordinary raw HTML ends at a blank line or at a hint line, whichever comes first. A hint line right after it starts its own block.
+  - 📌 **Decision:** written in `design.md` D2 and in the `hints` requirement «Live SVG bounds». Task 1.8 makes `readHtml` stop before a hint line. Task 1.9 updates `specs.md` RF-09.
+  - 💡 **Why:** today an unclosed `<svg` line takes the next hint and its block into the escaped HTML, so «Unclosed SVG stays text» fails.
+  - 💡 **Why:** RF-08 already says a hint on its own line is a hint. Only a hint in a code fence, in inline code, or inside a line is plain text.
+  - ❌ **Rejected:** stopping at a hint line only after an unclosed `<svg` line. It gives raw HTML two different ends for no reason.
+- [ ] R40 🔒 «Code fence inside a live SVG» ↩️ easy to undo
+  - 📌 **Decision:** every line from the `<svg` line through the first `</svg>` line is written live, code fence lines included. Written in `design.md` D2 and Security, and in «Live SVG bounds». No code or test changed.
+  - 📌 **Decision:** a hint line before that `</svg>` line keeps the `<svg` line escaped, even when it sits inside a code fence.
+  - 💡 **Why:** the diagram author can already run script in the page, so a live fence adds no new power.
+  - 💡 **Why:** RF-09 said "a code fence ... stays escaped text", which could be read the other way.
+  - ❌ **Rejected:** escaping a fence inside a live SVG, which cuts the SVG into pieces and changes code.
+- [ ] R41 🔒 «Mermaid `securityLevel`» ↩️ easy to undo
+  - 📌 **Decision:** the parser does not set Mermaid's `securityLevel`. The Mermaid asset you configure in slice 2 owns that choice. Written in `design.md` Security. No code or test changed.
+  - 💡 **Why:** each library handles its own safety (D1, D2). Mermaid's default level, `strict`, keeps click callbacks and HTML labels from running script.
+  - ❌ **Rejected:** writing a Mermaid setting into each page, which ties the parser to one library and limits your own setup.
 
 ## Approval state
 
 - [ ] Slice 4 · Project install (R1 to R26)
 - [ ] Change 002 · Slice 1 · Gherkin shape (R27 to R28)
 - [ ] Change 002 · Slice 1 · Gherkin shape (R29 to R31)
-- [ ] Change 003 · Slice 1 · Open tags and live diagrams (R32 to R35)
+- [ ] Change 003 · Slice 1 · Open tags and live diagrams (R32 to R41)

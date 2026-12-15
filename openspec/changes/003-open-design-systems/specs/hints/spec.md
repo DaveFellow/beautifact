@@ -32,9 +32,10 @@ A diagram block SHALL hold Mermaid or SVG source as written, and the parser SHAL
 - **THEN** the page shows that text, and has no script element from it
 
 ### Requirement: Live SVG bounds
-A live SVG SHALL be the whole HTML block from its `<svg` line through the first line holding `</svg>`, with any other HTML on those lines.
-- Only `<svg` followed by a space, `>`, `/`, or the line end SHALL start it. `<svg-chart>` and `<svg:rect>` SHALL stay escaped.
-- When a hint line or the end of the file comes before a `</svg>` line, the `<svg` line SHALL be read as ordinary raw HTML, up to a blank line, and stay escaped.
+A live SVG SHALL be every line from its `<svg` line through the first `</svg>` line, fence lines included.
+- Only `<svg` followed by a space, `>`, `/`, or the line end SHALL start it.
+- A hint line, even in a fence, or the file end before `</svg>` SHALL leave the `<svg` line as escaped raw HTML.
+- Raw HTML SHALL end at a blank line or a hint line, whichever comes first.
 
 #### Scenario: Only an svg element renders live
 - **WHEN** a diagram block holds `<svg-chart onclick="go()"></svg-chart>` and a build runs

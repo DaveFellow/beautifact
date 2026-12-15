@@ -25,7 +25,10 @@
   - 📌 **Decision:** an SVG in a diagram block is written live, with no checks. A `mermaid` fence is written as escaped text inside `<pre class="mermaid">`.
   - 📌 **Decision:** the live SVG is the whole HTML block, from the `<svg` line through the first line that holds `</svg>`. Other HTML on those two lines is live too.
   - 📌 **Decision:** only a real `svg` element starts that block: `<svg` followed by a space, `>`, `/`, or the end of the line. `<svg-chart>` and `<svg:rect>` stay escaped text.
-  - 📌 **Decision:** when a hint line or the end of the file comes before any `</svg>` line, the `<svg` line is not live. It is read as ordinary raw HTML, up to a blank line, and stays escaped text.
+  - 📌 **Decision:** when a hint line or the end of the file comes before any `</svg>` line, the `<svg` line is not live. It is read as ordinary raw HTML and stays escaped text.
+  - 📌 **Decision:** ordinary raw HTML ends at a blank line or at a hint line, whichever comes first. A hint line right after it starts its own block.
+  - 📌 **Decision:** every line from the `<svg` line through the first `</svg>` line is written live, code fence lines included.
+  - 📌 **Decision:** a hint line before that `</svg>` line keeps the `<svg` line escaped, even when the hint line sits inside a code fence.
   - ❌ **Rejected:** a sanitized SVG, which limits the SVG. Live Mermaid output from the parser, which needs a browser at build time.
   - ❌ **Rejected:** an unclosed SVG that stays live up to the end of the file, which turns every later block into live HTML.
   - 💡 **Why:** you asked for no limits on SVG and Mermaid. Mermaid reads its source as text, so escaped text loses nothing.
@@ -95,6 +98,16 @@
 - The trust model changes. Script in an SVG in a diagram block, and every configured asset, run when a page opens. You approved this, and each library handles its own safety.
 - Markdown stays untrusted input everywhere else. Raw HTML, code fences, and inline code stay escaped.
 - The live SVG is exactly the block D2 defines. An unclosed SVG, and a tag such as `<svg-chart>`, stay escaped.
+- A code fence between the `<svg` line and the first `</svg>` line is part of the live SVG, and is written live.
+  - This is accepted. The diagram author can already run script in the page.
+  - A hint line inside that fence still keeps the `<svg` line escaped, so a fence cannot hide a later block's hint.
+- Mermaid turns the escaped source in `<pre class="mermaid">` into markup when the page opens.
+  - The parser does not set Mermaid's `securityLevel`. The Mermaid asset you configure in slice 2 owns that choice, because each library handles its own safety.
+  - Mermaid's default level, `strict`, is what keeps click callbacks and HTML labels in the source from running script.
+- The search from a `<svg` line to its `</svg>` line, or to a hint line, runs in one pass over the file. Its time grows in step with the file size, so a 5 MB source cannot stall the build (RNF-07).
+- A live SVG with unbalanced markup can still change the page after it. An unclosed `<g>` or `<script>` inside it can make the browser nest, or even run, the escaped blocks that follow.
+  - This is accepted. The diagram author can already run script in the page, and the parser does not balance or check live markup (D2).
+  - D2's promise is about the source text: every later block is still written escaped. It does not cover how the browser reads that text.
 - A type or child tag of `script` or `style` holds the block's rendered Markdown as its body, as is. The browser reads that body as script or CSS.
   - The config chooses that tag, and you approved any tag in D1, so this is accepted like the live SVG.
   - The parser adds no check to that body. A restrictive `trustedSources` policy still allows inline script and inline style (D8), so it limits only where that script loads files from.

@@ -32,9 +32,10 @@ run_build() {
   RC=$?
 }
 
-# Keeps one tag per line for every link and script tag in a page.
+# Keeps one tag per line for every link and script tag in a page,
+# except the page's own index script (id="bf-index"), which is not an asset.
 tags() {
-  grep -oE '<(link|script)[^>]*>' "$1" > tags.txt
+  grep -oE '<(link|script)[^>]*>' "$1" | grep -vF 'id="bf-index"' > tags.txt || true
 }
 
 ck() {

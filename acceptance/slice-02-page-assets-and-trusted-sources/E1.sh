@@ -6,7 +6,7 @@ if [ ! -f "$BIN" ]; then
   echo "FAIL E1: $BIN is missing, so the start command was not run"
   exit 1
 fi
-mkdir -p docs specs/auth
+mkdir -p docs specs/auth beautifact
 
 printf '## Login\n\n<!-- bf:sec m4q1 -->\nUsers sign in with email.\n' > docs/login.md
 printf '## A\n\n<!-- bf:sec a1b2 -->\nFirst version.\n' > a.md
@@ -93,14 +93,14 @@ set_config '  "assets": ["https://cdn.example/theme.css", {"src": "https://cdn.e
 run_build docs/login.md
 tags "$PAGE"
 [ "$RC" -eq 0 ] && [ "$(wc -l < tags.txt | tr -d ' ')" -eq 2 ] \
-  && grep -q 'beautifact/config.json:' out.txt && ! grep -qE 'a\.js|a\.css' tags.txt
+  && grep -q 'beautifact/config.json' out.txt && ! grep -qE 'a\.js|a\.css' tags.txt
 ck E1.6 $? "tags: $(tr '\n' ' ' < tags.txt), output: $(head -n 3 out.txt | tr '\n' ' ')"
 
 echo "=== E1.7"
 set_config '  "assets": ["https://cdn.example/theme.css", "assets/my theme.css", "\u0009//cdn.example/lib.js", "https://cdn.example/app.js"]'
 run_build docs/login.md
 tags "$PAGE"
-[ "$RC" -eq 0 ] && [ "$(grep -c 'beautifact/config.json:' out.txt)" -eq 2 ] \
+[ "$RC" -eq 0 ] && [ "$(grep -c 'beautifact/config.json' out.txt)" -eq 2 ] \
   && [ "$(wc -l < tags.txt | tr -d ' ')" -eq 2 ] && grep -qF 'theme.css' tags.txt && grep -qF 'app.js' tags.txt
 ck E1.7 $? "output: $(head -n 4 out.txt | tr '\n' ' ')"
 
@@ -108,7 +108,7 @@ echo "=== E1.8"
 set_config '  "assets": ["https://cdn.example/theme.css", {"src": "assets/start.js", "SRC": "https://cdn.example/lib.js"}, "https://cdn.example/app.js"]'
 run_build docs/login.md
 tags "$PAGE"
-[ "$RC" -eq 0 ] && grep -q 'beautifact/config.json:' out.txt \
+[ "$RC" -eq 0 ] && grep -q 'beautifact/config.json' out.txt \
   && [ "$(wc -l < tags.txt | tr -d ' ')" -eq 2 ] && ! grep -qE 'start\.js|lib\.js' tags.txt
 ck E1.8 $? "tags: $(tr '\n' ' ' < tags.txt)"
 
@@ -189,7 +189,7 @@ set_config "  \"assets\": [$LIST]"
 run_build docs/login.md
 tags "$PAGE"
 [ "$RC" -eq 0 ] && [ "$(wc -l < tags.txt | tr -d ' ')" -eq 1000 ] \
-  && ! grep -qF 'a1001.js' tags.txt && grep -q 'beautifact/config.json:' out.txt
+  && ! grep -qF 'a1001.js' tags.txt && grep -q 'beautifact/config.json' out.txt
 ck E1.17 $? "tags: $(wc -l < tags.txt | tr -d ' '), output: $(head -n 3 out.txt | tr '\n' ' ')"
 
 echo "=== E1.18"

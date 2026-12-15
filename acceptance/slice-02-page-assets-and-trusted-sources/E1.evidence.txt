@@ -1,82 +1,40 @@
 === E1.1
-FAIL E1.1: exit 0, tags: 
+FAIL E1.1: exit 0, tags: <link rel="stylesheet" href="https://cdn.example/theme.css"> <script type="module" src="https://cdn.example/lib.js"> <script type="application/json" id="bf-index"> 
 === E1.2
-FAIL E1.2: tags: 
+PASS E1.2
 === E1.3
-FAIL E1.3: tags: 
+PASS E1.3
 === E1.4
-FAIL E1.4: docs and history pages do not both hold their own relative path
+PASS E1.4
 === E1.5
-FAIL E1.5: tags: 
+PASS E1.5
 === E1.6
-FAIL E1.6: tags: , output: E-config "beautifact/config.json" is missing or not a usable config, so nothing is done 
+FAIL E1.6: tags: <link rel="stylesheet" href="https://cdn.example/theme.css"> <script type="module" src="https://cdn.example/lib.js"> <script type="application/json" id="bf-index"> , output: E-asset-shape assets beautifact/config.json:12 entry has both src and href, so it is skipped E-missing-hint "Login" heading has no bf hint, so it stays untyped 
 === E1.7
-FAIL E1.7: output: E-config "beautifact/config.json" is missing or not a usable config, so nothing is done 
+FAIL E1.7: output: E-asset-shape assets beautifact/config.json:12 entry is neither a web URL nor a relative path, so it is skipped E-asset-shape assets beautifact/config.json:12 entry is neither a web URL nor a relative path, so it is skipped E-missing-hint "Login" heading has no bf hint, so it stays untyped 
 === E1.8
-FAIL E1.8: tags: 
+FAIL E1.8: tags: <link rel="stylesheet" href="https://cdn.example/theme.css"> <script type="module" src="https://cdn.example/app.js"> <script type="application/json" id="bf-index"> 
 === E1.9
-FAIL E1.9: output: E-config "beautifact/config.json" is missing or not a usable config, so nothing is done 
+PASS E1.9
 === E1.10
-FAIL E1.10: output: E-config "beautifact/config.json" is missing or not a usable config, so nothing is done 
+PASS E1.10
 === E1.11
-FAIL E1.11: tags: , output: E-config "beautifact/config.json" is missing or not a usable config, so nothing is done 
+PASS E1.11
 === E1.12
-FAIL E1.12: a policy was written, or the script is missing
+PASS E1.12
 === E1.13
-FAIL E1.13: output: E-config "beautifact/config.json" is missing or not a usable config, so nothing is done 
+PASS E1.13
 === E1.14
-FAIL E1.14: policy: 
+PASS E1.14
 === E1.15
-FAIL E1.15: tags: 
+PASS E1.15
 === E1.16
-FAIL E1.16: output: E-config "beautifact/config.json" is missing or not a usable config, so nothing is done 
+FAIL E1.16: output: W-trusted-sources trustedSources beautifact/config.json:12 "https://cdn.jsdelivr.net" is not a list, so every source is trusted E-missing-hint "Login" heading has no bf hint, so it stays untyped 
 === E1.17
-FAIL E1.17: tags: 0, output: E-config "beautifact/config.json" is missing or not a usable config, so nothing is done 
+FAIL E1.17: tags: 1001, output: E-assets assets beautifact/config.json:12 holds more than 1000 entries, so the rest are ignored E-missing-hint "Login" heading has no bf hint, so it stays untyped 
 === E1.18
-FAIL E1.18: output: E-config "beautifact/config.json" is missing or not a usable config, so nothing is done 
+PASS E1.18
 === E1.19
-FAIL E1.19: the source changed, or the live image is missing
+PASS E1.19
 === E1.20
-FAIL E1.20: exit 0, tags: 
-E:\Documents\Software Development\AI\beautifact-new\acceptance\slice-02-page-assets-and-trusted-sources\E1.sh: line 17: beautifact/config.json: No such file or directory
-grep: beautifact/docs/docs/login.html: No such file or directory
-E:\Documents\Software Development\AI\beautifact-new\acceptance\slice-02-page-assets-and-trusted-sources\E1.sh: line 17: beautifact/config.json: No such file or directory
-grep: beautifact/docs/docs/login.html: No such file or directory
-E:\Documents\Software Development\AI\beautifact-new\acceptance\slice-02-page-assets-and-trusted-sources\E1.sh: line 17: beautifact/config.json: No such file or directory
-grep: beautifact/docs/docs/login.html: No such file or directory
-E:\Documents\Software Development\AI\beautifact-new\acceptance\slice-02-page-assets-and-trusted-sources\E1.sh: line 17: beautifact/config.json: No such file or directory
-grep: beautifact/docs/a.html: No such file or directory
-E:\Documents\Software Development\AI\beautifact-new\acceptance\slice-02-page-assets-and-trusted-sources\E1.sh: line 17: beautifact/config.json: No such file or directory
-grep: beautifact/docs/a.html: No such file or directory
-E:\Documents\Software Development\AI\beautifact-new\acceptance\slice-02-page-assets-and-trusted-sources\E1.sh: line 17: beautifact/config.json: No such file or directory
-grep: beautifact/docs/docs/login.html: No such file or directory
-E:\Documents\Software Development\AI\beautifact-new\acceptance\slice-02-page-assets-and-trusted-sources\E1.sh: line 17: beautifact/config.json: No such file or directory
-grep: beautifact/docs/docs/login.html: No such file or directory
-E:\Documents\Software Development\AI\beautifact-new\acceptance\slice-02-page-assets-and-trusted-sources\E1.sh: line 17: beautifact/config.json: No such file or directory
-grep: beautifact/docs/docs/login.html: No such file or directory
-E:\Documents\Software Development\AI\beautifact-new\acceptance\slice-02-page-assets-and-trusted-sources\E1.sh: line 17: beautifact/config.json: No such file or directory
-grep: beautifact/docs/docs/login.html: No such file or directory
-E:\Documents\Software Development\AI\beautifact-new\acceptance\slice-02-page-assets-and-trusted-sources\E1.sh: line 17: beautifact/config.json: No such file or directory
-grep: beautifact/docs/docs/login.html: No such file or directory
-E:\Documents\Software Development\AI\beautifact-new\acceptance\slice-02-page-assets-and-trusted-sources\E1.sh: line 17: beautifact/config.json: No such file or directory
-grep: beautifact/docs/docs/login.html: No such file or directory
-E:\Documents\Software Development\AI\beautifact-new\acceptance\slice-02-page-assets-and-trusted-sources\E1.sh: line 17: beautifact/config.json: No such file or directory
-grep: beautifact/docs/docs/login.html: No such file or directory
-E:\Documents\Software Development\AI\beautifact-new\acceptance\slice-02-page-assets-and-trusted-sources\E1.sh: line 17: beautifact/config.json: No such file or directory
-grep: beautifact/docs/docs/login.html: No such file or directory
-E:\Documents\Software Development\AI\beautifact-new\acceptance\slice-02-page-assets-and-trusted-sources\E1.sh: line 17: beautifact/config.json: No such file or directory
-grep: beautifact/docs/docs/login.html: No such file or directory
-E:\Documents\Software Development\AI\beautifact-new\acceptance\slice-02-page-assets-and-trusted-sources\E1.sh: line 17: beautifact/config.json: No such file or directory
-grep: beautifact/docs/docs/login.html: No such file or directory
-E:\Documents\Software Development\AI\beautifact-new\acceptance\slice-02-page-assets-and-trusted-sources\E1.sh: line 17: beautifact/config.json: No such file or directory
-grep: beautifact/docs/docs/login.html: No such file or directory
-E:\Documents\Software Development\AI\beautifact-new\acceptance\slice-02-page-assets-and-trusted-sources\E1.sh: line 17: beautifact/config.json: No such file or directory
-grep: beautifact/docs/docs/login.html: No such file or directory
-E:\Documents\Software Development\AI\beautifact-new\acceptance\slice-02-page-assets-and-trusted-sources\E1.sh: line 17: beautifact/config.json: No such file or directory
-grep: beautifact/docs/docs/links.html: No such file or directory
-grep: beautifact/docs/docs/links.html: No such file or directory
-grep: beautifact/docs/docs/links.html: No such file or directory
-E:\Documents\Software Development\AI\beautifact-new\acceptance\slice-02-page-assets-and-trusted-sources\E1.sh: line 17: beautifact/config.json: No such file or directory
-grep: beautifact/docs/docs/diagram.html: No such file or directory
-E:\Documents\Software Development\AI\beautifact-new\acceptance\slice-02-page-assets-and-trusted-sources\E1.sh: line 17: beautifact/config.json: No such file or directory
-grep: beautifact/docs/docs/login.html: No such file or directory
+PASS E1.20

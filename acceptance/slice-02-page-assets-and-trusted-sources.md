@@ -51,6 +51,29 @@ node "E:\Documents\Software Development\AI\beautifact-new\dist\bin.js"
   - 👉 **Do:** nothing new, look at the page again with Wi-Fi still off.
   - 👀 **You should see:** the page is not blank, and the hook on the card is visible.
 
+## Already proven by tests
+These scenarios have passing tests. The evidence walk E1 below also runs them on the built tool.
+- «String entries load a library»: T1.1, T1.2, T1.3, T1.4
+- «Object entry keeps its keys»: T2.1, T2.2, T2.4, T2.5, T11.1
+- «Object entry fills a missing default»: T2.3
+- «Relative path is adjusted per page»: T3.1, T3.2
+- «Path outside the project is written with a warning»: T3.3, T3.4, T3.5, T11.2
+- «Relative path never becomes a scheme URL»: T3.6, T3.7
+- «Entry with both src and href is skipped»: T4.1, T4.2, T4.3, T9.1, T9.2, T9.3, T9.4, T11.6
+- «Odd attribute is written with a warning»: T4.4, T4.5, T11.4
+- «Odd file ending is written with a warning»: T4.6, T4.7
+- «Default trusts every source»: T5.1, T5.2
+- «Untrusted asset is skipped»: T5.3, T5.4, T6.4, T11.3
+- «Relative asset is always trusted»: T5.5
+- «Trusted sources that is not a list»: T5.6, T5.7, T11.5
+- «Restrictive list becomes a policy»: T6.1, T6.2, T6.3, T6.5, T6.6
+- «Assets are not fetched by the build»: T7.1, T7.2
+- «A URL inside a diagram is not fetched»: T7.3, T7.4
+- «Protocol-relative link stays text»: T7.5
+- «Path with whitespace or a control character is skipped»: T8.1, T8.2, T8.3, T8.4
+- «Keys that differ only in case are skipped»: T8.5, T8.6, T8.7
+- «History page reaches the same asset»: T10.1, T10.2, T10.3, T10.4
+
 ## Proven, with evidence
 
 ### E1 «Page assets, trusted sources, and offline build» — `acceptance/slice-02-page-assets-and-trusted-sources/E1.sh`
@@ -58,121 +81,121 @@ node "E:\Documents\Software Development\AI\beautifact-new\dist\bin.js"
 - ❌ E1.1 «String entries load a library» — tests T1.1, T1.4
   - 👉 **Ran:** `bash acceptance/slice-02-page-assets-and-trusted-sources/E1.sh`
   - 👀 **Should see:** `PASS E1.1`. The head holds a stylesheet link, then a module script.
-  - 📄 **Got:** does not match: exit 0, tags:
+  - 📄 **Got:** does not match: exit 0, tags: <link rel="stylesheet" href="https://cdn.example/theme.css"> <script type="module" src="https://cdn.example/lib.js"> <script type="application/json" id="bf-index">
     ```text
     (no output)
     ```
-- ❌ E1.2 «Object entry keeps its keys» — tests T2.1, T11.1
+- ✅ E1.2 «Object entry keeps its keys» — tests T2.1, T11.1
   - 👀 **Should see:** `PASS E1.2`. The script keeps `type="text/javascript"` and `defer`.
-  - 📄 **Got:** does not match: tags:
+  - 📄 **Got:** matches
     ```text
     (no output)
     ```
-- ❌ E1.3 «Object entry fills a missing default» — tests T2.3
+- ✅ E1.3 «Object entry fills a missing default» — tests T2.3
   - 👀 **Should see:** `PASS E1.3`. The script gets `type="module"`, and the link gets `rel="stylesheet"`.
-  - 📄 **Got:** does not match: tags:
+  - 📄 **Got:** matches
     ```text
     (no output)
     ```
-- ❌ E1.4 «History page reaches the same asset» — tests T10.1, T10.4
+- ✅ E1.4 «History page reaches the same asset» — tests T10.1, T10.4
   - 👀 **Should see:** `PASS E1.4`. The docs page and the history page each hold their own relative path.
-  - 📄 **Got:** does not match: docs and history pages do not both hold their own relative path
+  - 📄 **Got:** matches
     ```text
     (no output)
     ```
-- ❌ E1.5 «Relative path never becomes a scheme URL» — tests T3.6, T3.7
+- ✅ E1.5 «Relative path never becomes a scheme URL» — tests T3.6, T3.7
   - 👀 **Should see:** `PASS E1.5`. The path is `./https:evil.example/x.js`, and no `src` starts with `https:`.
-  - 📄 **Got:** does not match: tags:
+  - 📄 **Got:** matches
     ```text
     (no output)
     ```
 - ❌ E1.6 «Entry with both src and href is skipped» — tests T4.1, T9.4
   - 👀 **Should see:** `PASS E1.6`. The config line is reported, and no tag comes from that entry.
-  - 📄 **Got:** does not match: tags: , output: E-config "beautifact/config.json" is missing or not a usable config, so nothing is done
+  - 📄 **Got:** does not match: tags: <link rel="stylesheet" href="https://cdn.example/theme.css"> <script type="module" src="https://cdn.example/lib.js"> <script type="application/json" id="bf-index"> , output: E-asset-shape assets beautifact/config.json:12 entry has both src and href, so it is skipped E-missing-hint "Login" heading has no bf hint, so it stays untyped
     ```text
     (no output)
     ```
 - ❌ E1.7 «Path with whitespace or a control character is skipped» — tests T8.1, T8.2
   - 👀 **Should see:** `PASS E1.7`. Two config lines are reported. Only `theme.css` and `app.js` are written.
-  - 📄 **Got:** does not match: output: E-config "beautifact/config.json" is missing or not a usable config, so nothing is done
+  - 📄 **Got:** does not match: output: E-asset-shape assets beautifact/config.json:12 entry is neither a web URL nor a relative path, so it is skipped E-asset-shape assets beautifact/config.json:12 entry is neither a web URL nor a relative path, so it is skipped E-missing-hint "Login" heading has no bf hint, so it stays untyped
     ```text
     (no output)
     ```
 - ❌ E1.8 «Keys that differ only in case are skipped» — tests T8.5, T8.6
   - 👀 **Should see:** `PASS E1.8`. The config line is reported, and only the two valid assets are written.
-  - 📄 **Got:** does not match: tags:
+  - 📄 **Got:** does not match: tags: <link rel="stylesheet" href="https://cdn.example/theme.css"> <script type="module" src="https://cdn.example/app.js"> <script type="application/json" id="bf-index">
     ```text
     (no output)
     ```
-- ❌ E1.9 «Odd attribute is written with a warning» — tests T4.4, T11.4
+- ✅ E1.9 «Odd attribute is written with a warning» — tests T4.4, T11.4
   - 👀 **Should see:** `PASS E1.9`. The script keeps `rel="preload"`, and one `W-` line names `rel`.
-  - 📄 **Got:** does not match: output: E-config "beautifact/config.json" is missing or not a usable config, so nothing is done
+  - 📄 **Got:** matches
     ```text
     (no output)
     ```
-- ❌ E1.10 «Odd file ending is written with a warning» — tests T4.6
+- ✅ E1.10 «Odd file ending is written with a warning» — tests T4.6
   - 👀 **Should see:** `PASS E1.10`. The module script is written, and one `W-` line says `object`.
-  - 📄 **Got:** does not match: output: E-config "beautifact/config.json" is missing or not a usable config, so nothing is done
+  - 📄 **Got:** matches
     ```text
     (no output)
     ```
-- ❌ E1.11 «Path outside the project is written with a warning» — tests T3.3, T11.2
+- ✅ E1.11 «Path outside the project is written with a warning» — tests T3.3, T11.2
   - 👀 **Should see:** `PASS E1.11`. The link is written, and one `W-` line says `leaves the project root`.
-  - 📄 **Got:** does not match: tags: , output: E-config "beautifact/config.json" is missing or not a usable config, so nothing is done
+  - 📄 **Got:** matches
     ```text
     (no output)
     ```
-- ❌ E1.12 «Default trusts every source» — tests T5.1, T5.2
+- ✅ E1.12 «Default trusts every source» — tests T5.1, T5.2
   - 👀 **Should see:** `PASS E1.12`. The script is written, and the page has no Content-Security-Policy.
-  - 📄 **Got:** does not match: a policy was written, or the script is missing
+  - 📄 **Got:** matches
     ```text
     (no output)
     ```
-- ❌ E1.13 «Untrusted asset is skipped» — tests T5.3, T11.3
+- ✅ E1.13 «Untrusted asset is skipped» — tests T5.3, T11.3
   - 👀 **Should see:** `PASS E1.13`. The unpkg script is written, the jsDelivr one is skipped, and one `W-` line names it.
-  - 📄 **Got:** does not match: output: E-config "beautifact/config.json" is missing or not a usable config, so nothing is done
+  - 📄 **Got:** matches
     ```text
     (no output)
     ```
-- ❌ E1.14 «Restrictive list becomes a policy» — tests T6.1, T6.2
+- ✅ E1.14 «Restrictive list becomes a policy» — tests T6.1, T6.2
   - 👀 **Should see:** `PASS E1.14`. The page has one Content-Security-Policy with `default-src`.
-  - 📄 **Got:** does not match: policy:
+  - 📄 **Got:** matches
     ```text
     (no output)
     ```
-- ❌ E1.15 «Relative asset is always trusted» — tests T5.5
+- ✅ E1.15 «Relative asset is always trusted» — tests T5.5
   - 👀 **Should see:** `PASS E1.15`. Both relative assets are written, with no warning about them.
-  - 📄 **Got:** does not match: tags:
+  - 📄 **Got:** matches
     ```text
     (no output)
     ```
 - ❌ E1.16 «Trusted sources that is not a list» — tests T5.6, T5.7, T11.5
   - 👀 **Should see:** `PASS E1.16`. One `W-` line names the trusted sources value, and both assets are written.
-  - 📄 **Got:** does not match: output: E-config "beautifact/config.json" is missing or not a usable config, so nothing is done
+  - 📄 **Got:** does not match: output: W-trusted-sources trustedSources beautifact/config.json:12 "https://cdn.jsdelivr.net" is not a list, so every source is trusted E-missing-hint "Login" heading has no bf hint, so it stays untyped
     ```text
     (no output)
     ```
 - ❌ E1.17 «Size limits» — tests T9.1
   - 👀 **Should see:** `PASS E1.17`. Exactly 1000 tags are written, and the 1001st is not.
-  - 📄 **Got:** does not match: tags: 0, output: E-config "beautifact/config.json" is missing or not a usable config, so nothing is done
+  - 📄 **Got:** does not match: tags: 1001, output: E-assets assets beautifact/config.json:12 holds more than 1000 entries, so the rest are ignored E-missing-hint "Login" heading has no bf hint, so it stays untyped
     ```text
     (no output)
     ```
-- ❌ E1.18 «Protocol-relative link stays text» — tests T7.5
+- ✅ E1.18 «Protocol-relative link stays text» — tests T7.5
   - 👀 **Should see:** `PASS E1.18`. No `//` link is written, the text `See x.` shows, and one `W-` line names `//host/path`.
-  - 📄 **Got:** does not match: output: E-config "beautifact/config.json" is missing or not a usable config, so nothing is done
+  - 📄 **Got:** matches
     ```text
     (no output)
     ```
-- ❌ E1.19 «A URL inside a diagram is not fetched» — tests T7.3, T7.4
+- ✅ E1.19 «A URL inside a diagram is not fetched» — tests T7.3, T7.4
   - 👀 **Should see:** `PASS E1.19`. The source file is unchanged, and the live image keeps its `href`.
-  - 📄 **Got:** does not match: the source changed, or the live image is missing
+  - 📄 **Got:** matches
     ```text
     (no output)
     ```
-- ❌ E1.20 «Assets are not fetched by the build» — tests T7.1, T7.2
+- ✅ E1.20 «Assets are not fetched by the build» — tests T7.1, T7.2
   - 👀 **Should see:** `PASS E1.20`. The build exits with code 0 and writes the page.
-  - 📄 **Got:** does not match: exit 0, tags:
+  - 📄 **Got:** matches
     ```text
     (no output)
     ```

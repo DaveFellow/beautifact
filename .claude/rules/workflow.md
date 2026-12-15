@@ -75,6 +75,7 @@ When the specs, `design.md`, and the rules do not settle something, judge it by 
   - is a **critical security issue:** a secret or personal data could leak, untrusted input could run code or reach files outside the project, or data could be lost without the user asking for it, and the specs and `security.md` do not settle the fix
 - **Everything else takes the recommended option, security and permissions included.**
   - This is the user's standing approval (2026-12-05). Do not stop for it.
+  - **Unseen issues are fixed without asking** (standing approval, 2026-12-15). An issue the pipeline missed, such as a gap, a stale path, a wrong test plan entry, or a slow or flaky check, is fixed in the same run. Log it in `decisions/to-review.md`. Only the stops listed below still ask.
   - Log it in `decisions/to-review.md`, so the user can change it later.
   - It does not cover installs, commits, or deletions.
 - **This rule applies to every stop that is a choice:** audits, the test planner, the implementer, and chat.

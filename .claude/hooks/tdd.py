@@ -350,7 +350,8 @@ def test_results(state):
     """Run the suite with a JUnit report. Returns {test: [statuses]} or None when not configured.
 
     A test is keyed by its full id. A test from before the kit carried full ids holds only a
-    short id (`T1.1`): it is keyed to the slice named by `legacy_ids_slice` in the config.
+    short id (`T1.1`): it is keyed to the change named by `legacy_ids_change` (default `001`)
+    and the slice named by `legacy_ids_slice` in the config.
     Any other test is keyed by its name, so a failure in it is never missed.
     """
     cfg = config()
@@ -369,7 +370,7 @@ def test_results(state):
         if match:
             test = "{}-S{}-T{}.{}".format(*match.groups())
         elif short and cfg.get("legacy_ids_slice"):
-            test = f"{state['change'][:3]}-S{int(cfg['legacy_ids_slice']):02d}-T{short.group(1)}.{short.group(2)}"
+            test = f"{cfg.get('legacy_ids_change', '001')}-S{int(cfg['legacy_ids_slice']):02d}-T{short.group(1)}.{short.group(2)}"
         else:
             test = f"«{name}»"
         if case.find("skipped") is not None:
@@ -928,25 +929,46 @@ def older_tests(state, suspect):
     """Suspect tests that are not this slice's, though they may share a number with one: {short id: file}.
 
     Numbers restart in every slice and change, so a test is told apart by its file and its number.
-    A suspect line that names a file without this slice's full id for that number is an older test.
+    A suspect test whose file does not have this slice's full id for that number is an older test.
+    One line may name several tests, and "in the same file" means the last file named before.
     """
     tests_dir = config().get("tests_dir", "tests")
-    path_in = re.compile(re.escape(tests_dir) + r"/[^\s\"'`:]+")
-    planned = {entry["id"] for entry in plan_entries(state)}
     older = {}
-    for line in suspect.splitlines():
-        path, match = path_in.search(line), SHORT_ID.search(line)
-        if not path or not match or not (ROOT / path.group(0)).is_file():
+    planned = {entry["id"] for entry in plan_entries(state)}
+    for short, paths in suspect_files(suspect, tests_dir):
+        texts = {path: (ROOT / path).read_text(encoding="utf-8", errors="ignore")
+                 for path in paths if (ROOT / path).is_file()}
+        if not texts:
             continue
-        short = f"T{match.group(1)}.{match.group(2)}"
+        # The file that holds the number wins: a path can stand before or after its test.
+        path = next((p for p, text in texts.items() if short in {m.group(0) for m in SHORT_ID.finditer(text)}),
+                    next(iter(texts)))
         full = full_id(state, short)
-        if full in (ROOT / path.group(0)).read_text(encoding="utf-8", errors="ignore"):
+        if full in texts[path]:
             continue
         elsewhere = any(full in other.read_text(encoding="utf-8", errors="ignore")
                         for other in (ROOT / tests_dir).rglob("*") if other.is_file())
         if short not in planned or elsewhere:
-            older[short] = path.group(0)
+            older.setdefault(short, path)
     return older
+
+
+def suspect_files(suspect, tests_dir):
+    """Every test number in the suspect text with the files it may be in: [(short id, [path, ...])].
+
+    The candidates are the file named after the number, up to the next number, then the last file before it.
+    """
+    token = re.compile("(?P<path>" + re.escape(tests_dir) + r"/[^\s\"'`:]+)|(?P<id>" + SHORT_ID.pattern + ")")
+    found = list(token.finditer(suspect))
+    named, last = [], None
+    for index, match in enumerate(found):
+        if match.group("path"):
+            last = match.group("path").rstrip(".,;)")
+            continue
+        after = found[index + 1].group("path") if index + 1 < len(found) else None
+        paths = [p for p in (after and after.rstrip(".,;)"), last) if p]
+        named.append((match.group("id"), paths))
+    return named
 
 
 def older_brief(state):

@@ -57,7 +57,9 @@ VERIFY: pass | fail (<summary>) | skipped (no verify_command)
 CHANGED FILES:
 - <path>
 STORIES: <story ids added or changed; or "none">
-SUSPECT TESTS: <test and why it looks wrong; or "none">
+SUSPECT TESTS:
+- <test number> in <full test file path>: <why it looks wrong>
+(one line per test, each with its own full path; or "none")
 ASSUMPTIONS:
 - [<part>] «<what>»: <value> — <why>. Change it in <place>. Other options: <option> (<why not>); <option> (<why not>).
 (or "none")

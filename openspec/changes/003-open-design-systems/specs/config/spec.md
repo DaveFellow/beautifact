@@ -25,6 +25,7 @@ The config SHALL accept an assets list. Each entry SHALL become one tag in the h
 - An object entry with `src` SHALL become a script, and an object entry with `href` SHALL become a link. Every key SHALL become an attribute, with its value escaped.
 - A script with no `type` SHALL get `type="module"`. A link with no `rel` SHALL get `rel="stylesheet"`. A key the entry gives SHALL replace that default.
 - A relative path SHALL be read relative to the tool directory, and each page SHALL get the path that reaches the same file from where that page sits.
+- The path a page gets SHALL stay a relative reference. When its first segment holds `:`, it SHALL start with `./`, so a browser cannot read that segment as a scheme.
 - The parser SHALL NOT read, fetch, or check an asset file.
 - An entry with the wrong shape SHALL be reported with its config line and ignored, and the page SHALL still be written. This includes an object with both `src` and `href`, an object with neither, and a string that is neither a web URL nor a relative path.
 - A path that holds a control character or whitespace SHALL have the wrong shape. An object with two keys that differ only in case, such as `src` and `SRC`, SHALL have the wrong shape. An entry over a size limit SHALL have the wrong shape. Entries past the list's size limit SHALL be skipped, with one report line for the list.
@@ -46,6 +47,10 @@ The config SHALL accept an assets list. Each entry SHALL become one tag in the h
 #### Scenario: Relative path is adjusted per page
 - **WHEN** the assets list holds `assets/start.js`, and a build writes `beautifact/docs/a.html` and `beautifact/docs/specs/auth/spec.html`
 - **THEN** both pages load the same file, `beautifact/assets/start.js`, each through its own relative path
+
+#### Scenario: Relative path never becomes a scheme URL
+- **WHEN** the assets list holds `docs/https:evil.example/x.js`, and a build writes `beautifact/docs/a.html`
+- **THEN** that page holds a module script with `src="./https:evil.example/x.js"`, and no script with `src="https:evil.example/x.js"`
 
 #### Scenario: Entry with both src and href is skipped
 - **WHEN** an asset entry is an object with both `src` and `href`

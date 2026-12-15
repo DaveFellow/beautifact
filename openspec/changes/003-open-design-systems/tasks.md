@@ -29,5 +29,6 @@
 - [x] 2.4 Read `trustedSources`, skip untrusted web assets with one warning line, and write the Content-Security-Policy for a restrictive list.
 - [x] 2.5 Keep the build offline: never read or fetch an asset.
 - [x] 2.6 Update `specs.md` RNF-04 and its acceptance criteria to match.
-- [ ] 2.7 Give a path with a control character or whitespace the wrong shape. Give an object entry with two keys that differ only in case the wrong shape. Both are reported and skipped, as in `design.md` Security.
-- [ ] 2.8 Update `specs.md` RNF-04 with one sentence: the `trustedSources` filter only catches mistakes, and the Content-Security-Policy enforces origins.
+- [x] 2.7 Give a path with a control character or whitespace the wrong shape. Give an object entry with two keys that differ only in case the wrong shape. Both are reported and skipped, as in `design.md` Security.
+- [x] 2.8 Update `specs.md` RNF-04 with one sentence: the `trustedSources` filter only catches mistakes, and the Content-Security-Policy enforces origins.
+- [ ] 2.9 Write a relative asset path into each page as a relative reference: prefix `./` when its first segment holds `:`, as in `design.md` Security.

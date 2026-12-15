@@ -252,6 +252,14 @@ These were taken on your standing approval, or when you asked me to decide. To c
   - 💡 **Why:** with `SRC` written first, the browser loads that URL, but the filter checked only `src`.
   - ❌ **Rejected:** rejecting only leading and trailing whitespace, which keeps raw spaces inside a path. It is a narrower rule than the audit asked for. Keeping the first of two keys and dropping the other, which hides your mistake.
   - ❌ **Rejected:** wording only, with no scenario, which leaves the code change untested.
+- [ ] R52 🔒 «Relative path that turns into a scheme URL» ↩️ easy to undo
+  - 📌 **Decision:** a relative asset path is always written into a page as a relative reference. When the path a page gets has `:` in its first segment, it starts with `./`.
+  - 📌 **Decision:** written in `design.md` Security and in the `config` requirement «Page assets», with a new scenario, «Relative path never becomes a scheme URL». Task 2.9 in `tasks.md` covers the code.
+  - 📌 **Decision:** the scenario uses `docs/https:evil.example/x.js` and the page `beautifact/docs/a.html`. That page must hold `src="./https:evil.example/x.js"`.
+  - 📌 **Decision:** the slice 2 test plan was not edited, because this step may not edit test plans. The new scenario makes the coverage check send the planner back for its entry.
+  - 💡 **Why:** today that page gets `https:evil.example/x.js`. A page opened from disk loads it from `https://evil.example`, and the `trustedSources` filter read it as a trusted relative path.
+  - 💡 **Why:** `./` is the smallest change. Every other path keeps the shortest form that the test plan assumes, so no locked test changes.
+  - ❌ **Rejected:** giving a relative path with `:` in any segment the wrong shape, which refuses a file name you may really use. Prefixing `./` on every relative path, which changes the paths that locked tests T3.1–T3.5 pin. Wording only, with no scenario, which leaves the code change untested.
 
 ## Approval state
 
@@ -260,4 +268,4 @@ These were taken on your standing approval, or when you asked me to decide. To c
 - [ ] Change 002 · Slice 1 · Gherkin shape (R29 to R31)
 - [ ] Change 003 · Slice 1 · Open tags and live diagrams (R32 to R46)
 - [ ] Change 003 · Slice 1 · Open tags and live diagrams (R47 to R48)
-- [ ] Change 003 · Slice 2 · Page assets and trusted sources (R49 to R51)
+- [ ] Change 003 · Slice 2 · Page assets and trusted sources (R49 to R52)

@@ -2,7 +2,7 @@
 
 ## What to check
 - ⚠️ T6.1–T6.6 assume the policy is a `meta` tag in the `head`, holding one `default-src` directive. The other choice is one directive per kind of file.
-- T3.1–T3.5 pin each relative asset path as the shortest relative path with `/` separators. Example: `../../assets/start.js`, on Windows too.
+- T3.1–T3.7 pin each relative asset path as the shortest relative path with `/` separators. Example: `../../assets/start.js`, on Windows too. Only a path whose first segment holds `:` starts with `./`, as T3.6 and T3.7 check.
 - T4.2 assumes the `src` or `href` of an object entry follows the same shape rules as a string entry. For example, `{"src": "//cdn.example/lib.js"}` is skipped.
 - T5.4 expects lookalike origins to be skipped: `http` instead of `https`, another port, a subdomain, and a `user@host` URL.
 - T6.4 expects `"trustedSources": []` to skip every web asset and to write a policy that allows no web origin.
@@ -135,6 +135,26 @@
     - the page holds a `link` with `href="../../../../x.css"` and a `script` with `src="../../../../../a/b.js"`
     - the output has exactly two more lines than the fresh copy's output
     - one of those lines names `assets/../../../x.css`, and the other names `../../../a/b.js`
+
+- [ ] T3.6 🔵 [logic] 🔒 «Relative path never becomes a scheme URL»
+  - 📥 **Input:**
+    - `"assets": ["docs/https:evil.example/x.js"]`
+    - the project holds `a.md` and `specs/auth/spec.md`, as in T3.1, and `bf build a.md specs/auth/spec.md` runs
+    - one case per build: no `trustedSources` field, or `"trustedSources": ["https://cdn.example"]`
+    - a fresh copy builds each case with no `assets`
+  - 🎯 **Expected output:** in each case:
+    - when `beautifact/docs/a.html` is parsed, its `head` holds one `script` whose only attributes are `type="module"` and `src="./https:evil.example/x.js"`
+    - no element on that page has a `src` or `href` that starts with `https:`
+    - that `src`, resolved with `new URL` against the `file:` URL of `beautifact/docs/a.html`, is a `file:` URL whose path ends in `/beautifact/docs/https:evil.example/x.js`
+    - `beautifact/docs/specs/auth/spec.html` holds a `script` with `src="../../https:evil.example/x.js"`
+    - the output has the same lines as the fresh copy's output, and the command exits with code 0
+
+- [ ] T3.7 🔵 [logic] «Relative path never becomes a scheme URL»
+  - 📥 **Input:** `"assets": ["docs/x:y/z.js", "docs/sub/c:d.js", "assets/e:f.js"]`. The project holds `a.md`, as in T3.1, and `bf build a.md` runs. A fresh copy builds with no `assets`.
+  - 🎯 **Expected output:** when `beautifact/docs/a.html` is parsed:
+    - its asset tags, in document order, are three `script` elements with `type="module"`
+    - their `src` values are `./x:y/z.js`, `sub/c:d.js`, and `../assets/e:f.js`, exactly
+    - the output has the same lines as the fresh copy's output, and the command exits with code 0
 
 ## 4. «Skipped and odd entries»
 
@@ -363,7 +383,7 @@
 
 In this group, a control character or a space other than U+0020 is written in the config file as a JSON `\u` escape, so each item stays on one line.
 
-- [ ] T8.1 🔵 [logic] 🔒 «Path with whitespace or a control character is skipped»
+- [x] T8.1 🔵 [logic] 🔒 «Path with whitespace or a control character is skipped»
   - 📥 **Input:** `assets` holds four items, in order:
     - `"https://cdn.example/theme.css"`
     - `"assets/my theme.css"`
@@ -375,7 +395,7 @@ In this group, a control character or a space other than U+0020 is written in th
     - no element has an `href` or `src` that holds `theme.css` other than that `link`, or that starts with `//` or with a space or tab
     - the page is written, and the command exits with code 0
 
-- [ ] T8.2 🔵 [logic] 🔒 «Path with whitespace or a control character is skipped»
+- [x] T8.2 🔵 [logic] 🔒 «Path with whitespace or a control character is skipped»
   - 📥 **Input:** property: `assets` holds `"https://cdn.example/theme.css"`, then one bad item, then `"https://cdn.example/app.js"`. The bad item is one of:
     - a leading or trailing space: `" https://cdn.example/x.js"` or `"https://cdn.example/x.js "`
     - a space inside: `"https://cdn.example/my lib.js"`
@@ -386,20 +406,20 @@ In this group, a control character or a space other than U+0020 is written in th
     - when the page is parsed, the asset tags are exactly the `link` for `theme.css` and the `script` for `app.js`
     - the page is written, and the command exits with code 0
 
-- [ ] T8.3 🔵 [logic] «Path with whitespace or a control character is skipped»
+- [x] T8.3 🔵 [logic] «Path with whitespace or a control character is skipped»
   - 📥 **Input:** `"assets": [{"src": "https://cdn.example/lib.js", "integrity": "sha384-abc sha512-def", "class": "a b"}]`. A fresh copy builds with `"assets": [{"src": "https://cdn.example/lib.js"}]`.
   - 🎯 **Expected output:**
     - when the page is parsed, the `script` for `lib.js` has `integrity="sha384-abc sha512-def"` and `class="a b"`
     - the output has the same lines as the fresh copy's output
 
-- [ ] T8.4 🔵 [logic] «Path with whitespace or a control character is skipped»
+- [x] T8.4 🔵 [logic] «Path with whitespace or a control character is skipped»
   - 📥 **Input:** `"assets": ["assets/my%20theme.css"]`. A fresh copy builds with no `assets`.
   - 🎯 **Expected output:**
     - when the page is parsed, it holds a `link` with `rel="stylesheet"` and `href="../../assets/my%20theme.css"`
     - no `href` on the page holds `%2520`
     - the output has the same lines as the fresh copy's output, and the command exits with code 0
 
-- [ ] T8.5 🔵 [logic] 🔒 «Keys that differ only in case are skipped»
+- [x] T8.5 🔵 [logic] 🔒 «Keys that differ only in case are skipped»
   - 📥 **Input:** `assets` holds three items, in order:
     - `"https://cdn.example/theme.css"`
     - `{"src": "assets/start.js", "SRC": "https://cdn.example/lib.js"}`
@@ -410,7 +430,7 @@ In this group, a control character or a space other than U+0020 is written in th
     - no element has an `href` or `src` that holds `start.js` or `lib.js`
     - the page is written, and the command exits with code 0
 
-- [ ] T8.6 🔵 [logic] «Keys that differ only in case are skipped»
+- [x] T8.6 🔵 [logic] «Keys that differ only in case are skipped»
   - 📥 **Input:** property: `assets` holds `"https://cdn.example/theme.css"`, then one object item, then `"https://cdn.example/app.js"`. The object item is one of:
     - `{"src": "https://cdn.example/x.js", "Src": "https://cdn.example/y.js"}`
     - `{"href": "https://cdn.example/x.css", "HREF": "assets/x.css"}`
@@ -422,7 +442,7 @@ In this group, a control character or a space other than U+0020 is written in th
     - when the page is parsed, the asset tags are exactly the `link` for `theme.css` and the `script` for `app.js`
     - the page is written, and the command exits with code 0
 
-- [ ] T8.7 🔵 [logic] 🔒 «Keys that differ only in case are skipped»
+- [x] T8.7 🔵 [logic] 🔒 «Keys that differ only in case are skipped»
   - 📥 **Input:** `"trustedSources": ["https://cdn.example"]`. One case per build, where `assets` holds one item:
     - `{"src": "https://cdn.example/x.js", "SRC": "https://evil.example/x.js"}`
     - `{"SRC": "https://evil.example/x.js", "src": "https://cdn.example/x.js"}`
@@ -434,7 +454,7 @@ In this group, a control character or a space other than U+0020 is written in th
 
 ## 9. «Size limits»
 
-- [ ] T9.1 🔵 [logic] «Entry with both src and href is skipped»
+- [x] T9.1 🔵 [logic] «Entry with both src and href is skipped»
   - 📥 **Input:** `assets` holds 1001 strings, `https://cdn.example/a1.js` through `https://cdn.example/a1001.js`, in that order. A fresh copy builds with only the first 1000. A second fresh copy builds with no `assets`.
   - 🎯 **Expected output:**
     - when the page is parsed, the `head` holds exactly 1000 asset tags: the scripts for `a1.js` through `a1000.js`, in that order
@@ -443,7 +463,7 @@ In this group, a control character or a space other than U+0020 is written in th
     - the first fresh copy's output has the same lines as the second fresh copy's output
     - the page is written, and the command exits with code 0
 
-- [ ] T9.2 🔵 [logic] «Entry with both src and href is skipped»
+- [x] T9.2 🔵 [logic] «Entry with both src and href is skipped»
   - 📥 **Input:** one case per build. `assets` holds `"https://cdn.example/theme.css"`, then one item, then `"https://cdn.example/app.js"`. The item is `https://cdn.example/` followed by `a` characters and then `.js`:
     - 2048 characters in all
     - 2049 characters in all
@@ -454,7 +474,7 @@ In this group, a control character or a space other than U+0020 is written in th
     - with 2049 characters, the asset tags are exactly the `link` for `theme.css` and the `script` for `app.js`
     - both builds write the page and exit with code 0
 
-- [ ] T9.3 🔵 [logic] «Entry with both src and href is skipped»
+- [x] T9.3 🔵 [logic] «Entry with both src and href is skipped»
   - 📥 **Input:** one case per build. `assets` holds `"https://cdn.example/theme.css"`, then `{"src": "https://cdn.example/x.js", "integrity": "<value>"}`, then `"https://cdn.example/app.js"`. `<value>` is `sha384-` followed by `a` characters:
     - 2048 characters in all
     - 2049 characters in all
@@ -464,7 +484,7 @@ In this group, a control character or a space other than U+0020 is written in th
     - with 2049 characters, one report line names `beautifact/config.json` and the line number of the object item
     - with 2049 characters, the asset tags are exactly the `link` for `theme.css` and the `script` for `app.js`
 
-- [ ] T9.4 🔵 [logic] «Entry with both src and href is skipped»
+- [x] T9.4 🔵 [logic] «Entry with both src and href is skipped»
   - 📥 **Input:** one case per build. `assets` holds `"https://cdn.example/theme.css"`, then one object item, then `"https://cdn.example/app.js"`. The object item has `"src": "https://cdn.example/x.js"` and the keys `data-k1`, `data-k2`, and so on, each set to `"v"`:
     - 64 keys in all, `src` included
     - 65 keys in all, `src` included
@@ -476,7 +496,7 @@ In this group, a control character or a space other than U+0020 is written in th
 
 ## Assumptions
 - ⚠️ [config] «Policy shape»: the policy is a `meta` tag with `http-equiv="Content-Security-Policy"` in the `head`, holding one `default-src` directive with the base sources and the trusted origins — a page opened from disk has no HTTP headers, and `default-src` covers scripts, styles, images, fonts, and connections at once. Change it in the policy writer in `src/`. Other options: one directive per kind, such as `script-src` and `style-src` (longer, and a missed kind would be left open); a `default-src` plus a separate `script-src` (repeats the same sources).
-- [config] «Relative path form»: a relative asset path is written as the shortest relative path from the page's folder, with `/` separators on every system, such as `../../assets/start.js` — it reads clearly and works in every browser. Change it in the asset path writer in `src/`. Other options: keep `./` and `..` segments as written (`../.././assets/start.js`, harder to read); use the system separator (a `\` path breaks in a browser).
+- [config] «Relative path form»: a relative asset path is written as the shortest relative path from the page's folder, with `/` separators on every system, such as `../../assets/start.js`; only when its first segment holds `:` does it start with `./`, such as `./https:evil.example/x.js`, as `design.md` Security sets — it reads clearly and works in every browser. Change it in the asset path writer in `src/`. Other options: keep `./` and `..` segments as written (`../.././assets/start.js`, harder to read); use the system separator (a `\` path breaks in a browser); prefix `./` on every relative path (rejected in `decisions/to-review.md` R52).
 - [config] «Object paths»: the `src` or `href` of an object entry follows the same shape, relative path, and trust rules as a string entry — otherwise `{"src": "//host/x.js"}` would open a network share from disk, which the `//` link rule forbids. Change it in the asset reader in `src/`. Other options: accept any value in an object (a `//host` path loads from a network share when the page opens from disk).
 - [config] «How a warning names an asset»: an asset warning line names the entry by its path, the string or its `src` or `href`. The odd-ending warning also holds the word `object`, as a hint to use an object entry — the path is what you search for in the config. Change it in the asset reader in `src/`. Other options: name the entry by its config line number (you must count lines to find it).
 - [config] «String entry attributes»: a string entry's tag has only `rel` and `href`, or only `type` and `src` — the spec names no other attribute. Change it in the asset tag writer in `src/`. Other options: add `crossorigin` to web assets (changes how some CDNs answer).
@@ -491,7 +511,7 @@ In this group, a control character or a space other than U+0020 is written in th
 ## Summary
 - [ ] 1. «Asset tags» (4 tests)
 - [ ] 2. «Object entries» (5 tests)
-- [ ] 3. «Relative paths» (5 tests)
+- [ ] 3. «Relative paths» (7 tests)
 - [ ] 4. «Skipped and odd entries» (7 tests)
 - [ ] 5. «Trusted sources» (7 tests)
 - [ ] 6. «Content-Security-Policy» (6 tests)

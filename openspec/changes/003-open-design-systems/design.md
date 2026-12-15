@@ -132,6 +132,9 @@
   - A path with a control character or whitespace has the wrong shape and is skipped. A browser drops a leading tab or space, so ` //host/x.js` would load from another host.
   - An object with two keys that differ only in case, such as `src` and `SRC`, has the wrong shape and is skipped. The browser would use the first of the two, which the filter may not have read.
   - A file name with a space is written with `%20`, such as `assets/my%20theme.css`.
+  - A relative asset path is always written into a page as a relative reference. When the path a page gets has `:` in its first segment, it starts with `./`.
+    - Without it, `docs/https:evil.example/x.js` becomes `https:evil.example/x.js` in a page under `beautifact/docs/`. A page opened from disk loads that from `https://evil.example`, and the filter read it as a trusted relative path.
+    - This adds one case to the shortest-path form that the slice 2 test plan assumes. The `./` appears only on those paths.
 - The path and symlink rules stay as they are. They cover the files the parser reads and writes, and an asset is neither.
 - `.claude/rules/security.md` and `.claude/rules/ui.md` record the live SVG and the config assets for the security-auditor.
   - ⚠️ **Known limit:** `security.md` does not yet list the third approved path, a `script` or `style` tag from the config. This Security section is the record of it until then. See `RUL-1` in `BACKLOG.md`.

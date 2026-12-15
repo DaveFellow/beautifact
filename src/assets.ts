@@ -57,6 +57,8 @@ const TAG_ATTRIBUTES: Record<AssetTag['tag'], Set<string>> = {
 };
 const ATTRIBUTE_NAME = /^[^\s"'<>/=]+$/;
 const CONTROL = /\p{Cc}/u;
+/** Whitespace or a control character anywhere in a path. */
+const UNSAFE_PATH = /[\s\p{Cc}]/u;
 const SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:/;
 const ORIGIN = /^https?:\/\/[A-Za-z0-9.-]+(:\d{1,5})?$/;
 
@@ -91,7 +93,7 @@ function webOrigin(value: string): string | undefined {
 type PathKind = 'web' | 'relative' | 'wrong';
 
 function pathKind(value: unknown): PathKind {
-  if (typeof value !== 'string' || value === '' || value.length > MAX_VALUE || value.includes('\\')) return 'wrong';
+  if (typeof value !== 'string' || value === '' || value.length > MAX_VALUE || value.includes('\\') || UNSAFE_PATH.test(value)) return 'wrong';
   if (SCHEME.test(value)) return webOrigin(value) === undefined ? 'wrong' : 'web';
   return value.startsWith('/') ? 'wrong' : 'relative';
 }
@@ -137,6 +139,7 @@ function readString(value: string): Read {
 function readObject(value: Record<string, unknown>): Read {
   const keys = Object.keys(value);
   if (keys.length > MAX_KEYS) return 'has too many keys';
+  if (new Set(keys.map((key) => key.toLowerCase())).size !== keys.length) return 'has two keys that differ only in case';
   const hasSrc = Object.hasOwn(value, 'src');
   const hasHref = Object.hasOwn(value, 'href');
   if (hasSrc && hasHref) return 'has both src and href';

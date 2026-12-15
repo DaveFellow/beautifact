@@ -84,22 +84,29 @@ function interrupts(text: string): boolean {
   );
 }
 
+const FENCE_CLOSE = /^ {0,3}(`{3,}|~{3,})[ \t]*$/;
+
+function closesFence(text: string, fence: string): boolean {
+  const closing = FENCE_CLOSE.exec(text)?.[1];
+  return closing !== undefined && closing[0] === fence[0] && closing.length >= fence.length;
+}
+
+/** The fence still open after `text`, when ordinary HTML is tracking a fence so a hint inside it stays text. */
+function fenceAfter(text: string, fence: string | undefined): string | undefined {
+  if (fence !== undefined) return closesFence(text, fence) ? undefined : fence;
+  return FENCE.exec(text)?.[1];
+}
+
 function readFence(lines: Line[], at: number, match: RegExpExecArray): [Node, number] {
   const fence = match[1] as string;
   const first = lines[at] as Line;
   const body: string[] = [];
   let i = at + 1;
-  while (i < lines.length) {
-    const text = (lines[i] as Line).text;
-    const closing = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(text)?.[1];
-    if (closing !== undefined && closing[0] === fence[0] && closing.length >= fence.length) {
-      i += 1;
-      break;
-    }
-    body.push(text);
+  while (i < lines.length && !closesFence((lines[i] as Line).text, fence)) {
+    body.push((lines[i] as Line).text);
     i += 1;
   }
-  return [{ kind: 'code', lang: match[2] as string, text: body.join('\n'), line: first.no, classes: [] }, i];
+  return [{ kind: 'code', lang: match[2] as string, text: body.join('\n'), line: first.no, classes: [] }, i < lines.length ? i + 1 : i];
 }
 
 /** True when `text` opens a real `svg` element: `<svg` then a space, `>`, `/`, or the line end. */
@@ -116,8 +123,10 @@ function svgCloses(text: string): boolean {
 }
 
 /**
- * For each line, the first `</svg>` at or after it that comes before a hint line.
- * The value is -1 when a hint line or the end of the file comes first, so the opener stays ordinary HTML.
+ * For each line, the first `</svg>` at or after it that comes before a hint line at this container's level.
+ * A hint on its own line counts, with at most 3 leading spaces, even when it sits inside a code fence.
+ * A hint after a list marker, or one indented 4 or more spaces, is nested and does not count.
+ * The value is -1 when such a hint line or the end of the file comes first, so the opener stays ordinary HTML.
  * One backward pass: `parseBlocks` calls this once, then each opener looks up its own line.
  */
 function nextSvgClose(lines: readonly { text: string }[]): number[] {
@@ -147,14 +156,25 @@ export function isSvgBlock(text: string): boolean {
   return svgOpens(lines[0]?.text ?? '') && closeAtLine(nextSvgClose(lines), 0) !== undefined;
 }
 
-/** Reads a raw HTML block. A closed SVG runs through its `</svg>` line. Anything else stops at a blank line. */
+/**
+ * Reads a raw HTML block.
+ * A closed SVG runs through its `</svg>` line, and every line in between is part of it, fence lines included.
+ * Anything else stops at a blank line or at a hint line, whichever comes first, so the hint starts its own block.
+ * A hint inside a fence does not end the block: the fence keeps that line as text, and the unclosed SVG stays escaped.
+ */
 function readHtml(lines: Line[], at: number, closeAt: readonly number[]): [Node, number] {
   const first = lines[at] as Line;
   const close = svgOpens(first.text) ? closeAtLine(closeAt, at) : undefined;
   const body: string[] = [];
   let i = at;
-  while (i < lines.length && (close === undefined ? !isBlank(lines[i] as Line) : i <= close)) {
-    body.push((lines[i] as Line).text);
+  let fence: string | undefined;
+  while (i < lines.length) {
+    const line = lines[i] as Line;
+    if (close !== undefined) {
+      if (i > close) break;
+    } else if (isBlank(line) || (i > at && fence === undefined && parseHintLine(line.text, 0) !== undefined)) break;
+    body.push(line.text);
+    if (close === undefined) fence = fenceAfter(line.text, fence);
     i += 1;
   }
   return [{ kind: 'html', text: body.join('\n'), line: first.no, classes: [] }, i];

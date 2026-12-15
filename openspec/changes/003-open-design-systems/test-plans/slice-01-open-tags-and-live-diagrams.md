@@ -5,7 +5,7 @@
 - T2.2 expects script in a diagram SVG to be written live, as the Security section of `design.md` allows.
 - T2.4–T2.6 assume `<pre class="mermaid">` holds the source text directly, with no `code` element. T3.6 pins `decisions/config.md` D7: only a `mermaid` fence becomes that `pre`.
 - T4.1–T5.5 pin «Live SVG bounds». T5.2 expects the line after the `</svg>` line to stay text. T5.5 expects a `</svg>` after a hint line not to close the SVG.
-- T6.1–T6.6 are new. A hint line ends raw HTML even with no blank line before it. Fence lines and nested hints inside a live SVG are written live, as `design.md` D2 says.
+- T6.1–T6.7 are new. A hint line ends raw HTML even with no blank line before it, but T6.7 expects a hint line inside a fence in raw HTML to stay text. Fence lines and nested hints inside a live SVG are written live, as `design.md` D2 says.
 
 🔵 `[logic]` · 🟠 `[ui]` · 🟣 `[e2e]` · ⚪ `[perf]` · 🔒 security
 
@@ -286,7 +286,7 @@
 
 ## 6. «Hint lines and fences»
 
-- [ ] T6.1 🔵 [logic] 🔒 «Hint line right after an unclosed SVG»
+- [x] T6.1 🔵 [logic] 🔒 «Hint line right after an unclosed SVG»
   - 📥 **Input:** `docs/login.md` holds these 4 lines, with LF line endings, no blank line between them, and no line holding `</svg>`:
     - `<!-- bf:diagram d3k8 -->`
     - `<svg onclick="go()">`
@@ -300,7 +300,7 @@
     - the page text holds `<svg onclick="go()">`
     - the page has no `svg` element, and no element has an attribute whose name starts with `on`
 
-- [ ] T6.2 🔵 [logic] 🔒 «Hint line right after an unclosed SVG»
+- [x] T6.2 🔵 [logic] 🔒 «Hint line right after an unclosed SVG»
   - 📥 **Input:** ordinary raw HTML, not an SVG, followed at once by a hint line. `docs/login.md` holds these 5 lines, with LF line endings and no blank line between them:
     - `## Login`
     - `<!-- bf:sec m4q1 -->`
@@ -314,7 +314,7 @@
     - the text of element `t2n8` does not hold `<div` or `bf:steps`
     - no element has an attribute whose name starts with `on`
 
-- [ ] T6.3 🔵 [logic] 🔒 «Hint line right after an unclosed SVG»
+- [x] T6.3 🔵 [logic] 🔒 «Hint line right after an unclosed SVG»
   - 📥 **Input:** a `</svg>` line comes later, after the hint. `docs/login.md` holds these lines, with LF line endings:
     - `<!-- bf:diagram d3k8 -->`
     - `<svg onclick="go()">`
@@ -328,7 +328,7 @@
     - no element has an attribute whose name starts with `on`
     - element `x8r5` is a `section` with the class `area`, it is not inside block `d3k8`, and its text holds «Users sign in with email.»
 
-- [ ] T6.4 🔵 [logic] 🔒 «Unclosed SVG stays text»
+- [x] T6.4 🔵 [logic] 🔒 «Unclosed SVG stays text»
   - 📥 **Input:** a hint line inside a code fence comes before the `</svg>` line. `docs/login.md` holds these 6 lines, with LF line endings and no blank line:
     - `<!-- bf:diagram d3k8 -->`
     - `<svg onclick="go()">`
@@ -343,7 +343,7 @@
     - no element has an attribute whose name starts with `on`
     - only the index script exists
 
-- [ ] T6.5 🔵 [logic] 🔒 «SVG renders live»
+- [x] T6.5 🔵 [logic] 🔒 «SVG renders live»
   - 📥 **Input:** a code fence with no hint line inside sits between the `<svg` line and the `</svg>` line. `docs/login.md` holds `<!-- bf:diagram d3k8 -->` above these 5 lines, with LF line endings:
     - `<svg viewBox="0 0 10 10">`
     - a fence line of three backticks, with no language
@@ -356,7 +356,7 @@
     - block `d3k8` holds no `pre` element and no `code` element
     - the text of element `d3k8` does not hold `<rect` or `<svg`
 
-- [ ] T6.6 🔵 [logic] 🔒 «SVG renders live»
+- [x] T6.6 🔵 [logic] 🔒 «SVG renders live»
   - 📥 **Input:** a nested hint sits between the `<svg` line and the `</svg>` line. `docs/login.md` holds `<!-- bf:diagram d3k8 -->` above 4 lines, one case per build, with LF line endings:
     - line 1 is `<svg viewBox="0 0 10 10">`
     - line 2 is `- <!-- bf:sec x8r5 -->` (after a list marker), or 4 spaces then `<!-- bf:sec x8r5 -->` (indented)
@@ -367,6 +367,20 @@
     - when the page is parsed, block `d3k8` holds one `svg` element, which holds one `rect` element
     - the page has no element `x8r5`
     - block `d3k8` holds no `li` element
+
+- [ ] T6.7 🔵 [logic] 🔒 «Hint line in a fence inside raw HTML stays text»
+  - 📥 **Input:** `docs/login.md` holds `## Login`, `<!-- bf:sec m4q1 -->` under it, and a blank line. Then come these 6 lines, with LF line endings and no blank line between them. One case per build:
+    - `<div>`
+    - a fence line: `~~~` in case 1, three backticks in case 2
+    - `<!-- bf:sec x8r5 -->`, with no leading space
+    - `Users sign in with email.`
+    - the same fence line again
+    - `</div>`
+  - 🎯 **Expected output:**
+    - the page is written, and the command exits with code 0
+    - when the page is parsed, the text of element `m4q1` holds `<div>`, `<!-- bf:sec x8r5 -->`, `Users sign in with email.`, and `</div>`, in that order
+    - the page has no element `x8r5`
+    - element `m4q1` is the only element with the class `area`
 
 ## Assumptions
 - [hints] «Mermaid markup»: `<pre class="mermaid">` holds the escaped source text directly, with no `code` element inside — Mermaid reads the element's content as its source. Change it in the diagram renderer in `src/`. Other options: `<pre class="mermaid"><code>…</code></pre>` (Mermaid would read the `code` tags as part of the diagram source).
@@ -394,4 +408,4 @@
 - [ ] 3. «Escaped HTML and code» (7 tests)
 - [ ] 4. «Where a live SVG starts» (3 tests)
 - [ ] 5. «Where a live SVG ends» (5 tests)
-- [ ] 6. «Hint lines and fences» (6 tests)
+- [ ] 6. «Hint lines and fences» (7 tests)

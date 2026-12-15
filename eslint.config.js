@@ -4,10 +4,16 @@ import tseslint from 'typescript-eslint';
 
 // The parser makes no network call: these modules are errors in src/.
 const networkModules = ['http', 'https', 'http2', 'net', 'tls', 'dgram', 'dns', 'dns/promises'];
-const restrictedImports = [
-  ...networkModules.flatMap((name) => [name, `node:${name}`]),
-  'undici',
-].map((name) => ({ name, message: 'The parser makes no network call.' }));
+const banned = (modules) =>
+  [...modules.flatMap((name) => [name, `node:${name}`]), 'undici'].map((name) => ({
+    name,
+    message: 'The parser makes no network call.',
+  }));
+const restrictedImports = banned(networkModules);
+
+// `bf serve` is the one exception: src/serve.ts may import node:http to listen for local requests.
+// Only src/cli.ts may import it, so the parser stays offline.
+const serveImport = { name: './serve.js', message: 'Only src/cli.ts starts the local server.' };
 
 const networkGlobals = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource'];
 
@@ -56,7 +62,7 @@ export default defineConfig(
   {
     files: ['src/**/*.ts'],
     rules: {
-      'no-restricted-imports': ['error', { paths: restrictedImports }],
+      'no-restricted-imports': ['error', { paths: [...restrictedImports, serveImport] }],
       'no-restricted-globals': [
         'error',
         ...networkGlobals.map((name) => ({ name, message: 'The parser makes no network call.' })),
@@ -69,6 +75,20 @@ export default defineConfig(
           message: 'The parser makes no network call.',
         })),
       ],
+    },
+  },
+
+  // The local server listens with node:http. Every other network module stays banned.
+  {
+    files: ['src/serve.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { paths: banned(networkModules.filter((name) => name !== 'http')) }],
+    },
+  },
+  {
+    files: ['src/cli.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { paths: restrictedImports }],
     },
   },
 

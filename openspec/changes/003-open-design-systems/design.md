@@ -27,6 +27,7 @@
   - 📌 **Decision:** only a real `svg` element starts that block: `<svg` followed by a space, `>`, `/`, or the end of the line. `<svg-chart>` and `<svg:rect>` stay escaped text.
   - 📌 **Decision:** when a hint line or the end of the file comes before any `</svg>` line, the `<svg` line is not live. It is read as ordinary raw HTML and stays escaped text.
   - 📌 **Decision:** ordinary raw HTML ends at a blank line or at a hint line, whichever comes first. A hint line right after it starts its own block.
+  - 📌 **Decision:** a hint line inside a code fence within ordinary raw HTML stays text (RF-08) and does not end the block.
   - 📌 **Decision:** every line from the `<svg` line through the first `</svg>` line is written live, code fence lines included.
   - 📌 **Decision:** a hint line before that `</svg>` line keeps the `<svg` line escaped, even when the hint line sits inside a code fence.
   - 📌 **Decision:** only a hint line at the SVG's own level ends that search. That is a line of the container that holds the `<svg` line, which is a hint on its own with at most 3 leading spaces.

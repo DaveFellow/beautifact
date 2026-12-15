@@ -207,10 +207,17 @@ These were taken on your standing approval, or when you asked me to decide. To c
   - 📌 **Decision:** a hint in a list item, or indented 4 or more spaces, is nested. Before `</svg>`, it is written live with the SVG. Written in `design.md` D2 and Security, and in «Live SVG bounds».
   - 💡 **Why:** the diagram author can already run script in the page, so a nested hint adds no new power. The code already reads hints this way.
   - ❌ **Rejected:** ending the search at a nested hint too, which changes code. A nested hint belongs to its list item, not to the container that holds the SVG.
+- [ ] R45 🧭 «Hint line in a fence inside raw HTML» ↩️ easy to undo
+  - 📌 **Decision:** a hint line inside a code fence within ordinary raw HTML stays text (RF-08) and does not end the block. This is what the code already does.
+  - 📌 **Decision:** written in `design.md` D2 and in the `hints` requirement «Live SVG bounds». Task 1.10 in `tasks.md` adds the same sentence to `specs.md` RF-09.
+  - 📌 **Decision:** a new scenario, «Hint line in a fence inside raw HTML stays text», pins it. Lines `<div>`, `~~~`, `<!-- bf:sec x8r5 -->`, `Users sign in with email.`, `~~~`, `</div>` give no block `x8r5`.
+  - 💡 **Why:** RF-09 said raw HTML ends at any hint line, and RF-08 said a hint in a fence is text. Nothing said which one wins.
+  - 💡 **Why:** the scenario makes the coverage check send the planner back for an entry. This step may not edit the test plan.
+  - ❌ **Rejected:** letting the hint line end the raw HTML, which changes code and lets a fence split a block. Wording only, with no scenario, which leaves the rule untested.
 
 ## Approval state
 
 - [ ] Slice 4 · Project install (R1 to R26)
 - [ ] Change 002 · Slice 1 · Gherkin shape (R27 to R28)
 - [ ] Change 002 · Slice 1 · Gherkin shape (R29 to R31)
-- [ ] Change 003 · Slice 1 · Open tags and live diagrams (R32 to R44)
+- [ ] Change 003 · Slice 1 · Open tags and live diagrams (R32 to R45)

@@ -35,7 +35,7 @@ A diagram block SHALL hold Mermaid or SVG source as written, and the parser SHAL
 A live SVG SHALL be every line from its `<svg` line through the first `</svg>` line, fence lines included.
 - Only `<svg` followed by a space, `>`, `/`, or the line end SHALL start it.
 - A hint line at the SVG's own level, even in a fence, or the file end before `</svg>` SHALL leave the `<svg` line as escaped raw HTML.
-- Raw HTML SHALL end at a blank line or a hint line, whichever comes first.
+- Raw HTML SHALL end at a blank line or a hint line, whichever comes first. A hint line in a fence in it stays text (RF-08).
 
 #### Scenario: Only an svg element renders live
 - **WHEN** a diagram block holds `<svg-chart onclick="go()"></svg-chart>` and a build runs
@@ -48,3 +48,7 @@ A live SVG SHALL be every line from its `<svg` line through the first `</svg>` l
 #### Scenario: Hint line right after an unclosed SVG
 - **WHEN** diagram block `d3k8` holds the line `<svg onclick="go()">`, the very next line is `<!-- bf:sec x8r5 -->` with no blank line between, and `Users sign in with email.` follows the hint
 - **THEN** block `x8r5` renders as a `section` outside block `d3k8`, its text holds `Users sign in with email.`, and the page has no `svg` element
+
+#### Scenario: Hint line in a fence inside raw HTML stays text
+- **WHEN** a block holds the lines `<div>`, `~~~`, `<!-- bf:sec x8r5 -->`, `Users sign in with email.`, `~~~`, and `</div>`, with no blank line between them, and a build runs
+- **THEN** the page shows `<!-- bf:sec x8r5 -->` as escaped text inside that raw HTML, and has no block `x8r5`

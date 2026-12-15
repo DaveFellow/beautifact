@@ -235,6 +235,14 @@ A command and an agent wizard that install a theme. Installing a theme means tak
 - AST-1.2 Other URL attributes, such as `imagesrcset` on a `<link>`, are written without a check. The Content-Security-Policy still blocks an untrusted origin in the browser.
 - AST-1.3 Check every URL attribute of the entry against the list, and skip the entry with one warning line when one is untrusted.
 
+### AST-2 Policy limits where page data goes
+
+- AST-2.1 A restrictive `trustedSources` policy holds only `default-src`. It limits where files load from, not where page data can be sent. Change 003 `design.md` Security records this limit.
+- AST-2.2 A live SVG or a configured asset can post a form to any origin, or add a `<base>` that points at any origin.
+- AST-2.3 Add `base-uri 'self'; form-action 'self'` to the policy. Neither breaks live SVG, Mermaid, or a module script.
+- AST-2.4 Change 003, slice 2, locked six tests that pin a policy with exactly one directive: T6.1, T6.2, T6.4, T6.5, T6.6, and T8.7. The change that adds the directives must update them.
+- AST-2.5 No Content-Security-Policy directive limits navigation, so script in a page can still move it to any origin.
+
 ## Editing
 
 ### EDT-1 Patch by ID

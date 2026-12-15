@@ -498,7 +498,7 @@ In this group, a control character or a space other than U+0020 is written in th
 
 In this group, a history page is a `.html` file under `beautifact/history/<source path>/`, such as `beautifact/history/a.md/v0001.html`. Each project starts with no `beautifact/history/` folder.
 
-- [ ] T10.1 🔵 [logic] «History page reaches the same asset»
+- [x] T10.1 🔵 [logic] «History page reaches the same asset»
   - 📥 **Input:** `"assets": ["assets/start.js"]`. The project holds `a.md`, as in T3.1. `bf build a.md` runs once. `beautifact/assets/start.js` does not exist.
   - 🎯 **Expected output:**
     - `beautifact/history/a.md/v0001.html` exists
@@ -507,7 +507,7 @@ In this group, a history page is a `.html` file under `beautifact/history/<sourc
     - each `src`, resolved with `new URL` against the `file:` URL of its own page, is the `file:` URL of `beautifact/assets/start.js`
     - the command exits with code 0
 
-- [ ] T10.2 🔵 [logic] «History page reaches the same asset»
+- [x] T10.2 🔵 [logic] «History page reaches the same asset»
   - 📥 **Input:** `"assets": ["assets/start.js"]`. The project holds `a.md`, as in T3.1.
     - `bf build a.md` runs.
     - The paragraph «Second version.» is added under `<!-- bf:sec a1b2 -->` in `a.md`.
@@ -518,7 +518,7 @@ In this group, a history page is a `.html` file under `beautifact/history/<sourc
     - no history page there holds `src="../assets/start.js"`
     - `beautifact/docs/a.html` holds a `script` with `src="../assets/start.js"`, and its text holds «Second version.»
 
-- [ ] T10.3 🔵 [logic] 🔒 «History page reaches the same asset»
+- [x] T10.3 🔵 [logic] 🔒 «History page reaches the same asset»
   - 📥 **Input:** `bf build docs/login.md` runs once. `assets` holds five items, in order:
     - `"assets/start.js"`
     - `{"href": "assets/theme.css", "media": "print"}`
@@ -541,7 +541,7 @@ In this group, a history page is a `.html` file under `beautifact/history/<sourc
       - `src="https://cdn.example/lib.js"`
     - each relative path, resolved with `new URL` against the `file:` URL of its own page, reaches the same file from both pages
 
-- [ ] T10.4 🔵 [logic] «History page reaches the same asset»
+- [x] T10.4 🔵 [logic] «History page reaches the same asset»
   - 📥 **Input:** `bf build docs/login.md` runs once. One case per build:
     - `"assets": ["assets/start.js", {"href": "assets/theme.css"}, "https://cdn.example/lib.js"]`
     - no `assets` field
@@ -562,6 +562,33 @@ In this group, a history page is a `.html` file under `beautifact/history/<sourc
 - [config] «Asset list length»: 1000 entries; one report line names the list, and the entries after the first 1000 are skipped — far above any design system, and it keeps the build fast. Matches the list limit already in `src/config.ts`. Change it in `MAX_ASSETS` in `src/assets.ts`. Other options: no limit (a huge list slows every page build).
 - [config] «Asset value length»: 2048 characters for a path or an attribute value; a longer one makes its entry the wrong shape — fits a long CDN URL with an `integrity` hash. Change it in `MAX_VALUE` in `src/assets.ts`. Other options: no limit (one huge value is copied into every page).
 - [config] «Asset object keys»: 64 keys in one object entry; more keys make the entry the wrong shape — far above the attributes a `<script>` or `<link>` uses. Change it in `MAX_KEYS` in `src/assets.ts`. Other options: no limit (one huge entry is copied into every page).
+- [config] «Warning prefix»: an asset warning line and a trusted sources warning line start with `W-`, like the `W-path` and `W-symlink` lines — `specs.md` gives `E-` to issue lines only, and these lines do not stop the build. Change it in the asset reader and the trusted sources reader in `src/assets.ts`. Other options: start them with `E-` (reads as an issue, though the page is still written).
+
+## Return round 4 · mutation gaps
+
+- [ ] T11.1 🔵 [logic] «Object entry keeps its keys»
+  - 📥 **Input:** `"assets": [{"src": "https://cdn.example/legacy.js", "type": "text/javascript", "defer": true}, {"href": "https://cdn.example/inter.woff2", "rel": "preload"}]`
+  - 🎯 **Expected output:** the raw page text holds `type=` exactly once inside the `script` tag and `rel=` exactly once inside the `link` tag. The raw page text holds no `type="module"` and no `rel="stylesheet"`.
+
+- [ ] T11.2 🔵 [logic] «Path outside the project is written with a warning»
+  - 📥 **Input:** `"assets": ["../../shared/theme.css"]`. A fresh copy builds with no `assets`.
+  - 🎯 **Expected output:** the one extra output line holds `../../shared/theme.css` and the words `leaves the project root`.
+
+- [ ] T11.3 🔵 [logic] «Untrusted asset is skipped»
+  - 📥 **Input:** `"trustedSources": ["https://unpkg.com"]`, `"assets": ["https://cdn.jsdelivr.net/x/lib.js"]`
+  - 🎯 **Expected output:** the one extra output line starts with `W-` and names `https://cdn.jsdelivr.net/x/lib.js`. The command exits with code 0.
+
+- [ ] T11.4 🔵 [logic] «Odd attribute is written with a warning»
+  - 📥 **Input:** one build per item: `{"src": "https://cdn.example/lib.js", "rel": "preload"}`, `"https://cdn.example/inter.woff2"`, `"../../shared/theme.css"`
+  - 🎯 **Expected output:** for each build, the one extra output line starts with `W-`.
+
+- [ ] T11.5 🔵 [logic] «Trusted sources that is not a list»
+  - 📥 **Input:** `"trustedSources": "https://cdn.jsdelivr.net"`, `"assets": ["https://cdn.example/lib.js"]`
+  - 🎯 **Expected output:** the one extra output line starts with `W-` and names `https://cdn.jsdelivr.net`. The page holds the script and has no policy.
+
+- [ ] T11.6 🔵 [logic] «Entry with both src and href is skipped»
+  - 📥 **Input:** one build per item, with no `trustedSources`: `"ftp://cdn.example/https://x.js"`, `""`, `{"src": "ftp://cdn.example/https://x.js"}`
+  - 🎯 **Expected output:** the page has no asset tag. One report line names the entry's config line. The page is written, and the command exits with code 0.
 
 ## Summary
 - [ ] 1. «Asset tags» (4 tests)

@@ -30,8 +30,8 @@ export async function readVersion(root: string, file: string, version: string): 
   }
 }
 
-/** Saves the source and its page as the next version, unless the latest version already holds this source. Returns one warning line when the history folder is itself a symlink, or one per file a symlink blocks. */
-export async function saveVersion(root: string, file: string, source: Buffer, page: string): Promise<string[]> {
+/** Saves the source and its page (rendered for its own path, so asset paths fit its folder) as the next version, unless the latest version already holds this source. Returns one warning line when the history folder is itself a symlink, or one per file a symlink blocks. */
+export async function saveVersion(root: string, file: string, source: Buffer, renderPage: (pagePath: string) => string): Promise<string[]> {
   const versions = await listVersions(root, file);
   const latest = versions.at(-1);
   if (latest !== undefined) {
@@ -45,6 +45,6 @@ export async function saveVersion(root: string, file: string, source: Buffer, pa
   if (linked !== undefined && (linked === 'beautifact/history' || linked.startsWith('beautifact/history/'))) {
     return [symlinkLine(linked, 'is a symlink, so the history is not written')];
   }
-  const skipped = [await writeGuarded(root, `${folder}/${next}.md`, source), await writeGuarded(root, `${folder}/${next}.html`, page)];
+  const skipped = [await writeGuarded(root, `${folder}/${next}.md`, source), await writeGuarded(root, `${folder}/${next}.html`, renderPage(`${folder}/${next}.html`))];
   return skipped.filter((line) => line !== undefined);
 }

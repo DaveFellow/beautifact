@@ -2,8 +2,8 @@
 
 ## What to check
 
-- D3 and D4: the shape of *«assets»* entries, and where a relative path starts.
-- D5 and D6: what *«trustedSources»* does, and what its policy still allows.
+- D4 and D5: the shape of *«assets»* entries, and where a relative path starts.
+- D7 and D8: what *«trustedSources»* does, and what its policy still allows.
 - The Security section: script from a diagram block and from assets now runs in the page.
 - D10 and D11: six locked tests from change 001 are rewritten in slice 1, and keep their ids.
 
@@ -140,6 +140,13 @@
     - Without it, `docs/https:evil.example/x.js` becomes `https:evil.example/x.js` in a page under `beautifact/docs/`. A page opened from disk loads that from `https://evil.example`, and the filter read it as a trusted relative path.
     - This adds one case to the shortest-path form that the slice 2 test plan assumes. The `./` appears only on those paths.
   - A history page, `beautifact/history/<source path>/vNNNN.html`, sits deeper than its page under `beautifact/docs/`. It gets relative asset paths computed for its own location (D5), so it reaches the same configured file.
+- The policy limits where a page loads files from. It does not limit where page data can be sent (D7, D8).
+  - The policy holds one `default-src` directive. `default-src` does not cover `base-uri`, `form-action`, or navigation.
+  - A live SVG or a configured asset can still post a form to any origin, or add a `<base>` that points at any origin.
+  - Script in a live SVG or an asset can also move the page to any origin, with page data in the URL. No Content-Security-Policy directive limits navigation.
+  - ⚠️ **Known limit:** a restrictive `trustedSources` limits where files load from, not where page data goes. See `AST-2` in `BACKLOG.md`.
+  - `base-uri 'self'; form-action 'self'` would close the form and `<base>` paths, and breaks no live SVG, Mermaid, or module script. They wait for a later change.
+  - Six locked tests of this slice pin a policy with exactly one directive: T6.1, T6.2, T6.4, T6.5, T6.6, and T8.7. Adding a directive now would change them.
 - The path and symlink rules stay as they are. They cover the files the parser reads and writes, and an asset is neither.
 - `.claude/rules/security.md` and `.claude/rules/ui.md` record the live SVG and the config assets for the security-auditor.
   - ⚠️ **Known limit:** `security.md` does not yet list the third approved path, a `script` or `style` tag from the config. This Security section is the record of it until then. See `RUL-1` in `BACKLOG.md`.

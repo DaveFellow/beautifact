@@ -267,6 +267,23 @@ These were taken on your standing approval, or when you asked me to decide. To c
   - 📌 **Decision:** the slice 2 test plan was not edited, because this step may not edit test plans. The new scenario makes the coverage check send the planner back for its entry.
   - 💡 **Why:** a history page sits one folder deeper than its page under `beautifact/docs/`. With the same paths, each relative asset loads the wrong file, or no file.
   - ❌ **Rejected:** saving the `beautifact/docs/` page unchanged and recording a known limit, which leaves every history page without its design system. Wording only, with no scenario, which leaves the code change untested.
+- [ ] R54 🔒 «Policy limits loads, not where page data goes» ↩️ easy to undo
+  - 📌 **Decision:** `design.md` Security now says the policy limits where a page loads files from, not where page data can be sent (D7, D8).
+  - 📌 **Decision:** it says `default-src` does not cover `base-uri`, `form-action`, or navigation. A live SVG or an asset can post a form or add a `<base>` for any origin.
+  - 📌 **Decision:** it records this as a known limit, `AST-2` in `BACKLOG.md`. No spec, scenario, or code changed.
+  - 💡 **Why:** a reader could take a restrictive `trustedSources` as a limit on where page data goes. It limits only where files load from.
+  - ❌ **Rejected:** leaving the Security section as it was, so later audits flag the same gap again.
+- [ ] R55 🔒 «`base-uri` and `form-action` wait for a later change» ⚠️ hard to undo
+  - 📌 **Decision:** the policy keeps one `default-src` directive in this slice. `base-uri 'self'; form-action 'self'` goes to `AST-2.3` in `BACKLOG.md`.
+  - 📌 **Decision:** this departs from the security-auditor's fix, which also added the two directives to the policy that `src/assets.ts` writes.
+  - 💡 **Why:** six locked tests pin a policy with exactly one directive: T6.1, T6.2, T6.4, T6.5, T6.6, and T8.7. Adding a directive would change them, and `CLAUDE.md` says locked tests are never edited.
+  - 💡 **Why:** script in a live SVG can already move the page to any origin, and no policy directive limits that. The two directives close only the paths that need no script.
+  - 💡 **Why:** a later change you approve can add them, and its approval covers updating those six tests.
+  - ❌ **Rejected:** adding the directives now through a spec change, which makes six locked tests fail on purpose so the test-arbiter rewrites them. Using `base-uri 'none'`, which the auditor did not ask for and still changes the same tests.
+  - ⚠️ Marked hard to undo because adding the directives later means changing six locked tests. Say «add them now» at acceptance if you want them in this slice.
+- [ ] R56 🧭 «Decision ids in «What to check» of `design.md`» ↩️ easy to undo
+  - 📌 **Decision:** «What to check» now names D4 and D5 for the *«assets»* entry shape and the start of a relative path, and D7 and D8 for *«trustedSources»*.
+  - 💡 **Why:** it named D3–D6, which are other decisions. This was an unseen issue, fixed under the standing approval of 2026-12-15.
 
 ## Approval state
 
@@ -275,4 +292,4 @@ These were taken on your standing approval, or when you asked me to decide. To c
 - [ ] Change 002 · Slice 1 · Gherkin shape (R29 to R31)
 - [ ] Change 003 · Slice 1 · Open tags and live diagrams (R32 to R46)
 - [ ] Change 003 · Slice 1 · Open tags and live diagrams (R47 to R48)
-- [ ] Change 003 · Slice 2 · Page assets and trusted sources (R49 to R53)
+- [ ] Change 003 · Slice 2 · Page assets and trusted sources (R49 to R56)

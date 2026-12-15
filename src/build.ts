@@ -55,8 +55,9 @@ async function buildFile(
     ...misses.map(practiceLine),
   ];
 
-  const page = renderPage(doc, { source: file, hash: sha256(bytes), index: Object.fromEntries(draft.ids), pagePath: pagePathFor(file), assets });
-  const skipped = [await writeGuarded(root, pagePathFor(file), page), ...(await saveVersion(root, file, bytes, page))];
+  const pageFor = (pagePath: string): string =>
+    renderPage(doc, { source: file, hash: sha256(bytes), index: Object.fromEntries(draft.ids), pagePath, assets });
+  const skipped = [await writeGuarded(root, pagePathFor(file), pageFor(pagePathFor(file))), ...(await saveVersion(root, file, bytes, pageFor))];
   registry.ids = draft.ids;
   registry.replacements = draft.replacements;
   skipped.push(await saveRegistry(root, registry));

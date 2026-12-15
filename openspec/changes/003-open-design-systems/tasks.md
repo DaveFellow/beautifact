@@ -32,4 +32,4 @@
 - [x] 2.7 Give a path with a control character or whitespace the wrong shape. Give an object entry with two keys that differ only in case the wrong shape. Both are reported and skipped, as in `design.md` Security.
 - [x] 2.8 Update `specs.md` RNF-04 with one sentence: the `trustedSources` filter only catches mistakes, and the Content-Security-Policy enforces origins.
 - [x] 2.9 Write a relative asset path into each page as a relative reference: prefix `./` when its first segment holds `:`, as in `design.md` Security.
-- [ ] 2.10 Save each history page, `beautifact/history/<source path>/vNNNN.html`, with relative asset paths computed for its own folder, as in `design.md` D5. Update `specs.md` RNF-04 with one sentence: a page saved in the history gets the path from its own folder.
+- [x] 2.10 Save each history page, `beautifact/history/<source path>/vNNNN.html`, with relative asset paths computed for its own folder, as in `design.md` D5. Update `specs.md` RNF-04 with one sentence: a page saved in the history gets the path from its own folder.

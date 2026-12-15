@@ -142,7 +142,7 @@ AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML c
 - RNF-01 One hint per block adds about 5–10% tokens over the same plain Markdown, measured with `count_tokens` on a reference spec. About 20% is acceptable. Above that only when graphics need it.
 - RNF-02 Conversion adds 0 tokens to the parent's context. The HTML and the structural issues never reach it. The one exception is a single practice-fix prompt, sent to a subagent after the whole file is parsed, containing only the failing blocks or lines.
 - RNF-03 Always-on line ≤ 40 tokens; legend ≤ 400; skill ≤ 1,000 including the legend.
-- RNF-04 Fully offline: no network in the parser; pages open via `file://`. This phase writes one self-contained HTML file per source. Shared CSS and JS belong to the UI backlog (`UI-BACKLOG.md`). When they are added, pages link to them with relative URLs. A Markdown link or image target that starts with `//` renders as plain text, not a link or image, with one warning line that names the target, so a page opened from disk opens no network share.
+- RNF-04 Fully offline: no network in the parser; pages open via `file://`. This phase writes one HTML file per source. The config `assets` list adds script and link tags to every page's head. The parser never reads or fetches an asset, and a page opened from disk with no network still shows its content. A relative asset path starts at `beautifact/`, and each page gets the path that reaches the same file from its own folder. `trustedSources` skips an untrusted web asset with one warning line, and a restrictive list also becomes each page's Content-Security-Policy. A Markdown link or image target that starts with `//` renders as plain text, not a link or image, with one warning line that names the target, so a page opened from disk opens no network share.
 - RNF-05 Source files are byte-identical before and after any bf command, except `bf identify`, which adds IDs to hints only.
 - RNF-06 Same source + config ──▶ byte-identical HTML.
 - RNF-07 Build ≤ 500 ms per 1,000 blocks. A source with one 100,000-character line of any content, including a line that starts like a hint, a heading, or a code fence, also builds within 500 ms. A 100,000-character source made of any lines also builds within 500 ms. List nesting stops at 32 levels, and deeper list markers stay text. No source content makes a build fail: the page is written and the command exits with code 0. The hook adds ≤ 1 s per write (estimates, to validate).
@@ -316,7 +316,7 @@ UI items are in [UI-BACKLOG.md](UI-BACKLOG.md). Other deferred items are in [BAC
 - [ ] CA-14 · Read guard (RF-29)
   GIVEN Claude Code or Cursor with the guard · WHEN the AI tries to read a file under `beautifact/` · THEN the read is denied
 - [ ] CA-15 · Offline (RNF-04)
-  WHEN a page is opened via `file://` with no network · THEN it loads with all content and hooks
+  WHEN a page is opened via `file://` with no network · THEN it loads with all content and hooks · AND a build with web assets in the config opens no network connection and writes their tags
 - [ ] CA-16 · Cost (RNF-01)
   WHEN the reference spec is token-counted with and without hints · THEN one hint per block is within 110% of plain Markdown
 - [ ] CA-17 · Duplicate ID (RF-16, RF-17)

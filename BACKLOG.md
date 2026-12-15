@@ -227,6 +227,14 @@ A command and an agent wizard that install a theme. Installing a theme means tak
 - INS-10.2 It writes a `default.html` and the variations for each block type, with descriptions that tell the agent where each one works best.
 - INS-10.3 It may build on [INS-9](#ins-9-install-helper-for-design-systems) to add the library's files to `assets` and its origins to `trustedSources`.
 
+## Assets
+
+### AST-1 Trusted sources filter reads every URL attribute
+
+- AST-1.1 The build-time `trustedSources` filter reads only the `src` or `href` of an asset entry. Change 003 `design.md` Security records this limit.
+- AST-1.2 Other URL attributes, such as `imagesrcset` on a `<link>`, are written without a check. The Content-Security-Policy still blocks an untrusted origin in the browser.
+- AST-1.3 Check every URL attribute of the entry against the list, and skip the entry with one warning line when one is untrusted.
+
 ## Editing
 
 ### EDT-1 Patch by ID

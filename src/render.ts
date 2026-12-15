@@ -1,4 +1,5 @@
 // Writes one self-contained HTML page for a parsed source file.
+import { headTags, NO_ASSETS, type AssetPlan } from './assets.js';
 import type { Doc } from './document.js';
 import { gherkinStep } from './document.js';
 import { isSvgBlock, renderInline } from './markdown.js';
@@ -17,6 +18,9 @@ export interface PageInput {
   /** The SHA-256 of the source bytes. */
   hash: string;
   index: Record<string, IndexEntry>;
+  /** The page's path from the project root, so relative asset paths can reach their files. */
+  pagePath?: string;
+  assets?: AssetPlan;
 }
 
 const RELATION = { '^': 'depends', '~': 'mentions', '>': 'builds' } as const;
@@ -140,7 +144,7 @@ export function renderPage(doc: Doc, page: PageInput): string {
 <title>${escapeHtml(title)}</title>
 <meta name="bf-source" content="${escapeHtml(page.source)}">
 <meta name="bf-source-hash" content="${page.hash}">
-</head>
+${headTags(page.assets ?? NO_ASSETS, page.pagePath ?? '')}</head>
 <body>
 <main data-route="${escapeHtml(page.source)}">
 ${renderNodes(doc.nodes)}

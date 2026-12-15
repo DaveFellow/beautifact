@@ -126,6 +126,12 @@
 - The parser still makes no network call, and it never reads or fetches an asset file.
 - Every attribute value from the config is escaped, so a value cannot break out of its tag.
 - An attribute name must be a valid HTML attribute name, or the entry has the wrong shape and is skipped.
+- The build-time `trustedSources` filter only catches your own mistakes. The Content-Security-Policy is the only thing that enforces origins (D7).
+  - The filter reads only the `src` or `href` value of an entry.
+  - ⚠️ **Known limit:** it does not read other URL attributes, such as `imagesrcset`. See `AST-1` in `BACKLOG.md`.
+  - A path with a control character or whitespace has the wrong shape and is skipped. A browser drops a leading tab or space, so ` //host/x.js` would load from another host.
+  - An object with two keys that differ only in case, such as `src` and `SRC`, has the wrong shape and is skipped. The browser would use the first of the two, which the filter may not have read.
+  - A file name with a space is written with `%20`, such as `assets/my%20theme.css`.
 - The path and symlink rules stay as they are. They cover the files the parser reads and writes, and an asset is neither.
 - `.claude/rules/security.md` and `.claude/rules/ui.md` record the live SVG and the config assets for the security-auditor.
   - ⚠️ **Known limit:** `security.md` does not yet list the third approved path, a `script` or `style` tag from the config. This Security section is the record of it until then. See `RUL-1` in `BACKLOG.md`.
@@ -134,6 +140,12 @@
 ## Assumptions
 
 Recorded in `decisions/config.md`: D1 origin match, D2 asset URL shapes, D3 boolean attributes, D4 standard attribute lists, D5 policy for pages on disk, D6 tag order in the head.
+
+Slice 2 size limits. Going over one is reported with its config line, and the page is still written. They go to `decisions/config.md` when slice 2 is accepted.
+
+- [config] «Asset list length»: 1000 entries; one report line names the list, and the entries after the first 1000 are skipped — far above any design system, and it keeps the build fast. Matches the list limit already in `src/config.ts`. Change it in `MAX_ASSETS` in `src/assets.ts`. Other options: no limit (a huge list slows every page build).
+- [config] «Asset value length»: 2048 characters for a path or an attribute value; a longer one makes its entry the wrong shape — fits a long CDN URL with an `integrity` hash. Change it in `MAX_VALUE` in `src/assets.ts`. Other options: no limit (one huge value is copied into every page).
+- [config] «Asset object keys»: 64 keys in one object entry; more keys make the entry the wrong shape — far above the attributes a `<script>` or `<link>` uses. Change it in `MAX_KEYS` in `src/assets.ts`. Other options: no limit (one huge entry is copied into every page).
 
 ## Summary
 

@@ -39,6 +39,9 @@ export interface Config {
   practice: PracticeRule[];
   watch: string[];
   types: Record<string, TypeConfig>;
+  /** Read by `planAssets`, which checks the shape. */
+  assets?: unknown;
+  trustedSources?: unknown;
 }
 
 /** Every path is relative to `root`, the project folder that holds `beautifact/`. */

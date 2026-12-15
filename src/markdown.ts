@@ -351,7 +351,11 @@ export function renderInline(source: string): string {
       const paren = parens.next(close + 2);
       if (paren < 0) return undefined;
       const target = linkTarget(source, close + 2, paren, spaces.next(close + 2), bad.next(close + 2));
-      if (target === undefined) return undefined;
+      if (target === undefined) {
+        // A protocol-relative target is not a link: only its text is shown.
+        if (source.startsWith('//', close + 2)) return { end: paren + 1, html: renderInline(source.slice(i + 1, close)) };
+        return undefined;
+      }
       return { end: paren + 1, html: `<a href="${escapeHtml(target)}">${renderInline(source.slice(i + 1, close))}</a>` };
     }
     return undefined;

@@ -230,6 +230,29 @@ These were taken on your standing approval, or when you asked me to decide. To c
   - 📌 **Decision:** spec issue settled without asking: reviewer: none
   - 💡 **Why:** taken by the agents without asking; hard to undo later, so check it.
 
+## Change 003 · Slice 2 · Page assets and trusted sources
+
+- [ ] R49 🧭 «Asset size limits» ↩️ easy to undo
+  - 📌 **Decision:** an assets list holds at most 1000 entries. A path or attribute value holds at most 2048 characters. An object entry holds at most 64 keys.
+  - 📌 **Decision:** an entry over a limit is reported with its config line and skipped. Past 1000 entries, one report line names the list. The page is still written.
+  - 📌 **Decision:** written as three assumption lines under `## Assumptions` in `openspec/changes/003-open-design-systems/design.md`. The «Page assets» requirement now says an entry over a size limit has the wrong shape.
+  - 📌 **Decision:** the slice 2 test plan was not edited, because this step may not edit test plans. Copy the three lines into `decisions/config.md` when you accept the slice.
+  - 💡 **Why:** you can see these limits, so each needs a recorded assumption. The code already has them as `MAX_ASSETS`, `MAX_VALUE`, and `MAX_KEYS` in `src/assets.ts`.
+  - ❌ **Rejected:** no limits, which lets one huge config entry be copied into every page. A new scenario per limit, which adds three tests for values you can change in one line.
+- [ ] R50 🔒 «Trusted sources filter is best effort» ↩️ easy to undo
+  - 📌 **Decision:** `design.md` Security now says the build-time `trustedSources` filter only catches your mistakes. The Content-Security-Policy is the only thing that enforces origins (D7).
+  - 📌 **Decision:** the filter reads only `src` or `href`. Other URL attributes, such as `imagesrcset`, are a known limit, `AST-1` in `BACKLOG.md`.
+  - 💡 **Why:** without this sentence, a reader may trust the filter to block every untrusted origin.
+  - ❌ **Rejected:** checking every URL attribute now, which widens the slice for a check the policy already makes.
+- [ ] R51 🔒 «Paths with whitespace, and keys that differ only in case» ↩️ easy to undo
+  - 📌 **Decision:** a path with a control character or whitespace has the wrong shape. It is reported and skipped. A file name with a space is written with `%20`.
+  - 📌 **Decision:** an object entry with two keys that differ only in case, such as `src` and `SRC`, has the wrong shape. It is reported and skipped.
+  - 📌 **Decision:** written in the `config` requirement «Page assets», with two new scenarios: «Path with whitespace or a control character is skipped» and «Keys that differ only in case are skipped». Tasks 2.7 and 2.8 in `tasks.md` cover the code and `specs.md` RNF-04.
+  - 💡 **Why:** a browser drops a leading tab, so a tab before `//cdn.example/lib.js` loads from another host that the filter read as a relative path.
+  - 💡 **Why:** with `SRC` written first, the browser loads that URL, but the filter checked only `src`.
+  - ❌ **Rejected:** rejecting only leading and trailing whitespace, which keeps raw spaces inside a path. It is a narrower rule than the audit asked for. Keeping the first of two keys and dropping the other, which hides your mistake.
+  - ❌ **Rejected:** wording only, with no scenario, which leaves the code change untested.
+
 ## Approval state
 
 - [ ] Slice 4 · Project install (R1 to R26)
@@ -237,3 +260,4 @@ These were taken on your standing approval, or when you asked me to decide. To c
 - [ ] Change 002 · Slice 1 · Gherkin shape (R29 to R31)
 - [ ] Change 003 · Slice 1 · Open tags and live diagrams (R32 to R46)
 - [ ] Change 003 · Slice 1 · Open tags and live diagrams (R47 to R48)
+- [ ] Change 003 · Slice 2 · Page assets and trusted sources (R49 to R51)

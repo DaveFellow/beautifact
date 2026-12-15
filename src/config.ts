@@ -1,6 +1,7 @@
 // The one JSON config, its adapters' watch lists, and the legend generated from it.
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
+import { planAssets, type AssetPlan } from './assets.js';
 import { globMatcher, jsonDepth, LINK_WORDS, linkedPart, MAX_BYTES, MAX_JSON_DEPTH, symlinkLine, writeGuarded } from './files.js';
 import type { CommandOutput, Config, ConfigChoice, Framework, RootOptions, TypeConfig, WatchAddOptions } from './types.js';
 
@@ -192,11 +193,15 @@ export interface ConfigIssue {
 /** The 1-based line of every key in a JSON text, by path (keys joined with a NUL). */
 function keyLines(text: string): Map<string, number> {
   const lines = new Map<string, number>();
-  const stack: { array: boolean; key: string; index: number; expectKey: boolean }[] = [];
+  const stack: { array: boolean; key: string; index: number; expectKey: boolean; started: boolean }[] = [];
   let line = 1;
   for (let i = 0; i < text.length; i += 1) {
     const char = text[i] as string;
     const top = stack.at(-1);
+    if (top?.array && !top.started && !/[\s,\]]/.test(char)) {
+      top.started = true;
+      lines.set(stack.map((frame) => (frame.array ? String(frame.index) : frame.key)).join('\0'), line);
+    }
     if (char === '\n') line += 1;
     else if (char === '"') {
       let end = i + 1;
@@ -207,11 +212,13 @@ function keyLines(text: string): Map<string, number> {
         lines.set(stack.map((frame) => (frame.array ? String(frame.index) : frame.key)).join('\0'), line);
       }
       i = end;
-    } else if (char === '{' || char === '[') stack.push({ array: char === '[', key: '', index: 0, expectKey: char === '{' });
+    } else if (char === '{' || char === '[') stack.push({ array: char === '[', key: '', index: 0, expectKey: char === '{', started: false });
     else if (char === '}' || char === ']') stack.pop();
     else if (char === ',' && top) {
-      if (top.array) top.index += 1;
-      else top.expectKey = true;
+      if (top.array) {
+        top.index += 1;
+        top.started = false;
+      } else top.expectKey = true;
     }
   }
   return lines;
@@ -221,7 +228,7 @@ function keyLines(text: string): Map<string, number> {
  * Reads the config and replaces each invalid type or child tag with `div`. Each replacement is an issue that
  * names the config line. The file on disk is never changed.
  */
-export async function readCheckedConfig(root: string): Promise<{ config: Config; issues: ConfigIssue[] } | { line: string }> {
+export async function readCheckedConfig(root: string): Promise<{ config: Config; issues: ConfigIssue[]; assets: AssetPlan } | { line: string }> {
   const loaded = await loadConfig(root);
   if ('line' in loaded) return loaded;
   const { config, text } = loaded;
@@ -247,5 +254,8 @@ export async function readCheckedConfig(root: string): Promise<{ config: Config;
       }
     }
   }
-  return { config, issues };
+  const where = (path: string[]): string => `${CONFIG_PATH}:${lines.get(path.join('\0')) ?? 1}`;
+  const planned = planAssets(config.assets, config.trustedSources, where);
+  issues.push(...planned.issues);
+  return { config, issues, assets: planned.plan };
 }

@@ -27,6 +27,7 @@ The config SHALL accept an assets list. Each entry SHALL become one tag in the h
 - A relative path SHALL be read relative to the tool directory, and each page SHALL get the path that reaches the same file from where that page sits.
 - The parser SHALL NOT read, fetch, or check an asset file.
 - An entry with the wrong shape SHALL be reported with its config line and ignored, and the page SHALL still be written. This includes an object with both `src` and `href`, an object with neither, and a string that is neither a web URL nor a relative path.
+- A path that holds a control character or whitespace SHALL have the wrong shape. An object with two keys that differ only in case, such as `src` and `SRC`, SHALL have the wrong shape. An entry over a size limit SHALL have the wrong shape. Entries past the list's size limit SHALL be skipped, with one report line for the list.
 - These odd entries SHALL be written with one warning line each: an attribute that the tag's standard attributes do not include, other than global, `data-*`, and `aria-*` attributes; a string entry that does not end in `.css`, `.js`, or `.mjs`; and a relative path that leaves the project root.
 - With no assets list, a page SHALL have no asset tags.
 
@@ -48,6 +49,14 @@ The config SHALL accept an assets list. Each entry SHALL become one tag in the h
 
 #### Scenario: Entry with both src and href is skipped
 - **WHEN** an asset entry is an object with both `src` and `href`
+- **THEN** the report names that config line, the page is written, and no tag comes from that entry
+
+#### Scenario: Path with whitespace or a control character is skipped
+- **WHEN** the assets list holds `assets/my theme.css`, and a string that starts with a tab and then `//cdn.example/lib.js`
+- **THEN** the report names each entry's config line, the page is written, and no tag comes from either entry
+
+#### Scenario: Keys that differ only in case are skipped
+- **WHEN** an asset entry is an object with `src` set to `assets/start.js` and `SRC` set to `https://cdn.example/lib.js`
 - **THEN** the report names that config line, the page is written, and no tag comes from that entry
 
 #### Scenario: Odd attribute is written with a warning

@@ -23,9 +23,11 @@
 - **Delivers:** `config` › «Page assets», «Trusted sources»; `parser` › «Offline build»
 - **Depends on:** nothing
 
-- [ ] 2.1 Read `assets` and write one head tag per entry, in list order, for string and object entries with their defaults.
-- [ ] 2.2 Adjust each relative asset path for the page's folder, starting from the tool directory.
-- [ ] 2.3 Report and skip entries with the wrong shape. Write odd entries with one warning line each.
-- [ ] 2.4 Read `trustedSources`, skip untrusted web assets with one warning line, and write the Content-Security-Policy for a restrictive list.
-- [ ] 2.5 Keep the build offline: never read or fetch an asset.
-- [ ] 2.6 Update `specs.md` RNF-04 and its acceptance criteria to match.
+- [x] 2.1 Read `assets` and write one head tag per entry, in list order, for string and object entries with their defaults.
+- [x] 2.2 Adjust each relative asset path for the page's folder, starting from the tool directory.
+- [x] 2.3 Report and skip entries with the wrong shape. Write odd entries with one warning line each.
+- [x] 2.4 Read `trustedSources`, skip untrusted web assets with one warning line, and write the Content-Security-Policy for a restrictive list.
+- [x] 2.5 Keep the build offline: never read or fetch an asset.
+- [x] 2.6 Update `specs.md` RNF-04 and its acceptance criteria to match.
+- [ ] 2.7 Give a path with a control character or whitespace the wrong shape. Give an object entry with two keys that differ only in case the wrong shape. Both are reported and skipped, as in `design.md` Security.
+- [ ] 2.8 Update `specs.md` RNF-04 with one sentence: the `trustedSources` filter only catches mistakes, and the Content-Security-Policy enforces origins.

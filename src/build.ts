@@ -1,4 +1,5 @@
 // `bf build`: parse a source, fix what is unambiguous in the page, and write the page, the ids, and the history.
+import type { AssetPlan } from './assets.js';
 import { fixLine, issueLine, parseDocument, type Issue } from './document.js';
 import { insideRoot, outsideLine, pagePathFor, pushOnce, readSource, writeGuarded } from './files.js';
 import { saveVersion } from './history.js';
@@ -24,6 +25,7 @@ async function buildFile(
   config: Config,
   registry: Registry,
   configIssues: Issue[],
+  assets: AssetPlan,
   newId: () => string,
 ): Promise<DetailedBuild> {
   const source = await readSource(root, file);
@@ -53,7 +55,7 @@ async function buildFile(
     ...misses.map(practiceLine),
   ];
 
-  const page = renderPage(doc, { source: file, hash: sha256(bytes), index: Object.fromEntries(draft.ids) });
+  const page = renderPage(doc, { source: file, hash: sha256(bytes), index: Object.fromEntries(draft.ids), pagePath: pagePathFor(file), assets });
   const skipped = [await writeGuarded(root, pagePathFor(file), page), ...(await saveVersion(root, file, bytes, page))];
   registry.ids = draft.ids;
   registry.replacements = draft.replacements;
@@ -69,11 +71,11 @@ export async function buildDetailed(options: BuildOptions): Promise<DetailedBuil
   const checked = await readCheckedConfig(options.root);
   if ('line' in checked) return { ok: true, report: [cleanLine(checked.line)], failing: [] };
   // The registry, the history, and the log are read and written by one command at a time.
-  const locked = (warning?: string): Promise<DetailedBuild> => buildLocked(options, files as string[], checked.config, checked.issues, warning);
+  const locked = (warning?: string): Promise<DetailedBuild> => buildLocked(options, files as string[], checked.config, checked.issues, checked.assets, warning);
   return withLock(options.root, locked, options);
 }
 
-async function buildLocked(options: BuildOptions, files: string[], config: Config, issues: Issue[], lockWarning?: string): Promise<DetailedBuild> {
+async function buildLocked(options: BuildOptions, files: string[], config: Config, issues: Issue[], assets: AssetPlan, lockWarning?: string): Promise<DetailedBuild> {
   const registry = await loadRegistry(options.root);
   const report: string[] = [];
   const failing: FailingBlock[] = [];
@@ -83,7 +85,7 @@ async function buildLocked(options: BuildOptions, files: string[], config: Confi
   let ok = true;
   for (const file of files) {
     try {
-      const result = await buildFile(options.root, file, config, registry, issues, options.newId ?? randomId);
+      const result = await buildFile(options.root, file, config, registry, issues, assets, options.newId ?? randomId);
       for (const line of result.report) {
         if (line.startsWith('W-symlink ')) pushOnce(report, line, seen);
         else report.push(line);

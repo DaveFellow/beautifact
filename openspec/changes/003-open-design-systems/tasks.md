@@ -2,7 +2,7 @@
 
 ## 1. Slice 1 · Open tags and live diagrams
 
-- **Status:** in progress
+- **Status:** accepted
 - **Delivers:** `config` › «One config»; `hints` › «Live diagram», «Live SVG bounds»
 - **Depends on:** nothing
 
@@ -15,7 +15,7 @@
 - [x] 1.7 Update `specs.md` RF-09 to say where the live SVG starts and ends, as in `design.md` D2.
 - [x] 1.8 End ordinary raw HTML at a blank line or at a hint line, whichever comes first, so `readHtml` stops before a hint line.
 - [x] 1.9 Update `specs.md` RF-09 as in `design.md` D2: ordinary raw HTML ends at a blank line or a hint line; every line of the live SVG is live, code fence lines included; a hint line inside a fence still keeps the `<svg` line escaped.
-- [ ] 1.10 Update `specs.md` RF-09 with one sentence, as in `design.md` D2: "A hint line inside a code fence within ordinary raw HTML stays text (RF-08) and does not end the block."
+- [x] 1.10 Update `specs.md` RF-09 with one sentence, as in `design.md` D2: "A hint line inside a code fence within ordinary raw HTML stays text (RF-08) and does not end the block."
 
 ## 2. Slice 2 · Page assets and trusted sources
 

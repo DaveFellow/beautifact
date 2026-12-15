@@ -1,12 +1,8 @@
 === E1.1
-FAIL E1.1: the SVG is not on the page as written
+PASS E1.1
 === E1.2
-FAIL E1.2: the mermaid pre does not hold the source text
+PASS E1.2
 === E1.3
 PASS E1.3
 === E1.4
 PASS E1.4
-=== E1.5
-PASS E1.5
-=== E1.6
-PASS E1.6

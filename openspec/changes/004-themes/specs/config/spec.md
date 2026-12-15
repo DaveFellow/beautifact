@@ -16,7 +16,7 @@
 One JSON config SHALL define the mode, the framework, the watch patterns, the page assets, the trusted sources, and the theme. The framework SHALL be absent when none is chosen.
 - `theme` SHALL name a theme folder. With no `theme`, the theme SHALL be `default`.
 - A `theme` value that does not match `^[a-z][a-z0-9-]*$` SHALL be reported with its config line, and the theme SHALL be `default`.
-- A config that still holds `types` or `practice` SHALL stay usable. Each of those keys SHALL print one warning line and SHALL NOT be read.
+- `types` and `practice` SHALL no longer be config keys. Like any other unknown key, they SHALL be ignored with no warning.
 
 #### Scenario: Theme is read from the config
 - **WHEN** the config holds `"theme": "docs"` and a build runs
@@ -28,7 +28,7 @@ One JSON config SHALL define the mode, the framework, the watch patterns, the pa
 
 #### Scenario: Old keys are ignored
 - **WHEN** the config still holds `types` and `practice`, and a build runs
-- **THEN** one warning line names each key, the page is written, and neither key changes the page
+- **THEN** the page is written, no line names either key, and neither key changes the page
 
 ### Requirement: Theme legend
 The parser SHALL generate a legend from the theme, so the agent picks a type and a variation for every block.

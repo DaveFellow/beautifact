@@ -405,7 +405,7 @@
 
 ## Return round 6 · mutation gaps
 
-- [ ] T6.8 🔵 [logic] 🔒 «Hint line in a fence inside raw HTML stays text»
+- [x] T6.8 🔵 [logic] 🔒 «Hint line in a fence inside raw HTML stays text»
   - 📥 **Input:** `docs/login.md` holds `## Login`, `<!-- bf:sec m4q1 -->` under it, and a blank line. Then come these 6 lines, with LF line endings and no blank line between them: `<div>`, `~~~`, `<!-- bf:sec x8r5 -->`, `Users sign in with email.`, `~~~`, `</div>`
   - 🎯 **Expected output:** when the page is parsed:
     - element `m4q1` holds exactly one `pre` element with the class `html`, and no `code` element, as the «Raw HTML markup» assumption says

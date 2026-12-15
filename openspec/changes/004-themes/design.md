@@ -54,10 +54,10 @@
 ### «Hints»
 
 - [ ] D8 🧭 «Closing hint»
-  - 📌 **Decision:** `<!-- /bf id -->` closes the hint with that id, and its range may hold other hints. `<!-- /bf -->` closes the hint right before it.
+  - 📌 **Decision:** closed ranges nest like HTML elements. `<!-- /bf -->` closes the nearest earlier hint that is still open. `<!-- /bf id -->` closes the hint with that id, and ends every hint still open inside it.
   - 📌 **Decision:** the skill tells the agent to write the id in the opening hint before closing by id.
-  - ❌ **Rejected:** a bare close that always matches the nearest open hint, which is ambiguous when ranges nest.
-  - 💡 **Why:** `bf identify` adds ids later, but cannot know which close belongs to which hint.
+  - ❌ **Rejected:** a bare close that only closes the hint right before it, which cannot nest.
+  - 💡 **Why:** the user wants nestable closes. Ids make a long range clear, because `bf identify` adds ids later but cannot know which close belongs to which hint.
 - [ ] D9 🧭 «Slots and variables»
   - 📌 **Decision:** `#name` sends content to `{{slot.name}}` in the parent's template. `$name:value` passes a variable. Modifiers and `|event` are removed.
   - ❌ **Rejected:** a `slot` attribute added by the build, which only works for web components.

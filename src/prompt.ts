@@ -43,8 +43,16 @@ export function failingBlocks(doc: Doc, source: string, misses: PracticeMiss[]):
   const segments = segmentsOf(doc);
   const rules = new Map<Block, string[]>();
   for (const miss of misses) rules.set(miss.block, [...(rules.get(miss.block) ?? []), miss.rule]);
+  // One pass groups each block's own lines, so many failing blocks do not each rescan every segment.
+  const owned = new Map<Block, string[]>();
+  segments.forEach((segment, at) => {
+    if (segment.owner === undefined || !rules.has(segment.owner)) return;
+    const own = owned.get(segment.owner) ?? [];
+    for (let n = segment.line; n < (segments[at + 1]?.line ?? lines.length); n += 1) own.push(lines[n] as string);
+    owned.set(segment.owner, own);
+  });
   return [...rules].map(([block, failed]) => {
-    const own = segments.flatMap((segment, at) => (segment.owner === block ? lines.slice(segment.line, segments[at + 1]?.line ?? lines.length) : []));
+    const own = owned.get(block) ?? [];
     const id = block.id !== undefined && GENERATED_ID.test(block.id) ? block.id : `line ${block.hint.line + 1}`;
     return { rules: failed, label: id, text: dataText(own.join('\n')).trimEnd() };
   });

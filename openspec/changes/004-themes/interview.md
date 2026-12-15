@@ -16,7 +16,7 @@ AI-facing. The user does not review this file.
 - `theme.html` is the mandatory page shell (WordPress-like). `{{page.content}}` once, `{{page.title}}`, `{{root}}`, `{{theme.path}}`. Theme files live in the theme's `assets/` folder and are linked from `theme.html`. No root `index.html`. No `theme.json`, `theme.css`, or `theme.js`.
 - npm: `beautifact/package.json` written by `bf init`; the user installs libraries there; `theme.html` points into `{{root}}/node_modules/…`. The build never reads `node_modules`.
 - Hint: `<!-- bf:type/variation id ^dep ~mention >builds #slot $name:value $flag $text:"a b" -->`. Modifiers and `|event` are removed. `>` stays.
-- Closing hint: `<!-- /bf id -->` closes the hint with that id (range may hold other hinted blocks). `<!-- /bf -->` closes the hint right before it (range holds no hint). Skill tells the agent to put the id in the opening hint when the range holds hints, because the build cannot add it later.
+- Closing hint: `<!-- /bf id -->` closes the hint with that id (range may hold other hinted blocks). `<!-- /bf -->` closes the nearest earlier open hint. Closes nest like HTML; a close by id also ends hints still open inside it (user: nestable, 2026-12-15). Skill tells the agent to put the id in the opening hint when the range holds hints, because the build cannot add it later.
 - Slots: hint token `#name` sends that content to `{{slot.name}}` in the parent's template, taken out of `{{body}}`. A slot-only hint `<!-- bf:#name -->` is allowed. Web component slots are written by the template with `slot="…"`.
 - Template syntax uses `{{ }}`: `{{$name}}`, `{{$name = default}}`, `{{title}}`, `{{body}}`, `{{slot.name}}`, `{{#if x}}…{{:else}}…{{/if}}` with `!x`, `{{#each items}}…{{/each}}`, `\{{` for a literal. `<script>` content is raw; `<style>` is parsed.
 - Items: label = leading bold text; else first line when the item has more lines; else empty (body = whole line). Fields merge into items; no Gherkin keyword required.
@@ -35,8 +35,8 @@ AI-facing. The user does not review this file.
 ## Assumptions
 
 - Unknown variation one edit from exactly one variation is fixed in the page (reuses the modifier near-fix); otherwise default + warning — user may change.
-- An old config with `types` or `practice` is still usable; each key prints one warning — easy to undo.
+- `types` and `practice` are ditched: ignored like any unknown key, with no warning (user, 2026-12-15).
 - Legend has no token cap; the skill's 1000-token cap counts only text outside the legend — user may change.
 - Themes skill cap 1500 tokens — internal.
 - `bf serve`: GET/HEAD only (405 otherwise), 404 outside `beautifact/` or through a symlink, no directory listing, port taken = one line + exit 1 — security baseline.
-- Slices: 1 themes and templates; 2 lists, fields, default theme; 3 slots and closing hints; 4 events; 5 agent guidance; 6 serve.
+- Slices: 1 themes and templates; 2 page shell and cleanup; 3 lists, fields, default theme; 4 slots; 5 closing hints; 6 events; 7 agent guidance; 8 serve. User asked to split big slices.

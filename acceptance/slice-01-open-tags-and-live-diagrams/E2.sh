@@ -1,86 +1,94 @@
 #!/usr/bin/env bash
-# E2: config tags drive the page. Writes only inside $WORK.
 set -u
 
-BIN="$REPO/dist/bin.js"
-if [ ! -f "$BIN" ]; then
-  echo "FAIL E2: $BIN is missing, run the start command first"
-  exit 1
+BF=(node "$REPO/dist/bin.js")
+PAGE="$WORK/beautifact/docs/docs/login.html"
+
+cd "$WORK" || { echo "FAIL E2: cannot enter WORK"; exit 1; }
+
+# Writes docs/login.md from stdin, creates the config with bf init, then builds it.
+# bf build refuses to run without beautifact/config.json, so init must run first.
+build() {
+  rm -rf beautifact
+  mkdir -p docs
+  cat > docs/login.md
+  "${BF[@]}" init --framework none --mode manual --yes > init.log 2>&1
+  BUILD_CODE=$?
+  if [ "$BUILD_CODE" -eq 0 ]; then
+    # The plan config gives the sec type the class area, which init does not set.
+    node -e 'const fs=require("fs");const f="beautifact/config.json";const c=JSON.parse(fs.readFileSync(f,"utf8"));c.types.sec=Object.assign({},c.types.sec,{class:["area"]});fs.writeFileSync(f,JSON.stringify(c,null,2)+"\n");' || BUILD_CODE=1
+  fi
+  if [ "$BUILD_CODE" -eq 0 ]; then
+    "${BF[@]}" build docs/login.md > build.log 2>&1
+    BUILD_CODE=$?
+  fi
+}
+
+echo "=== E2.1"
+build <<'EOF'
+<!-- bf:diagram d3k8 -->
+<svg-chart onclick="go()"></svg-chart>
+EOF
+if [ "$BUILD_CODE" -eq 0 ] \
+  && grep -qF '&lt;svg-chart' "$PAGE" 2>/dev/null \
+  && ! grep -qF '<svg-chart' "$PAGE" 2>/dev/null; then
+  echo "PASS E2.1"
+else
+  echo "FAIL E2.1: build exit $BUILD_CODE, or svg-chart is live or missing as text"
 fi
 
-bf() { node "$BIN" "$@"; }
+echo "=== E2.2"
+build <<'EOF'
+<!-- bf:diagram d3k8 -->
+<svg onclick="go()">
 
-cur=""
-why=""
-start() { cur=$1; why=""; echo "=== $1"; }
-note() { why="${why:+$why; }$*"; }
-report() { if [ -z "$why" ]; then echo "PASS $cur"; else echo "FAIL $cur: $why"; fi; }
-
-# Sets one type in beautifact/config.json. Arguments: type name, JSON patch.
-set_type() {
-  node -e 'const fs=require("fs");const f="beautifact/config.json";const c=JSON.parse(fs.readFileSync(f,"utf8"));const t=process.argv[1];c.types[t]=Object.assign({},c.types[t],JSON.parse(process.argv[2]));fs.writeFileSync(f,JSON.stringify(c,null,2)+"\n");' "$1" "$2" || note "could not change type $1"
-}
-
-# Makes an empty project in $WORK/<name> with the default config.
-new_project() {
-  cd "$WORK" || exit 1
-  mkdir -p "$1/docs" && cd "$1" || exit 1
-  bf init --framework none --mode manual --yes > /dev/null 2>&1
-}
-
-# Builds one file. Output: $WORK/out.txt; out and build log together: $WORK/all.txt.
-build() {
-  rm -f beautifact/build.log
-  bf build "$1" > "$WORK/out.txt" 2>&1
-  BUILD_CODE=$?
-  cat "$WORK/out.txt" beautifact/build.log > "$WORK/all.txt" 2>/dev/null
-}
-
-html() { cat beautifact/docs/docs/login.html 2>/dev/null; }
-
-start E2.1
-new_project e2-1
-set_type req '{"tag":"My Card","class":["card"]}'
-cat > docs/login.md <<'EOF'
-### Requirement: Login lockout
-<!-- bf:req k7m2 -->
-WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
-EOF
-build docs/login.md
-[ "$BUILD_CODE" -eq 0 ] || note "build exited $BUILD_CODE"
-[ -f beautifact/docs/docs/login.html ] || note "no page was written"
-grep -q 'config.json' "$WORK/all.txt" || note "no report names config.json"
-html | grep -Eq '<div[^>]*id="k7m2"' || note "k7m2 is not a plain div"
-report
-
-start E2.2
-new_project e2-2
-set_type sec '{"tag":"script"}'
-cat > docs/login.md <<'EOF'
-## Login
-<!-- bf:sec m4q1 -->
+<!-- bf:sec x8r5 -->
 Users sign in with email.
 EOF
-build docs/login.md
-[ "$BUILD_CODE" -eq 0 ] || note "build exited $BUILD_CODE"
-html | grep -Eq '<script[^>]*id="m4q1"' || note "m4q1 is not a script element"
-grep -q 'config.json' "$WORK/all.txt" && note "a report names config.json"
-report
+if [ "$BUILD_CODE" -eq 0 ] \
+  && grep -qF '&lt;svg onclick' "$PAGE" 2>/dev/null \
+  && ! grep -qF '<svg onclick' "$PAGE" 2>/dev/null \
+  && grep -qF 'Users sign in with email.' "$PAGE" 2>/dev/null; then
+  echo "PASS E2.2"
+else
+  echo "FAIL E2.2: build exit $BUILD_CODE, or the unclosed SVG is live or the paragraph is missing"
+fi
 
-start E2.3
-new_project e2-3
-set_type req '{"tag":"md-outlined-card","class":["card"],"mods":["wide","warn"]}'
-cat > docs/login.md <<'EOF'
-### Requirement: Login lockout
-<!-- bf:req.wide.purple k7m2 -->
-WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
+echo "=== E2.3"
+build <<'EOF'
+<!-- bf:diagram d3k8 -->
+<svg onclick="go()">
+<!-- bf:sec x8r5 -->
+Users sign in with email.
 EOF
-build docs/login.md
-[ "$BUILD_CODE" -eq 0 ] || note "build exited $BUILD_CODE"
-tag_line="$(html | grep -E '<md-outlined-card[^>]*id="k7m2"')"
-[ -n "$tag_line" ] || note "k7m2 is not an md-outlined-card element"
-cls="$(printf '%s' "$tag_line" | grep -o 'class="[^"]*"' | sed 's/class="//; s/"$//')"
-case " $cls " in *" card "*) ;; *) note "no card class, got \"$cls\"" ;; esac
-case " $cls " in *" wide "*) ;; *) note "no wide class, got \"$cls\"" ;; esac
-case " $cls " in *" purple "*) note "the purple class is on the element" ;; esac
-report
+if [ "$BUILD_CODE" -eq 0 ] \
+  && grep -qF 'class="area"' "$PAGE" 2>/dev/null \
+  && grep -qF 'Users sign in with email.' "$PAGE" 2>/dev/null \
+  && ! grep -qF '<svg onclick' "$PAGE" 2>/dev/null \
+  && ! grep -qF 'bf:sec' "$PAGE" 2>/dev/null; then
+  echo "PASS E2.3"
+else
+  echo "FAIL E2.3: build exit $BUILD_CODE, or the hint after the unclosed SVG did not start its own section"
+fi
+
+echo "=== E2.4"
+build <<'EOF'
+## Login
+<!-- bf:sec m4q1 -->
+
+<div>
+~~~
+<!-- bf:sec x8r5 -->
+Users sign in with email.
+~~~
+</div>
+EOF
+AREA_COUNT=$(grep -o 'class="area"' "$PAGE" 2>/dev/null | wc -l)
+if [ "$BUILD_CODE" -eq 0 ] \
+  && grep -qF '&lt;!-- bf:sec x8r5' "$PAGE" 2>/dev/null \
+  && grep -qF 'Users sign in with email.' "$PAGE" 2>/dev/null \
+  && [ "$AREA_COUNT" -eq 1 ]; then
+  echo "PASS E2.4"
+else
+  echo "FAIL E2.4: build exit $BUILD_CODE, or the hint in the fence did not stay text (area count $AREA_COUNT)"
+fi

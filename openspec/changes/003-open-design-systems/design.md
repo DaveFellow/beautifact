@@ -109,6 +109,10 @@
 - A nested hint between the `<svg` line and the first `</svg>` line does not end the live SVG (D2). It is written live, with the block that follows it.
   - A nested hint sits in a list item, or is indented 4 or more spaces.
   - This is accepted. The diagram author can already run script in the page, so a nested hint adds no new power.
+- The diagram author is often an AI agent. Script in a live SVG from agent-written Markdown is accepted under the same approval as any other diagram author.
+  - In `"mode": "auto"`, `bf hook` and `bf watch` rebuild a page on every write, with no human step.
+  - Text that reaches the agent through prompt injection can therefore write a diagram block with an SVG `<script>`. That script runs when you open the page.
+  - `"mode": "manual"` in `beautifact/config.json` is how you review a source before its page is built. A page is then built only when you, or the agent on your request, run `bf build`.
 - Mermaid turns the escaped source in `<pre class="mermaid">` into markup when the page opens.
   - The parser does not set Mermaid's `securityLevel`. The Mermaid asset you configure in slice 2 owns that choice, because each library handles its own safety.
   - Mermaid's default level, `strict`, is what keeps click callbacks and HTML labels in the source from running script.

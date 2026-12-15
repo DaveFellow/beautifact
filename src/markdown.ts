@@ -119,7 +119,7 @@ function svgOpens(text: string): boolean {
 
 /** True when `text` holds a closing `svg` tag. */
 function svgCloses(text: string): boolean {
-  return text.toLowerCase().includes(SVG_CLOSE);
+  return text.includes('<') && text.toLowerCase().includes(SVG_CLOSE);
 }
 
 /**
@@ -162,9 +162,9 @@ export function isSvgBlock(text: string): boolean {
  * Anything else stops at a blank line or at a hint line, whichever comes first, so the hint starts its own block.
  * A hint inside a fence does not end the block: the fence keeps that line as text, and the unclosed SVG stays escaped.
  */
-function readHtml(lines: Line[], at: number, closeAt: readonly number[]): [Node, number] {
+function readHtml(lines: Line[], at: number, closeAt: () => readonly number[]): [Node, number] {
   const first = lines[at] as Line;
-  const close = svgOpens(first.text) ? closeAtLine(closeAt, at) : undefined;
+  const close = svgOpens(first.text) ? closeAtLine(closeAt(), at) : undefined;
   const body: string[] = [];
   let i = at;
   let fence: string | undefined;
@@ -220,7 +220,9 @@ function readList(lines: Line[], at: number, depth: number): [Node, number] {
 
 /** Reads the lines of one container into nodes. Hint lines stay in place as `hint` nodes. */
 export function parseBlocks(lines: Line[], depth = 0): Node[] {
-  const closeAt = nextSvgClose(lines);
+  // Computed on the first SVG opener only: most containers hold none.
+  let closeAts: number[] | undefined;
+  const closeAt = (): readonly number[] => (closeAts ??= nextSvgClose(lines));
   const nodes: Node[] = [];
   let i = 0;
   while (i < lines.length) {

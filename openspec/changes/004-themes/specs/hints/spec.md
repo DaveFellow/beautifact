@@ -124,11 +124,11 @@ A hint token `#name`, with `name` matching `^[a-z][a-z0-9-]*$`, SHALL send that 
 
 ### Requirement: Closing hint
 A closing hint SHALL be `<!-- /bf -->` or `<!-- /bf id -->`, on its own line.
-- `<!-- /bf id -->` SHALL close the open hint with that id. That block SHALL cover everything from its hint to the closing hint, including other hinted blocks, which nest inside it.
-- `<!-- /bf -->` SHALL close the hint right before it, when no other hint sits between them. That block SHALL cover everything between the two.
+- Closed ranges SHALL nest to any depth. A block SHALL cover everything from its hint to its closing hint, and the hinted blocks inside it SHALL render inside it.
+- `<!-- /bf -->` SHALL close the nearest earlier hint that is still open.
+- `<!-- /bf id -->` SHALL close the open hint with that id. Every hint opened inside it and still open SHALL end there too.
 - An opening hint with no closing hint SHALL cover what «Hint types the block» says.
-- A closing hint whose id matches no open hint before it, or a bare closing hint with another hint between it and the hint before, SHALL be reported and ignored.
-- A closing hint that would cross another open range SHALL be reported and ignored.
+- A closing hint that finds no open hint to close, including a close by id whose hint has already ended, SHALL be reported and ignored.
 - The skill SHALL tell the agent to write the id in the opening hint, and the same id in the closing hint, whenever the range holds other hints.
 
 #### Scenario: Bare close covers two paragraphs
@@ -146,3 +146,11 @@ A closing hint SHALL be `<!-- /bf -->` or `<!-- /bf id -->`, on its own line.
 #### Scenario: Bare close after a nested hint
 - **WHEN** `<!-- bf:#priority -->` is followed by `<!-- bf:note -->`, a paragraph, and `<!-- /bf -->`
 - **THEN** the closing hint closes the note, and the slot hint covers only the element right after it
+
+#### Scenario: Bare closes nest
+- **WHEN** `<!-- bf:#priority -->` is followed by a paragraph, `<!-- bf:note -->`, a paragraph, `<!-- /bf -->`, a paragraph, and `<!-- /bf -->`
+- **THEN** the first closing hint closes the note, the second closes the slot, and the slot holds both paragraphs and the note
+
+#### Scenario: Close by id ends the hints inside it
+- **WHEN** `<!-- bf:#priority p1 -->` is followed by `<!-- bf:note n1 -->`, a paragraph, `<!-- /bf p1 -->`, and `<!-- /bf n1 -->`
+- **THEN** the note ends with the slot at `/bf p1`, and `/bf n1` is reported and ignored

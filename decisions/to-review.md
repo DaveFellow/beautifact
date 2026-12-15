@@ -214,10 +214,26 @@ These were taken on your standing approval, or when you asked me to decide. To c
   - 💡 **Why:** RF-09 said raw HTML ends at any hint line, and RF-08 said a hint in a fence is text. Nothing said which one wins.
   - 💡 **Why:** the scenario makes the coverage check send the planner back for an entry. This step may not edit the test plan.
   - ❌ **Rejected:** letting the hint line end the raw HTML, which changes code and lets a fence split a block. Wording only, with no scenario, which leaves the rule untested.
+- [ ] R46 🔒 «Live SVG script written by an agent» ↩️ easy to undo
+  - 📌 **Decision:** `design.md` Security now says the diagram author is often an AI agent. Live SVG script from agent-written Markdown is accepted under the same approval as D1 and D2.
+  - 📌 **Decision:** it also says that in `"mode": "auto"`, `bf hook` and `bf watch` rebuild pages with no human step. `"mode": "manual"` is how you review a source before its page is built. No code or test changed.
+  - 💡 **Why:** text that reaches the agent through prompt injection can write a diagram block with an SVG `<script>`, which runs when you open the page. The Security section did not say so.
+  - ❌ **Rejected:** making manual mode the default, or escaping live SVG built in auto mode. Both change approved behavior, code, and locked tests.
+
+## Change 003 · Slice 1 · Open tags and live diagrams
+
+- [ ] R47 ⚠️ «test corrected by the test-arbiter»
+  - 📌 **Decision:** test corrected by the test-arbiter: The hints spec «Live diagram» says a diagram SVG is written "as live markup, exactly as the source holds it, including script elements and event-handler attributes". The config spec «One config» says any tag matching `^[a-z][a-z0-9-]*$` is accepted, "including script, style, iframe, object, and embed".
+  - 💡 **Why:** taken by the agents without asking; hard to undo later, so check it.
+
+- [ ] R48 ⚠️ «spec issue settled without asking»
+  - 📌 **Decision:** spec issue settled without asking: reviewer: none
+  - 💡 **Why:** taken by the agents without asking; hard to undo later, so check it.
 
 ## Approval state
 
 - [ ] Slice 4 · Project install (R1 to R26)
 - [ ] Change 002 · Slice 1 · Gherkin shape (R27 to R28)
 - [ ] Change 002 · Slice 1 · Gherkin shape (R29 to R31)
-- [ ] Change 003 · Slice 1 · Open tags and live diagrams (R32 to R45)
+- [ ] Change 003 · Slice 1 · Open tags and live diagrams (R32 to R46)
+- [ ] Change 003 · Slice 1 · Open tags and live diagrams (R47 to R48)

@@ -4,3 +4,9 @@ Choices the AI made without asking. To change one, name its id.
 
 - D1 «Custom type with fields»: test type `check`, tag `section`, `"fields": ["given", "when", "then", "and", "but"]` — a type other than `ac` whose fields can be filled by Gherkin labels. Change it in the T2.4 test config. (change 002, slice 1)
   - Other options: `"fields": ["owner"]` (no Gherkin label could fill a field, so the scenario could not show Given and Then).
+- D2 «Mermaid markup»: `<pre class="mermaid">` holds the escaped source text directly, with no `code` element inside — Mermaid reads the element's content as its source. Change it in the diagram renderer in `src/`. (change 003, slice 1)
+  - Other options: `<pre class="mermaid"><code>…</code></pre>` (Mermaid would read the `code` tags as part of the diagram source).
+- D3 «Raw HTML markup»: escaped raw HTML is written as `<pre class="html">` holding its source lines joined by LF, with no `code` element inside — it keeps the line breaks and reads apart from a code fence. Change it in the renderer in `src/`. (change 003, slice 1)
+  - Other options: `<pre><code class="language-html">…</code></pre>` (looks the same as a code fence, so a reader cannot tell raw HTML from code); a `p` holding the text (loses the line breaks).
+- D4 «Mermaid fence classes»: the pre has class mermaid and any modifier classes on the fence — a code fence already puts its modifier classes on the pre. Change it in renderMermaid in src/render.ts. (change 003, slice 1)
+  - Other options: class mermaid only (a modifier on that fence would not show).

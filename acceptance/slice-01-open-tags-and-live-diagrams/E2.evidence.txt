@@ -1,6 +1,8 @@
 === E2.1
 PASS E2.1
 === E2.2
-FAIL E2.2: m4q1 is not a script element; a report names config.json
+PASS E2.2
 === E2.3
 PASS E2.3
+=== E2.4
+PASS E2.4

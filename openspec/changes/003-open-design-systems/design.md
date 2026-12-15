@@ -29,6 +29,10 @@
   - 📌 **Decision:** ordinary raw HTML ends at a blank line or at a hint line, whichever comes first. A hint line right after it starts its own block.
   - 📌 **Decision:** every line from the `<svg` line through the first `</svg>` line is written live, code fence lines included.
   - 📌 **Decision:** a hint line before that `</svg>` line keeps the `<svg` line escaped, even when the hint line sits inside a code fence.
+  - 📌 **Decision:** only a hint line at the SVG's own level ends that search. That is a line of the container that holds the `<svg` line, which is a hint on its own with at most 3 leading spaces.
+    - A hint after a list marker, such as `- <!-- bf:sec x8r5 -->`, is nested, and does not end the search.
+    - A hint indented 4 or more spaces is nested too, and does not end the search.
+    - A nested hint before the `</svg>` line is part of the live SVG, and is written live with it.
   - ❌ **Rejected:** a sanitized SVG, which limits the SVG. Live Mermaid output from the parser, which needs a browser at build time.
   - ❌ **Rejected:** an unclosed SVG that stays live up to the end of the file, which turns every later block into live HTML.
   - 💡 **Why:** you asked for no limits on SVG and Mermaid. Mermaid reads its source as text, so escaped text loses nothing.
@@ -101,6 +105,9 @@
 - A code fence between the `<svg` line and the first `</svg>` line is part of the live SVG, and is written live.
   - This is accepted. The diagram author can already run script in the page.
   - A hint line inside that fence still keeps the `<svg` line escaped, so a fence cannot hide a later block's hint.
+- A nested hint between the `<svg` line and the first `</svg>` line does not end the live SVG (D2). It is written live, with the block that follows it.
+  - A nested hint sits in a list item, or is indented 4 or more spaces.
+  - This is accepted. The diagram author can already run script in the page, so a nested hint adds no new power.
 - Mermaid turns the escaped source in `<pre class="mermaid">` into markup when the page opens.
   - The parser does not set Mermaid's `securityLevel`. The Mermaid asset you configure in slice 2 owns that choice, because each library handles its own safety.
   - Mermaid's default level, `strict`, is what keeps click callbacks and HTML labels in the source from running script.
@@ -115,7 +122,9 @@
 - Every attribute value from the config is escaped, so a value cannot break out of its tag.
 - An attribute name must be a valid HTML attribute name, or the entry has the wrong shape and is skipped.
 - The path and symlink rules stay as they are. They cover the files the parser reads and writes, and an asset is neither.
-- `.claude/rules/security.md` and `.claude/rules/ui.md` record this model for the security-auditor.
+- `.claude/rules/security.md` and `.claude/rules/ui.md` record the live SVG and the config assets for the security-auditor.
+  - ⚠️ **Known limit:** `security.md` does not yet list the third approved path, a `script` or `style` tag from the config. This Security section is the record of it until then. See `RUL-1` in `BACKLOG.md`.
+  - The security-auditor treats that path as approved (change 003, D1), and does not flag it.
 
 ## Assumptions
 

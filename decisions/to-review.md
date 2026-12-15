@@ -192,10 +192,25 @@ These were taken on your standing approval, or when you asked me to decide. To c
   - 📌 **Decision:** the parser does not set Mermaid's `securityLevel`. The Mermaid asset you configure in slice 2 owns that choice. Written in `design.md` Security. No code or test changed.
   - 💡 **Why:** each library handles its own safety (D1, D2). Mermaid's default level, `strict`, keeps click callbacks and HTML labels from running script.
   - ❌ **Rejected:** writing a Mermaid setting into each page, which ties the parser to one library and limits your own setup.
+- [ ] R42 🧭 «Hint line right after an unclosed SVG» ↩️ easy to undo
+  - 📌 **Decision:** the `hints` requirement «Live SVG bounds» has a new scenario, «Hint line right after an unclosed SVG». It pins task 1.8.
+  - 📌 **Decision:** `<svg onclick="go()">` in block `d3k8` is followed at once by `<!-- bf:sec x8r5 -->`, with no blank line. Block `x8r5` is a `section` outside `d3k8`, and the page has no `svg` element.
+  - 💡 **Why:** the test plan had no entry for task 1.8. A scenario makes the coverage check send the planner back for one. This step may not edit the test plan.
+  - ❌ **Rejected:** rewording «Unclosed SVG stays text» to say "no blank line". Its locked tests T5.3 and T5.5 use a blank line, so they would no longer match it.
+- [ ] R43 🔒 «`script` or `style` tag missing from `security.md`» ↩️ easy to undo
+  - 📌 **Decision:** `design.md` Security no longer says `security.md` records the whole model. It names the missing third path as a known limit, and says the auditor treats it as approved.
+  - 📌 **Decision:** `.claude/rules/security.md` is still not edited. `RUL-1` in `BACKLOG.md` holds the one-line edit.
+  - 💡 **Why:** this step may edit only planning text, as R34 already found. The false claim in `design.md` was the part it could fix.
+  - ❌ **Rejected:** editing `security.md` here, which breaks this step's limits. Leaving `design.md` as it was, so later audits flag the path again.
+- [ ] R44 🔒 «Nested hint inside a live SVG» ↩️ easy to undo
+  - 📌 **Decision:** only a hint line at the SVG's own level ends the search for `</svg>`. It is a line of the same container, a hint on its own, with at most 3 leading spaces.
+  - 📌 **Decision:** a hint in a list item, or indented 4 or more spaces, is nested. Before `</svg>`, it is written live with the SVG. Written in `design.md` D2 and Security, and in «Live SVG bounds».
+  - 💡 **Why:** the diagram author can already run script in the page, so a nested hint adds no new power. The code already reads hints this way.
+  - ❌ **Rejected:** ending the search at a nested hint too, which changes code. A nested hint belongs to its list item, not to the container that holds the SVG.
 
 ## Approval state
 
 - [ ] Slice 4 · Project install (R1 to R26)
 - [ ] Change 002 · Slice 1 · Gherkin shape (R27 to R28)
 - [ ] Change 002 · Slice 1 · Gherkin shape (R29 to R31)
-- [ ] Change 003 · Slice 1 · Open tags and live diagrams (R32 to R41)
+- [ ] Change 003 · Slice 1 · Open tags and live diagrams (R32 to R44)

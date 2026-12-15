@@ -34,7 +34,7 @@ A diagram block SHALL hold Mermaid or SVG source as written, and the parser SHAL
 ### Requirement: Live SVG bounds
 A live SVG SHALL be every line from its `<svg` line through the first `</svg>` line, fence lines included.
 - Only `<svg` followed by a space, `>`, `/`, or the line end SHALL start it.
-- A hint line, even in a fence, or the file end before `</svg>` SHALL leave the `<svg` line as escaped raw HTML.
+- A hint line at the SVG's own level, even in a fence, or the file end before `</svg>` SHALL leave the `<svg` line as escaped raw HTML.
 - Raw HTML SHALL end at a blank line or a hint line, whichever comes first.
 
 #### Scenario: Only an svg element renders live
@@ -44,3 +44,7 @@ A live SVG SHALL be every line from its `<svg` line through the first `</svg>` l
 #### Scenario: Unclosed SVG stays text
 - **WHEN** a diagram block holds the line `<svg onclick="go()">`, no line holds `</svg>`, and a hinted block follows it
 - **THEN** the page shows `<svg onclick="go()">` as text, has no live SVG from it, and the following hinted block renders as its own block
+
+#### Scenario: Hint line right after an unclosed SVG
+- **WHEN** diagram block `d3k8` holds the line `<svg onclick="go()">`, the very next line is `<!-- bf:sec x8r5 -->` with no blank line between, and `Users sign in with email.` follows the hint
+- **THEN** block `x8r5` renders as a `section` outside block `d3k8`, its text holds `Users sign in with email.`, and the page has no `svg` element

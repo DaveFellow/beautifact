@@ -237,6 +237,15 @@ The AI edits one block by its ID instead of rewriting the Markdown file. Estimat
 - ENG-1.2 The coverage check reads only the current slice's plan, so it never checks the scenario name of that entry.
 - ENG-1.3 Let the coverage check read rewritten legacy entries, and map a legacy id to a renamed scenario. Change 003 `design.md` D11 lists the first case.
 
+## Rules
+
+### RUL-1 Third approved script path in `security.md`
+
+- RUL-1.1 `.claude/rules/security.md` approves two ways for script to reach a page: a diagram SVG and config assets.
+- RUL-1.2 Change 003 approves a third: a config type or child tag of `script` or `style`. Its body is the block's rendered Markdown, which runs as script or CSS.
+- RUL-1.3 Add that path to the «Untrusted content» line of `security.md` as approved (change 003, D1). Until then, change 003 `design.md` Security records it.
+- RUL-1.4 A spec-fix step may edit only planning text, so it could not make this edit.
+
 ## Acceptance kit
 
 ### KIT-1 Fix arrow in the terminal

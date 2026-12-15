@@ -13,3 +13,5 @@ Choices the AI made without asking. To change one, name its id.
   - Other options: `'self'` only (relative assets fail from disk in Chromium).
 - D6 «Tag order in the head»: the policy comes first, then the asset tags in list order, after the page title and meta tags — a policy only covers what comes after it. Change it in the page writer in `src/`. (change 003)
 - D7 «Mermaid fence only»: inside a diagram block, only a code fence whose language is `mermaid` goes into `<pre class="mermaid">`; other content renders as it does elsewhere — the fence is how Mermaid source is marked in Markdown. Change it in the diagram renderer in `src/`. (change 003)
+- D8 «Old config keys»: a config that still holds `types` or `practice` stays usable, and each key prints one warning line — an existing project keeps building after the upgrade. Change it in the config reader in `src/`. (change 004)
+  - Other options: treat the config as unusable (every old project stops building until edited).

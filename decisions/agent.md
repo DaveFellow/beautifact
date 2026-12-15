@@ -27,3 +27,6 @@ Choices the AI made without asking. To change one, name its id.
 - D23 «Skill hint rule»: the two legend lines `Hint, on its own line: <!-- bf:type/variant.mod id|event ^depends ~mentions >builds -->` and `A heading takes a hint only as the first line right under it; that hint types the section with its heading.` — short lines that state the hint shape and the heading rule. Change it in the legend lines in `src/config.ts`. (change 001, slice 4)
 - D24 «Denied lock retry»: 500 ms of continuous permission denial before a command runs without a lock — covers a momentary Windows denial and stays under the 1 s hook cap. Change it in src/lock.ts (`DENIED_MS`). (change 001, slice 4)
   - Other options: no retry (ids can be lost); retry forever (a read-only folder would hang the build).
+- D25 «Legend has no cap»: the theme legend has no token cap, and the main skill's 1000-token cap counts only the text outside the legend — you chose to list every variation with its description. Change it in the skill writer in `src/`. (change 004)
+  - Other options: keep the 400-token legend cap (cuts descriptions off for a large theme).
+- D26 «Themes skill cap»: the `beautifact-themes` skill is at most 1500 tokens — it is fixed text that explains the whole template language. Change it in the themes skill writer in `src/`. (change 004)

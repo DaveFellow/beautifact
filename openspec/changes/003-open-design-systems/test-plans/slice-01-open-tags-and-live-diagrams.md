@@ -3,7 +3,7 @@
 ## What to check
 - T1.4, T1.5, and T2.1–T2.3 reverse locked tests from change 001, slice 2. These are T4.6, T4.8, T18.1, T18.2, T18.3, and case 1 of T35.36. `proposal.md` approves that change.
 - T2.2 expects script in a diagram SVG to be written live, as the Security section of `design.md` allows.
-- T2.4–T2.6 assume `<pre class="mermaid">` holds the source text directly, with no `code` element. T3.6 pins `decisions/config.md` D7: only a `mermaid` fence becomes that `pre`.
+- T2.4–T2.6 assume `<pre class="mermaid">` holds the source text directly, with no `code` element. T3.6 pins `decisions/config.md` D7: only a `mermaid` fence becomes that `pre`. T6.8 assumes escaped raw HTML is written as `<pre class="html">`, with no `code` element.
 - T4.1–T5.5 pin «Live SVG bounds». T5.2 expects the line after the `</svg>` line to stay text. T5.5 expects a `</svg>` after a hint line not to close the SVG.
 - T6.1–T6.7 are new. A hint line ends raw HTML even with no blank line before it, but T6.7 expects a hint line inside a fence in raw HTML to stay text. Fence lines and nested hints inside a live SVG are written live, as `design.md` D2 says.
 
@@ -368,7 +368,7 @@
     - the page has no element `x8r5`
     - block `d3k8` holds no `li` element
 
-- [ ] T6.7 🔵 [logic] 🔒 «Hint line in a fence inside raw HTML stays text»
+- [x] T6.7 🔵 [logic] 🔒 «Hint line in a fence inside raw HTML stays text»
   - 📥 **Input:** `docs/login.md` holds `## Login`, `<!-- bf:sec m4q1 -->` under it, and a blank line. Then come these 6 lines, with LF line endings and no blank line between them. One case per build:
     - `<div>`
     - a fence line: `~~~` in case 1, three backticks in case 2
@@ -384,6 +384,7 @@
 
 ## Assumptions
 - [hints] «Mermaid markup»: `<pre class="mermaid">` holds the escaped source text directly, with no `code` element inside — Mermaid reads the element's content as its source. Change it in the diagram renderer in `src/`. Other options: `<pre class="mermaid"><code>…</code></pre>` (Mermaid would read the `code` tags as part of the diagram source).
+- [hints] «Raw HTML markup»: escaped raw HTML is written as `<pre class="html">` holding its source lines joined by LF, with no `code` element inside — it keeps the line breaks and reads apart from a code fence. Change it in the renderer in `src/`. Other options: `<pre><code class="language-html">…</code></pre>` (looks the same as a code fence, so a reader cannot tell raw HTML from code); a `p` holding the text (loses the line breaks).
 
 ## Return round 3 · mutation gaps
 
@@ -401,6 +402,15 @@
     - block `d3k8` holds exactly one `pre` element, and its classes are `mermaid` and `wide`
     - that `pre` has no child element
     - its text is `graph TD; A-->B`, after removing at most one final line break
+
+## Return round 6 · mutation gaps
+
+- [ ] T6.8 🔵 [logic] 🔒 «Hint line in a fence inside raw HTML stays text»
+  - 📥 **Input:** `docs/login.md` holds `## Login`, `<!-- bf:sec m4q1 -->` under it, and a blank line. Then come these 6 lines, with LF line endings and no blank line between them: `<div>`, `~~~`, `<!-- bf:sec x8r5 -->`, `Users sign in with email.`, `~~~`, `</div>`
+  - 🎯 **Expected output:** when the page is parsed:
+    - element `m4q1` holds exactly one `pre` element with the class `html`, and no `code` element, as the «Raw HTML markup» assumption says
+    - the text of that `pre` is those 6 lines joined by LF
+    - the page has no element `x8r5`
 
 ## Summary
 - [ ] 1. «Config tags» (6 tests)

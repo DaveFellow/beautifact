@@ -1,0 +1,96 @@
+# Design
+
+## What to check
+
+- D1 and D2: themes replace the config `types`, and the build only reads theme files as text.
+- D5: the `{{ }}` template language and its escaping rules.
+- D8: closing hints, and why the agent must write the id first.
+- D10: `bf serve`, and the eslint exception you approved.
+- D12: the locked tests this change rewrites.
+
+## Context
+
+- The stack, layers, and allowed dependencies stay as `CLAUDE.md` and `.claude/rules/` set them.
+- This change depends on change 003. It keeps `assets`, `trustedSources`, and the live diagram from 003.
+- There is no design file.
+
+## Decisions
+
+### «Themes»
+
+- [ ] D1 🧭 «Theme folders replace types»
+  - 📌 **Decision:** `beautifact/themes/<theme>/<type>/<variation>.html`. The folder is the type, and the file name is the variation. `config.json` names the theme.
+  - ❌ **Rejected:** an `elements` property in a JS or TS config, which runs project code and needs Node 22.18 to read TS. JSX, which needs a new runtime dependency.
+  - 💡 **Why:** HTML files are easy to edit, need no escaping, and the agent opens only the template it needs.
+- [ ] D2 🧭 «Theme files are text»
+  - 📌 **Decision:** the build reads theme files and never runs them. Theme scripts run only in the browser.
+  - ❌ **Rejected:** a config that exports functions.
+  - 💡 **Why:** a build runs no project code, so `npm run verify` keeps its ban on `eval` and `Function`.
+- [ ] D3 🧭 «Default variation is the fallback»
+  - 📌 **Decision:** `default.html` is used for a hint with no variation, for an unknown variation, and for a broken one. Its metadata holds the type's description. With no `default.html`, the block is a plain `div`.
+  - ❌ **Rejected:** the first file in alphabetical order, which changes when a file is added.
+  - 💡 **Why:** one fixed name is easy to find, and a typo never loses content.
+- [ ] D4 🧭 «Mandatory page shell»
+  - 📌 **Decision:** `theme.html` is required, as a WordPress theme requires its main file. It holds `{{page.content}}` once, and links the theme's `assets/` files through `{{theme.path}}` and npm files through `{{root}}`.
+  - ❌ **Rejected:** `theme.json`, `theme.css`, and `theme.js` loaded by name, which limits what a theme can put in its head. A root `index.html`, which static pages do not need.
+  - 💡 **Why:** each theme controls its own head and layout, and the build picks the theme at build time.
+
+### «Templates»
+
+- [ ] D5 🧭 «Template language»
+  - 📌 **Decision:** `{{ }}` placeholders: variables, `title`, `body`, slots, `{{#if}}` with `{{:else}}` and `!`, and `{{#each items}}`. `\{{` writes a literal. Script content is raw.
+  - 📌 **Decision:** each placeholder is escaped for its position. HTML content becomes plain text inside an attribute. Only `{{#if}}` may sit inside a tag outside a value.
+  - ❌ **Rejected:** single braces, which collide with CSS, JSON, and JavaScript. Raw `<style>`, which blocks `--accent: {{$color}}`.
+  - 💡 **Why:** `{{ }}` is what Mustache, Handlebars, Vue, and Angular use. Escaping by position keeps hint text from breaking the markup.
+- [ ] D6 🧭 «Items replace fields»
+  - 📌 **Decision:** an item's label is its leading bold text, or else the first line of a longer item. `{{items.when}}` finds an item by name. The type's `fields` list goes away.
+  - ❌ **Rejected:** a separate `{{#each fields}}` loop, which repeats the item loop.
+  - 💡 **Why:** Gherkin steps and other labeled lists use one rule, and no keyword list is needed.
+- [ ] D7 🧭 «One root element»
+  - 📌 **Decision:** the build adds `id`, `data-type`, `data-variant`, the route, and the citation attributes to the template's root. The hidden citation links are dropped.
+  - ❌ **Rejected:** hidden `<a data-ref>` children, which land in a web component's slots.
+  - 💡 **Why:** the build always knows where its hooks go, and templates cannot forget them.
+
+### «Hints»
+
+- [ ] D8 🧭 «Closing hint»
+  - 📌 **Decision:** `<!-- /bf id -->` closes the hint with that id, and its range may hold other hints. `<!-- /bf -->` closes the hint right before it.
+  - 📌 **Decision:** the skill tells the agent to write the id in the opening hint before closing by id.
+  - ❌ **Rejected:** a bare close that always matches the nearest open hint, which is ambiguous when ranges nest.
+  - 💡 **Why:** `bf identify` adds ids later, but cannot know which close belongs to which hint.
+- [ ] D9 🧭 «Slots and variables»
+  - 📌 **Decision:** `#name` sends content to `{{slot.name}}` in the parent's template. `$name:value` passes a variable. Modifiers and `|event` are removed.
+  - ❌ **Rejected:** a `slot` attribute added by the build, which only works for web components.
+  - 💡 **Why:** a beautifact slot works for plain HTML and for web components, and the template decides the web component slot.
+
+### «Events and serving»
+
+- [ ] D10 🧭 «Local server»
+  - 📌 **Decision:** `bf serve` serves `beautifact/` on `127.0.0.1:9562` with `--port`. `src/serve.ts` is the only file that may import `node:http`, and only `src/cli.ts` imports it. You approved that change to the locked `eslint.config.js`. It is already made.
+  - ❌ **Rejected:** dropping the network rule for all of `src/`, which lets the parser call out.
+  - 💡 **Why:** Chrome does not load local module scripts into a page opened from disk. A local server fixes that, and the parser stays offline.
+- [ ] D11 🧭 «Event delegation»
+  - 📌 **Decision:** `on:click="name"` becomes `data-on-click="name"`. One built-in script per page listens on the document and calls handlers that theme scripts register with `beautifact.on`.
+  - ❌ **Rejected:** inline `onclick` calls to global functions. One `addEventListener` per element written by the build.
+  - 💡 **Why:** each handler exists once per page, nested blocks work, and handlers get values through `data-` attributes instead of JavaScript built from hint text.
+
+### «Tests»
+
+- [ ] D12 🧭 «Locked tests that change»
+  - 📌 **Decision:** this change rewrites the locked tests for modifiers, variant events, the near-modifier fix, practice checks and prompts, the `types` config and its tag rules, the hidden citation links, the legend, and the generated skill.
+  - 💡 **Why:** you approved the new behavior, so the tests follow it, as in changes 002 and 003.
+
+## Security
+
+- **Theme files:** the build reads them as text, skips symlinks, and never runs them. A theme can add any script to the page. That follows the trust model of change 003: you choose your theme and its libraries.
+- **Hint values:** every variable is escaped for the place where it lands. A handler gets values through `data-` attributes, never from JavaScript built from hint text.
+- **Server:** it listens on `127.0.0.1` only, answers `GET` and `HEAD`, refuses paths outside `beautifact/` and through symlinks, lists no folders, and writes nothing.
+- **Read guard:** the agent may read `beautifact/themes/` only. Pages, history, and the id registry stay denied.
+
+## Summary
+
+- [ ] «Themes»
+- [ ] «Templates»
+- [ ] «Hints»
+- [ ] «Events and serving»
+- [ ] «Tests»

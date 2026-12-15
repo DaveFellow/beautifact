@@ -9,11 +9,13 @@ Not in v1. Moved from `specs.md`. UI items are in `UI-BACKLOG.md`. Decided behav
 - A type can add field labels beside Given, When, Then, And, and But, and can leave any of those five out.
 - The kit terminal prints the fix arrow as `→`, or `->` when `→` cannot be shown. A69–A72 keep the caret form.
 - A named check in `beautifact/config.json` can be turned off. Unnamed checks stay as they are in v1.
-- **Top priority:** full web components config support, even if it means redesigning the config, the hint grammar, or the renderer.
+- **Top priority:** full web components support is planned in change `004-themes`.
 
 ## Top priority
 
 ### TP-1 Full web components config support
+
+**Dropped:** replaced by change `004-themes`, where theme templates render every block.
 
 `beautifact/config.json` must support any third-party web component library (for example Web Awesome), with no library built into the tool. Redesign the config, the hint grammar, or the renderer if needed. This is the next change after `001-beautifact-v1` is archived.
 
@@ -152,6 +154,8 @@ Not decided, noted when this was added:
 - SET-2.3 A `diagram` block's SVG is written as live markup. Today [RF-09](specs.md#L98) writes it as escaped text, so a `<script>` element and an `onclick` attribute from the Markdown never run.
 
 ### SET-3 Remove the practice property
+
+**Taken by change `004-themes`.**
 
 Remove `practice` from `beautifact/config.json` and the behavior it turns on. A config that still has the key stays usable. The build ignores that key.
 

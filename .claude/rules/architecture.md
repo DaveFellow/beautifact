@@ -50,6 +50,7 @@ Anything not listed here: **stop and ask before adding it.**
 `eslint.config.js` and `.dependency-cruiser.cjs` own the exact rules. Code in `src/` meets them up front:
 
 - No import of a network module, and no `fetch`, `XMLHttpRequest`, `WebSocket`, or `EventSource`.
+  - One exception: `src/serve.ts` may import `node:http` so that `bf serve` can listen for local requests. Only `src/cli.ts` may import `src/serve.ts`, so the parser stays offline.
 - No `eval` and no `Function` constructor.
 - No import cycle, no import from `tests/`, and no import of a `devDependencies` package.
 - No secret in any file.

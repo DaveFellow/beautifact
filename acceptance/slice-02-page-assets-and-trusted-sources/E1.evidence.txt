@@ -1,5 +1,5 @@
 === E1.1
-FAIL E1.1: exit 0, tags: <link rel="stylesheet" href="https://cdn.example/theme.css"> <script type="module" src="https://cdn.example/lib.js"> <script type="application/json" id="bf-index"> 
+PASS E1.1
 === E1.2
 PASS E1.2
 === E1.3
@@ -9,11 +9,11 @@ PASS E1.4
 === E1.5
 PASS E1.5
 === E1.6
-FAIL E1.6: tags: <link rel="stylesheet" href="https://cdn.example/theme.css"> <script type="module" src="https://cdn.example/lib.js"> <script type="application/json" id="bf-index"> , output: E-asset-shape assets beautifact/config.json:12 entry has both src and href, so it is skipped E-missing-hint "Login" heading has no bf hint, so it stays untyped 
+PASS E1.6
 === E1.7
-FAIL E1.7: output: E-asset-shape assets beautifact/config.json:12 entry is neither a web URL nor a relative path, so it is skipped E-asset-shape assets beautifact/config.json:12 entry is neither a web URL nor a relative path, so it is skipped E-missing-hint "Login" heading has no bf hint, so it stays untyped 
+PASS E1.7
 === E1.8
-FAIL E1.8: tags: <link rel="stylesheet" href="https://cdn.example/theme.css"> <script type="module" src="https://cdn.example/app.js"> <script type="application/json" id="bf-index"> 
+PASS E1.8
 === E1.9
 PASS E1.9
 === E1.10
@@ -29,9 +29,9 @@ PASS E1.14
 === E1.15
 PASS E1.15
 === E1.16
-FAIL E1.16: output: W-trusted-sources trustedSources beautifact/config.json:12 "https://cdn.jsdelivr.net" is not a list, so every source is trusted E-missing-hint "Login" heading has no bf hint, so it stays untyped 
+PASS E1.16
 === E1.17
-FAIL E1.17: tags: 1001, output: E-assets assets beautifact/config.json:12 holds more than 1000 entries, so the rest are ignored E-missing-hint "Login" heading has no bf hint, so it stays untyped 
+PASS E1.17
 === E1.18
 PASS E1.18
 === E1.19

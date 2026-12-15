@@ -2,9 +2,9 @@
 
 ## What to check
 - W1.1 «Page opens from disk»: the page shows its text with Wi-Fi off.
+- W1.2 «Page opens from disk»: the card hook is visible with Wi-Fi still off.
 - E1.6 «Entry with both src and href is skipped»: the bad entry is reported and dropped.
 - E1.13 «Untrusted asset is skipped»: the CDN asset is skipped and one warning names it.
-- E1.14 «Restrictive list becomes a policy»: the page gets one Content-Security-Policy.
 - E1.17 «Size limits»: only the first 1000 entries are written.
 
 ## Start
@@ -52,7 +52,7 @@ node "E:\Documents\Software Development\AI\beautifact-new\dist\bin.js"
   - 👀 **You should see:** the page is not blank, and the hook on the card is visible.
 
 ## Already proven by tests
-These scenarios have passing tests. The evidence walk E1 below also runs them on the built tool.
+These scenarios have passing tests. The evidence walks below also run them on the built tool.
 - «String entries load a library»: T1.1, T1.2, T1.3, T1.4
 - «Object entry keeps its keys»: T2.1, T2.2, T2.4, T2.5, T11.1
 - «Object entry fills a missing default»: T2.3
@@ -78,10 +78,10 @@ These scenarios have passing tests. The evidence walk E1 below also runs them on
 
 ### E1 «Page assets, trusted sources, and offline build» — `acceptance/slice-02-page-assets-and-trusted-sources/E1.sh`
 - 🧰 **Setup, once:** the script writes its own sources and configs in a throwaway folder. It runs the built tool there and reads the pages it writes.
-- ❌ E1.1 «String entries load a library» — tests T1.1, T1.4
+- ✅ E1.1 «String entries load a library» — tests T1.1, T1.4
   - 👉 **Ran:** `bash acceptance/slice-02-page-assets-and-trusted-sources/E1.sh`
   - 👀 **Should see:** `PASS E1.1`. The head holds a stylesheet link, then a module script.
-  - 📄 **Got:** does not match: exit 0, tags: <link rel="stylesheet" href="https://cdn.example/theme.css"> <script type="module" src="https://cdn.example/lib.js"> <script type="application/json" id="bf-index">
+  - 📄 **Got:** matches
     ```text
     (no output)
     ```
@@ -109,21 +109,21 @@ These scenarios have passing tests. The evidence walk E1 below also runs them on
     ```text
     (no output)
     ```
-- ❌ E1.6 «Entry with both src and href is skipped» — tests T4.1, T9.4
+- ✅ E1.6 «Entry with both src and href is skipped» — tests T4.1, T9.4
   - 👀 **Should see:** `PASS E1.6`. The config line is reported, and no tag comes from that entry.
-  - 📄 **Got:** does not match: tags: <link rel="stylesheet" href="https://cdn.example/theme.css"> <script type="module" src="https://cdn.example/lib.js"> <script type="application/json" id="bf-index"> , output: E-asset-shape assets beautifact/config.json:12 entry has both src and href, so it is skipped E-missing-hint "Login" heading has no bf hint, so it stays untyped
+  - 📄 **Got:** matches
     ```text
     (no output)
     ```
-- ❌ E1.7 «Path with whitespace or a control character is skipped» — tests T8.1, T8.2
+- ✅ E1.7 «Path with whitespace or a control character is skipped» — tests T8.1, T8.2
   - 👀 **Should see:** `PASS E1.7`. Two config lines are reported. Only `theme.css` and `app.js` are written.
-  - 📄 **Got:** does not match: output: E-asset-shape assets beautifact/config.json:12 entry is neither a web URL nor a relative path, so it is skipped E-asset-shape assets beautifact/config.json:12 entry is neither a web URL nor a relative path, so it is skipped E-missing-hint "Login" heading has no bf hint, so it stays untyped
+  - 📄 **Got:** matches
     ```text
     (no output)
     ```
-- ❌ E1.8 «Keys that differ only in case are skipped» — tests T8.5, T8.6
+- ✅ E1.8 «Keys that differ only in case are skipped» — tests T8.5, T8.6
   - 👀 **Should see:** `PASS E1.8`. The config line is reported, and only the two valid assets are written.
-  - 📄 **Got:** does not match: tags: <link rel="stylesheet" href="https://cdn.example/theme.css"> <script type="module" src="https://cdn.example/app.js"> <script type="application/json" id="bf-index">
+  - 📄 **Got:** matches
     ```text
     (no output)
     ```
@@ -169,15 +169,15 @@ These scenarios have passing tests. The evidence walk E1 below also runs them on
     ```text
     (no output)
     ```
-- ❌ E1.16 «Trusted sources that is not a list» — tests T5.6, T5.7, T11.5
+- ✅ E1.16 «Trusted sources that is not a list» — tests T5.6, T5.7, T11.5
   - 👀 **Should see:** `PASS E1.16`. One `W-` line names the trusted sources value, and both assets are written.
-  - 📄 **Got:** does not match: output: W-trusted-sources trustedSources beautifact/config.json:12 "https://cdn.jsdelivr.net" is not a list, so every source is trusted E-missing-hint "Login" heading has no bf hint, so it stays untyped
+  - 📄 **Got:** matches
     ```text
     (no output)
     ```
-- ❌ E1.17 «Size limits» — tests T9.1
+- ✅ E1.17 «Size limits» — tests T9.1
   - 👀 **Should see:** `PASS E1.17`. Exactly 1000 tags are written, and the 1001st is not.
-  - 📄 **Got:** does not match: tags: 1001, output: E-assets assets beautifact/config.json:12 holds more than 1000 entries, so the rest are ignored E-missing-hint "Login" heading has no bf hint, so it stays untyped
+  - 📄 **Got:** matches
     ```text
     (no output)
     ```
@@ -201,6 +201,129 @@ These scenarios have passing tests. The evidence walk E1 below also runs them on
     ```
 - 🔁 **Rerun it yourself:** `REPO="$PWD" WORK="$(mktemp -d)" bash acceptance/slice-02-page-assets-and-trusted-sources/E1.sh`
 
+### E2 «Relative asset paths» — `acceptance/slice-02-page-assets-and-trusted-sources/E2.sh`
+- 🧰 **Setup, once:** the script writes its own pages and configs in a throwaway folder and runs the built tool there.
+- ✅ E2.1 «Relative path is adjusted per page» — tests T3.1, T3.2
+  - 👀 **Should see:** `PASS E2.1`. Each page reaches `assets/start.js` through its own relative path.
+  - 📄 **Got:** matches
+    ```text
+    (no output)
+    ```
+- ✅ E2.2 «Path outside the project is written with a warning» — tests T3.3, T11.2
+  - 👀 **Should see:** `PASS E2.2`. The link is `../../../../shared/theme.css`, and the warning names `../../shared/theme.css`.
+  - 📄 **Got:** matches
+    ```text
+    (no output)
+    ```
+- ⏳ E2.2b «Path outside the project is written with a warning» — tests T3.4
+  - 👀 **Should see:** `PASS E2.2b`. `../theme.css` is written as `../../../theme.css`, with no extra output.
+  - 📄 **Got:** matches
+    ```text
+    (no output)
+    ```
+- ✅ E2.3 «Relative path never becomes a scheme URL» — tests T3.7
+  - 👀 **Should see:** `PASS E2.3`. The path starts with `./` when its first segment holds `:`.
+  - 📄 **Got:** matches
+    ```text
+    (no output)
+    ```
+- ✅ E2.4 «History page reaches the same asset» — tests T10.2, T10.3
+  - 👀 **Should see:** `PASS E2.4`. The docs page and the history page each hold their own relative path.
+  - 📄 **Got:** matches
+    ```text
+    (no output)
+    ```
+- 🔁 **Rerun it yourself:** `REPO="$PWD" WORK="$(mktemp -d)" bash acceptance/slice-02-page-assets-and-trusted-sources/E2.sh`
+
+### E3 «Skipped entries, odd entries, and offline build» — `acceptance/slice-02-page-assets-and-trusted-sources/E3.sh`
+- 🧰 **Setup, once:** the script writes its own sources and configs in a throwaway folder and runs the built tool there.
+- ✅ E3.1 «Entry with both src and href is skipped» — tests T4.2
+  - 👀 **Should see:** `PASS E3.1`. The bad object is skipped with one config report line.
+  - 📄 **Got:** matches
+    ```text
+    (no output)
+    ```
+- ✅ E3.2 «Path with whitespace or a control character is skipped» — tests T8.2
+  - 👀 **Should see:** `PASS E3.2`. The bad path is not written, and both report lines are present.
+  - 📄 **Got:** matches
+    ```text
+    (no output)
+    ```
+- ✅ E3.3 «Keys that differ only in case are skipped» — tests T8.7
+  - 👀 **Should see:** `PASS E3.3`. The case-only duplicate is not written, and a config report line names it.
+  - 📄 **Got:** matches
+    ```text
+    (no output)
+    ```
+- ✅ E3.4 «Odd file ending is written with a warning» — tests T4.7
+  - 👀 **Should see:** `PASS E3.4`. The asset is written, and the warning suggests an object entry.
+  - 📄 **Got:** matches
+    ```text
+    (no output)
+    ```
+- ✅ E3.5 «Protocol-relative link stays text» — tests T7.5
+  - 👀 **Should see:** `PASS E3.5`. No `//` link is written, and one warning names `//host/path`.
+  - 📄 **Got:** matches
+    ```text
+    (no output)
+    ```
+- ✅ E3.6 «String entries load a library» — tests T1.1
+  - 👀 **Should see:** `PASS E3.6`. The build succeeds, and the script tag for the URL is present.
+  - 📄 **Got:** matches
+    ```text
+    (no output)
+    ```
+- ⏳ E3.6b «Assets are not fetched by the build» — tests T7.2
+  - 👀 **Should see:** `PASS E3.6b`. The page is byte-identical with and without the asset files.
+  - 📄 **Got:** matches
+    ```text
+    (no output)
+    ```
+- ✅ E3.7 «A URL inside a diagram is not fetched» — tests T7.3
+  - 👀 **Should see:** `PASS E3.7`. The diagram image URL is in the page, and the build succeeds.
+  - 📄 **Got:** matches
+    ```text
+    (no output)
+    ```
+- 🔁 **Rerun it yourself:** `REPO="$PWD" WORK="$(mktemp -d)" bash acceptance/slice-02-page-assets-and-trusted-sources/E3.sh`
+
+### E4 «Trusted sources and policy» — `acceptance/slice-02-page-assets-and-trusted-sources/E4.sh`
+- 🧰 **Setup, once:** the script writes its own configs in a throwaway folder and runs the built tool there.
+- ✅ E4.1 «Default trusts every source» — tests T5.2
+  - 👀 **Should see:** `PASS E4.1`. The asset is written, and the page has no policy.
+  - 📄 **Got:** matches
+    ```text
+    (no output)
+    ```
+- ✅ E4.2 «Untrusted asset is skipped» — tests T5.4
+  - 👀 **Should see:** `PASS E4.2`. The untrusted asset is not written, and one warning names it.
+  - 📄 **Got:** matches
+    ```text
+    (no output)
+    ```
+- ✅ E4.3 «Relative asset is always trusted» — tests T5.5
+  - 👀 **Should see:** `PASS E4.3`. The relative asset is written, with no warning.
+  - 📄 **Got:** matches
+    ```text
+    (no output)
+    ```
+- ✅ E4.4 «Trusted sources that is not a list» — tests T5.7
+  - 👀 **Should see:** `PASS E4.4`. One `W-` line is written, and no policy is written.
+  - 📄 **Got:** matches
+    ```text
+    (no output)
+    ```
+- ✅ E4.5 «Restrictive list becomes a policy» — tests T6.6
+  - 👀 **Should see:** `PASS E4.5`. The policy exists, and it allows the trusted origin.
+  - 📄 **Got:** matches
+    ```text
+    (no output)
+    ```
+- 🔁 **Rerun it yourself:** `REPO="$PWD" WORK="$(mktemp -d)" bash acceptance/slice-02-page-assets-and-trusted-sources/E4.sh`
+
 ## Summary
 - [ ] W1 «Open a built page from disk» (2 checks)
 - [ ] E1 «Page assets, trusted sources, and offline build» (20 checks)
+- [ ] E2 «Relative asset paths» (5 checks)
+- [ ] E3 «Skipped entries, odd entries, and offline build» (9 checks)
+- [ ] E4 «Trusted sources and policy» (5 checks)

@@ -1,15 +1,15 @@
 === E3.1
-FAIL E3.1: the bad object was not skipped with one config report line
+PASS E3.1
 === E3.2
-FAIL E3.2: a bad path was written, or the two report lines are missing
+PASS E3.2
 === E3.3
-FAIL E3.3: the case-only duplicate was written, or no config report line
+PASS E3.3
 === E3.4
-FAIL E3.4: the asset was not written, or the warning does not suggest an object entry
+PASS E3.4
 === E3.5
 PASS E3.5
 === E3.6
-FAIL E3.6: the build failed or the script tag for the URL is missing
+PASS E3.6
 === E3.6b
 PASS E3.6b
 === E3.7

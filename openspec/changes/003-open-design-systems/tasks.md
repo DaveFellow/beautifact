@@ -19,7 +19,7 @@
 
 ## 2. Slice 2 · Page assets and trusted sources
 
-- **Status:** in progress
+- **Status:** accepted
 - **Delivers:** `config` › «Page assets», «Trusted sources»; `parser` › «Offline build»
 - **Depends on:** nothing
 

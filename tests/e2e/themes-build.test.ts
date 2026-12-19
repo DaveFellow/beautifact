@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { attr, contains, textOf } from '../support/html.js';
+import { attr, contains, parseHtml, textOf } from '../support/html.js';
 import {
   SPEC,
   byTag,
@@ -59,7 +59,8 @@ Nested.
     expect(run.status).toBe(0);
     expect(run.stderr).toBe('');
     expect(project.bytes(SPEC)).toEqual(before);
-    const card = withId(html, 'k5my');
+    const doc = parseHtml(html);
+    const card = withId(doc, 'k5my');
     expect(card.tag).toBe('bf-card');
     expect(attr(card, 'class')).toBe('item');
     expectTyped(card, 'req', 'card');
@@ -68,20 +69,20 @@ Nested.
     expect(attr(card, 'data-mentions')).toBe('m9z0');
     expect(attr(card, 'data-builds')).toBe('a1b2');
     expect(textOf(only(childTag(card, 'h3'), 'h3'))).toBe('Target');
-    const child = withId(html, 'c3d4');
+    const child = withId(doc, 'c3d4');
     expect(child.tag).toBe('bf-req');
     expectTyped(child, 'req', 'default');
     expect(child.attrs.has('data-route')).toBe(false);
     expect(contains(card, child)).toBe(true);
     expect(textOf(only(childTag(child, 'p'), 'p'))).toBe('Nested.');
-    const base = withId(html, 'a1b2');
+    const base = withId(doc, 'a1b2');
     expect(base.tag).toBe('bf-req');
     expectTyped(base, 'req', 'default');
-    const ref = withId(html, 'm9z0');
+    const ref = withId(doc, 'm9z0');
     expect(ref.tag).toBe('bf-req');
     expectTyped(ref, 'req', 'default');
     expect(html).not.toContain('data-ref');
-    expect(byTag(html, 'a').filter((element) => element.attrs.has('data-ref'))).toEqual([]);
+    expect(byTag(doc, 'a').filter((element) => element.attrs.has('data-ref'))).toEqual([]);
   });
 
   it('004-S01-T8.1 «Broken variation falls back»', () => {

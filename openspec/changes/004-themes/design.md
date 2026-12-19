@@ -85,6 +85,8 @@
 
 - **Theme files:** the build reads them as text, skips symlinks, and never runs them. A theme can add any script to the page. That follows the trust model of change 003: you choose your theme and its libraries.
 - **Hint values:** every variable is escaped for the place where it lands. A handler gets values through `data-` attributes, never from JavaScript built from hint text.
+  - Placeholders inside inline `on*` attributes (`/^on[a-z]+$/i`, excluding delegated `on:<event>`) and `srcdoc` are template errors. Placeholders at the start of URL attributes (`href`, `src`, `action`, `formaction`, `xlink:href`, `data`, `poster`) allow only `#`, `http(s)://`, empty, or relative paths without interior ASCII tabs or newlines.
+  - ⚠️ **Known limit:** HTML escaping inside `<style>` elements and `style` attributes leaves CSS syntax (`;`, `{`, `}`, `url(...)`) intact. Untrusted hint values interpolated directly into CSS can inject CSS rules or external URLs when `trustedSources` is `["*"]`. Prefer `data-*` attributes with static CSS selectors over raw variable interpolation in CSS. See `THM-1` in `BACKLOG.md`.
 - **Server:** it listens on `127.0.0.1` only, answers `GET` and `HEAD`, refuses paths outside `beautifact/` and through symlinks, lists no folders, and writes nothing.
 - **Read guard:** the agent may read `beautifact/themes/` only. Pages, history, and the id registry stay denied.
 

@@ -39,6 +39,8 @@ export interface Config {
   practice: PracticeRule[];
   watch: string[];
   types: Record<string, TypeConfig>;
+  /** The theme folder name, when `beautifact/config.json` sets `theme`. */
+  theme?: string;
   /** Read by `planAssets`, which checks the shape. */
   assets?: unknown;
   trustedSources?: unknown;

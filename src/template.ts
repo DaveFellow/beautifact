@@ -1,0 +1,641 @@
+// Theme templates: `{{ }}` placeholders, conditions, and one root element. The build reads them as text.
+import { escapeHtml } from './text.js';
+
+/** Where a placeholder is written. Attribute values are escaped. Text content keeps HTML for `title` and `body`. */
+type Where = 'text' | 'attr';
+
+interface TextPart {
+  kind: 'text';
+  text: string;
+  line: number;
+}
+
+interface VarPart {
+  kind: 'var';
+  name: string;
+  fallback?: string;
+  where: Where;
+  /** True when the placeholder starts a URL attribute, so an unsafe scheme renders empty. */
+  url?: boolean;
+  line: number;
+}
+
+interface HtmlPart {
+  kind: 'html';
+  key: 'title' | 'body';
+  where: Where;
+  url?: boolean;
+  line: number;
+}
+
+interface Cond {
+  not: boolean;
+  key: 'var' | 'title' | 'body' | 'items' | 'slot';
+  name: string;
+}
+
+interface IfPart {
+  kind: 'if';
+  test: Cond;
+  yes: Part[];
+  no: Part[];
+  line: number;
+}
+
+interface ElPart {
+  kind: 'element';
+  tag: string;
+  open: Part[];
+  children: Part[];
+  line: number;
+}
+
+type Part = TextPart | VarPart | HtmlPart | IfPart | ElPart;
+
+export interface Compiled {
+  root: ElPart;
+  /** Variables the template writes with `{{$name}}` and no default. */
+  written: ReadonlySet<string>;
+  /** Variables the template writes or tests, including `{{#if $name}}` and defaults. */
+  used: ReadonlySet<string>;
+}
+
+export interface Scope {
+  vars: Readonly<Record<string, string>>;
+  titleHtml: string;
+  titleText: string;
+  bodyHtml: string;
+  bodyText: string;
+}
+
+export interface TemplateNote {
+  code: string;
+  label: string;
+  message: string;
+  warning: boolean;
+}
+
+const VAR_NAME = /^[A-Za-z][A-Za-z0-9-]*$/;
+const SLOT_NAME = /^[a-z][a-z0-9-]*$/;
+const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+const KNOWN_META = new Set(['description']);
+const BUILD_ATTR = /(?:^|[\s"'])(?:id|data-type|data-variant|data-route|data-depends|data-mentions|data-builds)\s*=/i;
+const INLINE_EVENT = /^on[a-z]+$/i;
+const URL_ATTRS = new Set(['href', 'src', 'action', 'formaction', 'xlink:href', 'data', 'poster']);
+
+interface IfFrame {
+  test: Cond;
+  yes: Part[];
+  no: Part[];
+  inElse: boolean;
+  line: number;
+}
+
+interface ElFrame {
+  tag: string;
+  open: Part[];
+  children: Part[];
+  line: number;
+}
+
+interface State {
+  source: string;
+  file: string;
+  i: number;
+  line: number;
+  buffer: string;
+  bufferLine: number;
+  lists: Part[][];
+  ifs: IfFrame[];
+  els: ElFrame[];
+  eachLine: number;
+  eachDepth: number;
+  notes: TemplateNote[];
+  error?: { line: number; message: string };
+}
+
+function note(file: string, line: number, message: string): TemplateNote {
+  return { code: 'template', label: `${file}:${line}`, message, warning: false };
+}
+
+function fail(state: State, line: number, message: string): void {
+  state.error ??= { line, message };
+}
+
+function current(state: State): Part[] {
+  return state.lists.at(-1) ?? [];
+}
+
+function add(state: State, part: Part): void {
+  current(state).push(part);
+}
+
+function flush(state: State): void {
+  if (state.buffer === '') return;
+  add(state, { kind: 'text', text: state.buffer, line: state.bufferLine });
+  state.buffer = '';
+}
+
+function take(state: State, count: number): string {
+  const text = state.source.slice(state.i, state.i + count);
+  for (const char of text) if (char === '\n') state.line += 1;
+  state.i += count;
+  return text;
+}
+
+function skipComment(state: State): void {
+  const end = state.source.indexOf('-->', state.i + 4);
+  if (end < 0) {
+    fail(state, state.line, 'unclosed comment');
+    state.i = state.source.length;
+    return;
+  }
+  take(state, end + 3 - state.i);
+}
+
+function readMeta(state: State): void {
+  const start = state.i;
+  const startLine = state.line;
+  while (state.i < state.source.length && /[ \t\r\n]/.test(state.source.charAt(state.i))) take(state, 1);
+  if (!state.source.startsWith('<!--', state.i)) {
+    state.i = start;
+    state.line = startLine;
+    return;
+  }
+  const end = state.source.indexOf('-->', state.i + 4);
+  if (end < 0) {
+    fail(state, state.line, 'unclosed comment');
+    state.i = state.source.length;
+    return;
+  }
+  const body = state.source.slice(state.i + 4, end);
+  for (const rawLine of body.split('\n')) {
+    const match = /^([A-Za-z][A-Za-z0-9-]*)\s*:\s*(.*)$/.exec(rawLine.trim());
+    if (match?.[1] !== undefined && !KNOWN_META.has(match[1])) {
+      state.notes.push({
+        code: 'metadata',
+        label: state.file,
+        message: `${match[1]} is not a metadata key`,
+        warning: true,
+      });
+    }
+  }
+  take(state, end + 3 - state.i);
+}
+
+function condOf(expr: string): Cond | undefined {
+  const not = expr.startsWith('!');
+  const body = (not ? expr.slice(1) : expr).trim();
+  if (body === 'title' || body === 'body' || body === 'items') return { not, key: body, name: body };
+  if (body.startsWith('slot.')) {
+    const name = body.slice(5);
+    return SLOT_NAME.test(name) ? { not, key: 'slot', name } : undefined;
+  }
+  if (body.startsWith('$') && VAR_NAME.test(body.slice(1))) return { not, key: 'var', name: body.slice(1) };
+  return undefined;
+}
+
+function varOf(expr: string, where: Where, line: number): VarPart | undefined {
+  const eq = expr.indexOf('=');
+  const name = (eq < 0 ? expr : expr.slice(0, eq)).trim();
+  if (!expr.startsWith('$') || !VAR_NAME.test(name.slice(1))) return undefined;
+  const part: VarPart = { kind: 'var', name: name.slice(1), where, line };
+  if (eq >= 0) part.fallback = expr.slice(eq + 1).trim();
+  return part;
+}
+
+type Mustache =
+  | { kind: 'part'; part: VarPart | HtmlPart }
+  | { kind: 'if-open'; test: Cond; line: number }
+  | { kind: 'else'; line: number }
+  | { kind: 'if-close'; line: number }
+  | { kind: 'each-open'; line: number }
+  | { kind: 'each-close'; line: number };
+
+/** Reads one `{{ ... }}` at `state.i`. Undefined when it is not valid there. */
+function readMustache(state: State, where: Where): Mustache | undefined {
+  const line = state.line;
+  const end = state.source.indexOf('}}', state.i + 2);
+  if (end < 0) {
+    fail(state, line, 'unclosed placeholder');
+    state.i = state.source.length;
+    return undefined;
+  }
+  const inner = state.source.slice(state.i + 2, end).trim();
+  take(state, end + 2 - state.i);
+  if (inner === '#if' || inner.startsWith('#if ')) {
+    const test = condOf(inner.slice(3).trim());
+    if (test === undefined) fail(state, line, `unknown condition ${inner}`);
+    return test === undefined ? undefined : { kind: 'if-open', test, line };
+  }
+  if (inner === ':else') return { kind: 'else', line };
+  if (inner === '/if') return { kind: 'if-close', line };
+  if (inner === '#each items') return { kind: 'each-open', line };
+  if (inner === '/each') return { kind: 'each-close', line };
+  if (inner.startsWith('#') || inner.startsWith('/')) {
+    fail(state, line, `unknown block ${inner}`);
+    return undefined;
+  }
+  if (inner === 'title' || inner === 'body') return { kind: 'part', part: { kind: 'html', key: inner, where, line } };
+  const variable = inner.startsWith('$') ? varOf(inner, where, line) : undefined;
+  if (variable !== undefined) return { kind: 'part', part: variable };
+  fail(state, line, `unknown placeholder ${inner}`);
+  return undefined;
+}
+
+function applyMustache(state: State, mustache: Mustache): void {
+  if (mustache.kind === 'part') {
+    add(state, mustache.part);
+    return;
+  }
+  if (mustache.kind === 'if-open') {
+    const frame: IfFrame = { test: mustache.test, yes: [], no: [], inElse: false, line: mustache.line };
+    state.ifs.push(frame);
+    state.lists.push(frame.yes);
+    return;
+  }
+  if (mustache.kind === 'else') {
+    const frame = state.ifs.at(-1);
+    if (frame === undefined || frame.inElse) fail(state, mustache.line, 'else without if');
+    else {
+      frame.inElse = true;
+      state.lists.pop();
+      state.lists.push(frame.no);
+    }
+    return;
+  }
+  if (mustache.kind === 'if-close') {
+    const frame = state.ifs.pop();
+    state.lists.pop();
+    if (frame === undefined) fail(state, mustache.line, 'closing if without if');
+    else add(state, { kind: 'if', test: frame.test, yes: frame.yes, no: frame.no, line: frame.line });
+    return;
+  }
+  if (mustache.kind === 'each-open') {
+    if (state.eachDepth > 0) fail(state, mustache.line, 'loop inside a loop');
+    else {
+      state.eachDepth += 1;
+      state.eachLine = mustache.line;
+    }
+    return;
+  }
+  if (state.eachDepth === 0) fail(state, mustache.line, 'closing each without each');
+  else state.eachDepth -= 1;
+}
+
+function literalTexts(parts: Part[]): string {
+  let text = '';
+  for (const part of parts) {
+    if (part.kind === 'text') text += part.text;
+    else if (part.kind === 'if') text += literalTexts(part.yes) + literalTexts(part.no);
+  }
+  return text;
+}
+
+interface QuoteScan {
+  quote: string | undefined;
+}
+
+// The attribute text of `parts` with every quoted value removed, so only attribute names are left to match.
+function unquotedText(parts: Part[], scan: QuoteScan): string {
+  let text = '';
+  for (const part of parts) {
+    if (part.kind === 'text') {
+      for (const char of part.text) {
+        if (scan.quote === undefined) {
+          text += char;
+          if (char === '"' || char === "'") scan.quote = char;
+        } else if (char === scan.quote) {
+          scan.quote = undefined;
+          text += char;
+        }
+      }
+    } else if (part.kind === 'if') {
+      const start = scan.quote;
+      text += unquotedText(part.yes, scan);
+      const ended = scan.quote;
+      scan.quote = start;
+      text += unquotedText(part.no, scan);
+      scan.quote = ended;
+    }
+  }
+  return text;
+}
+
+function readScript(state: State, element: ElPart): void {
+  const closeAt = state.source.toLowerCase().indexOf('</script', state.i);
+  if (closeAt < 0) {
+    fail(state, element.line, 'unclosed script');
+    state.i = state.source.length;
+    return;
+  }
+  const raw = state.source.slice(state.i, closeAt);
+  for (const char of raw) if (char === '\n') state.line += 1;
+  state.i = closeAt;
+  const closer = /^<\/script\s*>/i.exec(state.source.slice(state.i));
+  if (closer === null) {
+    fail(state, state.line, 'unclosed script');
+    return;
+  }
+  take(state, closer[0].length);
+  element.children.push({ kind: 'text', text: raw, line: element.line });
+}
+
+function finishTag(state: State, tag: string, open: Part[], line: number, selfClosing: boolean): void {
+  if (state.lists.at(-1) !== open) {
+    fail(state, line, 'unclosed if in a tag');
+    return;
+  }
+  state.lists.pop();
+  const element: ElPart = { kind: 'element', tag, open, children: [], line };
+  if (selfClosing || VOID_TAGS.has(tag.toLowerCase())) {
+    add(state, element);
+    return;
+  }
+  if (tag.toLowerCase() === 'script') {
+    readScript(state, element);
+    add(state, element);
+    return;
+  }
+  state.els.push({ tag, open, children: element.children, line });
+  state.lists.push(element.children);
+}
+
+function tagControl(mustache: Mustache): boolean {
+  return mustache.kind === 'if-open' || mustache.kind === 'else' || mustache.kind === 'if-close';
+}
+
+// Marks or rejects a placeholder written inside a quoted attribute value.
+function guardAttribute(state: State, part: VarPart | HtmlPart, attribute: string, valueStart: boolean, line: number): void {
+  if (INLINE_EVENT.test(attribute) || attribute === 'srcdoc') {
+    fail(state, line, `placeholder in the ${attribute} attribute`);
+    return;
+  }
+  if (valueStart && URL_ATTRS.has(attribute)) part.url = true;
+}
+
+interface BranchFrame {
+  start: boolean;
+  yesEnd: boolean;
+  inElse: boolean;
+}
+
+// Keeps the "still at the start of the value" flag per `{{#if}}` branch inside a quoted attribute.
+// After a block, the flag stays true when any branch can leave the value start untouched.
+function trackBranch(branches: BranchFrame[], kind: Mustache['kind'], valueStart: boolean): boolean {
+  if (kind === 'if-open') {
+    branches.push({ start: valueStart, yesEnd: valueStart, inElse: false });
+    return valueStart;
+  }
+  const frame = branches[branches.length - 1];
+  if (frame === undefined) return valueStart;
+  if (kind === 'else') {
+    frame.yesEnd = valueStart;
+    frame.inElse = true;
+    return frame.start;
+  }
+  if (kind === 'if-close') {
+    branches.pop();
+    return frame.inElse ? frame.yesEnd || valueStart : valueStart || frame.start;
+  }
+  return valueStart;
+}
+
+function readTag(state: State): void {
+  if (state.source.startsWith('</', state.i)) {
+    const closer = /^<\/\s*([A-Za-z][\w:-]*)\s*>/.exec(state.source.slice(state.i));
+    if (closer?.[1] === undefined) {
+      fail(state, state.line, 'bad closing tag');
+      state.i += 2;
+      return;
+    }
+    const frame = state.els.pop();
+    state.lists.pop();
+    if (frame === undefined || frame.tag.toLowerCase() !== closer[1].toLowerCase()) fail(state, state.line, 'mismatched closing tag');
+    else add(state, { kind: 'element', tag: frame.tag, open: frame.open, children: frame.children, line: frame.line });
+    take(state, closer[0].length);
+    return;
+  }
+  const opened = /^<([A-Za-z][\w:-]*)/.exec(state.source.slice(state.i));
+  const tag = opened?.[1];
+  if (tag === undefined || opened?.[0] === undefined) {
+    state.buffer += '<';
+    state.i += 1;
+    return;
+  }
+  const line = state.line;
+  take(state, opened[0].length);
+  const open: Part[] = [];
+  state.lists.push(open);
+  let quote: '"' | "'" | undefined;
+  let selfClosing = false;
+  let closed = false;
+  let word = '';
+  let lastWord = '';
+  let pending = '';
+  let active = '';
+  let valueStart = false;
+  const branches: { start: boolean; yesEnd: boolean; inElse: boolean }[] = [];
+  while (state.i < state.source.length && state.error === undefined) {
+    if (state.source.startsWith('\\{{', state.i)) {
+      if (state.buffer === '') state.bufferLine = state.line;
+      state.buffer += '{{';
+      if (quote !== undefined) valueStart = false;
+      take(state, 3);
+      continue;
+    }
+    const char = state.source.charAt(state.i);
+    if (state.source.startsWith('{{', state.i)) {
+      const at = state.line;
+      flush(state);
+      if (quote === undefined && /=\s*$/.test(literalTexts(open))) {
+        fail(state, at, 'placeholder in an unquoted attribute');
+        state.i = state.source.length;
+        break;
+      }
+      const mustache = readMustache(state, quote === undefined ? 'text' : 'attr');
+      if (mustache !== undefined && quote === undefined && !tagControl(mustache)) fail(state, at, 'placeholder inside a tag');
+      else if (mustache !== undefined) {
+        if (mustache.kind === 'part' && quote !== undefined) guardAttribute(state, mustache.part, active, valueStart, at);
+        applyMustache(state, mustache);
+        if (quote !== undefined) valueStart = trackBranch(branches, mustache.kind, valueStart);
+      }
+      continue;
+    }
+    if (quote === undefined && (char === '"' || char === "'")) {
+      state.buffer += char;
+      quote = char;
+      active = pending.toLowerCase();
+      valueStart = true;
+      take(state, 1);
+      continue;
+    }
+    if (quote !== undefined && char === quote) {
+      state.buffer += char;
+      quote = undefined;
+      active = '';
+      pending = '';
+      take(state, 1);
+      continue;
+    }
+    if (quote === undefined && char === '/' && state.source.charAt(state.i + 1) === '>') {
+      selfClosing = true;
+      closed = true;
+      take(state, 2);
+      break;
+    }
+    if (quote === undefined && char === '>') {
+      closed = true;
+      take(state, 1);
+      break;
+    }
+    if (quote !== undefined) {
+      if (!/[\s\p{Cc}]/u.test(char)) valueStart = false;
+    } else if (/\s/.test(char)) {
+      if (word !== '') lastWord = word;
+      word = '';
+    } else if (char === '=') {
+      pending = word === '' ? lastWord : word;
+      word = '';
+    } else word += char;
+    if (state.buffer === '') state.bufferLine = state.line;
+    state.buffer += char;
+    take(state, 1);
+  }
+  flush(state);
+  if (!closed && state.error === undefined) fail(state, line, 'unclosed tag');
+  if (state.error === undefined) finishTag(state, tag, open, line, selfClosing);
+}
+
+function collect(parts: Part[], used: Set<string>, written: Set<string>): void {
+  for (const part of parts) {
+    if (part.kind === 'var') {
+      used.add(part.name);
+      if (part.fallback === undefined) written.add(part.name);
+    } else if (part.kind === 'if') {
+      if (part.test.key === 'var') used.add(part.test.name);
+      collect(part.yes, used, written);
+      collect(part.no, used, written);
+    } else if (part.kind === 'element') {
+      collect(part.open, used, written);
+      collect(part.children, used, written);
+    }
+  }
+}
+
+/** Parses one variation file. A broken template has notes and no compiled tree. */
+export function parseTemplate(source: string, file: string): { compiled?: Compiled; notes: TemplateNote[] } {
+  const top: Part[] = [];
+  const state: State = {
+    source,
+    file,
+    i: 0,
+    line: 1,
+    buffer: '',
+    bufferLine: 1,
+    lists: [top],
+    ifs: [],
+    els: [],
+    eachLine: 1,
+    eachDepth: 0,
+    notes: [],
+  };
+  readMeta(state);
+  while (state.i < state.source.length && state.error === undefined) {
+    if (state.source.startsWith('\\{{', state.i)) {
+      if (state.buffer === '') state.bufferLine = state.line;
+      state.buffer += '{{';
+      take(state, 3);
+    } else if (state.source.startsWith('{{', state.i)) {
+      flush(state);
+      const mustache = readMustache(state, 'text');
+      if (mustache !== undefined) applyMustache(state, mustache);
+    } else if (state.source.startsWith('<!--', state.i)) {
+      flush(state);
+      skipComment(state);
+    } else if (state.source.charAt(state.i) === '<') {
+      flush(state);
+      readTag(state);
+    } else {
+      if (state.buffer === '') state.bufferLine = state.line;
+      state.buffer += state.source.charAt(state.i);
+      take(state, 1);
+    }
+  }
+  flush(state);
+  if (state.error === undefined && state.ifs.length > 0) fail(state, state.ifs[0]?.line ?? state.line, 'unclosed if');
+  if (state.error === undefined && state.eachDepth > 0) fail(state, state.eachLine, 'unclosed each');
+  if (state.error === undefined && state.els.length > 0) fail(state, state.els[0]?.line ?? state.line, 'unclosed element');
+  if (state.error !== undefined) {
+    state.notes.push(note(file, state.error.line, state.error.message));
+    return { notes: state.notes };
+  }
+  const significant = top.filter((part) => part.kind !== 'text' || part.text.trim() !== '');
+  const root = significant[0];
+  if (significant.length !== 1 || root?.kind !== 'element') {
+    state.notes.push(note(file, root?.line ?? 1, 'template needs one root element'));
+    return { notes: state.notes };
+  }
+  if (BUILD_ATTR.test(unquotedText(root.open, { quote: undefined }))) {
+    state.notes.push(note(file, root.line, 'template writes a build attribute'));
+    return { notes: state.notes };
+  }
+  const used = new Set<string>();
+  const written = new Set<string>();
+  collect([root], used, written);
+  return { compiled: { root, written, used }, notes: state.notes };
+}
+
+function truthy(cond: Cond, scope: Scope): boolean {
+  let value = false;
+  if (cond.key === 'var') {
+    if (Object.hasOwn(scope.vars, cond.name)) {
+      const stored = scope.vars[cond.name] ?? '';
+      value = stored !== '' && stored !== 'false';
+    }
+  } else if (cond.key === 'title') value = scope.titleText !== '';
+  else if (cond.key === 'body') value = scope.bodyHtml !== '';
+  return cond.not ? !value : value;
+}
+
+/** True when a URL value is empty, a fragment, a web link, or a relative path: the targets `linkTarget` in `markdown.ts` also allows. */
+function safeUrl(value: string): boolean {
+  const url = value.replace(/^[\s\p{Cc}]+/u, '');
+  if (/[\t\r\n]/.test(url)) return false;
+  if (url === '' || url.startsWith('#') || /^https?:\/\//i.test(url)) return true;
+  if (/^[\\/]{2}/.test(url)) return false;
+  return !/^[^/?#]*:/.test(url);
+}
+
+function attrValue(raw: string, part: VarPart | HtmlPart): string {
+  return part.url === true && !safeUrl(raw) ? '' : escapeHtml(raw);
+}
+
+function renderPart(part: Part, scope: Scope): string {
+  if (part.kind === 'text') return part.text;
+  if (part.kind === 'var') {
+    const stored = Object.hasOwn(scope.vars, part.name) ? scope.vars[part.name] : part.fallback;
+    return attrValue(stored ?? '', part);
+  }
+  if (part.kind === 'html') {
+    if (part.where === 'attr') return attrValue(part.key === 'title' ? scope.titleText : scope.bodyText, part);
+    return part.key === 'title' ? scope.titleHtml : scope.bodyHtml;
+  }
+  if (part.kind === 'if') return renderParts(truthy(part.test, scope) ? part.yes : part.no, scope);
+  const open = renderParts(part.open, scope);
+  if (VOID_TAGS.has(part.tag.toLowerCase())) return `<${part.tag}${open}>`;
+  return `<${part.tag}${open}>${renderParts(part.children, scope)}</${part.tag}>`;
+}
+
+function renderParts(parts: Part[], scope: Scope): string {
+  return parts.map((part) => renderPart(part, scope)).join('');
+}
+
+/** Fills `compiled` and writes `attrs` on its root element. `attrs` already starts with a space when it is not empty. */
+export function renderCompiled(compiled: Compiled, scope: Scope, attrs: string): string {
+  const root = compiled.root;
+  const open = renderParts(root.open, scope);
+  const children = renderParts(root.children, scope);
+  if (VOID_TAGS.has(root.tag.toLowerCase())) return `<${root.tag}${open}${attrs}>`;
+  return `<${root.tag}${open}${attrs}>${children}</${root.tag}>`;
+}

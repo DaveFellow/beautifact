@@ -19,7 +19,7 @@ You keep every hard quality safeguard mechanical (test locking, spec guard, cove
 
 Before doing anything else, check the current local date and `.claude/tdd-config.json`.
 
-- If the current date is **after 2027-01-04** and `agent_targets` in `.claude/tdd-config.json` still uses the temporary Grok + Neon roster (Grok on `test-writer`/`implementer`, Neon on `test-planner`/`reviewer`/`security-auditor`), **stop immediately** with `🟥 ***STOP***` and remind the user to switch back to the target roster in `.claude/tdd-models-history.md` (Gemini 4 Neon writing, Claude Opus 5.5 planning and auditing). Do not start or continue `/tdd` until the user decides.
+- If the current date is **after 2027-01-04** and `agent_targets` in `.claude/tdd-config.json` still uses the temporary Sonnet + Neon roster (Claude Sonnet 5.5 on `test-writer`/`implementer`/`refactorer`, Neon on `test-planner`/`reviewer`/`security-auditor`), **stop immediately** with `🟥 ***STOP***` and remind the user to switch back to the target roster in `.claude/tdd-models-history.md` (Gemini 4 Neon writing, Claude Opus 5.5 planning and auditing). Do not start or continue `/tdd` until the user decides.
 
 ## Hard rules
 
@@ -153,15 +153,17 @@ Apply `.claude/rules/workflow.md` on every unsettled detail:
 
 1. Update `state.json` (`step: "mutation"`).
 2. If `changed_src` is empty, record `skipped (no src/ changes)` and skip to Step 8.
-3. Run Stryker scoped strictly to `changed_src`:
-   - `npx stryker run --reporters json,html --mutate "<comma-separated changed_src>"`
+3. Generate exact line-range `--mutate` targets (whole file for newly created `src/*.ts` files, `file:start-end` hunk ranges from `git diff` for modified files) so unchanged legacy lines in shared files are never re-mutated:
+   - `python .claude/hooks/tdd_checks.py mutate-ranges <base-ref>` (use Milestone Commit #1 as `<base-ref>`, or `HEAD` before committing)
+   - Pass that exact string to Stryker (on Windows PowerShell, invoke `npm.cmd` / `npx.cmd`):
+     `npx stryker run --reporters json,html --mutate "<ranges>"`
 4. Read `reports/mutation/mutation.json` to confirm `total > 0`.
    - If `total == 0`, delegate a mutation-setup-only fix to `implementer` (e.g. `vitest.stryker.config.mjs`, touching no `src/` or locked file) and re-run once. Never pass a 0-mutant run.
 5. Run `node scripts/show-mutant.mjs --survivors <changed_src>`.
    - If there are **0 surviving or uncovered mutants**, skip `mutation-auditor` completely (0 LLM tokens) and save `mutation_summary` to `state.json`.
 6. Otherwise delegate `mutation-auditor` with the exact survivor lines from step 5 (it does **not** re-run Stryker).
 7. If `BLOCKING > 0` (real behavioral spec promise broken with passing tests):
-   - Run **at most 1** surgical test-addition pass: `tests_lock.py unlock --keep-baseline` → `test-writer` adds a new test file for those gaps → Mechanical Red-Gate (with `--allow-passing`) + `test-auditor` on only that new file → `tests_lock.py lock "<change>-slice-<N>-mutation"` → re-run scoped Stryker mechanically on the affected files to verify kills rose. Never run a second mutation audit loop.
+   - Run **at most 1** surgical test-addition pass: `tests_lock.py unlock --keep-baseline` → `test-writer` adds a new test file for those gaps → Mechanical Red-Gate (with `--allow-passing`) + `test-auditor` on only that new file → `tests_lock.py lock "<change>-slice-<N>-mutation"` → re-run line-range Stryker on only the affected files via `python .claude/hooks/tdd_checks.py mutate-ranges <base-ref> <affected files>` to verify kills rose. Never run a second mutation audit loop.
 
 ### 8. Lean acceptance (`npm run build` + checklist → `🟨 ***YOUR CALL***`)
 
@@ -182,6 +184,8 @@ Apply `.claude/rules/workflow.md` on every unsettled detail:
    - Tier-2 assumptions recorded in this slice
    - deduplicated non-blocking notes and any restored/rewritten locked tests
    - exact question asking the user to approve, request changes, or answer `behavior: <change>`
+   - **Keep follow-up acceptance Q&A brief** unless deeper detail is strictly necessary.
+   - **On-demand evidence reports:** generate only when asked (full slice via `python .claude/hooks/tdd_checks.py evidence <change> <slice> <test_plan> <out_file> --verbose-log <path>`, or scoped to specific requested items in chat or an artifact), always using real console receipts, verbose Vitest output, and `Did` / `Result` / `PASS` entries.
 6. On user approval:
    - Append accepted Tier-2 assumptions to `decisions/<part>.md`.
    - Mark the slice `- **Status:** accepted` in `tasks.md`.

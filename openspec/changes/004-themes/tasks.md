@@ -2,17 +2,17 @@
 
 ## 1. Slice 1 · Themes and templates
 
-- **Status:** in progress
+- **Status:** accepted
 - **Delivers:** `themes` › «Theme folder», «Default variation», «Variation metadata», «Template placeholders», «Template conditions», «Placeholder escaping», «Root element», «Template errors»; `hints` › «Hint types the block», «Hint variables»
 - **Depends on:** change 003
 
-- [ ] 1.1 Read `theme` from the config (default `default`, reporting invalid values). Activate the theme engine whenever `beautifact/themes/<theme>/` exists on disk or `theme` is set in `config.json`; keep the legacy `config.types`/`practice` path temporarily when neither is present until Slice 7 cutover.
-- [ ] 1.2 Read the theme folder as text: type folders, variation files, and metadata. Skip symlinks.
-- [ ] 1.3 Parse templates: placeholders, `{{#if}}` with `{{:else}}` and `!x`, escaping by position, raw script content, `\{{`, and one root element. Report template errors once.
-- [ ] 1.4 Read hint variables and the `/variation` marker (keeping modifiers and `|event` working temporarily on legacy non-themed projects until Slice 7 cutover).
-- [ ] 1.5 Render each block through its variation, with the default and the `div` fallbacks and the near-variation fix.
-- [ ] 1.6 Add the build attributes (`id`, `data-type`, `data-variant`, `data-route`, citations) to the template root element, without hidden citation links on themed pages.
-- [ ] 1.7 Update `specs.md` to match.
+- [x] 1.1 Read `theme` from the config (default `default`, reporting invalid values). Activate the theme engine whenever `beautifact/themes/<theme>/` exists on disk or `theme` is set in `config.json`; keep the legacy `config.types`/`practice` path temporarily when neither is present until Slice 7 cutover.
+- [x] 1.2 Read the theme folder as text: type folders, variation files, and metadata. Skip symlinks.
+- [x] 1.3 Parse templates: placeholders, `{{#if}}` with `{{:else}}` and `!x`, escaping by position, raw script content, `\{{`, and one root element. Report template errors once.
+- [x] 1.4 Read hint variables and the `/variation` marker (keeping modifiers and `|event` working temporarily on legacy non-themed projects until Slice 7 cutover).
+- [x] 1.5 Render each block through its variation, with the default and the `div` fallbacks and the near-variation fix.
+- [x] 1.6 Add the build attributes (`id`, `data-type`, `data-variant`, `data-route`, citations) to the template root element, without hidden citation links on themed pages.
+- [x] 1.7 Update `specs.md` to match.
 
 ## 2. Slice 2 · Page shell
 

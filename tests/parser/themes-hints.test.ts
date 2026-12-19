@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ancestors, attr, contains, textOf } from '../support/html.js';
+import { ancestors, attr, contains, parseHtml, textOf } from '../support/html.js';
 import {
   SPEC,
   buildSpec,
@@ -48,7 +48,8 @@ Other.
     const html = pageHtml(project);
 
     expect(result.ok).toBe(true);
-    const card = withId(html, 'k5my');
+    const doc = parseHtml(html);
+    const card = withId(doc, 'k5my');
     expect(card.tag).toBe('bf-card');
     expectTyped(card, 'req', 'card');
     expectRouted(card);
@@ -56,7 +57,7 @@ Other.
     expect(childTag(card, 'p').map((paragraph) => textOf(paragraph))).toEqual(['Paragraph one.', 'Paragraph two.']);
     expect(textOf(card)).not.toContain('Next section');
     expect(textOf(card)).not.toContain('Other.');
-    const next = only(byTag(html, 'bf-req'), 'bf-req');
+    const next = only(byTag(doc, 'bf-req'), 'bf-req');
     expectTyped(next, 'req', 'default');
     expect(textOf(only(childTag(next, 'h3'), 'h3'))).toBe('Next section');
     expect(card.parent).toBe(next.parent);
@@ -112,12 +113,13 @@ Body.
 
     const missing = result.report.filter((line) => line.includes('Second heading') && /missing/i.test(line) && /hint/i.test(line));
     expect(missing, 'Second heading is missing a hint').toHaveLength(1);
-    const section = withId(html, 's1a2');
+    const doc = parseHtml(html);
+    const section = withId(doc, 's1a2');
     expect(section.tag).toBe('bf-sec');
     expectTyped(section, 'sec', 'default');
     expect(textOf(only(childTag(section, 'h2'), 'h2'))).toBe('First section');
     const heading = only(
-      byTag(html, 'h3').filter((element) => textOf(element) === 'Second heading'),
+      byTag(doc, 'h3').filter((element) => textOf(element) === 'Second heading'),
       'Second heading',
     );
     expect(heading.attrs.has('data-type')).toBe(false);

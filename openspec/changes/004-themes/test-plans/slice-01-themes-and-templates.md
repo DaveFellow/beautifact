@@ -110,7 +110,7 @@ AI-only. The user does not read this file.
 
 - T7.1 [e2e] «Build attributes on the root»
   - Input: Built CLI via `buildBfCommand()` running `bf build docs/spec.md`; `beautifact/config.json` with `{"mode":"manual","watch":["docs/**/*.md"],"theme":"docs"}`; theme `docs` with `req/card.html` (`<bf-card class="item"><h3>{{title}}</h3>{{body}}</bf-card>`) and `req/default.html` (`<bf-req><h3>{{title}}</h3>{{body}}</bf-req>`); source `docs/spec.md` with `### Base` + `<!-- bf:req a1b2 -->` + `Base.`, `### Ref` + `<!-- bf:req m9z0 -->` + `Ref.`, `### Target` + `<!-- bf:req/card k5my ^a1b2 ~m9z0 >a1b2 -->` + `Target.`, and nested `#### Child` + `<!-- bf:req c3d4 -->` + `Nested.` inside `Target`.
-  - Expect: Exit code 0, stderr empty, `docs/spec.md` bytes unchanged; `beautifact/docs/docs/spec.html` renders `<bf-card>` with `class="item"`, `id="k5my"`, `data-type="req"`, `data-variant="card"`, a non-empty `data-route`, `data-depends="a1b2"`, `data-mentions="m9z0"`, and `data-builds="a1b2"`; nested `<bf-req id="c3d4" data-type="req" data-variant="default">` has no `data-route`; the page contains no hidden `<a data-ref` citation link.
+  - Expect: Exit code 0, stderr empty, `docs/spec.md` bytes unchanged; in a single parsed HTML tree of `beautifact/docs/docs/spec.html`, `<bf-card>` has `class="item"`, `id="k5my"`, `data-type="req"`, `data-variant="card"`, a non-empty `data-route`, `data-depends="a1b2"`, `data-mentions="m9z0"`, and `data-builds="a1b2"`, and contains nested `<bf-req id="c3d4" data-type="req" data-variant="default">` with no `data-route`; the page contains no hidden `<a data-ref` citation link.
 
 - T7.2 [logic] «Build attributes on the root»
   - Input: `beautifact/config.json` with `{"mode":"manual","watch":["docs/**/*.md"],"theme":"default"}`; theme `default` with `req/default.html` (`<bf-req>{{body}}</bf-req>`), `req/ownid.html` (`<bf-card id="fixed">{{body}}</bf-card>`), and `req/owntype.html` (`<bf-card data-type="req">{{body}}</bf-card>`); source `docs/spec.md` using `<!-- bf:req/ownid -->` above `A.` and `<!-- bf:req/owntype -->` above `B.`.
@@ -146,7 +146,7 @@ AI-only. The user does not read this file.
 
 - T9.1 [logic] «Hint under a heading types the section»
   - Input: `beautifact/config.json` with `{"mode":"manual","watch":["docs/**/*.md"],"theme":"default"}`; theme `default` with `req/card.html` (`<bf-card><h3>{{title}}</h3>{{body}}</bf-card>`) and `req/default.html` (`<bf-req><h3>{{title}}</h3>{{body}}</bf-req>`); source `docs/spec.md` with `### Export the spec` + `<!-- bf:req/card k5my -->` + `Paragraph one.` + `Paragraph two.` followed by `### Next section` + `<!-- bf:req -->` + `Other.`.
-  - Expect: Build exits 0; `beautifact/docs/docs/spec.html` renders the first section as `<bf-card id="k5my" data-type="req" data-variant="card" ...>` with a non-empty `data-route` holding `<h3>Export the spec</h3>`, `<p>Paragraph one.</p>`, and `<p>Paragraph two.</p>` (and not `Next section`), followed by sibling `<bf-req data-type="req" data-variant="default" ...>`.
+  - Expect: Build exits 0; in a single parsed HTML tree of `beautifact/docs/docs/spec.html`, the first section renders as `<bf-card id="k5my" data-type="req" data-variant="card" ...>` with a non-empty `data-route` holding `<h3>Export the spec</h3>`, `<p>Paragraph one.</p>`, and `<p>Paragraph two.</p>` (and not `Next section`), sharing the same parent element as its following sibling `<bf-req data-type="req" data-variant="default" ...>`.
 
 - T9.2 [logic] «Hint above a heading is ignored»
   - Input: `beautifact/config.json` with `{"mode":"manual","watch":["docs/**/*.md"],"theme":"default"}`; theme `default` with `req/card.html` (`<bf-card><h3>{{title}}</h3>{{body}}</bf-card>`); source `docs/spec.md` with `<!-- bf:req/card -->` directly above `### Ignored heading` and `Untyped text.`, followed by `### Typed heading` + `<!-- bf:req/card -->` + `Typed text.`.
@@ -154,7 +154,7 @@ AI-only. The user does not read this file.
 
 - T9.3 [logic] «Hint above a heading counts for the heading above it»
   - Input: `beautifact/config.json` with `{"mode":"manual","watch":["docs/**/*.md"],"theme":"default"}`; theme `default` with `sec/default.html` (`<bf-sec><h2>{{title}}</h2>{{body}}</bf-sec>`); source `docs/spec.md` with `## First section`, then `<!-- bf:sec s1a2 -->` on the next line, then `### Second heading` and `Body.` with no hint under `### Second heading`.
-  - Expect: Build exits 0; stdout reports `Second heading` as missing a hint; `beautifact/docs/docs/spec.html` renders `<bf-sec id="s1a2" data-type="sec" data-variant="default" ...>` holding `<h2>First section</h2>`, and `### Second heading` stays untyped.
+  - Expect: Build exits 0; stdout reports `Second heading` as missing a hint; in a single parsed HTML tree of `beautifact/docs/docs/spec.html`, `<bf-sec id="s1a2" data-type="sec" data-variant="default" ...>` holds `<h2>First section</h2>` and contains the untyped `<h3>Second heading</h3>`.
 
 - T9.4 [logic] «Hint above another element types it»
   - Input: `beautifact/config.json` with `{"mode":"manual","watch":["docs/**/*.md"],"theme":"default"}`; theme `default` with `note/callout.html` (`<bf-callout>{{body}}</bf-callout>`); source `docs/spec.md` with `<!-- bf:note/callout -->` above `A note.`, `<!-- bf:note/callout -->` above `- One\n- Two`, and `<!-- bf:note/callout -->` above ```` ```ts\nconst x = 1;\n``` ````.
@@ -177,6 +177,48 @@ AI-only. The user does not read this file.
 - T10.3 [logic] «Bad variable token»
   - Input: `beautifact/config.json` with `{"mode":"manual","watch":["docs/**/*.md"],"theme":"default"}`; theme `default` with `req/card.html` (`<bf-card variant="{{$tone = neutral}}">{{body}}</bf-card>`); source `docs/spec.md` with `<!-- bf:req/card $:x k5my $tone:warn -->` above `First.` and `<!-- bf:req/card $1bad:v m2n3 -->` above `Second.`.
   - Expect: Build exits 0; stdout prints one report line naming `$:x` and one naming `$1bad:v`; `beautifact/docs/docs/spec.html` renders `<bf-card id="k5my" data-type="req" data-variant="card" variant="warn" ...>` and `<bf-card id="m2n3" data-type="req" data-variant="card" variant="neutral" ...>`.
+
+## Mutation gaps
+
+- T11.1 [security] «Content in an attribute becomes plain text»
+  - Input: Theme `default` with `req/default.html` holding `<bf-req><a class="direct" href="{{$url}}">direct</a><a class="padded" href="  {{$url}}">padded</a><a class="cond" href="{{#if $prefix}}https://example.com/{{/if}}{{$url}}">cond</a><a class="else" href="{{#if $a}}https://example.com/{{:else}}{{/if}}{{$url}}">else</a><a class="suffix" href="https://example.com/{{$slug}}">suffix</a>{{body}}</bf-req>`; `docs/spec.md` blocks passing unsafe URLs (`javascript:alert(1)`, `  \u0001javascript:alert(1)`, `java\tscript:alert(1)`, `/\t/evil.example/share`, `//evil.example`, `\\evil.example`, `data:text/html,x`) and safe URLs (`#sec`, `https://ok.example/p`, `http://ok.example`, `docs/a.html`, `""`), plus `$slug:a:b` on the suffix link.
+  - Expect: Build exits 0; every unsafe URL renders as `href=""` on `direct`, `padded`, `cond` (when `$prefix` is absent), and `else` (when `$a` is absent); every safe URL is preserved as written; `suffix` keeps `href="https://example.com/a:b"`.
+
+- T11.2 [security] «Unquoted placeholder is an error»
+  - Input: Theme `default` with `req/default.html` (`<bf-req>{{body}}</bf-req>`), `req/evt.html` (`<bf-card onclick="{{$x}}">{{body}}</bf-card>`), `req/doc.html` (`<iframe srcdoc='{{$x}}'></iframe>`), and `req/safe.html` (`<bf-card data-onclick="{{$x}}">{{body}}</bf-card>`); `docs/spec.md` using `req/evt`, `req/doc`, and `req/safe` with `$x:hi`.
+  - Expect: Build exits 0; stdout prints one template error naming `req/evt.html` line `1` and one naming `req/doc.html` line `1`; `req/evt` and `req/doc` fall back to `<bf-req>`, while `req/safe` renders `<bf-card data-onclick="hi" ...>`.
+
+- T11.3 [security] «Type folder and variation file»
+  - Input: `beautifact/config.json` with `"theme": "linked"`; symlink `beautifact/themes/linked` pointing to an outside directory holding `req/default.html` (`<bf-outside>{{body}}</bf-outside>`); `docs/spec.md` with `<!-- bf:req -->` above `Text.`.
+  - Expect: Build exits 0; stdout prints a symlink warning naming `beautifact/themes/linked`; `<bf-outside>` does not appear in the page and the block renders as a plain `<div data-type="req" data-variant="default" ...>` holding `<p>Text.</p>`.
+
+- T11.4 [logic] «Build attributes on the root»
+  - Input: Theme `default` with `req/default.html` (`<bf-req>{{body}}</bf-req>`), `req/ok.html` (`<bf-card data-note="id=1" data-alt='data-type=x'><span id="child">{{body}}</span></bf-card>`), and `req/condbad.html` (`<bf-card {{#if $x}}data-type="req"{{/if}}>{{body}}</bf-card>`); `docs/spec.md` using `req/ok` and `req/condbad`.
+  - Expect: Build exits 0; `req/ok` renders `<bf-card data-note="id=1" data-alt='data-type=x' ...><span id="child">...</span></bf-card>` with no error; `req/condbad` prints a template error naming `req/condbad.html` line `1` and falls back to `<bf-req>`.
+
+- T11.5 [logic] «Build attributes on the root»
+  - Input: Theme `default` with `req/card.html` (`<bf-card><h3>{{title}}</h3>{{body}}</bf-card>`) and `req/default.html` (`<bf-req><h4>{{title}}</h4>{{body}}</bf-req>`); `docs/spec.md` with top-level `### Top` + `<!-- bf:req/card k5my ^a1b2 ^c3d4 ~m9z0 >a1b2 -->` containing nested `#### Child` + `<!-- bf:req n1n2 -->` + `Inner.`, followed by a top-level `<!-- bf:req -->` (no id) above `Unidentified.`.
+  - Expect: Build exits 0; in a single parsed HTML tree, `<bf-card>` has `id="k5my"`, `data-route="k5my"`, `data-depends="a1b2 c3d4"`, `data-mentions="m9z0"`, and `data-builds="a1b2"`; nested `<bf-req id="n1n2">` has no `data-route`; the un-ided top-level `<bf-req>` has `data-route="line-<N>"` matching its 1-based hint line.
+
+- T11.6 [logic] «Content in an attribute becomes plain text»
+  - Input: Theme `default` with `req/card.html` holding `<bf-card data-summary="{{body}}"><h3>{{title}}</h3>{{body}}</bf-card>`; `docs/spec.md` with `### Heading` + `<!-- bf:req/card -->` + ``Use `a < b` & "c" & 'd' > e.``.
+  - Expect: Build exits 0; `<bf-card>` has `data-summary` whose decoded attribute value is `Use a < b & "c" & 'd' > e.` (not `Heading`, and with no `<p>` or `<code>` tags).
+
+- T11.7 [logic] «Near variation is fixed in the page»
+  - Input: Theme `default` with `req/default.html` (`<bf-req>{{body}}</bf-req>`) and `req/steps.html` (`<bf-steps>{{body}}</bf-steps>`); `docs/spec.md` with `<!-- bf:req/step -->` above `Deleted char.` and `<!-- bf:req/stexz -->` above `Two edits.`.
+  - Expect: Build exits 0; `req/step` renders through `<bf-steps data-variant="steps" ...>` with one `fixed:` line naming `step` and `steps`; `req/stexz` is NOT fixed, prints a warning naming `stexz`, and falls back to `<bf-req data-variant="default" ...>`.
+
+- T11.8 [logic] «Broken variation falls back»
+  - Input: Theme `default` with `req/default.html` (`<bf-req>{{body}}</bf-req>`), `req/unclosedif.html` (`<bf-a>\n\n{{#if title}}hi\n</bf-a>`), `req/badcond.html` (`<bf-b>\n{{#if bogus}}hi{{/if}}\n</bf-b>`), `req/badvar.html` (`<bf-c>\n{{$1bad}}\n</bf-c>`), and `req/eoftag.html` (`<img src="a"`); `docs/spec.md` referencing all four variations.
+  - Expect: Build exits 0; stdout prints one template error each for `req/unclosedif.html` line `3`, `req/badcond.html` line `2`, `req/badvar.html` line `2`, and `req/eoftag.html` line `1`; all four blocks fall back to `<bf-req data-variant="default" ...>`.
+
+- T11.9 [logic] «Missing variable with no default»
+  - Input: Theme `default` with `req/card.html` holding `<bf-card {{#if $flag}}open{{:else}}closed{{/if}}>{{#if title}}<span>{{$yes}}</span>{{:else}}<span>{{$no}}</span>{{/if}}{{body}}</bf-card>`; `docs/spec.md` with `### Titled` + `<!-- bf:req/card $yes:ok -->` + `Body.`.
+  - Expect: Build exits 0; `<bf-card>` has `closed` (no `open`) and `<span>ok</span>`; stdout prints NO unused-variable warning for `$yes` and prints one missing-variable warning naming `$no`.
+
+- T11.10 [logic] «Bad variable token»
+  - Input: Theme `default` with `req/default.html` holding `<bf-req data-flag="{{$flag}}" data-path="{{$path}}">{{body}}</bf-req>`; `docs/spec.md` with `<!-- bf:req $flag $path:"a\b" $bad1:"unclosed -->` above `First.` and `<!-- bf:req $flag $path:"ok" $bad2:"x"y" -->` above `Second.`.
+  - Expect: Build exits 0; stdout prints one warning naming `$bad1:"unclosed` and one naming `$bad2:"x"y"`; the first `<bf-req>` has `data-flag="true"` and `data-path="a\b"`.
 
 ## Assumptions
 

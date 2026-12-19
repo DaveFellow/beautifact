@@ -1,5 +1,6 @@
 // The tree the parser builds from a source file.
 import type { Citation, Hint } from './hint.js';
+import type { ThemeView } from './theme.js';
 import type { TypeConfig } from './types.js';
 
 interface NodeBase {
@@ -80,4 +81,6 @@ export interface Block {
   topLevel: boolean;
   /** True when a heading above it starts with «REMOVED». */
   removed: boolean;
+  /** Set when the theme engine renders this block. Absent on the legacy path. */
+  themeView?: ThemeView;
 }

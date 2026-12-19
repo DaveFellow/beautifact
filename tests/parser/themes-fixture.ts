@@ -78,8 +78,9 @@ export function pageHtml(project: ThemeProject): string {
   return html ?? '';
 }
 
-export function byTag(html: string, tag: string): HtmlElement[] {
-  return descendants(parseHtml(html)).filter((element) => element.tag === tag);
+export function byTag(source: string | HtmlElement, tag: string): HtmlElement[] {
+  const root = typeof source === 'string' ? parseHtml(source) : source;
+  return descendants(root).filter((element) => element.tag === tag);
 }
 
 export function childTag(element: HtmlElement, tag: string): HtmlElement[] {
@@ -91,8 +92,9 @@ export function only<T>(items: readonly T[], label: string): T {
   return items[0] as T;
 }
 
-export function withId(html: string, id: string): HtmlElement {
-  const found = descendants(parseHtml(html)).find((element) => attr(element, 'id') === id);
+export function withId(source: string | HtmlElement, id: string): HtmlElement {
+  const root = typeof source === 'string' ? parseHtml(source) : source;
+  const found = descendants(root).find((element) => attr(element, 'id') === id);
   expect(found, `element with id ${id}`).toBeDefined();
   return found as HtmlElement;
 }

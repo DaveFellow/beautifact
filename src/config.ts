@@ -113,7 +113,9 @@ function isType(value: unknown): boolean {
 
 /** Checks every key that is present against the config schema, and defaults the keys whose absence would throw. */
 function checkedConfig(value: unknown): Config | undefined {
-  if (!isRecord(value) || !isRecord(value.types) || !shortKeys(value.types)) return undefined;
+  if (!isRecord(value)) return undefined;
+  if (value.types === undefined) value.types = {};
+  if (!isRecord(value.types) || !shortKeys(value.types)) return undefined;
   if (!Object.values(value.types).every(isType)) return undefined;
   value.watch ??= [];
   if (!isStrings(value.watch) || !value.watch.every(isGlob)) return undefined;
@@ -181,6 +183,7 @@ export function legendLines(config: Config): string[] {
 }
 
 const TAG = /^[a-z][a-z0-9-]*$/;
+const THEME_NAME = /^[a-z][a-z0-9-]*$/;
 
 /** A config problem, shaped like a document issue so the build reports it the same way. */
 export interface ConfigIssue {
@@ -228,7 +231,7 @@ function keyLines(text: string): Map<string, number> {
  * Reads the config and replaces each invalid type or child tag with `div`. Each replacement is an issue that
  * names the config line. The file on disk is never changed.
  */
-export async function readCheckedConfig(root: string): Promise<{ config: Config; issues: ConfigIssue[]; assets: AssetPlan } | { line: string }> {
+export async function readCheckedConfig(root: string): Promise<{ config: Config; issues: ConfigIssue[]; assets: AssetPlan; themeName: string; themeExplicit: boolean } | { line: string }> {
   const loaded = await loadConfig(root);
   if ('line' in loaded) return loaded;
   const { config, text } = loaded;
@@ -257,5 +260,21 @@ export async function readCheckedConfig(root: string): Promise<{ config: Config;
   const where = (path: string[]): string => `${CONFIG_PATH}:${lines.get(path.join('\0')) ?? 1}`;
   const planned = planAssets(config.assets, config.trustedSources, where);
   issues.push(...planned.issues);
-  return { config, issues, assets: planned.plan };
+  const theme = readTheme(config, lines, issues);
+  return { config, issues, assets: planned.plan, themeName: theme.name, themeExplicit: theme.explicit };
+}
+
+/** The theme name the build will look up. An invalid `theme` is reported and the build uses `default` instead. The file is not changed. */
+function readTheme(config: Config, lines: Map<string, number>, issues: ConfigIssue[]): { name: string; explicit: boolean } {
+  if (!Object.hasOwn(config, 'theme')) return { name: 'default', explicit: false };
+  const theme: unknown = config.theme;
+  if (typeof theme === 'string' && THEME_NAME.test(theme)) return { name: theme, explicit: true };
+  const line = lines.get('theme') ?? 1;
+  issues.push({
+    code: 'theme',
+    label: `${CONFIG_PATH}:${line}`,
+    message: `${JSON.stringify(theme)} is not a theme name, so the theme is default`,
+    warning: false,
+  });
+  return { name: 'default', explicit: true };
 }

@@ -1,4 +1,4 @@
-// The hint language: `<!-- bf:type/variant.mod id|event ^depends ~mentions >builds -->` on its own line.
+// The hint language: `<!-- bf:type/variant.mod id|event ^depends ~mentions >builds $name:value -->` on its own line.
 
 export type CitationMark = '^' | '~' | '>';
 
@@ -23,6 +23,12 @@ export interface Hint {
   id?: string;
   events: EventRef[];
   cites: Citation[];
+  /** Hint variables. A bare `$name` is the string `true`. The last value wins. */
+  variables: Record<string, string>;
+  /** Names set more than once in this hint. */
+  duplicateVariables: string[];
+  /** Tokens that start with `$` and are not a variable. */
+  badVariables: string[];
   /** Column in the source line where ` <id>` goes when the hint has none. */
   idAt: number;
 }
@@ -45,39 +51,125 @@ function splitHintLine(text: string): { open: string; content: string } | undefi
 }
 const HEAD = /^([A-Za-z][\w-]*)?(?:\/([\w-]+))?((?:\.[\w-]+)*)$/;
 const CITATION = /^([\^~>])(.+)$/;
+const VAR_NAME = /^[A-Za-z][A-Za-z0-9-]*$/;
 
 function eventRef(segment: string): EventRef {
   const colon = segment.indexOf(':');
   return colon < 0 ? { name: segment } : { on: segment.slice(0, colon), name: segment.slice(colon + 1) };
 }
 
+/** Splits hint content on whitespace, keeping a quoted variable value in one token. */
+function hintTokens(content: string): string[] {
+  const tokens: string[] = [];
+  let current = '';
+  let quoting = false;
+  let started = false;
+  for (let i = 0; i < content.length; i += 1) {
+    const char = content.charAt(i);
+    if (quoting) {
+      current += char;
+      if (char === '\\' && content.charAt(i + 1) === '"') {
+        current += '"';
+        i += 1;
+      } else if (char === '"') quoting = false;
+      continue;
+    }
+    if (/\s/.test(char)) {
+      if (started) tokens.push(current);
+      current = '';
+      started = false;
+      continue;
+    }
+    started = true;
+    current += char;
+    if (char === '"') quoting = true;
+  }
+  if (started) tokens.push(current);
+  return tokens;
+}
+
+/** The quoted text with `\"` read as a quote, or undefined when a raw quote sits inside it. */
+function quotedValue(raw: string): string | undefined {
+  if (!raw.startsWith('"') || !raw.endsWith('"') || raw.length < 2) return undefined;
+  let value = '';
+  const inner = raw.slice(1, -1);
+  for (let i = 0; i < inner.length; i += 1) {
+    const char = inner.charAt(i);
+    if (char === '\\' && inner.charAt(i + 1) === '"') {
+      value += '"';
+      i += 1;
+    } else if (char === '"') return undefined;
+    else value += char;
+  }
+  return value;
+}
+
+/** `$name`, `$name:value`, or `$name:"text"`. Undefined when the token is not one of those forms. */
+function parseVariable(token: string): { name: string; value: string } | undefined {
+  const body = token.slice(1);
+  const colon = body.indexOf(':');
+  const name = colon < 0 ? body : body.slice(0, colon);
+  if (!VAR_NAME.test(name)) return undefined;
+  if (colon < 0) return { name, value: 'true' };
+  const raw = body.slice(colon + 1);
+  if (raw.startsWith('"')) {
+    const value = quotedValue(raw);
+    return value === undefined ? undefined : { name, value };
+  }
+  return { name, value: raw };
+}
+
 /** Reads one source line. Returns undefined when the line is not a hint on its own line. */
 export function parseHintLine(text: string, line: number): Hint | undefined {
   const split = splitHintLine(text);
   if (!split || split.content.includes('-->') || split.content.includes('<!--')) return undefined;
-  const { content } = split;
-  const [first, second, ...rest] = content.split(/\s+/) as [string, ...string[]];
+  const tokens = hintTokens(split.content);
+  const first = tokens[0];
+  if (first === undefined) return undefined;
   const [headPart, ...firstEvents] = first.split('|') as [string, ...string[]];
   const head = HEAD.exec(headPart);
   if (!head) return undefined;
-  const hasIdToken = second !== undefined && !CITATION.test(second);
-  const [idPart, ...secondEvents] = (hasIdToken ? second : '').split('|');
-  const events = [...firstEvents, ...secondEvents].filter((segment) => segment !== '').map(eventRef);
-  const citationTokens = hasIdToken ? rest : [second, ...rest];
+  const variables: Record<string, string> = {};
+  const duplicateVariables = new Set<string>();
+  const badVariables: string[] = [];
   const cites: Citation[] = [];
-  for (const token of citationTokens) {
-    const cited = CITATION.exec(token ?? '');
-    if (cited) cites.push({ mark: cited[1] as CitationMark, id: cited[2] as string });
+  const events = firstEvents.filter((segment) => segment !== '').map(eventRef);
+  let id: string | undefined;
+  let sawId = false;
+  for (const token of tokens.slice(1)) {
+    if (token.startsWith('$')) {
+      const parsed = parseVariable(token);
+      if (parsed === undefined) badVariables.push(token);
+      else {
+        if (Object.hasOwn(variables, parsed.name)) duplicateVariables.add(parsed.name);
+        variables[parsed.name] = parsed.value;
+      }
+      continue;
+    }
+    const cited = CITATION.exec(token);
+    if (cited?.[1] !== undefined && cited[2] !== undefined) {
+      cites.push({ mark: cited[1] as CitationMark, id: cited[2] });
+      continue;
+    }
+    if (!sawId) {
+      sawId = true;
+      const [idPart, ...idEvents] = token.split('|');
+      if (idPart !== undefined && idPart !== '') id = idPart;
+      events.push(...idEvents.filter((segment) => segment !== '').map(eventRef));
+    }
   }
   const hint: Hint = {
     line,
     mods: (head[3] as string).split('.').filter((mod) => mod !== ''),
     events,
     cites,
+    variables,
+    duplicateVariables: [...duplicateVariables],
+    badVariables,
     idAt: split.open.length + headPart.length,
   };
   if (head[1] !== undefined) hint.type = head[1];
   if (head[2] !== undefined) hint.variant = head[2];
-  if (idPart !== undefined && idPart !== '') hint.id = idPart;
+  if (id !== undefined) hint.id = id;
   return hint;
 }

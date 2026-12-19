@@ -9,6 +9,7 @@ import { citedByTasks, practiceLine, practiceMisses } from './practice.js';
 import { failingBlocks, type FailingBlock } from './prompt.js';
 import { readCheckedConfig } from './config.js';
 import { renderPage } from './render.js';
+import { openTheme, type ActiveTheme } from './theme.js';
 import { cloneRegistry, loadRegistry, randomId, saveRegistry, type Registry } from './registry.js';
 import { scanWatched } from './scan.js';
 import { cleanLine, errorMessage, sha256 } from './text.js';
@@ -27,14 +28,15 @@ async function buildFile(
   configIssues: Issue[],
   assets: AssetPlan,
   newId: () => string,
+  theme: ActiveTheme | undefined,
 ): Promise<DetailedBuild> {
   const source = await readSource(root, file);
   if ('line' in source) return { ok: true, report: [source.line], failing: [] };
   const { bytes } = source;
   const text = bytes.toString('utf8');
-  const doc = parseDocument(text, config);
+  const doc = theme === undefined ? parseDocument(text, config) : parseDocument(text, config, theme);
   const draft = cloneRegistry(registry);
-  const scan = await scanWatched(root, config, file);
+  const scan = theme === undefined ? await scanWatched(root, config, file) : await scanWatched(root, config, file, theme);
   const replaced = assignIds(doc, file, draft, scan.owners, newId);
 
   const unknown: Issue[] = [];
@@ -71,22 +73,32 @@ export async function buildDetailed(options: BuildOptions): Promise<DetailedBuil
   if (refused >= 0) return { ok: false, report: [outsideLine(options.files[refused] as string)], failing: [] };
   const checked = await readCheckedConfig(options.root);
   if ('line' in checked) return { ok: true, report: [cleanLine(checked.line)], failing: [] };
+  const theme = await openTheme(options.root, checked.themeName, checked.themeExplicit);
   // The registry, the history, and the log are read and written by one command at a time.
-  const locked = (warning?: string): Promise<DetailedBuild> => buildLocked(options, files as string[], checked.config, checked.issues, checked.assets, warning);
+  const locked = (warning?: string): Promise<DetailedBuild> => buildLocked(options, files as string[], checked.config, checked.issues, checked.assets, warning, theme);
   return withLock(options.root, locked, options);
 }
 
-async function buildLocked(options: BuildOptions, files: string[], config: Config, issues: Issue[], assets: AssetPlan, lockWarning?: string): Promise<DetailedBuild> {
+async function buildLocked(
+  options: BuildOptions,
+  files: string[],
+  config: Config,
+  issues: Issue[],
+  assets: AssetPlan,
+  lockWarning: string | undefined,
+  theme: ActiveTheme | undefined,
+): Promise<DetailedBuild> {
   const registry = await loadRegistry(options.root);
   const report: string[] = [];
   const failing: FailingBlock[] = [];
   const seen = new Set<string>();
   pushOnce(report, lockWarning, seen);
   pushOnce(report, registry.warning, seen);
+  for (const themeIssue of theme?.issues ?? []) report.push(issueLine(themeIssue));
   let ok = true;
   for (const file of files) {
     try {
-      const result = await buildFile(options.root, file, config, registry, issues, assets, options.newId ?? randomId);
+      const result = await buildFile(options.root, file, config, registry, issues, assets, options.newId ?? randomId, theme);
       for (const line of result.report) {
         if (line.startsWith('W-symlink ')) pushOnce(report, line, seen);
         else report.push(line);

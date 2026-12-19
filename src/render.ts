@@ -3,8 +3,9 @@ import { headTags, NO_ASSETS, type AssetPlan } from './assets.js';
 import type { Doc } from './document.js';
 import { gherkinStep } from './document.js';
 import { isSvgBlock, renderInline } from './markdown.js';
-import type { Block, BlockNode, CodeNode, Node } from './model.js';
-import { escapeHtml } from './text.js';
+import type { Block, BlockNode, CodeNode, HeadingNode, Node } from './model.js';
+import { renderCompiled, type Scope } from './template.js';
+import { escapeHtml, plainText } from './text.js';
 
 export interface IndexEntry {
   title: string;
@@ -99,7 +100,59 @@ function renderBody(block: Block): string {
     .join('');
 }
 
+function plainFromHtml(html: string): string {
+  return html
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function themeAttrs(block: Block, variant: string): string {
+  const cited = (mark: keyof typeof RELATION): string => block.cites.filter((cite) => cite.mark === mark).map((cite) => cite.id).join(' ');
+  return attrs([
+    ['id', block.pageId],
+    ['data-type', block.type],
+    ['data-variant', variant],
+    ['data-route', block.topLevel ? `${block.pageId ?? `line-${block.hint.line + 1}`}` : undefined],
+    ['data-depends', cited('^')],
+    ['data-mentions', cited('~')],
+    ['data-builds', cited('>')],
+  ]);
+}
+
+function themeScope(block: Block, heading: HeadingNode | undefined, bodyHtml: string): Scope {
+  return {
+    vars: block.hint.variables,
+    titleHtml: heading === undefined ? '' : renderInline(heading.text),
+    titleText: heading === undefined ? '' : plainText(heading.text),
+    bodyHtml,
+    bodyText: plainFromHtml(bodyHtml),
+  };
+}
+
+/** A themed block: its template, or a plain div when the template cannot be used. No hidden citation links. */
+function renderThemed(block: Block): string {
+  const view = block.themeView;
+  if (view === undefined) return '';
+  const heading = block.children[0]?.kind === 'heading' ? block.children[0] : undefined;
+  const bodyNodes = heading === undefined ? block.children : block.children.slice(1);
+  const bodyHtml = renderNodes(bodyNodes, block.type === DIAGRAM);
+  const attributes = themeAttrs(block, view.variant);
+  if (view.template === undefined) {
+    const head = heading === undefined ? '' : renderNode(heading, block.type === DIAGRAM);
+    const inner = head === '' ? bodyHtml : bodyHtml === '' ? head : `${head}\n${bodyHtml}`;
+    return `<div${attributes}>${inner}</div>`;
+  }
+  return renderCompiled(view.template, themeScope(block, heading, bodyHtml), attributes);
+}
+
 function renderBlock(block: Block): string {
+  if (block.themeView !== undefined) return renderThemed(block);
   const tag = block.config.tag;
   const container = Object.hasOwn(CONTAINER, tag) ? CONTAINER[tag] : undefined;
   const wrap = (html: string, extra: string): string =>

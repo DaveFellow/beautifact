@@ -69,6 +69,31 @@ export function dataText(text: string): string {
   return text.replace(INVISIBLE, '').split('\n').map(cleanLine).join('\n');
 }
 
+/**
+ * The Damerau-Levenshtein distance between two words.
+ * One adjacent transposition counts as one edit, so `stesp` is one edit from `steps`.
+ */
+export function damerauDistance(first: string, second: string): number {
+  // Keep the shorter word as the row, so memory is O(min(|a|, |b|)) and only three rows live at once.
+  const [a, b] = first.length >= second.length ? [first, second] : [second, first];
+  let beforePrevious: number[] = [];
+  let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i += 1) {
+    const row: number[] = [i];
+    for (let j = 1; j <= b.length; j += 1) {
+      const cost = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1;
+      let best = Math.min((previous[j] ?? 0) + 1, (row[j - 1] ?? 0) + 1, (previous[j - 1] ?? 0) + cost);
+      if (i > 1 && j > 1 && a.charAt(i - 1) === b.charAt(j - 2) && a.charAt(i - 2) === b.charAt(j - 1)) {
+        best = Math.min(best, (beforePrevious[j - 2] ?? 0) + 1);
+      }
+      row.push(best);
+    }
+    beforePrevious = previous;
+    previous = row;
+  }
+  return previous[b.length] ?? 0;
+}
+
 /** The Levenshtein distance between two words. */
 export function editDistance(a: string, b: string): number {
   let previous = Array.from({ length: b.length + 1 }, (_, index) => index);

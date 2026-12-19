@@ -3,7 +3,7 @@
 beautifact turns Markdown SDD artifacts into readable HTML. Agents write the Markdown with small hints. An offline parser writes the pages. It is not an SDD framework.
 
 > [!IMPORTANT]
-> **Model switch-back reminder (after Monday `2027-01-04`):** If the current date is **after `2027-01-04`** and `.claude/tdd-config.json` still uses the temporary Grok + Gemini Neon roster, **stop immediately on whatever the user asks** with `🟥 ***STOP***` and remind them to switch `agent_targets` back to the target roster in `.claude/tdd-models-history.md` (Gemini 4 Neon writing, Claude Opus 5.5 planning and auditing).
+> **Model switch-back reminder (after Monday `2027-01-04`):** If the current date is **after `2027-01-04`** and `.claude/tdd-config.json` still uses the temporary Claude Sonnet + Gemini Neon roster, **stop immediately on whatever the user asks** with `🟥 ***STOP***` and remind them to switch `agent_targets` back to the target roster in `.claude/tdd-models-history.md` (Gemini 4 Neon writing, Claude Opus 5.5 planning and auditing).
 
 The `/tdd` workflow runs primarily in Antigravity on **Orchestrator (Neon)** from `.agents/skills/tdd/SKILL.md` (mirrored in `.claude/skills/tdd/SKILL.md`).
 
@@ -53,7 +53,7 @@ Every reply in every chat, including `/feature` and `/tdd` runs:
 
 - **Follow [`chat-style.md`](.claude/rules/chat-style.md):** light and casual tone with real technical terminology, whole sentences, plenty of line breaks, and bullet lists.
 - **Process instructions start with a marker:** 🟦 ***NEXT · same chat*** · 🟩 ***NEXT · new chat*** · 🟧 ***YOU RUN*** (say where) · 🟨 ***YOUR CALL*** · 🟥 ***STOP*** (say what and why).
-- **Commands are copy-ready:** each alone in its own fenced block, under its marker, never inline.
+- **Commands are copy-ready:** each alone in its own fenced block, under its marker, never inline. Always format commands for Windows PowerShell 5.1 (`powershell` blocks, using `npm.cmd`/`npx.cmd` and `;` with `$LASTEXITCODE` instead of `&&` or `||`).
 - **A reply that finishes a step ends with what comes next:** a marker plus the fenced command, or for 🟨 the exact question. Nothing after it.
 - **New chat when the role or slice changes:** after planning, `/tdd` starts in a new chat on **Orchestrator (Neon)**. After accepting a slice, hand off the next slice with `🟩 ***NEXT · new chat***` and `/tdd` so thread context stays lean. Canceling mid-slice and running `/tdd` in a new chat resumes from `.claude/tdd/state.json`.
 - **Acceptance is mandatory per slice.** Keep it terse when everything is clean.

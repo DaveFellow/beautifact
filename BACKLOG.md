@@ -243,6 +243,14 @@ A command and an agent wizard that install a theme. Installing a theme means tak
 - AST-2.4 Change 003, slice 2, locked six tests that pin a policy with exactly one directive: T6.1, T6.2, T6.4, T6.5, T6.6, and T8.7. The change that adds the directives must update them.
 - AST-2.5 No Content-Security-Policy directive limits navigation, so script in a page can still move it to any origin.
 
+## Themes
+
+### THM-1 CSS context validation in theme templates
+
+- THM-1.1 HTML escaping inside `<style>` elements and `style` attributes leaves CSS syntax (`;`, `{`, `}`, `url(...)`) intact.
+- THM-1.2 Untrusted hint values interpolated directly into CSS can inject CSS rules or external URLs when `trustedSources` is `["*"]`.
+- THM-1.3 Consider adding strict CSS-token validation or escaping for style contexts, while guiding themes toward `data-*` attributes and static CSS selectors.
+
 ## Editing
 
 ### EDT-1 Patch by ID

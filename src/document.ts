@@ -3,6 +3,7 @@ import type { Hint } from './hint.js';
 import { parseBlocks, toLines } from './markdown.js';
 import type { Block, HeadingNode, Node } from './model.js';
 import { editDistance, plainText } from './text.js';
+import { chooseVariation, type ActiveTheme } from './theme.js';
 import type { Config, TypeConfig } from './types.js';
 
 export interface Issue {
@@ -42,6 +43,8 @@ interface Context {
   issues: Issue[];
   fixes: Fix[];
   trail: { level: number; text: string }[];
+  /** Set when this build renders through a theme. Absent keeps the legacy path. */
+  theme?: ActiveTheme;
 }
 
 const GHERKIN = /^\*\*(given|when|then|and|but)\*\*[ \t]*(.*)$/is;
@@ -158,7 +161,63 @@ function resolveEvents(block: Block, hint: Hint, label: string, ctx: Context): v
   }
 }
 
+function knownType(ctx: Context, type: string): boolean {
+  if (ctx.theme !== undefined) return ctx.theme.missing || ctx.theme.types.has(type);
+  return ctx.types.has(type);
+}
+
+function warnVariables(hint: Hint, template: { used: ReadonlySet<string>; written: ReadonlySet<string> } | undefined, ctx: Context, label: string): void {
+  for (const token of hint.badVariables) {
+    ctx.issues.push({ code: 'variable', label, message: `${token} is not a variable`, warning: true });
+  }
+  for (const name of hint.duplicateVariables) {
+    ctx.issues.push({ code: 'duplicate-variable', label, message: `$${name} is set more than once, so the last value is used`, warning: true });
+  }
+  const used = template?.used ?? new Set<string>();
+  const written = template?.written ?? new Set<string>();
+  for (const name of Object.keys(hint.variables)) {
+    if (!used.has(name)) ctx.issues.push({ code: 'unused-variable', label, message: `$${name} is not used`, warning: true });
+  }
+  for (const name of written) {
+    if (!Object.hasOwn(hint.variables, name)) ctx.issues.push({ code: 'missing-variable', label, message: `$${name} is missing, so it is empty`, warning: true });
+  }
+}
+
+function createThemeBlock(hint: Hint, config: TypeConfig, first: Node, ctx: Context, parent: Block | undefined, removed: boolean): Block {
+  const type = hint.type as string;
+  const theme = ctx.theme as ActiveTheme;
+  const title = titleOf(first) || type;
+  const label = hint.id ?? `"${title}"`;
+  const choice = chooseVariation(theme, type, hint.variant);
+  const block: Block = {
+    type,
+    config,
+    hint,
+    classes: [],
+    title,
+    children: [],
+    cites: hint.cites,
+    on: [],
+    call: [],
+    parts: [],
+    topLevel: parent === undefined,
+    removed,
+    variant: choice.variant,
+    themeView: choice.template === undefined ? { variant: choice.variant } : { variant: choice.variant, template: choice.template },
+  };
+  if (hint.id !== undefined) block.id = hint.id;
+  if (choice.fix !== undefined) ctx.fixes.push({ label, from: choice.fix.from, to: choice.fix.to });
+  if (choice.warning !== undefined) ctx.issues.push({ code: 'variation', label, message: choice.warning, warning: true });
+  warnVariables(hint, choice.template, ctx, label);
+  return block;
+}
+
 function createBlock(hint: Hint, config: TypeConfig, first: Node, ctx: Context, parent: Block | undefined, removed: boolean): Block {
+  if (ctx.theme !== undefined) {
+    const block = createThemeBlock(hint, config, first, ctx, parent, removed);
+    ctx.blocks.push(block);
+    return block;
+  }
   const type = hint.type as string;
   const title = titleOf(first) || type;
   const label = hint.id ?? `"${title}"`;
@@ -246,14 +305,15 @@ function structure(nodes: Node[], ctx: Context, parent: Block | undefined): Node
       } else if (next?.kind === 'heading') {
         // A hint above a heading types nothing. The heading is reported when it has no hint under it.
         i += 1;
-      } else if (!config) {
-        ctx.issues.push({ code: 'unknown-type', label, message: `${hint.type} is not a type in the config`, warning: false });
+      } else if (!knownType(ctx, hint.type)) {
+        const message = ctx.theme === undefined ? `${hint.type} is not a type in the config` : `${hint.type} is an unknown type`;
+        ctx.issues.push({ code: 'unknown-type', label, message, warning: false });
         i += 1;
       } else if (next === undefined || next.kind === 'hint') {
         ctx.issues.push({ code: 'dangling-hint', label, message: 'hint is followed by nothing', warning: false });
         i += 1;
       } else {
-        const block = createBlock(hint, config, next, ctx, parent, inRemoved(ctx));
+        const block = createBlock(hint, config ?? { tag: 'div' }, next, ctx, parent, inRemoved(ctx));
         block.children = [nest(next, ctx, block)];
         out.push({ kind: 'block', block, line: hint.line, classes: [] });
         i += 2;
@@ -261,8 +321,8 @@ function structure(nodes: Node[], ctx: Context, parent: Block | undefined): Node
     } else if (node.kind === 'heading') {
       const under = next?.kind === 'hint' && next.line === node.line + 1 ? next.hint : undefined;
       const config = ctx.types.get(under?.type as string);
-      if (under && config) {
-        const [block, end] = section(nodes, i, i + 2, under, config, ctx, parent);
+      if (under?.type !== undefined && knownType(ctx, under.type)) {
+        const [block, end] = section(nodes, i, i + 2, under, config ?? { tag: 'div' }, ctx, parent);
         out.push(block);
         i = end;
       } else {
@@ -346,9 +406,10 @@ function lintProtocolRelative(source: string, ctx: Context): void {
   }
 }
 
-/** Parses a source file against the config. It never touches the file. */
-export function parseDocument(source: string, config: Config): Doc {
+/** Parses a source file against the config. It never touches the file. `theme` switches the build onto the theme engine. */
+export function parseDocument(source: string, config: Config, theme?: ActiveTheme): Doc {
   const ctx: Context = { config, types: new Map(Object.entries(config.types)), blocks: [], issues: [], fixes: [], trail: [] };
+  if (theme !== undefined) ctx.theme = theme;
   const nodes = structure(parseBlocks(toLines(source)), ctx, undefined);
   lintProtocolRelative(source, ctx);
   return { nodes, blocks: ctx.blocks, issues: ctx.issues, fixes: ctx.fixes };

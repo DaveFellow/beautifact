@@ -25,7 +25,7 @@ paths:
 1. **Cryptographic lock:** `tests_lock.py` hashes and stores copies of `tests/` and `locked_config`. `PreToolUse` hooks block edits across Antigravity, Cursor, and Claude Code, and `tests_lock.py verify` checks after every coding step.
 2. **Mechanical Red-Gate before `test-auditor`:** Run `tests_lock.py verify --baseline`, `static_command`, `tdd_checks.py anticheat` (rejects `.skip`, `.only`, `.todo`, `expect.assertions(0)`, `@ts-ignore`/`@ts-expect-error`, and `vi.mock` targeting `src/`), and `tdd_checks.py red-check` against Vitest JUnit XML.
 3. **Cheat-only `test-auditor` (max 1 retry):** Blocks only on weak/tautological assertions, mocked `src/` behavior, incomplete scenario pinning, private internals, or unauthorized diffs. Unlisted Tier-2 assumptions pass and are logged by the orchestrator.
-4. **Diff-scoped Stryker (max 1 return pass):** Run `npx stryker run --reporters json,html --mutate "<slice changed src/*.ts>"`. Confirm `total > 0` in `reports/mutation/mutation.json`. Skip `mutation-auditor` when `show-mutant.mjs --survivors` finds 0 survivors. Cap mutation test additions at 1 surgical pass.
+4. **Diff-scoped Stryker (max 1 return pass):** Generate line-range targets with `python .claude/hooks/tdd_checks.py mutate-ranges <base-ref>` (`file:start-end` for modified files, whole-file for newly created `src/*.ts` files) so unchanged legacy lines in shared files are never re-mutated. Run `npx stryker run --reporters json,html --mutate "<ranges>"`. Confirm `total > 0` in `reports/mutation/mutation.json`. Skip `mutation-auditor` when `show-mutant.mjs --survivors` finds 0 survivors. Cap mutation test additions at 1 surgical pass, verifying kills with `mutate-ranges <base-ref> <affected files>`.
 
 ## Bounded Retries and Milestone Commits
 
@@ -53,6 +53,9 @@ paths:
   - **Real built-tool sample (`## Built-tool sample`):** Run `npm run build` and capture 2 to 4 real `node dist/bin.js` runs (actual CLI stdout and actual generated HTML snippets, never `(no output)`) plus a rerun command.
   - **Compact traceability (`## Proven by locked tests`):** List every remaining scenario in one line with its locked test IDs plus one `npx vitest run` command.
 - Answering `behavior: <change>` updates the specs and builds that change on the slice.
+- **Keep acceptance Q&A brief** unless deeper detail is strictly necessary.
+- **On-demand evidence reports:** when the user asks for test proof (for the whole slice or for specific items, in chat or as an artifact), use the `tdd_checks.py evidence` format: real console receipts (`coverage`, `tests_lock.py verify`, `red-check --allow-passing`, and live `vitest --reporter=verbose` output) plus concise `Did` / `Result` / `PASS` entries.
+- **PowerShell-only commands:** always format user-facing commands for Windows PowerShell 5.1 (`powershell` blocks, using `npm.cmd`/`npx.cmd` and `;` with `$LASTEXITCODE` instead of `&&` or `||`).
 
 ## Ask or assume (3-Tier Policy)
 

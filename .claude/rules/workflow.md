@@ -16,7 +16,7 @@ paths:
 ## Implementation (`/tdd` on Orchestrator Neon)
 
 - `/tdd` runs directly from the change folder (`openspec/changes/<NNN-slug>/`) without the `openspec` CLI or the old `tdd.py` state machine.
-- Per slice: `test-planner` → `test-writer` + Mechanical Red-Gate → `test-auditor` (cheat-only) → cryptographic lock → `implementer` + `VERIFY` → optional `refactorer` → parallel scoped audits (`reviewer`, `security-auditor`, `design-auditor` when configured) → diff-scoped Stryker + `mutation-auditor` → lean acceptance (`acceptance-writer`).
+- Per slice: `test-planner` → `test-writer` + Mechanical Red-Gate → `test-auditor` (cheat-only) → cryptographic lock → `implementer` + `VERIFY` → optional `refactorer` → parallel scoped audits (`reviewer`, `security-auditor`, plus `design-auditor` whenever `design_mcp_server` is configured) → diff-scoped Stryker + `mutation-auditor` → lean acceptance written directly by the orchestrator.
 - Each step runs in its own fresh subagent via `delegate_task` across model families. Never write tests and production code in the same context.
 - **Mid-slice resume and slice handoffs:** `.claude/tdd/state.json` is updated after every step so you can cancel mid-slice and resume in a new chat. After you accept a slice, `/tdd` hands off the next slice with `🟩 ***NEXT · new chat***` and `/tdd` to keep context lean.
 

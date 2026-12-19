@@ -93,7 +93,7 @@ def find_plan_file(change: str, slice_num: int) -> Path:
 def parse_plan(plan_path: Path) -> tuple[list[tuple[str, str]], set[str]]:
     text = plan_path.read_text(encoding="utf-8")
     entries: list[tuple[str, str]] = []
-    for m in re.finditer(r"(?m)^-\s+\[[ xX]\]\s+(T\d+\.\d+)\b[^«\n]*«([^»]+)»", text):
+    for m in re.finditer(r"(?m)^-\s+(?:\[[ xX]\]\s+)?(T\d+\.\d+)\b[^«\n]*«([^»]+)»", text):
         entries.append((m.group(1), m.group(2).strip()))
     accepted_manual: set[str] = set()
     sec = re.search(r"(?ms)^##\s+Checked at acceptance\s*\n(.*?)(?=^##\s+|\Z)", text)

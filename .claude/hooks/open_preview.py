@@ -34,7 +34,7 @@ def is_artifact(path: Path) -> bool:
         parts = path.resolve().relative_to(ROOT).parts
     except ValueError:
         return False
-    if path.name.lower() == "interview.md" or is_interview_change(path):
+    if path.name.lower() == "interview.md" or "test-plans" in parts[:-1] or is_interview_change(path):
         return False
     return parts[:1] == ("openspec",) or "acceptance" in parts[:-1]
 

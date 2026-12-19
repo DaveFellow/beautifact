@@ -19,7 +19,7 @@ The brief gives you:
 - the story ids the implementer reported
 
 Read:
-- `CLAUDE.md`, plus `.claude/rules/ui.md` (design, styling, accessibility)
+- `AGENTS.md`, plus `.claude/rules/ui.md` (design, styling, accessibility)
 - `design.md`: its design section maps screens and components to design node-ids
 - `design_reference_doc` from `.claude/tdd-config.json`, if set
 - the changed markup and style files, and the shared token files
@@ -48,7 +48,7 @@ Read:
 - **BLOCKING:** a visible mismatch, a wrong token or copy, or a missing state.
 - **NON-BLOCKING:** sub-pixel or anti-aliasing differences, or choices `design.md` allows.
 - **SPEC ISSUE:** the design is inconsistent or silent, or contradicts `design_reference_doc`. Report it; do not ask for a code change.
-  - Start each entry with `[easy]`, `[hard]`, or `[critical]`. `[critical]` is only a critical security issue (see **Always ask** in `.claude/rules/workflow.md`): it stops the run. `[hard]` is any other choice on the **Always ask** list. Every other one is `[easy]`. The run settles `[easy]` and `[hard]` with your recommended fix, logs them in `decisions/to-review.md`, and does not stop.
+  - Tag each entry `[tier2]` (easy-to-undo clarification or known limit for `BACKLOG.md`) or `[tier3]` (hard-to-undo visual/public contract mismatch or contradiction that must pause and ask the user).
 
 ## Report
 
@@ -64,6 +64,6 @@ NON-BLOCKING:
 - <node-id> — <note>
 (or "none")
 SPEC ISSUES:
-- [easy|hard|critical] <what is missing or wrong> — Fix: <the fix you recommend>
+- [tier2|tier3] <what is missing or wrong> — Fix: <the fix you recommend>
 (or "none")
 ```

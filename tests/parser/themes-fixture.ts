@@ -32,8 +32,27 @@ export function manualConfig(theme?: string): string {
   return `${JSON.stringify(config, null, 2)}\n`;
 }
 
-/** A fresh project with `config` written as given. Removed when the test ends. */
-export function makeThemeProject(config: string, files: Record<string, string> = {}): ThemeProject {
+/** The page shell seeded into every theme folder that `files` creates without its own `theme.html`. */
+export const MINIMAL_SHELL =
+  '<!doctype html><html><head><title>{{page.title}}</title></head><body>{{page.content}}</body></html>\n';
+
+const THEME_FILE = /^beautifact\/themes\/([^/]+)\//;
+
+export interface ThemeProjectOptions {
+  /** Set to `false` to leave a theme folder without `theme.html` unless `files` holds one. Defaults to `true`. */
+  seedShell?: boolean;
+}
+
+/**
+ * A fresh project with `config` written as given. Removed when the test ends.
+ * Every `beautifact/themes/<name>/` folder that `files` creates gets a minimal valid `theme.html`,
+ * unless `files` already holds that theme's `theme.html` or `options.seedShell` is `false`.
+ */
+export function makeThemeProject(
+  config: string,
+  files: Record<string, string> = {},
+  options: ThemeProjectOptions = {},
+): ThemeProject {
   const root = mkdtempSync(join(tmpdir(), 'bf-theme-'));
   onTestFinished(() => {
     rmSync(root, { recursive: true, force: true });
@@ -61,6 +80,17 @@ export function makeThemeProject(config: string, files: Record<string, string> =
   };
   project.write('beautifact/config.json', config);
   for (const [path, content] of Object.entries(files)) project.write(path, content);
+  if (options.seedShell !== false) {
+    const themes = new Set<string>();
+    for (const path of Object.keys(files)) {
+      const name = THEME_FILE.exec(path)?.[1];
+      if (name !== undefined) themes.add(name);
+    }
+    for (const name of themes) {
+      const shell = `beautifact/themes/${name}/theme.html`;
+      if (!Object.hasOwn(files, shell)) project.write(shell, MINIMAL_SHELL);
+    }
+  }
   return project;
 }
 

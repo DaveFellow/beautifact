@@ -16,7 +16,7 @@
 
 ## 2. Slice 2 · Page shell
 
-- **Status:** pending
+- **Status:** in progress
 - **Delivers:** `themes` › «Page shell»
 - **Depends on:** Slice 1
 

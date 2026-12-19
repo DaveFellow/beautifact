@@ -2,7 +2,7 @@
 """Cursor preToolUse adapter for the /tdd spec guard.
 
 Translates Cursor hook JSON into the tool_input.file_path shape that
-`.claude/hooks/tdd.py hook-edit` expects, then returns that command's exit code.
+`.claude/hooks/spec_guard.py hook` expects, then returns that command's exit code.
 Exit code 2 blocks the edit. While no /tdd run is in progress, every edit is allowed.
 """
 
@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tests_lock_cursor import file_from  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-ENGINE = ROOT / ".claude" / "hooks" / "tdd.py"
+GUARD = ROOT / ".claude" / "hooks" / "spec_guard.py"
 STATE = ROOT / ".claude" / "tdd" / "state.json"
 
 
@@ -29,7 +29,7 @@ def main() -> int:
         payload = {}
     payload = file_from(payload)
     result = subprocess.run(
-        [sys.executable, str(ENGINE), "hook-edit"],
+        [sys.executable, str(GUARD), "hook"],
         input=json.dumps(payload),
         text=True,
         capture_output=True,

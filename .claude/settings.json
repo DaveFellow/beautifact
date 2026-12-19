@@ -13,8 +13,11 @@
       "Bash(npm run verify *)",
       "Bash(npm run mutation)",
       "Bash(npm run mutation *)",
+      "Bash(npx stryker run *)",
+      "Bash(node scripts/show-mutant.mjs *)",
       "Bash(python .claude/hooks/tests_lock.py *)",
-      "Bash(python .claude/hooks/tdd.py *)",
+      "Bash(python .claude/hooks/spec_guard.py *)",
+      "Bash(python .claude/hooks/tdd_checks.py *)",
       "Bash(npx vitest run --reporter=junit --outputFile=.claude/tdd/junit.xml)",
       "PowerShell(openspec)",
       "PowerShell(openspec *)"
@@ -33,7 +36,7 @@
           },
           {
             "type": "command",
-            "command": "python -c \"import os,sys,runpy; os.chdir(os.getenv('CLAUDE_PROJECT_DIR') or '.'); sys.argv=sys.argv[1:]; runpy.run_path(sys.argv[0],run_name='__main__')\" .claude/hooks/tdd.py hook-edit",
+            "command": "python -c \"import os,sys,runpy; os.chdir(os.getenv('CLAUDE_PROJECT_DIR') or '.'); sys.argv=sys.argv[1:]; runpy.run_path(sys.argv[0],run_name='__main__')\" .claude/hooks/spec_guard.py hook",
             "onFailure": "block",
             "statusMessage": "Checking the spec guard"
           }
@@ -42,42 +45,12 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Write|Edit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 .claude/hooks/beautifact_check.py",
-            "statusMessage": "Checking the beautifact file"
-          }
-        ]
-      },
-      {
-        "matcher": "Read",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 .claude/hooks/beautifact_read_guard.py",
-            "statusMessage": "Checking for a beautifact pair"
-          }
-        ]
-      },
-      {
         "matcher": "Write",
         "hooks": [
           {
             "type": "command",
             "command": "python -c \"import os,sys,runpy; os.chdir(os.getenv('CLAUDE_PROJECT_DIR') or '.'); sys.argv=sys.argv[1:]; runpy.run_path(sys.argv[0],run_name='__main__')\" .claude/hooks/open_preview.py",
             "async": true
-          }
-        ]
-      }
-    ],
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python -c \"import os,sys,runpy; os.chdir(os.getenv('CLAUDE_PROJECT_DIR') or '.'); sys.argv=sys.argv[1:]; runpy.run_path(sys.argv[0],run_name='__main__')\" .claude/hooks/tdd.py hook-prompt"
           }
         ]
       }

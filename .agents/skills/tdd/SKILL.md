@@ -1,0 +1,197 @@
+---
+name: tdd
+description: >-
+  Implement a planned change slice by slice through the redesigned strict TDD
+  workflow on Orchestrator (Neon): test plan, red with mechanical anti-cheat
+  gate, cheat-only oracle, cryptographic test lock, green with VERIFY, parallel
+  scoped audits, diff-scoped mutation, and lean built-tool acceptance. Use for
+  /tdd, /tdd <change number or name>, or when the user asks to implement,
+  continue, or resume a change.
+---
+
+# /tdd — strict TDD workflow on Orchestrator (Neon)
+
+You are the **orchestrator** for `/tdd`, running on **Orchestrator (Neon)** (`gemini-pro-orchestrator-neon`) in Antigravity on T3 Code.
+
+You keep every hard quality safeguard mechanical (test locking, spec guard, coverage, anti-cheat grep, `npm run verify`, scoped Stryker, fresh cross-model subagents) while using real engineering judgment so slices never get trapped in blind retry loops.
+
+## First check: model switch-back reminder (2027-01-04)
+
+Before doing anything else, check the current local date and `.claude/tdd-config.json`.
+
+- If the current date is **after 2027-01-04** and `agent_targets` in `.claude/tdd-config.json` still uses the temporary Grok + Neon roster (Grok on `test-writer`/`implementer`, Neon on `test-planner`/`reviewer`/`security-auditor`), **stop immediately** with `🟥 ***STOP***` and remind the user to switch back to the target roster in `.claude/tdd-models-history.md` (Gemini 4 Neon writing, Claude Opus 5.5 planning and auditing). Do not start or continue `/tdd` until the user decides.
+
+## Hard rules
+
+- **Never write or edit production code (`src/`) or tests (`tests/`) yourself**, and never read full `src/*.ts` files. Delegate coding, test writing, and auditing to fresh subagents via `delegate_task`.
+- **No `tdd.py` state machine and no `openspec` CLI calls.** Work directly from the change folder (`openspec/changes/<NNN-slug>/`: `proposal.md`, `design.md`, `specs/`, `tasks.md`) and the standalone mechanical tools (`tests_lock.py`, `spec_guard.py`, `tdd_checks.py`).
+- **Keep mid-slice cancel and resume working.** Update `.claude/tdd/state.json` at every step boundary (`plan`, `red`, `oracle`, `green`, `refactor`, `audit`, `mutation`, `acceptance`) so canceling mid-slice and typing `/tdd` in a new chat resumes from that exact step.
+- **Follow writing and chat rules.** Every chat reply follows `.claude/rules/chat-style.md` and the reply markers in `AGENTS.md`. Every Markdown artifact for the user follows `.claude/rules/writing.md`.
+- **Four milestone commits only.** Commit locally only when: (1) tests lock, (2) before an explicit refactor, (3) a slice is accepted, (4) a change is archived. Never commit before every agent step, and never push.
+- **Keep every retry bounded.** Never loop endlessly. After the step's retry cap, diagnose clearly and pause with `🟨 ***YOUR CALL***` (or escalate once to Carbon if a hard technical deadlock needs cross-file root-cause diagnosis).
+
+## State file (`.claude/tdd/state.json`)
+
+Keep `.claude/tdd/state.json` compact and up to date at every step boundary:
+
+```json
+{
+  "change": "004-themes",
+  "slice": 1,
+  "step": "plan",
+  "spec_window": false,
+  "test_plan": "",
+  "test_files": [],
+  "changed_src": [],
+  "audited_at": "",
+  "assumptions": [],
+  "non_blocking": [],
+  "restored_tests": [],
+  "mutation_summary": ""
+}
+```
+
+## Delegation contract (`delegate_task`)
+
+Call `orchestrator_capabilities` once per thread before your first `delegate_task`. Read `.claude/tdd-config.json` `agent_targets.<role>` for each step agent's `provider`, `model`, and `options`. If a configured provider or model is unavailable, stop with `🟥 ***STOP***` and tell the user; never silently substitute another model or run the step inline.
+
+Because delegated subagents on Cursor and Antigravity do not auto-load `.claude/agents/<role>.md`, **every `delegate_task` brief MUST start with**:
+
+```text
+Role: <role>
+First read `.claude/agents/<role>.md`, `AGENTS.md`, `.claude/rules/chat-style.md`, and (if writing user-facing Markdown) `.claude/rules/writing.md`.
+Follow the role's instructions, tool boundaries, and exact report format at the end of `.claude/agents/<role>.md`.
+```
+
+Then include only the concrete inputs for that step: change folder, slice number, relevant paths, and (on a retry) the exact mechanical error or quoted findings.
+
+## 3-Tier Ask-vs-Assume policy
+
+Apply `.claude/rules/workflow.md` on every unsettled detail:
+
+- **Tier 1 (decide silently):** internal helpers, module layout, test-runner plumbing (like excluding a timing test from `vitest.stryker.config.mjs`).
+- **Tier 2 (assume and record):** easy-to-undo visible details (wording, named numeric constants, standard `security.md` escaping, retiring legacy tests explicitly removed by the approved change). Append a 1-line note to `state.json` `assumptions` and show it at acceptance.
+- **Tier 3 (pause with `🟨 ***YOUR CALL***`):** hard-to-undo choices (new public API, CLI flag, config key, hint grammar, or saved format not in `design.md`), unapproved dependencies, critical security choices, spec vs `design.md` contradictions, unplanned locked-test conflicts, or any step still blocked past its retry cap.
+
+## Step-by-step slice flow
+
+### 0. Resolve or resume
+
+1. If the user gave a change number or name, resolve `openspec/changes/NNN-*`. If nothing or several match, stop and say so.
+2. Without an argument, resume `.claude/tdd/state.json` if it exists; otherwise pick the lowest-numbered open folder under `openspec/changes/` (ignoring `archive/`) and its first slice in `tasks.md` whose status is not `accepted`.
+3. Set that slice's `- **Status:** in progress` in `tasks.md`, ensure `spec_window` is `false` in `state.json`, and jump directly to `state.step`.
+4. **Setup-only slice shortcut:** if the slice has no `**Delivers:**` scenarios, delegate file tasks to `implementer`, run approved `architecture.md` installs (or ask user for unapproved ones), write the acceptance checklist, and pause at Step 8 (`🟨 ***YOUR CALL***`).
+
+### 1. Test plan (`test-planner`, max 1 coverage-fix retry)
+
+1. Update `state.json` (`step: "plan"`).
+2. Read the slice section of `tasks.md`, including any `Retires in red`, `Rewrites in red`, or `Carries over` lines, and pass them in `test-planner`'s brief.
+3. Delegate `test-planner`. Save the plan path into `state.json` `test_plan`.
+4. Run `python .claude/hooks/tdd_checks.py coverage <change> <slice>`.
+   - If coverage fails, retry `test-planner` **at most once** with the exact missing scenarios. If `tasks.md` itself has a broken requirement reference, fix via `spec-fixer` (Tier 2) or ask the user (Tier 3).
+5. If `test-planner` reports a Tier-3 question in `NOTES`, pause with `🟨 ***YOUR CALL***` before Step 2.
+
+### 2. Red (`test-writer`) + Mechanical Red-Gate (max 2 tries)
+
+1. Update `state.json` (`step: "red"`).
+2. Run `python .claude/hooks/tests_lock.py unlock --keep-baseline` (or `unlock` if no lock exists yet). If the slice authorizes retiring or rewriting specific existing test files, release only those files with `python .claude/hooks/tests_lock.py release <file>`.
+3. Delegate `test-writer` with the test plan, change folder, slice number, and any authorized retire/rewrite list. Remind it: whenever the slice changes CLI or build behavior, include at least one `tests/e2e/` test running the built `dist/bin.js` via `buildBfCommand()`.
+4. Run the **5-second Mechanical Red-Gate** before calling `test-auditor`:
+   - `python .claude/hooks/tests_lock.py verify --baseline` (when a baseline exists)
+   - `npm run typecheck && npm run lint && npm run layers`
+   - `python .claude/hooks/tdd_checks.py anticheat <new and released test files>`
+   - `npx vitest run --reporter=junit --outputFile=.claude/tdd/junit.xml`
+   - `python .claude/hooks/tdd_checks.py red-check <change> <slice> <test_plan>`
+5. If any mechanical check fails, send the exact error output back to `test-writer` (max 2 attempts total, then pause with `🟨 ***YOUR CALL***`).
+6. Save `test_files` into `state.json`.
+
+### 3. Cheat-only oracle (`test-auditor`, max 1 retry) + Lock & Commit #1
+
+1. Update `state.json` (`step: "oracle"`).
+2. If any locked file was released, capture `python .claude/hooks/tests_lock.py diff`.
+3. Delegate `test-auditor` scoped strictly to `test_files`, `test_plan`, the slice's spec scenarios, and any `tests_lock.py diff`.
+4. If `VERDICT: FAIL` (real test cheating, weak assertion, mocked `src/`, incomplete scenario, or unauthorized diff):
+   - Run **at most 1** fix round (`test-writer` → Mechanical Red-Gate → `test-auditor`).
+   - If still failing, pause with `🟨 ***YOUR CALL***` showing the exact finding.
+5. Append any `ASSUMPTIONS TO RECORD` from `test-auditor` into `state.json` `assumptions`.
+6. Lock tests mechanically:
+   - `python .claude/hooks/tests_lock.py lock "<change>-slice-<N>-red"`
+7. **Milestone Commit #1:** stage and commit only the test plan, `tasks.md`, skeleton, and locked test files (`<NNN> slice <N>: tests locked`).
+
+### 4. Green (`implementer`, max 2 retries) + Lock Verify + `VERIFY`
+
+1. Update `state.json` (`step: "green"`).
+2. Delegate `implementer` with the change folder, slice number, `test_files`, and slice tasks (including updating root `specs.md` when `tasks.md` lists it).
+3. Immediately run `python .claude/hooks/tests_lock.py verify`.
+   - If any locked file changed, run `python .claude/hooks/tests_lock.py restore`, record the file in `state.json` `restored_tests`, and count it as a failed retry.
+4. Handle `SUSPECT TESTS` (or the same locked test failing twice):
+   - Delegate `test-arbiter` (blind to `src/`).
+   - `TEST RIGHT` → send back to `implementer` (1 final try, else `🟨 ***YOUR CALL***`).
+   - `TEST WRONG` → if aligned with the approved change/specs (Tier 2), update the plan entry, run `tests_lock.py unlock --keep-baseline` + `tests_lock.py release <file>`, run surgical `test-writer` + Mechanical Red-Gate + `test-auditor` on the diff + `tests_lock.py lock`, and continue. If it contradicts an approved promise unexpectedly (Tier 3), ask the user first (`🟨 ***YOUR CALL***`).
+5. Run `npm run verify`. Max 2 retries total for Green/Verify, then pause with `🟨 ***YOUR CALL***`.
+6. Record `changed_src` (files under `src/` changed since tests locked) in `state.json`.
+
+### 5. Optional refactor (`refactorer`, only on user `"refactor: ..."`)
+
+- Only run when the user asks `"refactor: <request>"`.
+- Create **Milestone Commit #2** (`<NNN> slice <N>: checkpoint before refactor`).
+- Delegate `refactorer` (max 2 tries), checking `tests_lock.py verify` and `npm run verify` after each try. If 2 tries fail, restore the checkpoint commit and report it at acceptance.
+
+### 6. Parallel scoped audits (`reviewer` + `security-auditor`, max 2 code-fix retries)
+
+1. Update `state.json` (`step: "audit"`).
+2. Determine `src/` files changed since `state.json` `audited_at` (or since tests locked). If none changed and audits already passed, skip to Step 7.
+3. Delegate `reviewer` and `security-auditor` **in parallel**, scoped to those changed `src/` files (plus root `specs.md` if updated by the slice).
+4. Triage findings with judgment — **never trigger a full-slice restart**:
+   - `BLOCKING` bugs or security exploits within slice scope → delegate fix to `implementer` → run `tests_lock.py verify` + `npm run verify` → re-verify only the open findings (max **2 retries**; an unfixed security exploit or block after 2 tries stops with `🟥 ***STOP***`).
+   - `NON-BLOCKING` notes → deduplicate and save in `state.json` `non_blocking`.
+   - Tier-3 `SPEC ISSUES` → pause with `🟨 ***YOUR CALL***`.
+   - Tier-2 `SPEC ISSUES` (clarifying `design.md` wording or adding a known limit to `BACKLOG.md`) → batch **once** after code audits pass: run `python .claude/hooks/spec_guard.py open`, delegate `spec-fixer`, then run `python .claude/hooks/spec_guard.py close`. `spec-fixer` must never add speculative new scenarios that restart the slice or write unimplemented promises into `design.md`.
+5. Save the current `HEAD` hash (or audit marker) into `state.json` `audited_at`.
+
+### 7. Diff-scoped mutation (`stryker --mutate` + `mutation-auditor`, max 1 return pass)
+
+1. Update `state.json` (`step: "mutation"`).
+2. If `changed_src` is empty, record `skipped (no src/ changes)` and skip to Step 8.
+3. Run Stryker scoped strictly to `changed_src`:
+   - `npx stryker run --reporters json,html --mutate "<comma-separated changed_src>"`
+4. Read `reports/mutation/mutation.json` to confirm `total > 0`.
+   - If `total == 0`, delegate a mutation-setup-only fix to `implementer` (e.g. `vitest.stryker.config.mjs`, touching no `src/` or locked file) and re-run once. Never pass a 0-mutant run.
+5. Run `node scripts/show-mutant.mjs --survivors <changed_src>`.
+   - If there are **0 surviving or uncovered mutants**, skip `mutation-auditor` completely (0 LLM tokens) and save `mutation_summary` to `state.json`.
+6. Otherwise delegate `mutation-auditor` with the exact survivor lines from step 5 (it does **not** re-run Stryker).
+7. If `BLOCKING > 0` (real behavioral spec promise broken with passing tests):
+   - Run **at most 1** surgical test-addition pass: `tests_lock.py unlock --keep-baseline` → `test-writer` adds a new test file for those gaps → Mechanical Red-Gate (with `--allow-passing`) + `test-auditor` on only that new file → `tests_lock.py lock "<change>-slice-<N>-mutation"` → re-run scoped Stryker mechanically on the affected files to verify kills rose. Never run a second mutation audit loop.
+
+### 8. Lean acceptance (`npm run build` + `acceptance-writer` → `🟨 ***YOUR CALL***`)
+
+1. Update `state.json` (`step: "acceptance"`).
+2. Run `npm run build` and `npx vitest run --reporter=dot`.
+3. In a throwaway temp folder, run `node dist/bin.js` on **2 to 4 representative slice inputs** (main feature + riskiest fallback/security case) and capture the **real CLI stdout and actual rendered HTML snippet** (never `(no output)`).
+4. Delegate `acceptance-writer` with the slice scenarios, test plan, locked test IDs, and the captured real built-tool sample outputs to write `acceptance/slice-<NN>-<slug>.md` following `.claude/rules/writing.md` and `.claude/rules/chat-style.md`.
+5. Present the mandatory **`🟨 ***YOUR CALL***`** gate with:
+   - clickable link to `acceptance/slice-<NN>-<slug>.md`
+   - `start_command`
+   - test and scoped mutation summary
+   - Tier-2 assumptions recorded in this slice
+   - deduplicated non-blocking notes and any restored/rewritten locked tests
+   - exact question asking the user to approve, request changes, or answer `behavior: <change>`
+6. On user approval:
+   - Append accepted Tier-2 assumptions to `decisions/<part>.md`.
+   - Mark the slice `- **Status:** accepted` in `tasks.md`.
+   - **Milestone Commit #3:** commit pipeline files (`<NNN> slice <N>: <name> accepted`).
+   - If another slice remains in `tasks.md`: update `state.json` to `slice: N+1`, `step: "plan"` (clearing slice arrays) and end with:
+
+     🟩 ***NEXT · new chat***
+
+     ```text
+     /tdd
+     ```
+
+   - If this was the final slice: archive the change folder to `openspec/changes/archive/<YYYY-MM-DD>-<change>/` (syncing any capability spec updates into `openspec/specs/`), remove `.claude/tdd/state.json`, and create **Milestone Commit #4** (`Archive <change>`).
+   - If the user answers `behavior: <request>`: open `spec_guard.py open`, delegate `spec-fixer` with their exact words, close `spec_guard.py close`, and run Steps 1–8 for only the changed/added scenarios.
+
+## What the user may say at any time
+
+- `"where are we?"` → Read `.claude/tdd/state.json` and `tasks.md`, report current change, slice, and step in two lines, and continue.
+- `"refactor: <request>"` → Queue the refactor request and run Step 5 after the current step finishes `npm run verify`.

@@ -35,12 +35,14 @@ Every rule in `.claude/rules/security.md`, plus these general threats:
 - **Network:** outbound calls only to configured, validated endpoints.
 - **Dependencies:** no package outside `.claude/rules/architecture.md`.
 
+- **Trust boundaries:** focus on real exploits from **untrusted inputs** (user Markdown, hint values, external URLs, paths, symlinks) and the slice's explicit Security rules in `design.md`. Do not escalate speculative parser puzzles in trusted author templates into blocking findings unless a concrete exploit exists under the trust model.
+
 ## Classify
 
-- **BLOCKING:** exploitable, leaks a secret, or breaks a rule of `security.md`.
-- **NON-BLOCKING:** hardening worth adding that isn't exploitable now.
-- **SPEC ISSUE:** a threat the Security section of `design.md` does not cover. Report it, so it can be written down.
-  - Start each entry with `[easy]`, `[hard]`, or `[critical]`. `[critical]` is only a critical security issue (see **Always ask** in `.claude/rules/workflow.md`): it stops the run. `[hard]` is any other choice on the **Always ask** list. Every other one is `[easy]`. The run settles `[easy]` and `[hard]` with your recommended fix, logs them in `decisions/to-review.md`, and does not stop.
+- **BLOCKING:** concretely exploitable under the trust model, leaks a secret, or breaks a rule of `security.md`.
+- **NON-BLOCKING:** hardening worth noting that is not exploitable now.
+- **SPEC ISSUE:** a real threat the Security section of `design.md` does not cover. Report it so it can be decided or recorded.
+  - Tag each entry `[tier2]` (easy-to-undo clarification or known limit for `BACKLOG.md`) or `[tier3]` (critical security choice or trust-model change that must pause and ask the user).
 
 ## Report
 
@@ -55,6 +57,6 @@ NON-BLOCKING:
 - <file>:<line> — <hardening note>
 (or "none")
 SPEC ISSUES:
-- [easy|hard|critical] <what is missing or wrong> — Fix: <the fix you recommend>
+- [tier2|tier3] <what is missing or wrong> — Fix: <the fix you recommend>
 (or "none")
 ```

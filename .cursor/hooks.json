@@ -1,21 +1,6 @@
 {
   "version": 1,
   "hooks": {
-    "afterFileEdit": [
-      {
-        "command": "python3 .cursor/hooks/beautifact_cursor.py check"
-      }
-    ],
-    "postToolUse": [
-      {
-        "command": "python3 .cursor/hooks/beautifact_cursor.py check",
-        "matcher": "Write|StrReplace|Edit"
-      },
-      {
-        "command": "python3 .cursor/hooks/beautifact_cursor.py guard",
-        "matcher": "Read"
-      }
-    ],
     "preToolUse": [
       {
         "command": "python3 .cursor/hooks/tests_lock_cursor.py",

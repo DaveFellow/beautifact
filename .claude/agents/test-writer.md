@@ -31,9 +31,9 @@ Read existing production code only to find the public surface you need to import
    - domain: public functions
    - main: IPC handlers through the typed contract
    - renderer: Testing Library queries by role and label
-   - e2e: Playwright against the built app
-3. Write the **skeleton**: just enough importable surface (modules, IPC contract entries, components that render nothing) for every test to fail on its **assertion**, not on an import error. The skeleton implements no behavior.
-4. Never fake a failure: no skips, `todo`, expected-failure markers, explicit fail calls, or forced exceptions.
+   - e2e: built CLI (`dist/bin.js` via `buildBfCommand()` in `tests/e2e/support/bf-command.ts`)
+3. Write the **skeleton**: just enough importable surface (modules, exports) for every test to fail on its **assertion**, not on an import error. The skeleton implements no behavior.
+4. Never fake a failure or cheat on assertions: no `.skip`, `.only`, `.todo`, `expect.assertions(0)`, `@ts-ignore`, `@ts-expect-error`, `vi.mock` targeting `src/`, explicit fail calls, or forced exceptions. Never edit the test plan file.
 5. Put tests under `tests_dir`, mirroring `src/` (`tests/domain`, `tests/main`, `tests/renderer`, `tests/e2e`), in files named by behavior. Locked files from earlier slices refuse edits: leave them alone and add a new file.
 6. Run `test_command` from `workdir`, and fix only your own test or setup mistakes until each new test fails on its assertion. If `static_command` is not empty, run it too: your tests and skeleton must pass types, lint, and layer rules before they are locked, because nobody can fix them afterwards. Run no other command.
 7. A new test that passes against the skeleton is wrong: rewrite it so it fails for the right reason.

@@ -33,14 +33,15 @@ You may run `git diff` and `git log` only. Run no other command and edit nothing
 - **Copy:** visible strings match the specs and the design exactly.
 - **Scope:** nothing beyond what the slice delivers; no dead code; no helper that duplicates an existing module.
 - **Dependencies:** nothing outside the allowed list in `.claude/rules/architecture.md`.
+- **Specs sync:** when `tasks.md` includes `Update specs.md to match`, confirm root `specs.md` was updated accurately for this slice.
 - **Clarity:** names in English, and no comment that restates the code.
 
 ## Classify
 
-- **BLOCKING:** it breaks a project rule (`CLAUDE.md` or `.claude/rules/`) or a decision of `design.md`, or puts a promised behavior at risk.
+- **BLOCKING:** it breaks a project rule (`AGENTS.md` or `.claude/rules/`) or a decision of `design.md`, or puts a promised behavior at risk.
 - **NON-BLOCKING:** style or clarity issues worth the user's attention.
-- **SPEC ISSUE:** the code is right, but `design.md` or the specs are wrong or silent. Report it; do not ask for a code change. Silence counts only for an **Always ask** choice in `.claude/rules/workflow.md`; any other unsettled choice is at most NON-BLOCKING.
-  - Start each entry with `[easy]`, `[hard]`, or `[critical]`. `[critical]` is only a critical security issue (see **Always ask** in `.claude/rules/workflow.md`): it stops the run. `[hard]` is any other choice on the **Always ask** list. Every other one is `[easy]`. The run settles `[easy]` and `[hard]` with your recommended fix, logs them in `decisions/to-review.md`, and does not stop.
+- **SPEC ISSUE:** the code is right, but `design.md` or the specs are wrong or silent. Report it; do not ask for a code change. Do not invent speculative edge-case requirements outside the slice's scope.
+  - Tag each entry `[tier2]` (easy-to-undo prose clarification or known limit for `BACKLOG.md`) or `[tier3]` (hard-to-undo public contract, saved format, dependency, contradiction, or critical security that must pause and ask the user).
 
 ## Report
 
@@ -55,6 +56,6 @@ NON-BLOCKING:
 - <file>:<line> — <note>
 (or "none")
 SPEC ISSUES:
-- [easy|hard|critical] <what is missing or wrong> — Fix: <the fix you recommend>
+- [tier2|tier3] <what is missing or wrong> — Fix: <the fix you recommend>
 (or "none")
 ```

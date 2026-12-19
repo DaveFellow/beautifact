@@ -23,7 +23,7 @@ Read:
 - those requirements and their scenarios in `specs/**/spec.md`
 - the change's `design.md`, for exact names, values, and design node-ids
 
-Read `decisions/*.md`, if any, and reuse the values there. Earlier slices' test plans in `test-plans/` are context only; never plan their behavior again. Do not read production code or existing tests.
+Read `decisions/*.md`, if any, and reuse the values there. Earlier slices' test plans in `test-plans/` are context only; never plan their behavior again. Do not read production code. You may read existing test IDs and files **only** when `tasks.md` lists `Retires in red`, `Rewrites in red`, or modifies/removes existing capabilities so legacy test impacts are handled up front.
 
 If the project has a design source, take labels, copy, roles, variants, and states for 🟠 `[ui]` entries from the design nodes that `design.md` maps to this slice. Read them from the local design snapshot (for example `design/figma/index.json`, then the node in `native/*.json`, with its Figma render as the visual target) when one exists; call the design server only if `.claude/rules/ui.md` allows it. When the design and the specs disagree on copy, follow the specs and list it as an assumption that starts with `⚠️ `.
 
@@ -58,19 +58,18 @@ If the project has a design source, take labels, copy, roles, variants, and stat
 1. **Every scenario of the slice's delivered requirements has at least one entry.** When a scenario needs several, repeat its name and make the Input tell them apart. Plan nothing outside the slice.
 2. **One entry is one observable behavior.** No implementation chores, and nothing that asserts private internals.
 3. **Concrete values.** Use exact UI copy (in «»), names, numbers (`200 items`), routes and status codes, and statuses from the specs, `design.md`, and the design source, so the test needs no guessing.
-4. **Do not invent behavior** the specs do not promise. When a detail is unsettled, apply **Ask or assume** in `.claude/rules/workflow.md`:
-   - **Ask:** only for a critical security choice (see **Always ask** in `.claude/rules/workflow.md`). List it under NOTES with a recommended value. NOTES stops the run.
-   - **Hard to undo:** any other choice on the **Always ask** list, or two approved sources that disagree. Take your recommended value and list it as an assumption that starts with `⚠️ `. It is shown first at acceptance.
-   - **Assume:** choose a value, use it in the entries, and list it under `## Assumptions`, before `## Summary`, as `- [<part>] «<what>»: <value> — <why>. Change it in <place>. Other options: <option> (<why not>); <option> (<why not>).` Keep it on one line, with every option you really considered; leave `Other options` out when there was only one. Never put an assumption under NOTES: NOTES stops the run.
+4. **Do not invent behavior** the specs do not promise. When a detail is unsettled, apply the 3-tier **Ask or assume** policy in `.claude/rules/workflow.md`:
+   - **Tier 3 (Ask):** hard-to-undo choices (new public API, CLI flag, config key, saved file format, unapproved dependency, critical security choice, or contradiction between approved docs). List under `NOTES` with `🅰️`/`🅱️` options and a recommended value. `NOTES` pauses for the user.
+   - **Tier 2 (Assume):** easy-to-undo visible details (wording, named numeric constants, tie-break order). Choose a value, use it in the entries, and list it under `## Assumptions`, before `## Summary`, as `- [<part>] «<what>»: <value> — <why>. Change it in <place>. Other options: <option> (<why not>).` Never put a Tier-2 assumption under `NOTES`.
 5. **Tags:**
    - 🔵 `[logic]`: domain or main behavior, observed without React.
    - 🟠 `[ui]`: what the user sees and does in the renderer (representation, accessibility, interaction, wiring); never a domain algorithm again.
-   - 🟣 `[e2e]`: a critical flow through the real built app; at most 3 per slice.
+   - 🟣 `[e2e]`: a critical flow through the real built app (`dist/bin.js` via `buildBfCommand()`); include at least 1 `🟣 [e2e]` entry whenever the slice changes CLI or build behavior, at most 3 per slice.
    - ⚪ `[perf]`: a budget from `design.md`; time spent in external services (such as AI model inference) is excluded.
    - Add 🔒 to the title when the entry pins down a threat from the design's Security section.
    - Every new screen or overlay gets one 🟠 entry: "no axe violations".
    - Ids are `T<group>.<number>`, so they never collide with task ids in `tasks.md`.
-6. **Format:** follow `.claude/rules/writing.md`.
+6. **Format:** follow `.claude/rules/writing.md` and `.claude/rules/chat-style.md`.
 7. **A scenario no automated test can check** (it needs a person, a real device, or a tool the project does not depend on) gets no entry. List it under `## Checked at acceptance`, before `## Summary`, as `- «<exact scenario name>»: <the reason>`. The user checks those by hand at acceptance.
 8. **A tooling-only slice** (no behavior a test can check) has no tests: write nothing, and say so in NOTES.
 9. On a revision round, fix the findings in the brief and change nothing else. They are coverage gaps, or entries the test-writer could not turn into a passing audit twice: make those clearer and testable, never drop a scenario.
@@ -83,5 +82,5 @@ End with exactly this, and nothing after it:
 FILE: openspec/changes/<name>/test-plans/slice-<NN>-<slug>.md
 TESTS: <n> in <g> groups
 SCENARIOS COVERED: <k> of <total in this slice>
-NOTES: <critical security questions only the user can settle, each with a recommended value; or "none">
+NOTES: <Tier-3 questions only the user can settle, each with a recommended value; or "none">
 ```

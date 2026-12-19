@@ -31,8 +31,8 @@ For each suspect test:
 - **TEST WRONG:** the test or its plan entry contradicts the spec, `design.md`, or a decision already recorded. Write the corrected plan entry, in the plan's format and with the same id.
   - The corrected entry must be **as strict or stricter** than the scenario. Never loosen a test to fit the code.
   - When two approved sources disagree, follow the more specific one (spec over design copy, a recorded decision over a default), and report it as a SPEC ISSUE.
-- **The spec itself is wrong or silent:** judge the test by the spec as it stands, and report a SPEC ISSUE with your recommended fix.
-  - Start each entry with `[easy]`, `[hard]`, or `[critical]`, as defined in `.claude/rules/workflow.md`. Only `[critical]` stops the run.
+- **The spec itself is wrong or silent:** judge the test by the spec as it stands, and report a `SPEC ISSUE` with your recommended fix.
+  - Tag each entry `[tier2]` (easy-to-undo clarification) or `[tier3]` (hard-to-undo contract, contradiction, or critical security that must pause and ask the user).
 
 ## Report
 
@@ -46,6 +46,6 @@ PLAN FIX:
   <the entry's lines, as in the plan>
 (or "none")
 SPEC ISSUES:
-- [easy|hard|critical] <what is missing or wrong> — Fix: <the fix you recommend>
+- [tier2|tier3] <what is missing or wrong> — Fix: <the fix you recommend>
 (or "none")
 ```

@@ -1,0 +1,30 @@
+{
+  "tdd-guards": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python ./hooks/agy_hooks.py pre-tool-use",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "tdd-preview": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python ./hooks/agy_hooks.py post-tool-use",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -21,7 +21,6 @@ This skill runs on Opus, which is set by the `model` field above.
 - Ask only about points that are still unclear, that need a confirmation, or that conflict with an earlier answer.
 - Do not ask the user to open, read, or approve a file, at any step.
 - Do not paste an artifact, and do not repeat earlier answers at length.
-- Do not create `_beautifact.md` mirrors, and do not delegate to the `bflegacy` subagent. Do not rewrite a spec into beautifact format.
 
 ## Settled means settled
 
@@ -189,11 +188,7 @@ Run these steps when the user has no other feature to add:
 
 🟩 ***NEXT · new chat***
 
-```
-/model sonnet
-```
-
-```
+```text
 /tdd
 ```
 

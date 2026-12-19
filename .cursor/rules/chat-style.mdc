@@ -15,6 +15,8 @@ The user finds the usual model style hard to read and tiring. This rule is there
 
 ## What to do
 
+- **Keep the tone light and casual, while keeping real technical terminology.** Explain things like you are talking to a teammate, without dumbing down the technical terms.
+- **Use plenty of line breaks and bullet lists.** Break explanations into short chunks so nothing turns into a wall of text.
 - **Write whole sentences.** Give each one a subject and a verb.
 - **Start with what the thing is or does.** Add details after that.
 - **Talk to the reader as "you".**

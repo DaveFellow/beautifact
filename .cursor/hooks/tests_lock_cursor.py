@@ -47,7 +47,7 @@ def main() -> int:
         payload = {}
     payload = file_from(payload)
     result = subprocess.run(
-        ["python3", str(LOCK_SCRIPT), "hook"],
+        [sys.executable, str(LOCK_SCRIPT), "hook"],
         input=json.dumps(payload),
         text=True,
         capture_output=True,

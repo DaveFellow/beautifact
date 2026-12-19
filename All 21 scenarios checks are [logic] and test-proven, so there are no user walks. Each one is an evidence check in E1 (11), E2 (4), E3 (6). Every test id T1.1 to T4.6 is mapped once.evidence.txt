@@ -1,1 +1,0 @@
-/usr/bin/bash: E:\Documents\Software Development\AI\beautifact\All 21 scenarios checks are [logic] and test-proven, so there are no user walks. Each one is an evidence check in E1 (11), E2 (4), E3 (6). Every test id T1.1 to T4.6 is mapped once.: No such file or directory

@@ -1,5 +1,5 @@
 {
-  "kit_version": "0.5.0",
+  "kit_version": "0.6.0",
   "openspec_version": "1.15",
   "openspec_command": "npx --no-install openspec",
   "workdir": ".",
@@ -11,7 +11,7 @@
   "legacy_ids_change": "001",
   "legacy_ids_slice": "2",
   "test_summary_command": "npx vitest run --reporter=dot",
-  "mutation_command": "npm run mutation -- --reporters json,html",
+  "mutation_command": "npx stryker run --reporters json,html --mutate {files}",
   "mutation_show_command": "node scripts/show-mutant.mjs {mutant}",
   "mutation_survivors_command": "node scripts/show-mutant.mjs --survivors {files}",
   "mutation_report": "reports/mutation/mutation.json",
@@ -25,8 +25,20 @@
   "design_mcp_server": "",
   "design_file_key": "",
   "design_reference_doc": "",
+  "model_switch_reminder_after": "2027-01-04",
   "agent_targets": {
-    "refactorer": { "provider": "cursor", "model": "grok-4.7", "options": { "reasoning_effort": "high", "fastMode": false } }
+    "test-writer": { "provider": "cursor", "model": "grok-4.7", "options": { "reasoning_effort": "high", "fastMode": false } },
+    "implementer": { "provider": "cursor", "model": "grok-4.7", "options": { "reasoning_effort": "high", "fastMode": false } },
+    "refactorer": { "provider": "cursor", "model": "grok-4.7", "options": { "reasoning_effort": "high", "fastMode": false } },
+    "acceptance-writer": { "provider": "cursor", "model": "grok-4.7", "options": { "reasoning_effort": "medium", "fastMode": false } },
+    "test-planner": { "provider": "antigravity", "model": "gemini-4-neon", "options": { "thought_level": "high" } },
+    "test-auditor": { "provider": "antigravity", "model": "gemini-4-neon", "options": { "thought_level": "high" } },
+    "test-arbiter": { "provider": "antigravity", "model": "gemini-4-neon", "options": { "thought_level": "high" } },
+    "spec-fixer": { "provider": "antigravity", "model": "gemini-4-neon", "options": { "thought_level": "high" } },
+    "security-auditor": { "provider": "antigravity", "model": "gemini-4-neon", "options": { "thought_level": "high" } },
+    "design-auditor": { "provider": "antigravity", "model": "gemini-4-neon", "options": { "thought_level": "high" } },
+    "reviewer": { "provider": "antigravity", "model": "gemini-4-neon", "options": { "thought_level": "medium" } },
+    "mutation-auditor": { "provider": "antigravity", "model": "gemini-4-neon", "options": { "thought_level": "medium" } }
   },
   "locked_config": [
     "tsconfig.json",

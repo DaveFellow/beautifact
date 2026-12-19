@@ -2,13 +2,16 @@
 
 beautifact turns Markdown SDD artifacts into readable HTML. Agents write the Markdown with small hints. An offline parser writes the pages. It is not an SDD framework.
 
-The TDD pipeline runs in Claude Code only, from `.claude/skills/tdd/SKILL.md`. Cursor has no copy of it.
+> [!IMPORTANT]
+> **Model switch-back reminder (after Monday `2027-01-04`):** If the current date is **after `2027-01-04`** and `.claude/tdd-config.json` still uses the temporary Grok + Gemini Neon roster, **stop immediately on whatever the user asks** with `🟥 ***STOP***` and remind them to switch `agent_targets` back to the target roster in `.claude/tdd-models-history.md` (Gemini 4 Neon writing, Claude Opus 5.5 planning and auditing).
+
+The `/tdd` workflow runs primarily in Antigravity on **Orchestrator (Neon)** from `.agents/skills/tdd/SKILL.md` (mirrored in `.claude/skills/tdd/SKILL.md`).
 
 ## Sources of truth
 
-- **Behavior:** `specs.md`. The AI-facing copy is `openspec/changes/001-beautifact-v1/`. Review `review.md` there, not the whole spec again.
+- **Behavior:** `specs.md`. The AI-facing capability specs live under `openspec/specs/` and active changes under `openspec/changes/`.
 - **Visuals:** none.
-- **Decisions:** `openspec/changes/001-beautifact-v1/design.md`.
+- **Decisions:** `design.md` in the active change and `decisions/*.md`.
 
 ## Rules that never break
 
@@ -19,7 +22,6 @@ The TDD pipeline runs in Claude Code only, from `.claude/skills/tdd/SKILL.md`. C
 - There is no design file. Do not add a design server or a screenshot command in this phase.
 - Library source lives in `src/`. `beautifact/` holds the tool's config, pages, history, and log.
 - Stop and ask before adding a dependency that `.claude/rules/architecture.md` does not list.
-- The legacy procedure is the `bflegacy` subagent. Do not rename it back, and do not put new parser code in that skill.
 
 ## Rules by topic
 
@@ -31,33 +33,37 @@ They load automatically when matching files are worked on. Agents also read the 
 | [`architecture.md`](.claude/rules/architecture.md) | Stack, layers, allowed dependencies |
 | [`security.md`](.claude/rules/security.md) | Security baseline |
 | [`ui.md`](.claude/rules/ui.md) | Later HTML phase, no design server |
-| [`tests.md`](.claude/rules/tests.md) | Test location, locking, conventions |
+| [`tests.md`](.claude/rules/tests.md) | Test location, locking, anti-cheat conventions |
 | [`writing.md`](.claude/rules/writing.md) | Readability rules for every file the user reviews |
-| [`workflow.md`](.claude/rules/workflow.md) | Planning, `/tdd` steps, the acceptance gate |
+| [`chat-style.md`](.claude/rules/chat-style.md) | How to explain technical things in chat, for every agent |
+| [`workflow.md`](.claude/rules/workflow.md) | Planning, `/tdd` steps, 3-tier ask-or-assume, acceptance gate |
 
 ## How we work
 
-- **OpenSpec plans the whole product once** (one change: proposal, design, capability specs, slice map). **`/tdd` implements it slice by slice**, each step in a fresh subagent, with user gates. Details: [`workflow.md`](.claude/rules/workflow.md) and [`WORKFLOW.md`](WORKFLOW.md).
-- **A later small feature** is planned by the `feature` interview skill: discuss it, approve in chat, then `/tdd`. The user does not read those planning artifacts.
-- **Numbers name changes.** A number in any form (`1`, `01`, `one`) given to `/tdd` or an OpenSpec command means `openspec/changes/NNN-*`. Resolve it first; if nothing or several match, say so and stop. "Slice N" is never a change number.
+- **Greenfield planning** uses OpenSpec once (proposal, design, capability specs, slice map). **Brownfield incremental features** are planned by the `/feature` interview skill (`.agents/skills/feature/SKILL.md`): discuss it, approve in chat, then run `/tdd`.
+- **`/tdd` implements each change slice by slice** without the `openspec` CLI or the old `tdd.py` state machine. Each step runs in a fresh delegated agent with mechanical test locking (`tests_lock.py`), a mechanical Red-Gate (`tdd_checks.py`), diff-scoped mutation testing, and a lean acceptance gate. Details: [`workflow.md`](.claude/rules/workflow.md) and [`WORKFLOW.md`](WORKFLOW.md).
+- **Numbers name changes.** A number in any form (`1`, `01`, `one`) given to `/tdd` means `openspec/changes/NNN-*`. Resolve it first; if nothing or several match, say so and stop. "Slice N" is never a change number.
+- **`/tdd` needs no number.** Without a number, `/tdd` resumes `.claude/tdd/state.json` if a slice is in progress, or else starts the open change with the lowest number.
+- **Ask or assume (3-tier policy).** Decide internal details silently (Tier 1), assume and record easy-to-undo visible details (Tier 2), and pause with `🟨 ***YOUR CALL***` on hard-to-undo choices, unapproved dependencies, critical security, spec contradictions, or unplanned locked-test conflicts (Tier 3). Full rule: [`workflow.md`](.claude/rules/workflow.md).
 - **Language:** English for code, artifacts, and UI copy.
 
 ## Reply format
 
-Every reply in every chat, including OpenSpec commands and `/tdd` runs:
+Every reply in every chat, including `/feature` and `/tdd` runs:
 
+- **Follow [`chat-style.md`](.claude/rules/chat-style.md):** light and casual tone with real technical terminology, whole sentences, plenty of line breaks, and bullet lists.
 - **Process instructions start with a marker:** 🟦 ***NEXT · same chat*** · 🟩 ***NEXT · new chat*** · 🟧 ***YOU RUN*** (say where) · 🟨 ***YOUR CALL*** · 🟥 ***STOP*** (say what and why).
 - **Commands are copy-ready:** each alone in its own fenced block, under its marker, never inline.
 - **A reply that finishes a step ends with what comes next:** a marker plus the fenced command, or for 🟨 the exact question. Nothing after it.
-- **New chat when the role changes:** after planning, `/tdd` starts in a new chat. A whole `/tdd` run stays in one chat.
-- **Acceptance is the only `/tdd` gate,** and it is mandatory. When everything is clean, keep it terse.
+- **New chat when the role or slice changes:** after planning, `/tdd` starts in a new chat on **Orchestrator (Neon)**. After accepting a slice, hand off the next slice with `🟩 ***NEXT · new chat***` and `/tdd` so thread context stays lean. Canceling mid-slice and running `/tdd` in a new chat resumes from `.claude/tdd/state.json`.
+- **Acceptance is mandatory per slice.** Keep it terse when everything is clean.
 
 ## Commands
 
 - **I may run without asking:**
   - read-only inspection and `git status` / `diff` / `log`
-  - `npm test` and `npx vitest run --reporter=dot`
-  - `npm run verify`; `npm run mutation` (the mutation-auditor)
-  - the `openspec` CLI, `python .claude/hooks/tdd.py …`, and `python .claude/hooks/tests_lock.py …`
-- **The user runs, from exact commands I hand over:** installs, dependency syncs, and git commits or pushes unless asked. The `/tdd` engine commits locally on its own (tests locked, before a refactor, slice accepted, change archived), and installs packages that `architecture.md` already allows. Nothing is ever pushed. `start_command` is in `.claude/tdd-config.json`.
-- **Setup:** [`setup.md`](openspec/changes/001-beautifact-v1/setup.md).
+  - `npm test`, `npx vitest run --reporter=dot`, and `npx vitest run --reporter=junit --outputFile=.claude/tdd/junit.xml`
+  - `npm run build`, `npm run verify`, `npx stryker run --reporters json,html --mutate ...`, and `node scripts/show-mutant.mjs ...`
+  - `python .claude/hooks/tests_lock.py …`, `python .claude/hooks/spec_guard.py …`, and `python .claude/hooks/tdd_checks.py …`
+- **The user runs, from exact commands I hand over:** installs (for unapproved packages), dependency syncs, and git pushes or resets. During `/tdd`, the orchestrator creates local milestone commits only (tests locked, checkpoint before refactor, slice accepted, change archived) and installs packages that `architecture.md` already allows. Nothing is ever pushed. `start_command` is in `.claude/tdd-config.json`.
+- **Setup:** [`setup.md`](openspec/changes/archive/2026-12-12-001-beautifact-v1/setup.md).

@@ -2,27 +2,26 @@
 
 ## 1. Slice 1 · Themes and templates
 
-- **Status:** pending
-- **Delivers:** `config` › «Settings config»; `themes` › «Theme folder», «Default variation», «Variation metadata», «Template placeholders», «Template conditions», «Placeholder escaping», «Root element», «Template errors»; `hints` › «Hint types the block», «Hint variables»; `parser` › «Page hooks»
+- **Status:** in progress
+- **Delivers:** `themes` › «Theme folder», «Default variation», «Variation metadata», «Template placeholders», «Template conditions», «Placeholder escaping», «Root element», «Template errors»; `hints` › «Hint types the block», «Hint variables»
 - **Depends on:** change 003
 
-- [ ] 1.1 Read `theme` from the config. Stop reading `types` and `practice`, and ignore them like any unknown key.
+- [ ] 1.1 Read `theme` from the config (default `default`, reporting invalid values). Activate the theme engine whenever `beautifact/themes/<theme>/` exists on disk or `theme` is set in `config.json`; keep the legacy `config.types`/`practice` path temporarily when neither is present until Slice 7 cutover.
 - [ ] 1.2 Read the theme folder as text: type folders, variation files, and metadata. Skip symlinks.
 - [ ] 1.3 Parse templates: placeholders, `{{#if}}` with `{{:else}}` and `!x`, escaping by position, raw script content, `\{{`, and one root element. Report template errors once.
-- [ ] 1.4 Read hint variables and the `/variation` marker. Remove modifiers, `|event`, and their reports.
+- [ ] 1.4 Read hint variables and the `/variation` marker (keeping modifiers and `|event` working temporarily on legacy non-themed projects until Slice 7 cutover).
 - [ ] 1.5 Render each block through its variation, with the default and the `div` fallbacks and the near-variation fix.
-- [ ] 1.6 Add the build attributes to the root. Drop the hidden citation links.
+- [ ] 1.6 Add the build attributes (`id`, `data-type`, `data-variant`, `data-route`, citations) to the template root element, without hidden citation links on themed pages.
 - [ ] 1.7 Update `specs.md` to match.
 
-## 2. Slice 2 · Page shell and cleanup
+## 2. Slice 2 · Page shell
 
 - **Status:** pending
-- **Delivers:** `themes` › «Page shell»; `parser` › «Page-only fixes»; `agent` › «Silent rebuild»
+- **Delivers:** `themes` › «Page shell»
 - **Depends on:** Slice 1
 
-- [ ] 2.1 Build every page through `theme.html`, with `{{root}}`, `{{theme.path}}`, and the build's head items first.
-- [ ] 2.2 Remove practice checks, the practice prompt, and the hook output.
-- [ ] 2.3 Update `specs.md` to match.
+- [ ] 2.1 Build every themed page through `theme.html`, with `{{root}}`, `{{theme.path}}`, and the build's head items first.
+- [ ] 2.2 Update `specs.md` to match.
 
 ## 3. Slice 3 · Lists, fields, and the default theme
 
@@ -66,18 +65,20 @@
 - [ ] 6.2 Write the built-in event script first in every page's head, with `beautifact.on` and delegation.
 - [ ] 6.3 Update `specs.md` to match.
 
-## 7. Slice 7 · Agent guidance
+## 7. Slice 7 · Cutover and agent guidance
 
 - **Status:** pending
-- **Delivers:** `config` › «Theme legend»; `agent` › «Main skill», «Themes skill», «Always-on line», «Read guard»; `wizard` › «Non-interactive init»
-- **Depends on:** Slice 3 and Slice 5
+- **Delivers:** `config` › «Settings config», «Theme legend»; `parser` › «Page hooks», «Page-only fixes»; `agent` › «Main skill», «Themes skill», «Always-on line», «Read guard», «Silent rebuild»; `wizard` › «Non-interactive init»
+- **Depends on:** Slice 3, Slice 5, and Slice 6
 
-- [ ] 7.1 Generate the legend from the theme, with type and variation descriptions.
-- [ ] 7.2 Generate the main skill with the new hint grammar and the closing-hint rule, and without practice sentences.
-- [ ] 7.3 Write the `beautifact-themes` skill.
-- [ ] 7.4 Let the agent read `beautifact/themes/` and keep the rest of `beautifact/` denied, for Claude Code and Cursor.
-- [ ] 7.5 Make `bf init` write the default theme and `beautifact/package.json`, and keep existing ones.
-- [ ] 7.6 Update `specs.md` to match.
+- [ ] 7.1 Stop reading `types` and `practice` from `config.json` (ignore like unknown keys); remove the temporary legacy fallback, modifiers, `|event`, practice checks, practice prompt, hook output, and hidden citation links.
+- [ ] 7.2 Generate the legend from the theme, with type and variation descriptions.
+- [ ] 7.3 Generate the main skill with the new hint grammar and the closing-hint rule, and without practice sentences.
+- [ ] 7.4 Write the `beautifact-themes` skill.
+- [ ] 7.5 Let the agent read `beautifact/themes/` and keep the rest of `beautifact/` denied, for Claude Code and Cursor.
+- [ ] 7.6 Make `bf init` write the default theme and `beautifact/package.json`, and keep existing ones.
+- [ ] 7.7 Update `tests/support/project.ts` to seed the default theme and retire/rewrite the D12 locked tests in Red.
+- [ ] 7.8 Update `specs.md` to match.
 
 ## 8. Slice 8 · Local server
 

@@ -78,6 +78,7 @@
 
 - [ ] D12 🧭 «Locked tests that change»
   - 📌 **Decision:** this change rewrites the locked tests for modifiers, variant events, the near-modifier fix, practice checks and prompts, the `types` config and its tag rules, the hidden citation links, the legend, and the generated skill.
+  - 📌 **Decision:** Slices 1 to 6 stay additive (the theme engine runs when `beautifact/themes/<theme>/` exists or `theme` is set in `config.json`, while projects with neither keep the legacy `types`/`practice` path temporarily). Slice 7 performs the cutover, updates `tests/support/project.ts`, and rewrites or retires the D12 locked tests in one pass.
   - 💡 **Why:** you approved the new behavior, so the tests follow it, as in changes 002 and 003.
 
 ## Security

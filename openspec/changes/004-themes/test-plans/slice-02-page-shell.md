@@ -16,6 +16,18 @@ AI-only. The user does not read this file.
   - Input: `beautifact/config.json` with `{"mode":"manual","watch":["docs/**/*.md"],"theme":"default"}`; `beautifact/themes/default/theme.html` holding `<!doctype html><html><head><title>{{page.title}}</title></head><body><header data-title="{{page.title}}"><h1>{{page.title}}</h1></header><wa-page>{{page.content}}</wa-page><script>globalThis.__bfShellRan = true</script></body></html>`; `beautifact/themes/default/req/default.html` holding `<bf-req>{{body}}</bf-req>`; source `docs/spec.md` with `# Auth & <script>alert(1)</script> "v1"` and `<!-- bf:req -->` above `Safe body.`.
   - Expect: Build exits 0; in `beautifact/docs/docs/spec.html`, `<title>` and `<h1>` contain the escaped title text (`Auth & <script>alert(1)</script> "v1"`) with no `<script>` injected inside `<head>` or `<header>`, `<header>` has decoded `data-title` equal to `Auth & <script>alert(1)</script> "v1"` with quotes escaped in raw HTML and no injected attribute, the shell's own `<script>globalThis.__bfShellRan = true</script>` stays in the page, and in the build process `globalThis.__bfShellRan` stays `undefined`.
 
+- T1.4 [logic] «Shell wraps every page»
+  - Input: `beautifact/config.json` with `theme: "default"`; `beautifact/themes/default/theme.html` holding `{{page.content}}<footer>tail</footer>` (starting at offset 0); `beautifact/themes/default/req/default.html` holding `<bf-req>{{body}}</bf-req>`; source `docs/spec.md` with `<!-- bf:req -->` above `Leading slot.`.
+  - Expect: Build exits 0 with no warnings or errors; `beautifact/docs/docs/spec.html` uses the shell, holds `<head>` with `<meta charset="utf-8">`, `<main>` with `<bf-req><p>Leading slot.</p></bf-req>`, and `<footer>tail</footer>`.
+
+- T1.5 [logic] «Shell wraps every page»
+  - Input: `beautifact/config.json` with `theme: "default"`; `beautifact/themes/default/theme.html` holding `<!doctype html><html><head><title>{{page.title}}</title></head><body>{{page.content}}</body></html>`; `beautifact/themes/default/req/default.html` holding `<bf-req>{{body}}</bf-req>`; source `docs/spec.md` with `## Overview`, `### Login`, and `<!-- bf:req -->` above `No H1.` (no `# ` heading).
+  - Expect: Build exits 0 with no theme warnings or errors; `<title>` text in `beautifact/docs/docs/spec.html` is `docs/spec.md` (not `Overview` or `Login`).
+
+- T1.6 [security] «Shell wraps every page»
+  - Input: `beautifact/config.json` with `theme: "default"`; `beautifact/themes/default/theme.html` holding `<!doctype html><html><head><title>{{page.title}}</title></head><body>{{page.content}}</body></html>`; `beautifact/themes/default/req/default.html` holding `<bf-req>{{body}}</bf-req>`; source `docs/spec.md` with `### Check </script><script>alert(1)</script>` and `<!-- bf:req k5my -->` above `Body.`.
+  - Expect: Build exits 0; raw HTML escapes `<` in `<script type="application/json" id="bf-index">` as `\u003c` with no extra `<script>` element injected, and parsing that JSON script preserves the exact `</script><script>alert(1)</script>` text for `k5my`.
+
 ## Paths per page
 
 - T2.1 [logic] «Paths per page»
@@ -39,6 +51,14 @@ AI-only. The user does not read this file.
 - T3.3 [e2e] «Build head items come first»
   - Input: Built CLI via `buildBfCommand()` running `bf build a.md specs/auth/spec.md`; `beautifact/config.json` with `{"mode":"manual","watch":["**/*.md"],"theme":"docs","trustedSources":["https://cdn.example"],"assets":["https://cdn.example/lib.js"]}`; `beautifact/themes/docs/theme.html` holding `<!doctype html><html><head><link rel="stylesheet" href="{{theme.path}}/assets/theme.css"><script type="module" src="{{root}}/node_modules/pkg/index.js"></script><title>{{page.title}}</title></head><body><wa-page>{{page.content}}</wa-page></body></html>`; `beautifact/themes/docs/req/default.html` holding `<bf-req><h3>{{title}}</h3>{{body}}</bf-req>`; sources `a.md` (`# Top\n\n### First\n<!-- bf:req a1b2 -->\nOne.\n`) and `specs/auth/spec.md` (`# Auth\n\n### Login\n<!-- bf:req k5my -->\nTwo.\n`).
   - Expect: Exit code 0, stdout clean (no `E-`/`W-`/`fixed:` lines), stderr empty, both source files byte-identical; in `beautifact/docs/a.html` and `beautifact/docs/specs/auth/spec.html`, `<wa-page>` wraps `<main>` (with a non-empty `data-route`) holding the rendered `<bf-req>`, `<title>` holds `Top` and `Auth` respectively, the charset, CSP `<meta>`, and `https://cdn.example/lib.js` `<script>` come before the shell's stylesheet `<link>`, and the shell links resolve to `beautifact/themes/docs/assets/theme.css` (`../themes/docs/assets/theme.css` vs `../../../themes/docs/assets/theme.css`) and `beautifact/node_modules/pkg/index.js` (`../node_modules/pkg/index.js` vs `../../../node_modules/pkg/index.js`).
+
+- T3.4 [security] «Build head items come first»
+  - Input: `beautifact/config.json` with `theme: "default"`, `trustedSources: ["https://cdn.example"]`, and `assets: ["https://cdn.example/lib.js"]`; `beautifact/themes/default/theme.html` holding `<!doctype html>\n<!-- <head> -->\n<html data-note="a>b">\n<style>/* <head> */</style>\n<script>const decoy = "<head>";</script>\n<head-bar></head-bar>\n<head_bar></head_bar>\n</head>\n<head\n  data-shell="a>b"><link rel="stylesheet" href="{{theme.path}}/assets/theme.css"></head><body>{{page.content}}</body></html>`; `beautifact/themes/default/req/default.html` holding `<bf-req>{{body}}</bf-req>`; source `docs/spec.md` with `<!-- bf:req -->` above `Safe head.`.
+  - Expect: Build exits 0 with no warnings; `<meta charset="utf-8">`, the `Content-Security-Policy` `<meta>`, and the config `<script src="https://cdn.example/lib.js">` appear inside the real `<head>` before the shell's stylesheet `<link>`, and none of them are injected into the comment, `<style>`, `<script>`, `<head-bar>`, `<head_bar>`, or `data-shell` attribute.
+
+- T3.5 [logic] «Build head items come first»
+  - Input: Two builds with `beautifact/config.json` (`theme: "default"`, `trustedSources: ["https://cdn.example"]`, `assets: ["https://cdn.example/lib.js"]`), `beautifact/themes/default/req/default.html` (`<bf-req>{{body}}</bf-req>`), and `docs/spec.md` (`<!-- bf:req -->\nNo head.`): (1) `theme.html` holding `<!doctype html><html><body><wa-page>{{page.content}}</wa-page></body></html>`, and (2) `theme.html` holding `<!doctype html><wa-page>{{page.content}}</wa-page>`.
+  - Expect: Both builds exit 0 with no warnings; in both outputs `<!doctype html>` remains first, followed by a `<head>` element containing `<meta charset="utf-8">`, the `Content-Security-Policy` `<meta>`, and the config `<script>` (placed inside `<html>` before `<body>` in case 1, and before `<wa-page>` in case 2).
 
 ## Missing shell
 

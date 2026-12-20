@@ -1,4 +1,5 @@
 // Writes one self-contained HTML page for a parsed source file.
+import { posix } from 'node:path';
 import { headTags, NO_ASSETS, type AssetPlan } from './assets.js';
 import type { Doc } from './document.js';
 import { gherkinStep } from './document.js';
@@ -22,6 +23,10 @@ export interface PageInput {
   /** The page's path from the project root, so relative asset paths can reach their files. */
   pagePath?: string;
   assets?: AssetPlan;
+  /** `theme.html` when that shell holds `{{page.content}}` exactly once. */
+  shell?: string;
+  /** The theme folder name. `{{theme.path}}` is the path to `beautifact/themes/<themeName>`. */
+  themeName?: string;
 }
 
 const RELATION = { '^': 'depends', '~': 'mentions', '>': 'builds' } as const;
@@ -184,8 +189,191 @@ function renderBlock(block: Block): string {
   return `<${tag}${open}${classAttr(block.classes)}>${refsHtml}${renderBody(block)}${partsHtml}</${tag}>`;
 }
 
+const TOOL_DIR = 'beautifact';
+const SHELL_TOKEN = /\{\{(page\.content|page\.title|root|theme\.path)\}\}/g;
+
+function isHtmlSpace(char: string): boolean {
+  return char === ' ' || char === '\t' || char === '\n' || char === '\r' || char === '\f';
+}
+
+function isTagBoundary(char: string): boolean {
+  return char === '>' || char === '/' || isHtmlSpace(char);
+}
+
+function isNameStart(char: string): boolean {
+  return /^[A-Za-z]$/.test(char);
+}
+
+function isNameChar(char: string): boolean {
+  return /^[A-Za-z0-9-]$/.test(char);
+}
+
+interface ShellTag {
+  name: string;
+  closing: boolean;
+}
+
+/** The tag at `<` when its name ends on whitespace, `/`, or `>`. `<head-bar>` is not `<head>`. */
+function shellTag(html: string, index: number): ShellTag | undefined {
+  let i = index + 1;
+  let closing = false;
+  if (html.charAt(i) === '/') {
+    closing = true;
+    i += 1;
+  }
+  if (!isNameStart(html.charAt(i))) return undefined;
+  const start = i;
+  i += 1;
+  while (isNameChar(html.charAt(i))) i += 1;
+  if (!isTagBoundary(html.charAt(i))) return undefined;
+  return { name: html.slice(start, i).toLowerCase(), closing };
+}
+
+/** The index just after this tag's `>`. A `>` inside a quoted attribute does not end the tag. */
+function shellTagEnd(html: string, index: number): number | undefined {
+  let quote = '';
+  for (let i = index + 1; i < html.length; i += 1) {
+    const char = html.charAt(i);
+    if (quote !== '') {
+      if (char === quote) quote = '';
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      quote = char;
+      continue;
+    }
+    if (char === '>') return i + 1;
+  }
+  return undefined;
+}
+
+/** The index just after the end tag that closes a raw `script` or `style` body. */
+function rawEnd(html: string, from: number, name: string): number {
+  const closer = `</${name}`;
+  for (let i = from; i < html.length; i += 1) {
+    if (html.charAt(i) !== '<') continue;
+    if (html.slice(i, i + closer.length).toLowerCase() !== closer) continue;
+    if (!isTagBoundary(html.charAt(i + closer.length))) continue;
+    return shellTagEnd(html, i) ?? html.length;
+  }
+  return html.length;
+}
+
+function isDoctype(html: string, index: number): boolean {
+  const word = '<!doctype';
+  if (html.slice(index, index + word.length).toLowerCase() !== word) return false;
+  return isTagBoundary(html.charAt(index + word.length));
+}
+
+interface ShellInsert {
+  at: number;
+  /** True when `at` is just after an existing `<head>`, so the items stay unwrapped. */
+  insideHead: boolean;
+}
+
+/**
+ * Where the build's head items go, found before any placeholder is filled.
+ * Comments, declarations, quoted attributes, and raw `script` and `style` text are not tags.
+ */
+function shellInsert(html: string): ShellInsert {
+  let doctypeAt: number | undefined;
+  let i = 0;
+  while (i < html.length) {
+    if (html.charAt(i) !== '<') {
+      i += 1;
+      continue;
+    }
+    if (html.startsWith('<!--', i)) {
+      const end = html.indexOf('-->', i + 4);
+      i = end < 0 ? html.length : end + 3;
+      continue;
+    }
+    if (html.startsWith('<!', i)) {
+      const doctype = isDoctype(html, i);
+      const end = html.indexOf('>', i + 2);
+      if (doctype && doctypeAt === undefined && end >= 0) doctypeAt = end + 1;
+      i = end < 0 ? html.length : end + 1;
+      continue;
+    }
+    const tag = shellTag(html, i);
+    if (tag === undefined) {
+      i += 1;
+      continue;
+    }
+    const end = shellTagEnd(html, i);
+    if (end === undefined) return { at: doctypeAt ?? 0, insideHead: false };
+    if (!tag.closing && tag.name === 'head') return { at: end, insideHead: true };
+    if (!tag.closing && tag.name === 'body') return { at: i, insideHead: false };
+    if (!tag.closing && (tag.name === 'script' || tag.name === 'style')) {
+      i = rawEnd(html, end, tag.name);
+      continue;
+    }
+    i = end;
+  }
+  return { at: doctypeAt ?? 0, insideHead: false };
+}
+
+/** The relative path from the folder of `fromFile` to `toDir`, with `/` and no trailing slash. */
+function relativeDir(fromFile: string, toDir: string): string {
+  const relative = posix.relative(posix.dirname(fromFile), toDir);
+  return relative === '' ? '.' : relative;
+}
+
+/** The artifact title: the plain text of the first H1, or the source path when the file has none. */
+function artifactTitle(doc: Doc, source: string): string {
+  for (const node of doc.nodes) {
+    if (node.kind === 'heading' && node.level === 1) return plainText(node.text);
+  }
+  return source;
+}
+
+/** The blocks of one page, inside `main`, plus the JSON index the page embeds. */
+function pageContent(doc: Doc, page: PageInput): string {
+  const index = JSON.stringify(page.index).replace(/</g, '\\u003c');
+  return `<main data-route="${escapeHtml(page.source)}">\n${renderNodes(doc.nodes)}\n</main>\n<script type="application/json" id="bf-index">${index}</script>\n`;
+}
+
+/**
+ * Head items the build owns. Charset, then the policy and asset tags, then the source metas.
+ * The shell's own head items follow these. The event script is added in a later slice.
+ */
+function shellHead(page: PageInput): string {
+  const assets = headTags(page.assets ?? NO_ASSETS, page.pagePath ?? '');
+  const source = `<meta name="bf-source" content="${escapeHtml(page.source)}">\n<meta name="bf-source-hash" content="${page.hash}">\n`;
+  return `<meta charset="utf-8">\n${assets}${source}`;
+}
+
+function shellToken(key: string, doc: Doc, page: PageInput, themeName: string): string {
+  if (key === 'page.content') return pageContent(doc, page);
+  if (key === 'page.title') return escapeHtml(artifactTitle(doc, page.source));
+  const pagePath = page.pagePath ?? '';
+  if (key === 'root') return relativeDir(pagePath, TOOL_DIR);
+  if (key === 'theme.path') return relativeDir(pagePath, `${TOOL_DIR}/themes/${themeName}`);
+  return '';
+}
+
+/** Fills shell placeholders in one pass, so a value is not read again. */
+function fillShell(html: string, doc: Doc, page: PageInput, themeName: string): string {
+  return html.replace(SHELL_TOKEN, (_whole, key: string) => shellToken(key, doc, page, themeName));
+}
+
+/**
+ * One page wrapped in `theme.html`.
+ * Placeholders are filled only in the shell text around the insertion point.
+ * The build's head items are spliced in as written, so a source path cannot expand one.
+ */
+function renderShell(doc: Doc, page: PageInput, shell: string, themeName: string): string {
+  const insert = shellInsert(shell);
+  const items = shellHead(page);
+  const middle = insert.insideHead ? items : `<head>${items}</head>`;
+  const before = fillShell(shell.slice(0, insert.at), doc, page, themeName);
+  const after = fillShell(shell.slice(insert.at), doc, page, themeName);
+  return `${before}${middle}${after}`;
+}
+
 /** The whole page. The same source and config always give the same bytes. */
 export function renderPage(doc: Doc, page: PageInput): string {
+  if (page.shell !== undefined && page.themeName !== undefined) return renderShell(doc, page, page.shell, page.themeName);
   const h1 = doc.nodes.find((node) => node.kind === 'heading' && node.level === 1);
   const title = h1?.kind === 'heading' ? h1.text.replace(/[`*]/g, '') : page.source;
   const index = JSON.stringify(page.index).replace(/</g, '\\u003c');

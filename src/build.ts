@@ -8,7 +8,7 @@ import { withLock } from './lock.js';
 import { citedByTasks, practiceLine, practiceMisses } from './practice.js';
 import { failingBlocks, type FailingBlock } from './prompt.js';
 import { readCheckedConfig } from './config.js';
-import { renderPage } from './render.js';
+import { renderPage, type PageInput } from './render.js';
 import { openTheme, type ActiveTheme } from './theme.js';
 import { cloneRegistry, loadRegistry, randomId, saveRegistry, type Registry } from './registry.js';
 import { scanWatched } from './scan.js';
@@ -57,8 +57,20 @@ async function buildFile(
     ...misses.map(practiceLine),
   ];
 
-  const pageFor = (pagePath: string): string =>
-    renderPage(doc, { source: file, hash: sha256(bytes), index: Object.fromEntries(draft.ids), pagePath, assets });
+  const pageFor = (pagePath: string): string => {
+    const input: PageInput = {
+      source: file,
+      hash: sha256(bytes),
+      index: Object.fromEntries(draft.ids),
+      pagePath,
+      assets,
+    };
+    if (theme?.shell !== undefined && theme.name !== undefined) {
+      input.shell = theme.shell;
+      input.themeName = theme.name;
+    }
+    return renderPage(doc, input);
+  };
   const skipped = [await writeGuarded(root, pagePathFor(file), pageFor(pagePathFor(file))), ...(await saveVersion(root, file, bytes, pageFor))];
   registry.ids = draft.ids;
   registry.replacements = draft.replacements;

@@ -16,12 +16,12 @@
 
 ## 2. Slice 2 · Page shell
 
-- **Status:** in progress
+- **Status:** accepted
 - **Delivers:** `themes` › «Page shell»
 - **Depends on:** Slice 1
 
-- [ ] 2.1 Build every themed page through `theme.html`, with `{{root}}`, `{{theme.path}}`, and the build's head items first.
-- [ ] 2.2 Update `specs.md` to match.
+- [x] 2.1 Build every themed page through `theme.html`, with `{{root}}`, `{{theme.path}}`, and the build's head items first.
+- [x] 2.2 Update `specs.md` to match.
 
 ## 3. Slice 3 · Lists, fields, and the default theme
 

@@ -6,6 +6,8 @@ import { damerauDistance } from './text.js';
 import { linkedPart, realInsideRoot } from './files.js';
 
 const THEME_NAME = /^[a-z][a-z0-9-]*$/;
+const SHELL_FILE = 'theme.html';
+const PAGE_CONTENT = '{{page.content}}';
 
 export interface ThemeIssue {
   code: string;
@@ -27,6 +29,10 @@ export interface ActiveTheme {
   missing: boolean;
   types: Map<string, ThemeType>;
   issues: ThemeIssue[];
+  /** The theme folder name, when the folder was read. */
+  name?: string;
+  /** `theme.html` when it holds `{{page.content}}` exactly once. */
+  shell?: string;
 }
 
 /** What the block renders through. No `template` means a plain `div`. */
@@ -114,6 +120,51 @@ async function readType(root: string, themeName: string, typeName: string, issue
   return { variations };
 }
 
+function shellIssue(label: string, message: string): ThemeIssue {
+  return { code: 'theme', label, message, warning: false };
+}
+
+/** How many times `{{page.content}}` appears. Anything but one makes the shell unusable. */
+function pageContentCount(text: string): number {
+  let count = 0;
+  let from = 0;
+  let at = text.indexOf(PAGE_CONTENT, from);
+  while (at >= 0) {
+    count += 1;
+    from = at + PAGE_CONTENT.length;
+    at = text.indexOf(PAGE_CONTENT, from);
+  }
+  return count;
+}
+
+/**
+ * The text of `theme.html`, or undefined when the file is missing, skipped, or does not hold
+ * `{{page.content}}` exactly once. The matching report line is added to `issues`.
+ * A symlink is not read here: the folder walk already reported it.
+ */
+async function readShell(root: string, themeName: string, issues: ThemeIssue[]): Promise<string | undefined> {
+  const relative = `beautifact/themes/${themeName}/${SHELL_FILE}`;
+  if ((await linkedPart(root, relative)) !== undefined) {
+    issues.push(shellIssue(themeName, `has no ${SHELL_FILE}`));
+    return undefined;
+  }
+  const info = await lstat(join(root, relative)).catch(() => undefined);
+  if (info === undefined || !info.isFile()) {
+    issues.push(shellIssue(themeName, `has no ${SHELL_FILE}`));
+    return undefined;
+  }
+  const text = await readFile(join(root, relative), 'utf8').catch(() => undefined);
+  if (text === undefined) {
+    issues.push(shellIssue(`${themeName} ${SHELL_FILE}`, 'cannot be read'));
+    return undefined;
+  }
+  if (pageContentCount(text) !== 1) {
+    issues.push(shellIssue(`${themeName} ${SHELL_FILE}`, `does not hold ${PAGE_CONTENT} exactly once`));
+    return undefined;
+  }
+  return text;
+}
+
 async function readTheme(root: string, themeName: string): Promise<ActiveTheme> {
   const folder = join(root, 'beautifact', 'themes', themeName);
   const issues: ThemeIssue[] = [];
@@ -132,7 +183,10 @@ async function readTheme(root: string, themeName: string): Promise<ActiveTheme> 
     if (!entry.isDirectory() || !THEME_NAME.test(entry.name)) continue;
     types.set(entry.name, await readType(root, themeName, entry.name, issues));
   }
-  return { missing: false, types, issues };
+  const theme: ActiveTheme = { missing: false, name: themeName, types, issues };
+  const shell = await readShell(root, themeName, issues);
+  if (shell !== undefined) theme.shell = shell;
+  return theme;
 }
 
 /**

@@ -37,7 +37,7 @@
 
 ## 4. Slice 4 · Slots
 
-- **Status:** pending
+- **Status:** in progress
 - **Delivers:** `hints` › «Slot hint»; `themes` › «Template slots»
 - **Depends on:** Slice 1
 

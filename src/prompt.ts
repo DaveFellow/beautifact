@@ -20,18 +20,26 @@ interface Segment {
   owner: Block | undefined;
 }
 
-/** Where each node starts in the source, with the block it belongs to, in line order. */
+/** Where each node starts in the source, with the block it belongs to, in line order. Nested blocks stay on an explicit stack. */
 function segmentsOf(doc: Doc): Segment[] {
   const segments: Segment[] = [];
-  const walk = (nodes: Node[], owner: Block | undefined): void => {
-    for (const node of nodes) {
-      const own = node.kind === 'block' ? node.block : owner;
-      segments.push({ line: node.line, owner: own });
-      if (node.kind === 'block') walk(node.block.children, node.block);
-      else if (node.kind === 'list') node.items.forEach((item) => walk(item, owner));
+  type Frame = { nodes: Node[]; i: number; owner: Block | undefined };
+  const stack: Frame[] = [{ nodes: doc.nodes, i: 0, owner: undefined }];
+  while (stack.length > 0) {
+    const frame = stack[stack.length - 1] as Frame;
+    if (frame.i >= frame.nodes.length) {
+      stack.pop();
+      continue;
     }
-  };
-  walk(doc.nodes, undefined);
+    const node = frame.nodes[frame.i] as Node;
+    frame.i += 1;
+    const own = node.kind === 'block' ? node.block : frame.owner;
+    segments.push({ line: node.line, owner: own });
+    if (node.kind === 'block') stack.push({ nodes: node.block.children, i: 0, owner: node.block });
+    else if (node.kind === 'list') {
+      for (let item = node.items.length - 1; item >= 0; item -= 1) stack.push({ nodes: node.items[item] as Node[], i: 0, owner: frame.owner });
+    }
+  }
   // The sort is stable, so of two nodes on one line the inner one stays last and owns it.
   return segments.sort((a, b) => a.line - b.line);
 }

@@ -12,6 +12,7 @@ export default defineConfig({
       'tests/parser/bad-sources-still-build.test.ts',
       'tests/parser/huge-identify.test.ts',
       'tests/parser/large-sources.test.ts',
+      'tests/parser/themes-closing-hints-perf.test.ts',
     ],
     allowOnly: false,
     passWithNoTests: true,

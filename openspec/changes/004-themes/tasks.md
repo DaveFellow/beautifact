@@ -47,13 +47,13 @@
 
 ## 5. Slice 5 · Closing hints
 
-- **Status:** in progress
+- **Status:** accepted
 - **Delivers:** `hints` › «Closing hint»
 - **Depends on:** Slice 4
 
-- [ ] 5.1 Read closing hints, bare and by id, and match them like nested HTML elements.
-- [ ] 5.2 End the hints still open inside a hint closed by id, and report a close with nothing to close.
-- [ ] 5.3 Update `specs.md` to match.
+- [x] 5.1 Read closing hints, bare and by id, and match them like nested HTML elements.
+- [x] 5.2 End the hints still open inside a hint closed by id, and report a close with nothing to close.
+- [x] 5.3 Update `specs.md` to match.
 
 ## 6. Slice 6 · Theme events
 

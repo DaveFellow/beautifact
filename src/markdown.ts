@@ -1,5 +1,5 @@
 // A small Markdown block reader: headings, paragraphs, lists, fences, HTML, and hint lines.
-import { parseHintLine } from './hint.js';
+import { parseCloseLine, parseHintLine } from './hint.js';
 import type { Node } from './model.js';
 import { escapeHtml } from './text.js';
 
@@ -73,13 +73,18 @@ function itemOf(text: string): { ordered: boolean; marker: string; width: number
   };
 }
 
+/** True when a line is an opening hint, or a closing hint on a themed project. */
+function hintOrClose(text: string, themed: boolean): boolean {
+  return parseHintLine(text, 0, themed) !== undefined || (themed && parseCloseLine(text, 0) !== undefined);
+}
+
 /** True when a line cannot continue a paragraph. */
 function interrupts(text: string, themed: boolean): boolean {
   const item = itemOf(text);
   return (
     parseHeading(text) !== undefined ||
     FENCE.test(text) ||
-    parseHintLine(text, 0, themed) !== undefined ||
+    hintOrClose(text, themed) ||
     (item !== undefined && item.rest !== '' && (!item.ordered || item.start === 1))
   );
 }
@@ -139,7 +144,7 @@ function nextSvgClose(lines: readonly { text: string }[], themed: boolean): numb
     const hintAfter = nextHint;
     if (svgCloses(text)) nextClose = i;
     closeAt[i] = nextClose < hintAfter ? nextClose : -1;
-    if (parseHintLine(text, 0, themed) !== undefined) nextHint = i;
+    if (hintOrClose(text, themed)) nextHint = i;
   }
   return closeAt;
 }
@@ -172,7 +177,7 @@ function readHtml(lines: Line[], at: number, closeAt: () => readonly number[], t
     const line = lines[i] as Line;
     if (close !== undefined) {
       if (i > close) break;
-    } else if (isBlank(line) || (i > at && fence === undefined && parseHintLine(line.text, 0, themed) !== undefined)) break;
+    } else if (isBlank(line) || (i > at && fence === undefined && hintOrClose(line.text, themed))) break;
     body.push(line.text);
     if (close === undefined) fence = fenceAfter(line.text, fence);
     i += 1;
@@ -243,6 +248,12 @@ export function parseBlocks(lines: Line[], depth = 0, themed = false): Node[] {
     if (hint) {
       hint.idAt += line.col;
       nodes.push({ kind: 'hint', hint, line: line.no, classes: [] });
+      i += 1;
+      continue;
+    }
+    const close = themed ? parseCloseLine(text, line.no) : undefined;
+    if (close) {
+      nodes.push({ kind: 'close', close, line: line.no, classes: [] });
       i += 1;
       continue;
     }

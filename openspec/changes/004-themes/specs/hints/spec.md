@@ -128,7 +128,10 @@ A closing hint SHALL be `<!-- /bf -->` or `<!-- /bf id -->`, on its own line.
 - `<!-- /bf -->` SHALL close the nearest earlier hint that is still open.
 - `<!-- /bf id -->` SHALL close the open hint with that id. Every hint opened inside it and still open SHALL end there too.
 - An opening hint with no closing hint SHALL cover what «Hint types the block» says.
+- A heading inside a closed range SHALL NOT end an unclosed section that began before that range; that section SHALL continue after the closing hint.
 - A closing hint that finds no open hint to close, including a close by id whose hint has already ended, SHALL be reported and ignored.
+- A closing hint with extra text, such as `<!-- /bf n1a2 extra -->`, SHALL be reported with that full text and SHALL close nothing.
+- A line that is not one complete closing-hint comment (such as an unterminated `<!-- /bf zz99` or a line holding a second `<!--`) SHALL NOT be treated as a closing hint and SHALL close nothing. It SHALL be read as any other HTML comment: on its own after a blank line, the page does not show it, up to the line that holds `-->`; directly under a paragraph line, it stays in that paragraph as escaped text.
 - The skill SHALL tell the agent to write the id in the opening hint, and the same id in the closing hint, whenever the range holds other hints.
 
 #### Scenario: Bare close covers two paragraphs

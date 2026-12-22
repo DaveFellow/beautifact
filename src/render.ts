@@ -4,7 +4,7 @@ import { headTags, NO_ASSETS, type AssetPlan } from './assets.js';
 import type { Doc } from './document.js';
 import { gherkinStep } from './document.js';
 import { isSvgBlock, renderInline } from './markdown.js';
-import type { Block, BlockNode, CodeNode, HeadingNode, Node } from './model.js';
+import type { Block, BlockNode, CodeNode, HeadingNode, ListNode, Node } from './model.js';
 import { itemsOf, splitItem } from './items.js';
 import { renderCompiled, type Scope, type SlotValue, type TemplateItem } from './template.js';
 import { escapeHtml, plainText } from './text.js';
@@ -52,7 +52,23 @@ function renderItem(item: Node[], inDiagram: boolean, page: PageRender): string 
 }
 
 function renderNodes(nodes: Node[], inDiagram: boolean, page: PageRender): string {
-  return nodes.map((node) => renderNode(node, inDiagram, page)).join('\n');
+  type Frame = { nodes: Node[]; i: number; parts: string[] };
+  const stack: Frame[] = [{ nodes, i: 0, parts: [] }];
+  while (stack.length > 0) {
+    const frame = stack[stack.length - 1] as Frame;
+    if (frame.i >= frame.nodes.length) {
+      const html = frame.parts.join('\n');
+      stack.pop();
+      if (stack.length === 0) return html;
+      (stack[stack.length - 1] as Frame).parts.push(html);
+      continue;
+    }
+    const node = frame.nodes[frame.i] as Node;
+    frame.i += 1;
+    if (node.kind === 'slot') stack.push({ nodes: node.children, i: 0, parts: [] });
+    else frame.parts.push(renderNode(node, inDiagram, page));
+  }
+  return '';
 }
 
 /** A `mermaid` fence in a diagram block: escaped source, so Mermaid reads the same text the fence held. */
@@ -215,27 +231,47 @@ function splitSlots(block: Block, bodyNodes: Node[]): { body: Node[]; parts: Map
     }
     return list;
   };
-  const take = (nodes: Node[], target: Node[]): void => {
-    for (const node of nodes) {
+  type SeqJob = { kind: 'seq'; nodes: Node[]; i: number; target: Node[] };
+  type ListJob = { kind: 'list'; node: ListNode; target: Node[]; pos: number; items: Node[][]; itemIndex: number; current: Node[] };
+  const body: Node[] = [];
+  const jobs: (SeqJob | ListJob)[] = [{ kind: 'seq', nodes: bodyNodes, i: 0, target: body }];
+  while (jobs.length > 0) {
+    const job = jobs[jobs.length - 1] as SeqJob | ListJob;
+    if (job.kind === 'seq') {
+      if (job.i >= job.nodes.length) {
+        jobs.pop();
+        continue;
+      }
+      const node = job.nodes[job.i] as Node;
+      job.i += 1;
       if (node.kind === 'slot') {
-        take(node.children, written.has(node.slot) ? slotList(node.slot) : target);
+        jobs.push({ kind: 'seq', nodes: node.children, i: 0, target: written.has(node.slot) ? slotList(node.slot) : job.target });
       } else if (node.kind === 'block' && node.block.hint.slot !== undefined) {
         const slot = node.block.hint.slot;
-        (written.has(slot) ? slotList(slot) : target).push(node);
+        (written.has(slot) ? slotList(slot) : job.target).push(node);
       } else if (node.kind === 'list') {
-        const pos = target.length;
-        const nextItems: Node[][] = [];
-        for (const item of node.items) {
-          const next: Node[] = [];
-          take(item, next);
-          if (next.length > 0 || item.length === 0) nextItems.push(next);
-        }
-        if (nextItems.length > 0 || node.items.length === 0) target.splice(pos, 0, { ...node, items: nextItems });
-      } else target.push(node);
+        const current: Node[] = [];
+        jobs.push({ kind: 'list', node, target: job.target, pos: job.target.length, items: [], itemIndex: 0, current });
+        if (node.items.length > 0) jobs.push({ kind: 'seq', nodes: node.items[0] as Node[], i: 0, target: current });
+      } else job.target.push(node);
+      continue;
     }
-  };
-  const body: Node[] = [];
-  take(bodyNodes, body);
+    if (job.node.items.length === 0) {
+      job.target.splice(job.pos, 0, { ...job.node, items: [] });
+      jobs.pop();
+      continue;
+    }
+    const source = job.node.items[job.itemIndex] as Node[];
+    if (job.current.length > 0 || source.length === 0) job.items.push(job.current);
+    job.itemIndex += 1;
+    if (job.itemIndex < job.node.items.length) {
+      job.current = [];
+      jobs.push({ kind: 'seq', nodes: job.node.items[job.itemIndex] as Node[], i: 0, target: job.current });
+    } else {
+      if (job.items.length > 0) job.target.splice(job.pos, 0, { ...job.node, items: job.items });
+      jobs.pop();
+    }
+  }
   return { body, parts };
 }
 
@@ -300,13 +336,62 @@ function renderThemed(block: Block, page: PageRender): string {
   return renderCompiled(view.template, themeScope(block, heading, split.body, split.parts, page), attributes);
 }
 
+/** Direct child blocks of `block`, including those inside lists and slots, but not inside nested typed blocks. */
+function directChildBlocks(block: Block): Block[] {
+  const found: Block[] = [];
+  const stack: Node[][] = [block.children];
+  while (stack.length > 0) {
+    const nodes = stack.pop() as Node[];
+    for (const node of nodes) {
+      if (node.kind === 'block') found.push(node.block);
+      else if (node.kind === 'slot') stack.push(node.children);
+      else if (node.kind === 'list') {
+        for (const item of node.items) stack.push(item);
+      }
+    }
+  }
+  return found;
+}
+
 function renderBlock(block: Block, page: PageRender): string {
   const cached = page.blocks.get(block);
   if (cached !== undefined) return cached;
   page.themed = block.themeView !== undefined;
   const html = block.themeView !== undefined ? renderThemed(block, page) : renderLegacy(block, page);
   page.blocks.set(block, html);
+  for (const child of directChildBlocks(block)) page.blocks.delete(child);
   return html;
+}
+
+/** Blocks in post-order, walked with a stack so 1,000 nested blocks stay off the call stack. */
+function blocksPostOrder(nodes: Node[]): Block[] {
+  const post: Block[] = [];
+  type Job = { kind: 'nodes'; nodes: Node[] } | { kind: 'block'; block: Block };
+  const jobs: Job[] = [{ kind: 'nodes', nodes }];
+  while (jobs.length > 0) {
+    const job = jobs.pop() as Job;
+    if (job.kind === 'block') {
+      post.push(job.block);
+      continue;
+    }
+    for (let i = job.nodes.length - 1; i >= 0; i -= 1) {
+      const node = job.nodes[i] as Node;
+      if (node.kind === 'block') {
+        jobs.push({ kind: 'block', block: node.block });
+        jobs.push({ kind: 'nodes', nodes: node.block.children });
+      } else if (node.kind === 'slot') {
+        jobs.push({ kind: 'nodes', nodes: node.children });
+      } else if (node.kind === 'list') {
+        for (let item = node.items.length - 1; item >= 0; item -= 1) jobs.push({ kind: 'nodes', nodes: node.items[item] as Node[] });
+      }
+    }
+  }
+  return post;
+}
+
+/** Renders nested blocks from the inside out, so a parent hits the cache instead of recursing. */
+function prerender(nodes: Node[], page: PageRender): void {
+  for (const block of blocksPostOrder(nodes)) renderBlock(block, page);
 }
 
 function renderLegacy(block: Block, page: PageRender): string {
@@ -526,6 +611,7 @@ function renderShell(doc: Doc, page: PageInput, shell: string, themeName: string
 /** The whole page. The same source and config always give the same bytes. */
 export function renderPage(doc: Doc, page: PageInput): string {
   const rendered: PageRender = { blocks: new Map(), themed: false };
+  if (doc.blocks.some((block) => block.themeView !== undefined)) prerender(doc.nodes, rendered);
   if (page.shell !== undefined && page.themeName !== undefined) return renderShell(doc, page, page.shell, page.themeName, rendered);
   const h1 = doc.nodes.find((node) => node.kind === 'heading' && node.level === 1);
   const title = h1?.kind === 'heading' ? h1.text.replace(/[`*]/g, '') : page.source;

@@ -104,8 +104,8 @@ The skill bullet of «Closing hint» has no scenario. `tasks.md` 7.3 delivers it
   - Expect: `aside` `n1a2` stays inside the `li` and holds only `One`. Exactly one `W-` line, and it names `/bf n1a2`. `After` renders after the list.
 
 - T3.6 [perf] «Close with an unknown id»
-  - Input: A 100,000-character source: its first half repeats `<!-- bf:note -->` above a one-letter paragraph, and its second half repeats `<!-- /bf zz99 -->`.
-  - Expect: The build finishes within 500 ms and writes the page (RNF-07).
+  - Input: A source of exactly 100,000 characters, built only from whole units, never a cut hint. The first 50,000 characters repeat `<!-- bf:note -->\nA\n` 2,631 times, and the last paragraph is lengthened by 11 letters `A` to fill the half. The second 50,000 characters repeat `<!-- /bf zz99 -->\n` 2,777 times, then end with a 14-character paragraph of the letter `B`. No blank line separates the halves. Every line that holds `<!--` is exactly `<!-- bf:note -->` or `<!-- /bf zz99 -->`; assert this on the generated source, with its length.
+  - Expect: The build succeeds, finishes within 500 ms, and writes the page (RNF-07). At least one `W-` line names `/bf zz99`. The text `/bf zz99` is nowhere on the page, and the closing `B` paragraph is on it.
 
 ## Built command
 
@@ -125,3 +125,53 @@ The skill bullet of «Closing hint» has no scenario. `tasks.md` 7.3 delivers it
 - [hints] «Closing hint with extra text»: `<!-- /bf n1a2 extra -->` is reported with its full text and closes nothing — the grammar allows one id only. Change it in the hint reader in `src/hint.ts`. Other options: use the first id and ignore the rest (hides a typo).
 - [hints] «Ranges and list items»: a closing hint matches only a hint in the same list item, or outside every list — a range cannot start inside an item and end outside it. Change it in the range matcher in `src/`. Other options: move the item content out of the list (breaks the list).
 - [hints] «Empty range»: a hint closed on the next line renders an empty block — a block covers what is between its two hints. Change it in the range matcher in `src/`. Other options: type the next element anyway (ignores the closing hint).
+
+## Mutation gaps
+
+- T5.1 [logic] «Close with an unknown id»
+  - Input: Inside `k5my`: `<!-- bf:#priority -->`, `One`, then these six parts, each between blank lines: `<!-- /bf zz99`, the ordinary comment `<!-- end -->`, `<!-- /bfx -->`, `<!-- /bf a <!-- b -->`, `<!-- /bf --> x -->`, and a paragraph of two lines, `Mid` directly followed by `<!-- /bf yy88`. Then `Two`, `<!-- /bf -->`, `After`.
+  - Expect: Build succeeds with no `W-` line. The slot holds exactly three `p` elements: `One`, `Mid` with `<!-- /bf yy88` as escaped text, and `Two`. None of the first five parts is on the page. `{{body}}` holds only `After`.
+
+- T5.2 [logic] «Bare close covers two paragraphs»
+  - Input: Same as T1.1, but the closing line is `<!-- /bf -->` followed by two spaces and one tab.
+  - Expect: The slot holds `One` then `Two`. `{{body}}` holds only `After`. No `W-` line, and no closing hint on the page.
+
+- T5.3 [logic] «Close with an unknown id»
+  - Input: Inside `k5my`: `<!-- bf:note n1a2 -->`, `<!-- /bf zz99 -->`, `One`, blank line, `After`. The note has no closing hint.
+  - Expect: `aside` `n1a2` holds only `One`. `After` is in `{{body}}`, outside the `aside`. Exactly one `W-` line, and it names `/bf zz99`.
+
+- T5.4 [logic] «Bare close covers two paragraphs»
+  - Input: `### A` with `<!-- bf:req k5my -->`, `One`, `<!-- bf:note n1a2 -->`, `### B`, `Two`, `<!-- /bf n1a2 -->`, `Three`, then `### C` with `<!-- bf:req c3d4 -->` and `Four`. `k5my` has no closing hint. In this test the `note` template also writes `{{title}}`, because `B` is the first element of the note and becomes its title.
+  - Expect: `k5my` holds `One`, `aside` `n1a2`, and `Three`. The `aside` holds the heading `B` and `Two` only. `c3d4` and `Four` are outside `k5my`. No `W-` line. Do not assert whether `B` is reported as missing a hint.
+
+- T5.5 [logic] «Hint above a heading is ignored»
+  - Input: `### A` with `<!-- bf:req k5my -->`, `One`, `<!-- bf:note n1a2 -->`, directly followed by `### B` with `<!-- bf:req b2x4 -->` and `Two`.
+  - Expect: `k5my` holds `One`, and `b2x4` holds `Two`. There is no `aside` on the page. The report has no `E-` line and no `W-` line.
+
+- T5.6 [logic] «Slot with no block around it»
+  - Input: No headings: `<!-- bf:#priority -->`, `One`, `Two`, `<!-- /bf -->`, `Middle`, `<!-- bf:#status -->`, `<!-- bf:note n1a2 -->`, `Three`, `<!-- /bf n1a2 -->`, `After`.
+  - Expect: Exactly two `W-` lines, one naming `priority` and one naming `status`. `One`, `Two`, `Middle`, `Three`, and `After` each render once, in that order. Only `Three` is inside `aside` `n1a2`.
+
+- T5.7 [logic] «Close by id holds a nested block»
+  - Input: No headings: `<!-- bf:note d1 -->`, `One`, `<!-- bf:note d1 -->`, `Two`, `<!-- /bf d1 -->`, `Three`, `<!-- /bf d1 -->`, `After`.
+  - Expect: The outer `aside` holds `One`, an inner `aside` holding only `Two`, then `Three`. `After` is outside both. No `W-` line. Do not assert the page id that replaces the duplicate.
+
+- T5.8 [logic] «Dangling hint is reported»
+  - Input: Inside `k5my`: `<!-- bf:#priority p1 -->`, `<!-- bf:note n1 -->`, `<!-- bf:note n2 -->`, `One`, blank line, `<!-- bf:note n3 -->`, `<!-- /bf p1 -->`, `After`.
+  - Expect: Exactly two `E-dangling-hint` lines, one naming `n1` and one naming `n3`. The slot holds only `aside` `n2` with `One`. No element has the id `n1` or `n3`. `After` is in `{{body}}`.
+
+- T5.9 [logic] «Bare close covers two paragraphs»
+  - Input: Inside `k5my`: `<!-- bf:#priority -->`, the lines `One` and `continues` with no blank line between them, a blank line, `Two`, `<!-- /bf -->`, `After`.
+  - Expect: The slot holds exactly two `p` elements: the first has both `One` and `continues`, and the second is `Two`. `{{body}}` holds only `After`.
+
+- T5.10 [logic] «One line per block»
+  - Input: Build a source with no headings: `<!-- bf:note n1a2 -->`, `Held text`, `Second` as its own paragraph, `<!-- /bf n1a2 -->`. Then run the index command.
+  - Expect: The index has exactly one line for `n1a2`, and it is `n1a2 Held text`.
+
+- T5.11 [logic] «Diff with no --from after an edit»
+  - Input: Build a source where `k5my` holds `<!-- bf:#priority -->`, `One`, `Two`, `<!-- /bf -->`, `After`. Change only `Two` to `Changed`, then run the diff with no `--from`.
+  - Expect: The diff classifies `k5my` as `changed`, and lists no other id.
+
+- T5.12 [logic] «One line per block»
+  - Input: Build a source with only `<!-- bf:note n1a2 -->`, `<!-- /bf n1a2 -->`, and `After`. Then run the index command.
+  - Expect: The index has exactly one line for `n1a2`, and it is `n1a2 note`, because an empty block falls back to its type name.

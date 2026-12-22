@@ -1,5 +1,5 @@
 // The tree the parser builds from a source file.
-import type { Citation, Hint } from './hint.js';
+import type { Citation, CloseHint, Hint } from './hint.js';
 import type { ThemeView } from './theme.js';
 import type { TypeConfig } from './types.js';
 
@@ -45,6 +45,12 @@ export interface HintNode extends NodeBase {
   hint: Hint;
 }
 
+/** A closing hint line, before it is matched to an open hint. */
+export interface CloseNode extends NodeBase {
+  kind: 'close';
+  close: CloseHint;
+}
+
 export interface BlockNode extends NodeBase {
   kind: 'block';
   block: Block;
@@ -57,7 +63,7 @@ export interface SlotNode extends NodeBase {
   children: Node[];
 }
 
-export type Node = HeadingNode | ParagraphNode | ListNode | CodeNode | HtmlNode | HintNode | BlockNode | SlotNode;
+export type Node = HeadingNode | ParagraphNode | ListNode | CodeNode | HtmlNode | HintNode | CloseNode | BlockNode | SlotNode;
 
 /** A part of a block that a variant's child element carries. */
 export interface ChildPart {

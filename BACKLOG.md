@@ -254,8 +254,8 @@ A command and an agent wizard that install a theme. Installing a theme means tak
 ### THM-2 Cap rendered page output size
 
 - THM-2.1 Caching limits rendering work so each block renders at most once per page, but it does not cap output size.
-- THM-2.2 A custom theme that repeats nested content (such as both `{{body}}` and `{{item}}`, or `{{body}}` inside `{{#each items}}`) multiplies page HTML across deeply nested lists (up to 32 levels) and can exhaust memory before the per-file error handler catches it.
-- THM-2.3 Add a per-page rendered-character cap that stops rendering and reports one `E-` line when exceeded.
+- THM-2.2 A custom theme that repeats nested content (such as both `{{body}}` and `{{item}}`, or `{{body}}` inside `{{#each items}}`) multiplies page HTML across deeply nested lists (up to 32 levels) and unbounded closed ranges, and can exhaust memory before the per-file error handler catches it.
+- THM-2.3 (Higher priority with closed ranges.) Add a per-page rendered-character cap that stops rendering and reports one `E-` line when exceeded.
 
 ### THM-3 Default `ac` and `steps` templates omit non-list content
 
@@ -279,6 +279,12 @@ A command and an agent wizard that install a theme. Installing a theme means tak
 
 - THM-6.1 `src/template.ts` uses a zero-dependency allow-list tag scanner to match `.claude/rules/architecture.md`, which keeps runtime dependencies at zero.
 - THM-6.2 Reconsider replacing that scanner with a spec-compliant runtime HTML5 parser (such as `parse5`) in a later change if runtime dependencies are opened up.
+
+### THM-7 Cap or flatten deeply nested closing-hint rendering
+
+- THM-7.1 Each nesting level joins its children's full HTML into a new string (`src/render.ts`, `src/template.ts`), so CPU time grows with depth × page size when a level has more than one part (as the default `req` and `sec` templates do).
+- THM-7.2 Retained memory stays linear after the Slice 5 cache eviction fix, but a hostile source near the 5 MB cap with over 100,000 closed ranges can slow `bf build` locally because closed ranges nest to any depth without a depth cap.
+- THM-7.3 Collect output parts into one shared array, or add a named closing-hint nesting depth cap (above the 1,000 levels tested) that reports one line when exceeded.
 
 ## Editing
 

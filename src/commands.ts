@@ -232,24 +232,38 @@ export async function diff(options: DiffOptions): Promise<DiffResult> {
   return { blocks };
 }
 
-/** The acceptance blocks of a document, each with the heading that names its scenario. */
+/** The acceptance blocks of a document, each with the heading that names its scenario. Nested blocks stay on an explicit stack. */
 function acceptanceBlocks(doc: Doc): { name: string; block: Block }[] {
   const found: { name: string; block: Block }[] = [];
   let heading = '';
-  const walk = (nodes: Node[]): void => {
-    for (const node of nodes) {
-      if (node.kind === 'heading') heading = plainText(node.text);
-      else if (node.kind === 'list') node.items.forEach(walk);
-      else if (node.kind === 'slot') walk(node.children);
-      else if (node.kind === 'block') {
-        const { block } = node;
-        walk(block.children.slice(0, 1));
-        if (block.themeView !== undefined ? block.type === 'ac' : block.config.fields !== undefined) found.push({ name: heading, block });
-        walk(block.children.slice(1));
-      }
+  type Job =
+    | { kind: 'nodes'; nodes: Node[]; i: number }
+    | { kind: 'record'; block: Block }
+    | { kind: 'rest'; block: Block };
+  const jobs: Job[] = [{ kind: 'nodes', nodes: doc.nodes, i: 0 }];
+  while (jobs.length > 0) {
+    const job = jobs.pop() as Job;
+    if (job.kind === 'record') {
+      if (job.block.themeView !== undefined ? job.block.type === 'ac' : job.block.config.fields !== undefined) found.push({ name: heading, block: job.block });
+      continue;
     }
-  };
-  walk(doc.nodes);
+    if (job.kind === 'rest') {
+      jobs.push({ kind: 'nodes', nodes: job.block.children.slice(1), i: 0 });
+      continue;
+    }
+    if (job.i >= job.nodes.length) continue;
+    const node = job.nodes[job.i] as Node;
+    jobs.push({ kind: 'nodes', nodes: job.nodes, i: job.i + 1 });
+    if (node.kind === 'heading') heading = plainText(node.text);
+    else if (node.kind === 'list') {
+      for (let item = node.items.length - 1; item >= 0; item -= 1) jobs.push({ kind: 'nodes', nodes: node.items[item] as Node[], i: 0 });
+    } else if (node.kind === 'slot') jobs.push({ kind: 'nodes', nodes: node.children, i: 0 });
+    else if (node.kind === 'block') {
+      jobs.push({ kind: 'rest', block: node.block });
+      jobs.push({ kind: 'record', block: node.block });
+      jobs.push({ kind: 'nodes', nodes: node.block.children.slice(0, 1), i: 0 });
+    }
+  }
   return found;
 }
 

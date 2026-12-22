@@ -124,6 +124,45 @@ function parseVariable(token: string): { name: string; value: string } | undefin
   return { name, value: raw };
 }
 
+/** A closing hint: `<!-- /bf -->`, `<!-- /bf id -->`, or a malformed close that names extra text. */
+export interface CloseHint {
+  line: number;
+  /** The id this close names, when it names exactly one. */
+  id?: string;
+  /** The text a warning names: `/bf`, `/bf id`, or the malformed inner text. */
+  label: string;
+  /** True when the close has extra text and closes nothing. */
+  bad: boolean;
+}
+
+const CLOSE_OPEN = /^ {0,3}<!--[ \t]*\/bf/;
+
+/** Splits a closing-hint line by scanning from the ends, so a long line never backtracks. */
+function splitCloseLine(text: string): { content: string } | undefined {
+  const open = CLOSE_OPEN.exec(text)?.[0];
+  if (open === undefined) return undefined;
+  const next = text.charAt(open.length);
+  if (next !== '' && next !== ' ' && next !== '\t' && next !== '\r' && !text.startsWith('-->', open.length)) return undefined;
+  let end = text.length;
+  while (end > open.length && /[ \t\r]/.test(text.charAt(end - 1))) end -= 1;
+  if (end - open.length < 3 || !text.startsWith('-->', end - 3)) return undefined;
+  end -= 3;
+  while (end > open.length && /[ \t]/.test(text.charAt(end - 1))) end -= 1;
+  const content = text.slice(open.length, end);
+  if (LINE_BREAKS.test(content) || content.includes('-->') || content.includes('<!--')) return undefined;
+  return { content };
+}
+
+/** Reads one source line. Returns undefined when the line is not a closing hint on its own line. */
+export function parseCloseLine(text: string, line: number): CloseHint | undefined {
+  const split = splitCloseLine(text);
+  if (split === undefined) return undefined;
+  const tokens = hintTokens(split.content);
+  if (tokens.length === 0) return { line, label: '/bf', bad: false };
+  if (tokens.length === 1) return { line, id: tokens[0] as string, label: `/bf ${tokens[0] as string}`, bad: false };
+  return { line, label: `/bf ${tokens.join(' ')}`, bad: true };
+}
+
 /** Reads one source line. Returns undefined when the line is not a hint on its own line. `#` is a slot only when `themed` is true. */
 export function parseHintLine(text: string, line: number, themed = false): Hint | undefined {
   const split = splitHintLine(text);

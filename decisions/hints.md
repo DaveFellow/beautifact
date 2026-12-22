@@ -20,3 +20,20 @@ Choices the AI made without asking. To change one, name its id.
   - Other options: add an id to every hint (writes ids that no rendered block carries).
 - D9 «Bad slot warning sentence»: `#Bad is not a slot` — names the token the same way a bad `$` token is named. Change it in `warnBadSlots` in `src/document.ts`. (change 004, slice 4)
   - Other options: `bad slot #Bad` (does not match the `$` token line).
+- D10 «Closing hint warning»: one `W-` line, `/bf zz99 closes no open hint`, or `/bf closes no open hint` for a bare close — matches the `W-` prefix of the bad token and slot warnings. Change it in the document reader in `src/document.ts`. (change 004, slice 5)
+  - Other options: an `E-` line (the page is complete, so nothing failed).
+- D11 «Hint left open inside a closed range»: it covers only what «Hint types the block» gives it, cut at the outer closing hint — the spec says so for any hint with no closing hint. Change it in the range matcher in `src/document.ts`. (change 004, slice 5)
+  - Other options: stretch it to the outer closing hint (one forgotten close would swallow the paragraphs after it).
+- D12 «Element right after an open hint»: when that element is a closed block, the open hint covers the whole closed block — a block cannot be split between a slot and the body. Change it in the range matcher in `src/document.ts`. (change 004, slice 5)
+  - Other options: cover only the first paragraph of it (splits one block in two).
+- D13 «Closing hint with extra text»: `<!-- /bf n1a2 extra -->` is reported with its full text and closes nothing — the grammar allows one id only. Change it in the hint reader in `src/hint.ts`. (change 004, slice 5)
+  - Other options: use the first id and ignore the rest (hides a typo).
+- D14 «Ranges and list items»: a closing hint matches only a hint in the same list item, or outside every list — a range cannot start inside an item and end outside it. Change it in the range matcher in `src/document.ts`. (change 004, slice 5)
+  - Other options: move the item content out of the list (breaks the list).
+- D15 «Empty range»: a hint closed on the next line renders an empty block — a block covers what is between its two hints. Change it in the range matcher in `src/document.ts`. (change 004, slice 5)
+  - Other options: type the next element anyway (ignores the closing hint).
+- D16 «Line that only looks like a closing hint»: it is read as any other HTML comment, so the page hides it when it starts a block and shows it inside a paragraph — this is how the parser already reads comments. Change it in `parseBlocks` in `src/markdown.ts`. (change 004, slice 5)
+  - Other options: show it as escaped text (treats one kind of comment differently).
+- D17 «Close by id with a duplicate id»: `<!-- /bf d1 -->` closes the innermost open hint with that id — a bare close picks the nearest one too. Change it in the range matcher in `src/document.ts`. (change 004, slice 5)
+- D18 «Closed range that starts with a heading»: a hint above a heading types the range when it has a closing hint, and that heading becomes the block's title — a closed block covers everything between its two hints, and «Hint above a heading is ignored» applies only without a closing hint. Change it in the range matcher in `src/document.ts`. (change 004, slice 5)
+- D19 «Hint with nothing before the outer close»: an open hint directly followed by the closing hint of an outer range is reported as `E-dangling-hint` and writes no block — nothing is left for it to type. Change it in the range matcher in `src/document.ts`. (change 004, slice 5)

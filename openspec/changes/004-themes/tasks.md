@@ -47,7 +47,7 @@
 
 ## 5. Slice 5 · Closing hints
 
-- **Status:** pending
+- **Status:** in progress
 - **Delivers:** `hints` › «Closing hint»
 - **Depends on:** Slice 4
 

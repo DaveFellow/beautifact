@@ -25,7 +25,7 @@
 
 ## 3. Slice 3 · Lists, fields, and the default theme
 
-- **Status:** pending
+- **Status:** in progress
 - **Delivers:** `themes` › «Template loops», «Default theme»; `hints` › «Gherkin fields»
 - **Depends on:** Slice 2
 

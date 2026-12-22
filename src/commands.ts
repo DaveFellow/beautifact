@@ -1,8 +1,9 @@
 // The commands that read pages, ids, and history: identify, index, status, diff, and the feature export.
 import { lstat, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { loadConfig } from './config.js';
+import { loadConfig, readCheckedConfig } from './config.js';
 import { gherkinSteps, ownText, parseDocument, type Doc } from './document.js';
+import { openTheme } from './theme.js';
 import { insideRoot, LINK_WORDS, linkedPart, MAX_BYTES, outsideLine, pushOnce, readSource, symlinkLine, writeGuarded } from './files.js';
 import { listVersions, readVersion, versionPath } from './history.js';
 import { freshId } from './ids.js';
@@ -234,7 +235,7 @@ function acceptanceBlocks(doc: Doc): { name: string; block: Block }[] {
       else if (node.kind === 'block') {
         const { block } = node;
         walk(block.children.slice(0, 1));
-        if (block.config.fields !== undefined) found.push({ name: heading, block });
+        if (block.themeView !== undefined ? block.type === 'ac' : block.config.fields !== undefined) found.push({ name: heading, block });
         walk(block.children.slice(1));
       }
     }
@@ -271,9 +272,11 @@ export async function exportFeature(options: FileOptions): Promise<CommandOutput
   if (file === undefined) return { ok: false, lines: [outsideLine(options.file)] };
   const source = await readSource(options.root, file);
   if ('line' in source) return { lines: [source.line] };
-  const loaded = await loadConfig(options.root);
+  const loaded = await readCheckedConfig(options.root);
   if ('line' in loaded) return { lines: [loaded.line] };
-  const doc = parseDocument(source.bytes.toString('utf8'), loaded.config);
+  const theme = await openTheme(options.root, loaded.themeName, loaded.themeExplicit);
+  const text = source.bytes.toString('utf8');
+  const doc = theme === undefined ? parseDocument(text, loaded.config) : parseDocument(text, loaded.config, theme);
   const name = file.replace(/\.md$/, '').split('/').join('-');
   const out = [`Feature: ${name}`];
   for (const { name: heading, block } of acceptanceBlocks(doc)) {

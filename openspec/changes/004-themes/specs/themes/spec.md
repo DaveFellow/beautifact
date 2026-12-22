@@ -158,7 +158,7 @@ A template SHALL have exactly one root element after its metadata comment, with 
 
 ### Requirement: Template errors
 A template with an error SHALL be reported once per build, with its file and line, and SHALL NOT be used.
-- Errors SHALL include an unclosed or unknown `{{#…}}` block, an unknown placeholder, a loop inside a loop, a misplaced placeholder, a wrong root, and a build attribute written by the template.
+- Errors SHALL include an unclosed or unknown `{{#…}}` block, a block that closes out of order, an unknown placeholder, a loop inside a loop, a misplaced placeholder, a wrong root, and a build attribute written by the template.
 - A block whose variation has an error SHALL use `default.html`. When `default.html` has an error, the block SHALL render as a plain `div` that holds the body.
 - A hint variable that the variation does not use SHALL print one warning line.
 - A variable the template uses with no default, that the hint leaves out, SHALL be written as empty with one warning line.

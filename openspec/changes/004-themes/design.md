@@ -87,6 +87,8 @@
 - **Hint values:** every variable is escaped for the place where it lands. A handler gets values through `data-` attributes, never from JavaScript built from hint text.
   - Placeholders inside inline `on*` attributes (`/^on[a-z]+$/i`, excluding delegated `on:<event>`) and `srcdoc` are template errors. Placeholders at the start of URL attributes (`href`, `src`, `action`, `formaction`, `xlink:href`, `data`, `poster`) allow only `#`, `http(s)://`, empty, or relative paths without interior ASCII tabs or newlines.
   - ⚠️ **Known limit:** HTML escaping inside `<style>` elements and `style` attributes leaves CSS syntax (`;`, `{`, `}`, `url(...)`) intact. Untrusted hint values interpolated directly into CSS can inject CSS rules or external URLs when `trustedSources` is `["*"]`. Prefer `data-*` attributes with static CSS selectors over raw variable interpolation in CSS. See `THM-1` in `BACKLOG.md`.
+- **Render work and page size:** each block renders at most once per page, and tag stripping uses a linear scan that stops when no `>` remains.
+  - ⚠️ **Known limit:** caching limits rendering work, not output size. A custom theme that writes nested content more than once per block (such as both `{{body}}` and `{{item}}`, or `{{body}}` inside `{{#each items}}`) can multiply page output size across deeply nested lists until a page-size cap is added. See `THM-2` in `BACKLOG.md`.
 - **Server:** it listens on `127.0.0.1` only, answers `GET` and `HEAD`, refuses paths outside `beautifact/` and through symlinks, lists no folders, and writes nothing.
 - **Read guard:** the agent may read `beautifact/themes/` only. Pages, history, and the id registry stay denied.
 

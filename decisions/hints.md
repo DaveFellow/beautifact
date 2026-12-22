@@ -10,3 +10,5 @@ Choices the AI made without asking. To change one, name its id.
   - Other options: `<pre><code class="language-html">…</code></pre>` (looks the same as a code fence, so a reader cannot tell raw HTML from code); a `p` holding the text (loses the line breaks).
 - D4 «Mermaid fence classes»: the pre has class mermaid and any modifier classes on the fence — a code fence already puts its modifier classes on the pre. Change it in renderMermaid in src/render.ts. (change 003, slice 1)
   - Other options: class mermaid only (a modifier on that fence would not show).
+- D5 «Themed Gherkin export block selection»: when a project uses a theme (with no `config.types`), `bf export --feature` exports blocks of type `ac`, extracting `Given`, `When`, `Then`, `And`, and `But` bold-label items (any case) from the block's first top-level list in source order — preserves Gherkin export without needing the removed `config.types.ac.fields` setting. Change it in the feature exporter in `src/`. (change 004, slice 3)
+  - Other options: export every type that has bold-label items (turns non-acceptance lists such as `steps` or `check` into Gherkin scenarios).

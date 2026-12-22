@@ -1,4 +1,4 @@
-// Theme templates: `{{ }}` placeholders, conditions, and one root element. The build reads them as text.
+// Theme templates: `{{ }}` placeholders, conditions, loops, and one root element. The build reads them as text.
 import { escapeHtml } from './text.js';
 
 /** Where a placeholder is written. Attribute values are escaped. Text content keeps HTML for `title` and `body`. */
@@ -28,6 +28,53 @@ interface HtmlPart {
   line: number;
 }
 
+interface ItemPart {
+  kind: 'item';
+  key: 'whole' | 'label' | 'name' | 'body';
+  where: Where;
+  url?: boolean;
+  line: number;
+}
+
+interface LookupPart {
+  kind: 'lookup';
+  name: string;
+  where: Where;
+  url?: boolean;
+  line: number;
+}
+
+interface IndexPart {
+  kind: 'index';
+  where: Where;
+  url?: boolean;
+  line: number;
+}
+
+interface IdPart {
+  kind: 'id';
+  where: Where;
+  url?: boolean;
+  line: number;
+}
+
+interface EachPart {
+  kind: 'each';
+  body: Part[];
+  line: number;
+}
+
+/** One rendered list item a template can write. */
+export interface TemplateItem {
+  labelHtml: string;
+  labelText: string;
+  name: string;
+  bodyHtml: string;
+  bodyText: string;
+  wholeHtml: string;
+  wholeText: string;
+}
+
 interface Cond {
   not: boolean;
   key: 'var' | 'title' | 'body' | 'items' | 'slot';
@@ -50,7 +97,9 @@ interface ElPart {
   line: number;
 }
 
-type Part = TextPart | VarPart | HtmlPart | IfPart | ElPart;
+type Part = TextPart | VarPart | HtmlPart | ItemPart | LookupPart | IndexPart | IdPart | IfPart | EachPart | ElPart;
+
+type ValuePart = VarPart | HtmlPart | ItemPart | LookupPart | IndexPart | IdPart;
 
 export interface Compiled {
   root: ElPart;
@@ -66,6 +115,11 @@ export interface Scope {
   titleText: string;
   bodyHtml: string;
   bodyText: string;
+  items: readonly TemplateItem[];
+  /** Prefix for `{{id}}`: the block id, or `line-<N>` when the block has none. */
+  idPrefix: string;
+  item?: TemplateItem;
+  index?: number;
 }
 
 export interface TemplateNote {
@@ -98,6 +152,11 @@ interface ElFrame {
   line: number;
 }
 
+interface EachFrame {
+  body: Part[];
+  line: number;
+}
+
 interface State {
   source: string;
   file: string;
@@ -108,8 +167,7 @@ interface State {
   lists: Part[][];
   ifs: IfFrame[];
   els: ElFrame[];
-  eachLine: number;
-  eachDepth: number;
+  eachs: EachFrame[];
   notes: TemplateNote[];
   error?: { line: number; message: string };
 }
@@ -205,12 +263,22 @@ function varOf(expr: string, where: Where, line: number): VarPart | undefined {
 }
 
 type Mustache =
-  | { kind: 'part'; part: VarPart | HtmlPart }
+  | { kind: 'part'; part: ValuePart }
   | { kind: 'if-open'; test: Cond; line: number }
   | { kind: 'else'; line: number }
   | { kind: 'if-close'; line: number }
   | { kind: 'each-open'; line: number }
   | { kind: 'each-close'; line: number };
+
+function loopPart(inner: string, where: Where, line: number): ValuePart | undefined {
+  if (inner === 'item') return { kind: 'item', key: 'whole', where, line };
+  if (inner === 'item.label') return { kind: 'item', key: 'label', where, line };
+  if (inner === 'item.name') return { kind: 'item', key: 'name', where, line };
+  if (inner === 'item.body') return { kind: 'item', key: 'body', where, line };
+  if (inner === 'index') return { kind: 'index', where, line };
+  if (inner === 'id') return { kind: 'id', where, line };
+  return undefined;
+}
 
 /** Reads one `{{ ... }}` at `state.i`. Undefined when it is not valid there. */
 function readMustache(state: State, where: Where): Mustache | undefined {
@@ -230,13 +298,33 @@ function readMustache(state: State, where: Where): Mustache | undefined {
   }
   if (inner === ':else') return { kind: 'else', line };
   if (inner === '/if') return { kind: 'if-close', line };
-  if (inner === '#each items') return { kind: 'each-open', line };
+  if (inner === '#each' || inner.startsWith('#each ')) {
+    const target = inner.slice('#each'.length).trim();
+    if (target !== 'items') fail(state, line, target === '' ? 'each needs items' : `each ${target} is not items`);
+    return target === 'items' ? { kind: 'each-open', line } : undefined;
+  }
   if (inner === '/each') return { kind: 'each-close', line };
   if (inner.startsWith('#') || inner.startsWith('/')) {
     fail(state, line, `unknown block ${inner}`);
     return undefined;
   }
   if (inner === 'title' || inner === 'body') return { kind: 'part', part: { kind: 'html', key: inner, where, line } };
+  const loop = loopPart(inner, where, line);
+  if (loop !== undefined) {
+    if (state.eachs.length === 0) {
+      fail(state, line, `${inner} is only valid inside a loop`);
+      return undefined;
+    }
+    return { kind: 'part', part: loop };
+  }
+  if (inner.startsWith('items.')) {
+    const name = inner.slice('items.'.length);
+    if (!SLOT_NAME.test(name)) {
+      fail(state, line, `bad item lookup ${inner}`);
+      return undefined;
+    }
+    return { kind: 'part', part: { kind: 'lookup', name, where, line } };
+  }
   const variable = inner.startsWith('$') ? varOf(inner, where, line) : undefined;
   if (variable !== undefined) return { kind: 'part', part: variable };
   fail(state, line, `unknown placeholder ${inner}`);
@@ -257,6 +345,7 @@ function applyMustache(state: State, mustache: Mustache): void {
   if (mustache.kind === 'else') {
     const frame = state.ifs.at(-1);
     if (frame === undefined || frame.inElse) fail(state, mustache.line, 'else without if');
+    else if (state.lists.at(-1) !== frame.yes) fail(state, mustache.line, 'crossed block');
     else {
       frame.inElse = true;
       state.lists.pop();
@@ -265,22 +354,33 @@ function applyMustache(state: State, mustache: Mustache): void {
     return;
   }
   if (mustache.kind === 'if-close') {
-    const frame = state.ifs.pop();
-    state.lists.pop();
+    const frame = state.ifs.at(-1);
     if (frame === undefined) fail(state, mustache.line, 'closing if without if');
-    else add(state, { kind: 'if', test: frame.test, yes: frame.yes, no: frame.no, line: frame.line });
-    return;
-  }
-  if (mustache.kind === 'each-open') {
-    if (state.eachDepth > 0) fail(state, mustache.line, 'loop inside a loop');
+    else if (state.lists.at(-1) !== (frame.inElse ? frame.no : frame.yes)) fail(state, mustache.line, 'crossed block');
     else {
-      state.eachDepth += 1;
-      state.eachLine = mustache.line;
+      state.ifs.pop();
+      state.lists.pop();
+      add(state, { kind: 'if', test: frame.test, yes: frame.yes, no: frame.no, line: frame.line });
     }
     return;
   }
-  if (state.eachDepth === 0) fail(state, mustache.line, 'closing each without each');
-  else state.eachDepth -= 1;
+  if (mustache.kind === 'each-open') {
+    if (state.eachs.length > 0) fail(state, mustache.line, 'loop inside a loop');
+    else {
+      const frame: EachFrame = { body: [], line: mustache.line };
+      state.eachs.push(frame);
+      state.lists.push(frame.body);
+    }
+    return;
+  }
+  const frame = state.eachs.at(-1);
+  if (frame === undefined) fail(state, mustache.line, 'closing each without each');
+  else if (state.lists.at(-1) !== frame.body) fail(state, mustache.line, 'crossed block');
+  else {
+    state.eachs.pop();
+    state.lists.pop();
+    add(state, { kind: 'each', body: frame.body, line: frame.line });
+  }
 }
 
 function literalTexts(parts: Part[]): string {
@@ -288,6 +388,7 @@ function literalTexts(parts: Part[]): string {
   for (const part of parts) {
     if (part.kind === 'text') text += part.text;
     else if (part.kind === 'if') text += literalTexts(part.yes) + literalTexts(part.no);
+    else if (part.kind === 'each') text += literalTexts(part.body);
   }
   return text;
 }
@@ -317,6 +418,8 @@ function unquotedText(parts: Part[], scan: QuoteScan): string {
       scan.quote = start;
       text += unquotedText(part.no, scan);
       scan.quote = ended;
+    } else if (part.kind === 'each') {
+      text += unquotedText(part.body, scan);
     }
   }
   return text;
@@ -343,7 +446,8 @@ function readScript(state: State, element: ElPart): void {
 
 function finishTag(state: State, tag: string, open: Part[], line: number, selfClosing: boolean): void {
   if (state.lists.at(-1) !== open) {
-    fail(state, line, 'unclosed if in a tag');
+    const each = state.eachs.at(-1);
+    fail(state, line, each !== undefined && state.lists.at(-1) === each.body ? 'unclosed each in a tag' : 'unclosed if in a tag');
     return;
   }
   state.lists.pop();
@@ -366,7 +470,7 @@ function tagControl(mustache: Mustache): boolean {
 }
 
 // Marks or rejects a placeholder written inside a quoted attribute value.
-function guardAttribute(state: State, part: VarPart | HtmlPart, attribute: string, valueStart: boolean, line: number): void {
+function guardAttribute(state: State, part: ValuePart, attribute: string, valueStart: boolean, line: number): void {
   if (INLINE_EVENT.test(attribute) || attribute === 'srcdoc') {
     fail(state, line, `placeholder in the ${attribute} attribute`);
     return;
@@ -383,7 +487,7 @@ interface BranchFrame {
 // Keeps the "still at the start of the value" flag per `{{#if}}` branch inside a quoted attribute.
 // After a block, the flag stays true when any branch can leave the value start untouched.
 function trackBranch(branches: BranchFrame[], kind: Mustache['kind'], valueStart: boolean): boolean {
-  if (kind === 'if-open') {
+  if (kind === 'if-open' || kind === 'each-open') {
     branches.push({ start: valueStart, yesEnd: valueStart, inElse: false });
     return valueStart;
   }
@@ -398,6 +502,10 @@ function trackBranch(branches: BranchFrame[], kind: Mustache['kind'], valueStart
     branches.pop();
     return frame.inElse ? frame.yesEnd || valueStart : valueStart || frame.start;
   }
+  if (kind === 'each-close') {
+    branches.pop();
+    return valueStart || frame.start;
+  }
   return valueStart;
 }
 
@@ -409,10 +517,19 @@ function readTag(state: State): void {
       state.i += 2;
       return;
     }
-    const frame = state.els.pop();
-    state.lists.pop();
+    const frame = state.els.at(-1);
     if (frame === undefined || frame.tag.toLowerCase() !== closer[1].toLowerCase()) fail(state, state.line, 'mismatched closing tag');
-    else add(state, { kind: 'element', tag: frame.tag, open: frame.open, children: frame.children, line: frame.line });
+    else if (state.lists.at(-1) !== frame.children) {
+      const each = state.eachs.at(-1);
+      const iff = state.ifs.at(-1);
+      if (each !== undefined && state.lists.at(-1) === each.body) fail(state, each.line, 'unclosed each');
+      else if (iff !== undefined && state.lists.at(-1) === (iff.inElse ? iff.no : iff.yes)) fail(state, iff.line, 'unclosed if');
+      else fail(state, state.line, 'crossed block');
+    } else {
+      state.els.pop();
+      state.lists.pop();
+      add(state, { kind: 'element', tag: frame.tag, open: frame.open, children: frame.children, line: frame.line });
+    }
     take(state, closer[0].length);
     return;
   }
@@ -435,7 +552,9 @@ function readTag(state: State): void {
   let pending = '';
   let active = '';
   let valueStart = false;
-  const branches: { start: boolean; yesEnd: boolean; inElse: boolean }[] = [];
+  let quoteIfs = 0;
+  let quoteEachs = 0;
+  const branches: BranchFrame[] = [];
   while (state.i < state.source.length && state.error === undefined) {
     if (state.source.startsWith('\\{{', state.i)) {
       if (state.buffer === '') state.bufferLine = state.line;
@@ -467,6 +586,8 @@ function readTag(state: State): void {
       quote = char;
       active = pending.toLowerCase();
       valueStart = true;
+      quoteIfs = state.ifs.length;
+      quoteEachs = state.eachs.length;
       take(state, 1);
       continue;
     }
@@ -476,6 +597,8 @@ function readTag(state: State): void {
       active = '';
       pending = '';
       take(state, 1);
+      if (state.eachs.length > quoteEachs) fail(state, state.line, 'unclosed each in a tag');
+      else if (state.ifs.length > quoteIfs) fail(state, state.line, 'unclosed if in a tag');
       continue;
     }
     if (quote === undefined && char === '/' && state.source.charAt(state.i + 1) === '>') {
@@ -491,7 +614,7 @@ function readTag(state: State): void {
     }
     if (quote !== undefined) {
       if (!/[\s\p{Cc}]/u.test(char)) valueStart = false;
-    } else if (/\s/.test(char)) {
+    } else if (/\s/.test(char) || char === '/') {
       if (word !== '') lastWord = word;
       word = '';
     } else if (char === '=') {
@@ -516,6 +639,8 @@ function collect(parts: Part[], used: Set<string>, written: Set<string>): void {
       if (part.test.key === 'var') used.add(part.test.name);
       collect(part.yes, used, written);
       collect(part.no, used, written);
+    } else if (part.kind === 'each') {
+      collect(part.body, used, written);
     } else if (part.kind === 'element') {
       collect(part.open, used, written);
       collect(part.children, used, written);
@@ -536,8 +661,7 @@ export function parseTemplate(source: string, file: string): { compiled?: Compil
     lists: [top],
     ifs: [],
     els: [],
-    eachLine: 1,
-    eachDepth: 0,
+    eachs: [],
     notes: [],
   };
   readMeta(state);
@@ -564,7 +688,7 @@ export function parseTemplate(source: string, file: string): { compiled?: Compil
   }
   flush(state);
   if (state.error === undefined && state.ifs.length > 0) fail(state, state.ifs[0]?.line ?? state.line, 'unclosed if');
-  if (state.error === undefined && state.eachDepth > 0) fail(state, state.eachLine, 'unclosed each');
+  if (state.error === undefined && state.eachs.length > 0) fail(state, state.eachs[0]?.line ?? state.line, 'unclosed each');
   if (state.error === undefined && state.els.length > 0) fail(state, state.els[0]?.line ?? state.line, 'unclosed element');
   if (state.error !== undefined) {
     state.notes.push(note(file, state.error.line, state.error.message));
@@ -595,6 +719,7 @@ function truthy(cond: Cond, scope: Scope): boolean {
     }
   } else if (cond.key === 'title') value = scope.titleText !== '';
   else if (cond.key === 'body') value = scope.bodyHtml !== '';
+  else if (cond.key === 'items') value = scope.items.length > 0;
   return cond.not ? !value : value;
 }
 
@@ -607,8 +732,37 @@ function safeUrl(value: string): boolean {
   return !/^[^/?#]*:/.test(url);
 }
 
-function attrValue(raw: string, part: VarPart | HtmlPart): string {
+function attrValue(raw: string, part: ValuePart): string {
   return part.url === true && !safeUrl(raw) ? '' : escapeHtml(raw);
+}
+
+function htmlOrAttr(html: string, text: string, part: ValuePart): string {
+  return part.where === 'attr' ? attrValue(text, part) : html;
+}
+
+function lookupItem(scope: Scope, name: string): TemplateItem | undefined {
+  return scope.items.find((item) => item.name === name);
+}
+
+/** A loop iteration keeps the parent scope lazy, so unread `body` and `items` stay uncomputed. */
+function loopScope(scope: Scope, item: TemplateItem, index: number): Scope {
+  return {
+    vars: scope.vars,
+    titleHtml: scope.titleHtml,
+    titleText: scope.titleText,
+    get bodyHtml() {
+      return scope.bodyHtml;
+    },
+    get bodyText() {
+      return scope.bodyText;
+    },
+    get items() {
+      return scope.items;
+    },
+    idPrefix: scope.idPrefix,
+    item,
+    index,
+  };
 }
 
 function renderPart(part: Part, scope: Scope): string {
@@ -621,7 +775,25 @@ function renderPart(part: Part, scope: Scope): string {
     if (part.where === 'attr') return attrValue(part.key === 'title' ? scope.titleText : scope.bodyText, part);
     return part.key === 'title' ? scope.titleHtml : scope.bodyHtml;
   }
+  if (part.kind === 'item') {
+    const item = scope.item;
+    if (item === undefined) return '';
+    if (part.key === 'name') return attrValue(item.name, part);
+    if (part.key === 'label') return htmlOrAttr(item.labelHtml, item.labelText, part);
+    if (part.key === 'body') return htmlOrAttr(item.bodyHtml, item.bodyText, part);
+    return htmlOrAttr(item.wholeHtml, item.wholeText, part);
+  }
+  if (part.kind === 'lookup') {
+    const item = lookupItem(scope, part.name);
+    if (item === undefined) return '';
+    return htmlOrAttr(item.bodyHtml, item.bodyText, part);
+  }
+  if (part.kind === 'index') return attrValue(String(scope.index ?? ''), part);
+  if (part.kind === 'id') return attrValue(`${scope.idPrefix}-${String(scope.index ?? '')}`, part);
   if (part.kind === 'if') return renderParts(truthy(part.test, scope) ? part.yes : part.no, scope);
+  if (part.kind === 'each') {
+    return scope.items.map((item, at) => renderParts(part.body, loopScope(scope, item, at + 1))).join('');
+  }
   const open = renderParts(part.open, scope);
   if (VOID_TAGS.has(part.tag.toLowerCase())) return `<${part.tag}${open}>`;
   return `<${part.tag}${open}>${renderParts(part.children, scope)}</${part.tag}>`;

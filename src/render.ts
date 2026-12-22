@@ -5,7 +5,8 @@ import type { Doc } from './document.js';
 import { gherkinStep } from './document.js';
 import { isSvgBlock, renderInline } from './markdown.js';
 import type { Block, BlockNode, CodeNode, HeadingNode, Node } from './model.js';
-import { renderCompiled, type Scope } from './template.js';
+import { splitItem, topLevelItems } from './items.js';
+import { renderCompiled, type Scope, type TemplateItem } from './template.js';
 import { escapeHtml, plainText } from './text.js';
 
 export interface IndexEntry {
@@ -34,17 +35,22 @@ const CONTAINER: Record<string, string> = { ol: 'li', ul: 'li', dl: 'div' };
 const DIAGRAM = 'diagram';
 const MERMAID = 'mermaid';
 
+/** Rendered block HTML for one page, so a nested block is written at most once. */
+interface PageRender {
+  blocks: Map<Block, string>;
+}
+
 const attrs = (pairs: [string, string | undefined][]): string =>
   pairs.map(([name, value]) => (value === undefined || value === '' ? '' : ` ${name}="${escapeHtml(value)}"`)).join('');
 
 const classAttr = (classes: string[]): string => attrs([['class', classes.join(' ')]]);
 
-function renderItem(item: Node[], inDiagram: boolean): string {
-  return item.map((node, index) => (index === 0 && node.kind === 'paragraph' ? renderInline(node.text) : renderNode(node, inDiagram))).join('');
+function renderItem(item: Node[], inDiagram: boolean, page: PageRender): string {
+  return item.map((node, index) => (index === 0 && node.kind === 'paragraph' ? renderInline(node.text) : renderNode(node, inDiagram, page))).join('');
 }
 
-function renderNodes(nodes: Node[], inDiagram = false): string {
-  return nodes.map((node) => renderNode(node, inDiagram)).join('\n');
+function renderNodes(nodes: Node[], inDiagram: boolean, page: PageRender): string {
+  return nodes.map((node) => renderNode(node, inDiagram, page)).join('\n');
 }
 
 /** A `mermaid` fence in a diagram block: escaped source, so Mermaid reads the same text the fence held. */
@@ -58,7 +64,7 @@ function renderCode(node: CodeNode, cls: string): string {
   return `<pre${cls}><code${lang}>${escapeHtml(node.text)}</code></pre>`;
 }
 
-function renderNode(node: Node, inDiagram = false): string {
+function renderNode(node: Node, inDiagram: boolean, page: PageRender): string {
   const cls = classAttr(node.classes);
   switch (node.kind) {
     case 'heading':
@@ -67,7 +73,7 @@ function renderNode(node: Node, inDiagram = false): string {
       return `<p${cls}>${renderInline(node.text)}</p>`;
     case 'list': {
       const tag = node.ordered ? 'ol' : 'ul';
-      return `<${tag}${cls}>${node.items.map((item) => `<li>${renderItem(item, inDiagram)}</li>`).join('')}</${tag}>`;
+      return `<${tag}${cls}>${node.items.map((item) => `<li>${renderItem(item, inDiagram, page)}</li>`).join('')}</${tag}>`;
     }
     case 'code':
       return inDiagram && node.lang === MERMAID ? renderMermaid(node) : renderCode(node, cls);
@@ -75,39 +81,59 @@ function renderNode(node: Node, inDiagram = false): string {
       // A closed SVG in a diagram block is written as the source wrote it, with no checks.
       return inDiagram && isSvgBlock(node.text) ? node.text : `<pre class="html">${escapeHtml(node.text)}</pre>`;
     default:
-      return renderBlock((node as BlockNode).block);
+      return renderBlock((node as BlockNode).block, page);
   }
 }
 
-function renderFields(block: Block, allowed: string[], inDiagram: boolean): string {
+function renderFields(block: Block, allowed: string[], inDiagram: boolean, page: PageRender): string {
   return block.children
     .map((node) => {
-      if (node.kind !== 'list') return `<div>${renderNode(node, inDiagram)}</div>`;
+      if (node.kind !== 'list') return `<div>${renderNode(node, inDiagram, page)}</div>`;
       return node.items
         .map((item) => {
           const step = gherkinStep(item, allowed);
-          if (!step) return `<div><dd>${renderItem(item, inDiagram)}</dd></div>`;
+          if (!step) return `<div><dd>${renderItem(item, inDiagram, page)}</dd></div>`;
           const rest = [{ ...(item[0] as Node & { kind: 'paragraph' }), text: step.text }, ...item.slice(1)];
-          return `<div data-field="${step.field}"><dt>${step.label}</dt><dd>${renderItem(rest, inDiagram)}</dd></div>`;
+          return `<div data-field="${step.field}"><dt>${step.label}</dt><dd>${renderItem(rest, inDiagram, page)}</dd></div>`;
         })
         .join('');
     })
     .join('');
 }
 
-function renderBody(block: Block): string {
+function renderBody(block: Block, page: PageRender): string {
   const tag = block.config.tag;
   const inDiagram = block.type === DIAGRAM;
-  if (block.config.fields !== undefined) return renderFields(block, block.config.fields, inDiagram);
-  if (tag !== 'ol' && tag !== 'ul') return renderNodes(block.children, inDiagram);
+  if (block.config.fields !== undefined) return renderFields(block, block.config.fields, inDiagram, page);
+  if (tag !== 'ol' && tag !== 'ul') return renderNodes(block.children, inDiagram, page);
   return block.children
-    .map((node) => (node.kind === 'list' ? node.items.map((item) => `<li>${renderItem(item, inDiagram)}</li>`).join('') : `<li>${renderNode(node, inDiagram)}</li>`))
+    .map((node) => (node.kind === 'list' ? node.items.map((item) => `<li>${renderItem(item, inDiagram, page)}</li>`).join('') : `<li>${renderNode(node, inDiagram, page)}</li>`))
     .join('');
 }
 
+/** Replaces each tag with a space. One forward scan, so a long run of `<` with no `>` stays linear. */
+function tagsToSpaces(html: string): string {
+  let out = '';
+  let i = 0;
+  while (i < html.length) {
+    const open = html.indexOf('<', i);
+    if (open < 0) {
+      out += html.slice(i);
+      break;
+    }
+    const close = html.indexOf('>', open + 1);
+    if (close < 0) {
+      out += html.slice(i);
+      break;
+    }
+    out += `${html.slice(i, open)} `;
+    i = close + 1;
+  }
+  return out;
+}
+
 function plainFromHtml(html: string): string {
-  return html
-    .replace(/<[^>]*>/g, ' ')
+  return tagsToSpaces(html)
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
     .replace(/&lt;/g, '<')
@@ -130,34 +156,93 @@ function themeAttrs(block: Block, variant: string): string {
   ]);
 }
 
-function themeScope(block: Block, heading: HeadingNode | undefined, bodyHtml: string): Scope {
+function renderItemBody(item: ReturnType<typeof splitItem>, inDiagram: boolean, page: PageRender): string {
+  if (item.labelMd === '' && !item.bold) return renderItem(item.item, inDiagram, page);
+  const lead = item.bodyLead === undefined || item.bodyLead === '' ? '' : renderInline(item.bodyLead);
+  const rest = renderNodes(item.bodyRest, inDiagram, page);
+  if (lead === '') return rest;
+  if (rest === '') return lead;
+  return `${lead}\n${rest}`;
+}
+
+function themeItems(block: Block, page: PageRender): TemplateItem[] {
+  const inDiagram = block.type === DIAGRAM;
+  return topLevelItems(block).map((nodes) => {
+    const split = splitItem(nodes);
+    const labelHtml = split.labelMd === '' ? '' : renderInline(split.labelMd);
+    let wholeHtml: string | undefined;
+    let bodyHtml: string | undefined;
+    let wholeText: string | undefined;
+    let bodyText: string | undefined;
+    const whole = (): string => (wholeHtml ??= renderItem(nodes, inDiagram, page));
+    const body = (): string => (bodyHtml ??= renderItemBody(split, inDiagram, page));
+    return {
+      labelHtml,
+      labelText: plainText(split.labelMd),
+      name: split.name,
+      get bodyHtml() {
+        return body();
+      },
+      get bodyText() {
+        return (bodyText ??= plainFromHtml(body()));
+      },
+      get wholeHtml() {
+        return whole();
+      },
+      get wholeText() {
+        return (wholeText ??= plainFromHtml(whole()));
+      },
+    };
+  });
+}
+
+function themeScope(block: Block, heading: HeadingNode | undefined, bodyNodes: Node[], page: PageRender): Scope {
+  let bodyHtml: string | undefined;
+  let bodyText: string | undefined;
+  let items: TemplateItem[] | undefined;
+  const html = (): string => (bodyHtml ??= renderNodes(bodyNodes, block.type === DIAGRAM, page));
   return {
     vars: block.hint.variables,
     titleHtml: heading === undefined ? '' : renderInline(heading.text),
     titleText: heading === undefined ? '' : plainText(heading.text),
-    bodyHtml,
-    bodyText: plainFromHtml(bodyHtml),
+    get bodyHtml() {
+      return html();
+    },
+    get bodyText() {
+      return (bodyText ??= plainFromHtml(html()));
+    },
+    get items() {
+      return (items ??= themeItems(block, page));
+    },
+    idPrefix: block.pageId ?? `line-${block.hint.line + 1}`,
   };
 }
 
 /** A themed block: its template, or a plain div when the template cannot be used. No hidden citation links. */
-function renderThemed(block: Block): string {
+function renderThemed(block: Block, page: PageRender): string {
   const view = block.themeView;
   if (view === undefined) return '';
   const heading = block.children[0]?.kind === 'heading' ? block.children[0] : undefined;
   const bodyNodes = heading === undefined ? block.children : block.children.slice(1);
-  const bodyHtml = renderNodes(bodyNodes, block.type === DIAGRAM);
   const attributes = themeAttrs(block, view.variant);
   if (view.template === undefined) {
-    const head = heading === undefined ? '' : renderNode(heading, block.type === DIAGRAM);
+    const bodyHtml = renderNodes(bodyNodes, block.type === DIAGRAM, page);
+    const head = heading === undefined ? '' : renderNode(heading, block.type === DIAGRAM, page);
     const inner = head === '' ? bodyHtml : bodyHtml === '' ? head : `${head}\n${bodyHtml}`;
     return `<div${attributes}>${inner}</div>`;
   }
-  return renderCompiled(view.template, themeScope(block, heading, bodyHtml), attributes);
+  return renderCompiled(view.template, themeScope(block, heading, bodyNodes, page), attributes);
 }
 
-function renderBlock(block: Block): string {
-  if (block.themeView !== undefined) return renderThemed(block);
+function renderBlock(block: Block, page: PageRender): string {
+  const cached = page.blocks.get(block);
+  if (cached !== undefined) return cached;
+  const html = block.themeView !== undefined ? renderThemed(block, page) : renderLegacy(block, page);
+  page.blocks.set(block, html);
+  return html;
+}
+
+function renderLegacy(block: Block, page: PageRender): string {
   const tag = block.config.tag;
   const container = Object.hasOwn(CONTAINER, tag) ? CONTAINER[tag] : undefined;
   const wrap = (html: string, extra: string): string =>
@@ -186,7 +271,7 @@ function renderBlock(block: Block): string {
     .join('');
   const refsHtml = refs === '' ? '' : wrap(refs, ' hidden');
   const partsHtml = parts === '' ? '' : wrap(parts, '');
-  return `<${tag}${open}${classAttr(block.classes)}>${refsHtml}${renderBody(block)}${partsHtml}</${tag}>`;
+  return `<${tag}${open}${classAttr(block.classes)}>${refsHtml}${renderBody(block, page)}${partsHtml}</${tag}>`;
 }
 
 const TOOL_DIR = 'beautifact';
@@ -328,9 +413,9 @@ function artifactTitle(doc: Doc, source: string): string {
 }
 
 /** The blocks of one page, inside `main`, plus the JSON index the page embeds. */
-function pageContent(doc: Doc, page: PageInput): string {
+function pageContent(doc: Doc, page: PageInput, rendered: PageRender): string {
   const index = JSON.stringify(page.index).replace(/</g, '\\u003c');
-  return `<main data-route="${escapeHtml(page.source)}">\n${renderNodes(doc.nodes)}\n</main>\n<script type="application/json" id="bf-index">${index}</script>\n`;
+  return `<main data-route="${escapeHtml(page.source)}">\n${renderNodes(doc.nodes, false, rendered)}\n</main>\n<script type="application/json" id="bf-index">${index}</script>\n`;
 }
 
 /**
@@ -343,8 +428,8 @@ function shellHead(page: PageInput): string {
   return `<meta charset="utf-8">\n${assets}${source}`;
 }
 
-function shellToken(key: string, doc: Doc, page: PageInput, themeName: string): string {
-  if (key === 'page.content') return pageContent(doc, page);
+function shellToken(key: string, doc: Doc, page: PageInput, themeName: string, rendered: PageRender): string {
+  if (key === 'page.content') return pageContent(doc, page, rendered);
   if (key === 'page.title') return escapeHtml(artifactTitle(doc, page.source));
   const pagePath = page.pagePath ?? '';
   if (key === 'root') return relativeDir(pagePath, TOOL_DIR);
@@ -353,8 +438,8 @@ function shellToken(key: string, doc: Doc, page: PageInput, themeName: string): 
 }
 
 /** Fills shell placeholders in one pass, so a value is not read again. */
-function fillShell(html: string, doc: Doc, page: PageInput, themeName: string): string {
-  return html.replace(SHELL_TOKEN, (_whole, key: string) => shellToken(key, doc, page, themeName));
+function fillShell(html: string, doc: Doc, page: PageInput, themeName: string, rendered: PageRender): string {
+  return html.replace(SHELL_TOKEN, (_whole, key: string) => shellToken(key, doc, page, themeName, rendered));
 }
 
 /**
@@ -362,18 +447,19 @@ function fillShell(html: string, doc: Doc, page: PageInput, themeName: string): 
  * Placeholders are filled only in the shell text around the insertion point.
  * The build's head items are spliced in as written, so a source path cannot expand one.
  */
-function renderShell(doc: Doc, page: PageInput, shell: string, themeName: string): string {
+function renderShell(doc: Doc, page: PageInput, shell: string, themeName: string, rendered: PageRender): string {
   const insert = shellInsert(shell);
   const items = shellHead(page);
   const middle = insert.insideHead ? items : `<head>${items}</head>`;
-  const before = fillShell(shell.slice(0, insert.at), doc, page, themeName);
-  const after = fillShell(shell.slice(insert.at), doc, page, themeName);
+  const before = fillShell(shell.slice(0, insert.at), doc, page, themeName, rendered);
+  const after = fillShell(shell.slice(insert.at), doc, page, themeName, rendered);
   return `${before}${middle}${after}`;
 }
 
 /** The whole page. The same source and config always give the same bytes. */
 export function renderPage(doc: Doc, page: PageInput): string {
-  if (page.shell !== undefined && page.themeName !== undefined) return renderShell(doc, page, page.shell, page.themeName);
+  const rendered: PageRender = { blocks: new Map() };
+  if (page.shell !== undefined && page.themeName !== undefined) return renderShell(doc, page, page.shell, page.themeName, rendered);
   const h1 = doc.nodes.find((node) => node.kind === 'heading' && node.level === 1);
   const title = h1?.kind === 'heading' ? h1.text.replace(/[`*]/g, '') : page.source;
   const index = JSON.stringify(page.index).replace(/</g, '\\u003c');
@@ -388,7 +474,7 @@ export function renderPage(doc: Doc, page: PageInput): string {
 ${headTags(page.assets ?? NO_ASSETS, page.pagePath ?? '')}</head>
 <body>
 <main data-route="${escapeHtml(page.source)}">
-${renderNodes(doc.nodes)}
+${renderNodes(doc.nodes, false, rendered)}
 </main>
 <script type="application/json" id="bf-index">${index}</script>
 </body>

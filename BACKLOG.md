@@ -251,6 +251,18 @@ A command and an agent wizard that install a theme. Installing a theme means tak
 - THM-1.2 Untrusted hint values interpolated directly into CSS can inject CSS rules or external URLs when `trustedSources` is `["*"]`.
 - THM-1.3 Consider adding strict CSS-token validation or escaping for style contexts, while guiding themes toward `data-*` attributes and static CSS selectors.
 
+### THM-2 Cap rendered page output size
+
+- THM-2.1 Caching limits rendering work so each block renders at most once per page, but it does not cap output size.
+- THM-2.2 A custom theme that repeats nested content (such as both `{{body}}` and `{{item}}`, or `{{body}}` inside `{{#each items}}`) multiplies page HTML across deeply nested lists (up to 32 levels) and can exhaust memory before the per-file error handler catches it.
+- THM-2.3 Add a per-page rendered-character cap that stops rendering and reports one `E-` line when exceeded.
+
+### THM-3 Default `ac` and `steps` templates omit non-list content
+
+- THM-3.1 `themes/default/ac/default.html` and `themes/default/steps/default.html` loop over the first top-level list only.
+- THM-3.2 Headings (such as `#### Scenario:` or `### Tasks`), paragraphs, a second list, and hinted blocks outside that first list are omitted from the rendered page with no report line.
+- THM-3.3 Decide whether to render `{{title}}` and extra content in those default templates (updating any pinned default-theme tests in the same change).
+
 ## Editing
 
 ### EDT-1 Patch by ID

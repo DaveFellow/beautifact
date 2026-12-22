@@ -3,6 +3,7 @@ import type { Hint } from './hint.js';
 import { parseBlocks, toLines } from './markdown.js';
 import type { Block, HeadingNode, Node } from './model.js';
 import { editDistance, plainText } from './text.js';
+import { isGherkinName, splitItem, topLevelItems } from './items.js';
 import { chooseVariation, type ActiveTheme } from './theme.js';
 import type { Config, TypeConfig } from './types.js';
 
@@ -93,8 +94,21 @@ export function gherkinStep(item: Node[], allowed: string[]): GherkinStep | unde
   return { field, label: `${field.slice(0, 1).toUpperCase()}${field.slice(1)}`, text: (match[2] as string).trim() };
 }
 
+/** The Gherkin steps a themed `ac` block holds: bold labels on the first top-level list. */
+function themedGherkinSteps(block: Block): GherkinStep[] {
+  const steps: GherkinStep[] = [];
+  for (const item of topLevelItems(block)) {
+    const split = splitItem(item);
+    if (!split.bold || !isGherkinName(split.name)) continue;
+    const label = `${split.name.slice(0, 1).toUpperCase()}${split.name.slice(1)}`;
+    steps.push({ field: split.name, label, text: split.bodySource });
+  }
+  return steps;
+}
+
 /** The Gherkin steps a block's lists hold, in source order. */
 export function gherkinSteps(block: Block): GherkinStep[] {
+  if (block.themeView !== undefined) return themedGherkinSteps(block);
   const allowed = block.config.fields as string[];
   const steps: GherkinStep[] = [];
   for (const node of block.children) {

@@ -25,15 +25,15 @@
 
 ## 3. Slice 3 · Lists, fields, and the default theme
 
-- **Status:** in progress
+- **Status:** accepted
 - **Delivers:** `themes` › «Template loops», «Default theme»; `hints` › «Gherkin fields»
 - **Depends on:** Slice 2
 
-- [ ] 3.1 Loop over the first top-level list, with item label, name, body, index, and paired `{{id}}`.
-- [ ] 3.2 Read item labels from bold text or from the first line, and look items up with `{{items.<name>}}`.
-- [ ] 3.3 Write the default theme: `theme.html` and `default.html` for `req`, `ac`, `sec`, `steps`, and `diagram`, with descriptions.
-- [ ] 3.4 Keep the live diagram behavior and the Gherkin export.
-- [ ] 3.5 Update `specs.md` to match.
+- [x] 3.1 Loop over the first top-level list, with item label, name, body, index, and paired `{{id}}`.
+- [x] 3.2 Read item labels from bold text or from the first line, and look items up with `{{items.<name>}}`.
+- [x] 3.3 Write the default theme: `theme.html` and `default.html` for `req`, `ac`, `sec`, `steps`, and `diagram`, with descriptions.
+- [x] 3.4 Keep the live diagram behavior and the Gherkin export.
+- [x] 3.5 Update `specs.md` to match.
 
 ## 4. Slice 4 · Slots
 

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ancestors, attr, classes, contains, descendants, textOf, type HtmlElement } from '../support/html.js';
+import { ancestors, attr, classes, contains, descendants, parseHtml, textOf, type HtmlElement } from '../support/html.js';
 import {
   SPEC,
   buildSpec,
@@ -56,8 +56,8 @@ function named(root: HtmlElement, className: string): HtmlElement {
   return only(classed(root, className), `.${className}`);
 }
 
-function block(html: string, id: string, tag: string): HtmlElement {
-  const element = withId(html, id);
+function block(source: string | HtmlElement, id: string, tag: string): HtmlElement {
+  const element = withId(source, id);
   expect(element.tag, id).toBe(tag);
   return element;
 }
@@ -592,23 +592,24 @@ describe('Default theme', () => {
 
     const result = await buildSpec(project);
     const html = pageHtml(project);
-    const section = block(html, 's1a2', 'section');
+    const page = parseHtml(html);
+    const section = block(page, 's1a2', 'section');
     expectTyped(section, 'sec', 'default');
     expect(attr(section, 'data-route')).toBe('s1a2');
     expect(textOf(only(childTag(section, 'h2'), 'h2'))).toBe('Auth');
-    const card = block(html, 'r1a2', 'article');
+    const card = block(page, 'r1a2', 'article');
     expect(classes(card)).toContain('card');
     expect(attr(card, 'data-type')).toBe('req');
     expect(contains(section, card)).toBe(true);
-    const dl = block(html, 'a1a2', 'dl');
+    const dl = block(page, 'a1a2', 'dl');
     expect(attr(dl, 'data-type')).toBe('ac');
     expect(contains(card, dl)).toBe(true);
     expect(fieldsOf(dl).map((field) => attr(field, 'data-field'))).toEqual(['given', 'when']);
-    const steps = block(html, 't1a2', 'ol');
+    const steps = block(page, 't1a2', 'ol');
     expectTyped(steps, 'steps', 'default');
     expect(contains(section, steps)).toBe(true);
     expect(childTag(steps, 'li').map((item) => textOf(item))).toEqual(['Add form', 'Check password']);
-    const figure = block(html, 'd1a2', 'figure');
+    const figure = block(page, 'd1a2', 'figure');
     expectTyped(figure, 'diagram', 'default');
     expect(contains(section, figure)).toBe(true);
     expect(textOf(only(childTag(figure, 'figcaption'), 'figcaption'))).toBe('Flow');
@@ -648,28 +649,29 @@ describe('Default theme', () => {
 
     const result = await buildSpec(project);
     const html = pageHtml(project);
-    const live = block(html, 'd1a2', 'figure');
+    const page = parseHtml(html);
+    const live = block(page, 'd1a2', 'figure');
     const svg = only(byTag(live, 'svg'), 'svg');
     const circle = only(byTag(svg, 'circle'), 'circle');
     expect(attr(circle, 'onclick')).toBe('go()');
     expect(attr(circle, 'r')).toBe('4');
     expect(scriptSource(svg)).toBe('window.x=1');
-    const mermaid = block(html, 'd2b3', 'figure');
+    const mermaid = block(page, 'd2b3', 'figure');
     const pre = only(byTag(mermaid, 'pre'), 'pre');
     expect(classes(pre)).toContain('mermaid');
     expect(textOf(pre)).toBe('graph TD; A-->B');
     expect(byTag(pre, 'code')).toEqual([]);
-    const chart = block(html, 'd3c4', 'figure');
+    const chart = block(page, 'd3c4', 'figure');
     expect(textOf(chart)).toContain('<svg-chart onclick="go()"></svg-chart>');
     expect(byTag(html, 'svg-chart')).toEqual([]);
-    const unclosed = block(html, 'd4d5', 'figure');
+    const unclosed = block(page, 'd4d5', 'figure');
     expect(textOf(unclosed)).toContain('<svg onclick="go()">');
     expect(byTag(unclosed, 'svg')).toEqual([]);
-    const section = block(html, 'x8r5', 'section');
+    const section = block(page, 'x8r5', 'section');
     expect(attr(section, 'data-type')).toBe('sec');
     expect(contains(unclosed, section)).toBe(false);
     expect(textOf(only(childTag(section, 'p'), 'p'))).toBe('After unclosed.');
-    const article = block(html, 'r5e6', 'article');
+    const article = block(page, 'r5e6', 'article');
     expect(byTag(article, 'svg')).toEqual([]);
     expect(textOf(article)).toContain('<svg><circle onclick="go()" r="4"/></svg>');
     expect(result.ok).toBe(true);

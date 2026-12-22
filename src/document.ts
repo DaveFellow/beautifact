@@ -1,7 +1,7 @@
 // Matches hints to the blocks they type, nests the blocks, and lints what a source file says on its own.
 import type { Hint } from './hint.js';
 import { parseBlocks, toLines } from './markdown.js';
-import type { Block, HeadingNode, Node } from './model.js';
+import type { Block, HeadingNode, Node, SlotNode } from './model.js';
 import { editDistance, plainText } from './text.js';
 import { isGherkinName, splitItem, topLevelItems } from './items.js';
 import { chooseVariation, type ActiveTheme } from './theme.js';
@@ -78,6 +78,7 @@ export function ownText(nodes: Node[]): string {
       if (node.kind === 'heading' || node.kind === 'paragraph' || node.kind === 'code' || node.kind === 'html') {
         parts.push(plainText(node.text));
       } else if (node.kind === 'list') node.items.forEach(walk);
+      else if (node.kind === 'slot') walk(node.children);
     }
   };
   walk(nodes);
@@ -180,10 +181,15 @@ function knownType(ctx: Context, type: string): boolean {
   return ctx.types.has(type);
 }
 
-function warnVariables(hint: Hint, template: { used: ReadonlySet<string>; written: ReadonlySet<string> } | undefined, ctx: Context, label: string): void {
+function warnBadVariables(hint: Hint, ctx: Context, label: string): void {
   for (const token of hint.badVariables) {
     ctx.issues.push({ code: 'variable', label, message: `${token} is not a variable`, warning: true });
   }
+}
+
+function warnVariables(hint: Hint, template: { used: ReadonlySet<string>; written: ReadonlySet<string> } | undefined, ctx: Context, label: string): void {
+  warnBadVariables(hint, ctx, label);
+  warnBadSlots(hint, ctx, label);
   for (const name of hint.duplicateVariables) {
     ctx.issues.push({ code: 'duplicate-variable', label, message: `$${name} is set more than once, so the last value is used`, warning: true });
   }
@@ -223,6 +229,7 @@ function createThemeBlock(hint: Hint, config: TypeConfig, first: Node, ctx: Cont
   if (choice.fix !== undefined) ctx.fixes.push({ label, from: choice.fix.from, to: choice.fix.to });
   if (choice.warning !== undefined) ctx.issues.push({ code: 'variation', label, message: choice.warning, warning: true });
   warnVariables(hint, choice.template, ctx, label);
+  warnLooseSlot(hint, ctx, parent);
   return block;
 }
 
@@ -278,6 +285,71 @@ function nest(node: Node, ctx: Context, parent: Block | undefined): Node {
   return node;
 }
 
+function warnBadSlots(hint: Hint, ctx: Context, label: string): void {
+  for (const token of hint.badSlots) {
+    ctx.issues.push({ code: 'slot', label, message: `${token} is not a slot`, warning: true });
+  }
+}
+
+/** A hint that names a slot and no type. */
+function slotOnly(hint: Hint): boolean {
+  return hint.type === undefined && hint.mods.length === 0 && (hint.slot !== undefined || hint.badSlots.length > 0);
+}
+
+function warnLooseSlot(hint: Hint, ctx: Context, parent: Block | undefined): void {
+  if (parent !== undefined || hint.slot === undefined) return;
+  ctx.issues.push({
+    code: 'slot',
+    label: hint.slot,
+    message: `${hint.slot} has no hinted block around it`,
+    warning: true,
+  });
+}
+
+/** Slot names owned by this block, including slots inside lists and slot nodes, but not inside nested typed blocks. */
+function slotsUsed(block: Block): Set<string> {
+  const names = new Set<string>();
+  const walk = (nodes: Node[]): void => {
+    for (const node of nodes) {
+      if (node.kind === 'slot') {
+        names.add(node.slot);
+        walk(node.children);
+      } else if (node.kind === 'block' && node.block.hint.slot !== undefined) {
+        names.add(node.block.hint.slot);
+      } else if (node.kind === 'list') {
+        for (const item of node.items) walk(item);
+      }
+    }
+  };
+  walk(block.children);
+  return names;
+}
+
+function warnMissingSlots(block: Block, ctx: Context): void {
+  const written = block.themeView?.template?.slots;
+  if (written === undefined) return;
+  const label = block.id ?? `"${block.title}"`;
+  for (const name of slotsUsed(block)) {
+    if (!written.has(name)) {
+      ctx.issues.push({ code: 'slot', label, message: `${name} is not in the template`, warning: true });
+    }
+  }
+}
+
+function slotNode(hint: Hint, children: Node[]): SlotNode {
+  return { kind: 'slot', slot: hint.slot as string, children, line: hint.line, classes: [] };
+}
+
+/** The heading and the exclusive end of its section body, with trailing hint lines left for the next heading. */
+function sectionBounds(nodes: Node[], headingAt: number, bodyStart: number): { heading: HeadingNode; bodyEnd: number } {
+  const heading = nodes[headingAt] as HeadingNode;
+  let end = bodyStart;
+  while (end < nodes.length && !((nodes[end] as Node).kind === 'heading' && ((nodes[end] as HeadingNode).level <= heading.level))) end += 1;
+  let bodyEnd = end;
+  while (end < nodes.length && bodyEnd > bodyStart && (nodes[bodyEnd - 1] as Node).kind === 'hint') bodyEnd -= 1;
+  return { heading, bodyEnd };
+}
+
 function section(
   nodes: Node[],
   at: number,
@@ -287,15 +359,27 @@ function section(
   ctx: Context,
   parent: Block | undefined,
 ): [Node, number] {
-  const heading = nodes[at] as HeadingNode;
-  let end = bodyStart;
-  while (end < nodes.length && !((nodes[end] as Node).kind === 'heading' && ((nodes[end] as HeadingNode).level <= heading.level))) end += 1;
-  let bodyEnd = end;
-  while (end < nodes.length && bodyEnd > bodyStart && (nodes[bodyEnd - 1] as Node).kind === 'hint') bodyEnd -= 1;
+  const { heading, bodyEnd } = sectionBounds(nodes, at, bodyStart);
   const removed = enterHeading(heading, ctx);
   const block = createBlock(hint, config, heading, ctx, parent, removed);
   block.children = [heading, ...structure(nodes.slice(bodyStart, bodyEnd), ctx, block)];
+  warnMissingSlots(block, ctx);
   return [{ kind: 'block', block, line: hint.line, classes: [] }, bodyEnd];
+}
+
+function slotSection(
+  nodes: Node[],
+  headingAt: number,
+  bodyStart: number,
+  hint: Hint,
+  ctx: Context,
+  parent: Block | undefined,
+): [Node[], number] {
+  const { heading, bodyEnd } = sectionBounds(nodes, headingAt, bodyStart);
+  enterHeading(heading, ctx);
+  const children = [heading, ...structure(nodes.slice(bodyStart, bodyEnd), ctx, parent)];
+  if (parent === undefined) return [children, bodyEnd];
+  return [[slotNode(hint, children)], bodyEnd];
 }
 
 function structure(nodes: Node[], ctx: Context, parent: Block | undefined): Node[] {
@@ -308,7 +392,20 @@ function structure(nodes: Node[], ctx: Context, parent: Block | undefined): Node
       const { hint } = node;
       const label = hint.id ?? `line ${hint.line + 1}`;
       const config = ctx.types.get(hint.type as string);
-      if (hint.type === undefined) {
+      if (ctx.theme !== undefined && slotOnly(hint)) {
+        const slotLabel = hint.slot ?? label;
+        warnBadSlots(hint, ctx, slotLabel);
+        warnBadVariables(hint, ctx, slotLabel);
+        if (hint.slot === undefined || next?.kind === 'heading' || next === undefined || next.kind === 'hint') {
+          i += 1;
+        } else {
+          warnLooseSlot(hint, ctx, parent);
+          const content = nest(next, ctx, parent);
+          if (parent === undefined) out.push(content);
+          else out.push(slotNode(hint, [content]));
+          i += 2;
+        }
+      } else if (hint.type === undefined) {
         const modLabel = `.${hint.mods.join('.')}`;
         if (!parent) {
           ctx.issues.push({ code: 'outside-block', label: modLabel, message: 'modifier-only hint is outside a typed block, so nothing is applied', warning: true });
@@ -329,6 +426,7 @@ function structure(nodes: Node[], ctx: Context, parent: Block | undefined): Node
       } else {
         const block = createBlock(hint, config ?? { tag: 'div' }, next, ctx, parent, inRemoved(ctx));
         block.children = [nest(next, ctx, block)];
+        warnMissingSlots(block, ctx);
         out.push({ kind: 'block', block, line: hint.line, classes: [] });
         i += 2;
       }
@@ -338,6 +436,13 @@ function structure(nodes: Node[], ctx: Context, parent: Block | undefined): Node
       if (under?.type !== undefined && knownType(ctx, under.type)) {
         const [block, end] = section(nodes, i, i + 2, under, config ?? { tag: 'div' }, ctx, parent);
         out.push(block);
+        i = end;
+      } else if (ctx.theme !== undefined && under !== undefined && slotOnly(under) && under.slot !== undefined) {
+        warnBadSlots(under, ctx, under.slot);
+        warnBadVariables(under, ctx, under.slot);
+        warnLooseSlot(under, ctx, parent);
+        const [placed, end] = slotSection(nodes, i, i + 2, under, ctx, parent);
+        for (const child of placed) out.push(child);
         i = end;
       } else {
         enterHeading(node, ctx);
@@ -424,7 +529,7 @@ function lintProtocolRelative(source: string, ctx: Context): void {
 export function parseDocument(source: string, config: Config, theme?: ActiveTheme): Doc {
   const ctx: Context = { config, types: new Map(Object.entries(config.types)), blocks: [], issues: [], fixes: [], trail: [] };
   if (theme !== undefined) ctx.theme = theme;
-  const nodes = structure(parseBlocks(toLines(source)), ctx, undefined);
+  const nodes = structure(parseBlocks(toLines(source), 0, theme !== undefined), ctx, undefined);
   lintProtocolRelative(source, ctx);
   return { nodes, blocks: ctx.blocks, issues: ctx.issues, fixes: ctx.fixes };
 }

@@ -67,3 +67,32 @@ Choices the AI made without asking. To change one, name its id.
 - D37 «URL text from a loop or condition»: static text inside `{{#each}}` or `{{#if}}` does not count as a safe URL start, because it may not be written, so an unsafe value after it renders as an empty string — this extends D16 to loops and conditions. Change it in the URL placeholder check in `src/template.ts`. (change 004, slice 3)
 - D38 «Loop or condition across a value boundary»: `{{#each}}` or `{{#if}}` that opens in one attribute value and closes in another is a template error on the opening line — each block must close in the position where it opened. Change it in the template parser in `src/template.ts`. (change 004, slice 3)
 - D39 «Live SVG in the plain `div` fallback»: a `diagram` block keeps its SVG live when the theme folder is missing, while a `req` block keeps it escaped — the live diagram rule follows the block type, not the template. Change it in the block renderer in `src/render.ts`. (change 004, slice 3)
+- D40 «Slot diagnostic prefix»: `W-` for a slot the template lacks, once per block and slot, and for a slot hint with no block around it — matches `decisions/themes.md` D6. Change it in the block renderer in `src/`. (change 004, slice 4)
+  - Other options: one line per part sent (repeats the same mistake).
+- D41 «Missing slot warning sentence»: `notes is not in the template` — names the slot the template does not write. Change it in `warnMissingSlots` in `src/document.ts`. (change 004, slice 4)
+  - Other options: `template has no slot notes` (same fact, longer).
+- D42 «Loose slot warning sentence»: `priority has no hinted block around it` — names the slot and the missing parent. Change it in `warnLooseSlot` in `src/document.ts`. (change 004, slice 4)
+  - Other options: `slot priority is outside a block` (does not say the content still renders).
+- D43 «Slot name in a template»: `<name>` in `{{slot.<name>}}` must match `^[a-z][a-z0-9-]*$`, or it is a template error — matches the `#name` rule and `decisions/themes.md` D28. Change it in the template parser in `src/template.ts`. (change 004, slice 4)
+  - Other options: write nothing (hides a slot no hint can fill).
+- D44 «Bad slot placeholder wording»: `bad slot {{slot.Bad}}` — a token after `slot.` that does not match `^[a-z][a-z0-9-]*$` is a template error, and the line names the placeholder. Change it in `readMustache` in `src/template.ts`. (change 004, slice 4)
+  - Other options: `unknown placeholder slot.Bad` (a bad slot name is a different mistake from an unknown placeholder).
+- D45 «Condition without a slot placeholder»: `{{#if slot.name}}` alone does not count as having `{{slot.name}}`, so the content stays in `{{body}}` with the warning — the content would be lost otherwise. Change it in the block renderer in `src/`. (change 004, slice 4)
+  - Other options: count the condition as a use (drops the content from the page).
+- D46 «Lists sent to a slot»: a list that moves to a slot is not used for `items` — it has left the block's own content, as it leaves `{{body}}`. Change it in the item extractor in `src/`. (change 004, slice 4)
+  - Other options: keep it as `items` (writes the list twice).
+- D47 «Quote in an unquoted attribute»: `quote in an unquoted attribute` — a quote inside an unquoted value is a different mistake from a placeholder there. Change it in `readTag` in `src/template.ts`. (change 004, slice 4)
+  - Other options: `placeholder in an unquoted attribute` (the quote is not a placeholder); `quote outside an attribute value` (the quote is inside a value).
+- D48 «Quote outside an attribute value»: `quote outside an attribute value` — a quote that does not start a value would otherwise open a fake quoted region. Change it in `readTag` in `src/template.ts`. (change 004, slice 4)
+  - Other options: `placeholder inside a tag` (the mistake is a quote, not a placeholder); `quote in an unquoted attribute` (there is no unquoted value yet).
+- D49 «Bare < outside tags»: emit `&lt;` when `<` does not start a tag, closing tag, comment, or doctype, except inside `<style>` — closes placeholder-adjacent `<` without changing style text. Change it in `readTag` in `src/template.ts`. (change 004, slice 4)
+  - Other options: always emit raw `<` (leaves `<p>{{$a}}<{{$b}}</p>` unsafe).
+- D50 «New tag parse errors»: `condition needs a space`, `attribute needs a space`, `missing attribute value`, and `bad character in a tag` — the specs require one template error with file and line, and do not name these sentences. Change them in `readTagItems` and `readAttribute` in `src/template.ts`. (change 004, slice 4)
+  - Other options: reuse `placeholder inside a tag` for every reject (hides the mistake).
+- D51 «Doctype in a template»: `<!doctype …>` is copied as raw text through `>` — the rewrite treats a doctype as a valid `<` start, so it is not escaped. Change it in `readDoctype` in `src/template.ts`. (change 004, slice 4)
+  - Other options: escape `<!doctype` as `&lt;!doctype` (changes any template holding a doctype).
+- D52 «Bare < in style»: `bare < in style` — inside `<style>`, write raw `<` only when followed by HTML whitespace, `=`, or a digit; anything else is a template error. Change it in `readTag` in `src/template.ts`. (change 004, slice 4)
+  - Other options: `bad character in style` (does not name the `<`); `placeholder in style` (the `<` may not start a placeholder).
+- D53 «Self-closing element in a template»: a non-void element such as `<bf-icon name="x"/>` is written as `<bf-icon name="x"></bf-icon>`, and `<br/>` as `<br>` — browsers ignore `/` on a non-void HTML element and would nest what follows inside it. Change it in the element writer in `src/template.ts`. (change 004, slice 4)
+- D54 «List items sent to a slot»: an item whose whole content moves to a slot leaves the list and `items`, a list left with no items is not written, and an item that is empty in the source stays — a moved item would otherwise leave an empty bullet. Change it in the slot and item handling in `src/`. (change 004, slice 4)
+- D55 «Attribute name joined to a condition»: a condition inside a tag that would join its text to a neighboring attribute or tag name is a template error at that line — the attribute name would otherwise depend on the condition. Change it in the tag reader in `src/template.ts`. (change 004, slice 4)

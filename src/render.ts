@@ -5,8 +5,8 @@ import type { Doc } from './document.js';
 import { gherkinStep } from './document.js';
 import { isSvgBlock, renderInline } from './markdown.js';
 import type { Block, BlockNode, CodeNode, HeadingNode, Node } from './model.js';
-import { splitItem, topLevelItems } from './items.js';
-import { renderCompiled, type Scope, type TemplateItem } from './template.js';
+import { itemsOf, splitItem } from './items.js';
+import { renderCompiled, type Scope, type SlotValue, type TemplateItem } from './template.js';
 import { escapeHtml, plainText } from './text.js';
 
 export interface IndexEntry {
@@ -38,6 +38,8 @@ const MERMAID = 'mermaid';
 /** Rendered block HTML for one page, so a nested block is written at most once. */
 interface PageRender {
   blocks: Map<Block, string>;
+  /** True while a themed block is being written, so SVG close detection matches the parse. */
+  themed: boolean;
 }
 
 const attrs = (pairs: [string, string | undefined][]): string =>
@@ -79,7 +81,9 @@ function renderNode(node: Node, inDiagram: boolean, page: PageRender): string {
       return inDiagram && node.lang === MERMAID ? renderMermaid(node) : renderCode(node, cls);
     case 'html':
       // A closed SVG in a diagram block is written as the source wrote it, with no checks.
-      return inDiagram && isSvgBlock(node.text) ? node.text : `<pre class="html">${escapeHtml(node.text)}</pre>`;
+      return inDiagram && isSvgBlock(node.text, page.themed) ? node.text : `<pre class="html">${escapeHtml(node.text)}</pre>`;
+    case 'slot':
+      return renderNodes(node.children, inDiagram, page);
     default:
       return renderBlock((node as BlockNode).block, page);
   }
@@ -165,16 +169,16 @@ function renderItemBody(item: ReturnType<typeof splitItem>, inDiagram: boolean, 
   return `${lead}\n${rest}`;
 }
 
-function themeItems(block: Block, page: PageRender): TemplateItem[] {
+function themeItems(nodes: Node[], block: Block, page: PageRender): TemplateItem[] {
   const inDiagram = block.type === DIAGRAM;
-  return topLevelItems(block).map((nodes) => {
-    const split = splitItem(nodes);
+  return itemsOf(nodes).map((itemNodes) => {
+    const split = splitItem(itemNodes);
     const labelHtml = split.labelMd === '' ? '' : renderInline(split.labelMd);
     let wholeHtml: string | undefined;
     let bodyHtml: string | undefined;
     let wholeText: string | undefined;
     let bodyText: string | undefined;
-    const whole = (): string => (wholeHtml ??= renderItem(nodes, inDiagram, page));
+    const whole = (): string => (wholeHtml ??= renderItem(itemNodes, inDiagram, page));
     const body = (): string => (bodyHtml ??= renderItemBody(split, inDiagram, page));
     return {
       labelHtml,
@@ -196,11 +200,69 @@ function themeItems(block: Block, page: PageRender): TemplateItem[] {
   });
 }
 
-function themeScope(block: Block, heading: HeadingNode | undefined, bodyNodes: Node[], page: PageRender): Scope {
+/**
+ * Splits a block's body into remaining body nodes and the parts sent to each slot.
+ * Walks list items and slot children in source order, and stops at nested typed blocks.
+ */
+function splitSlots(block: Block, bodyNodes: Node[]): { body: Node[]; parts: Map<string, Node[]> } {
+  const written = block.themeView?.template?.slots ?? new Set<string>();
+  const parts = new Map<string, Node[]>();
+  const slotList = (name: string): Node[] => {
+    let list = parts.get(name);
+    if (list === undefined) {
+      list = [];
+      parts.set(name, list);
+    }
+    return list;
+  };
+  const take = (nodes: Node[], target: Node[]): void => {
+    for (const node of nodes) {
+      if (node.kind === 'slot') {
+        take(node.children, written.has(node.slot) ? slotList(node.slot) : target);
+      } else if (node.kind === 'block' && node.block.hint.slot !== undefined) {
+        const slot = node.block.hint.slot;
+        (written.has(slot) ? slotList(slot) : target).push(node);
+      } else if (node.kind === 'list') {
+        const pos = target.length;
+        const nextItems: Node[][] = [];
+        for (const item of node.items) {
+          const next: Node[] = [];
+          take(item, next);
+          if (next.length > 0 || item.length === 0) nextItems.push(next);
+        }
+        if (nextItems.length > 0 || node.items.length === 0) target.splice(pos, 0, { ...node, items: nextItems });
+      } else target.push(node);
+    }
+  };
+  const body: Node[] = [];
+  take(bodyNodes, body);
+  return { body, parts };
+}
+
+function themeScope(block: Block, heading: HeadingNode | undefined, bodyNodes: Node[], slotParts: Map<string, Node[]>, page: PageRender): Scope {
   let bodyHtml: string | undefined;
   let bodyText: string | undefined;
   let items: TemplateItem[] | undefined;
+  let slots: Map<string, SlotValue> | undefined;
   const html = (): string => (bodyHtml ??= renderNodes(bodyNodes, block.type === DIAGRAM, page));
+  const slotMap = (): Map<string, SlotValue> => {
+    if (slots !== undefined) return slots;
+    slots = new Map();
+    for (const [name, nodes] of slotParts) {
+      let slotHtml: string | undefined;
+      let slotText: string | undefined;
+      const htmlOf = (): string => (slotHtml ??= renderNodes(nodes, block.type === DIAGRAM, page));
+      slots.set(name, {
+        get html() {
+          return htmlOf();
+        },
+        get text() {
+          return (slotText ??= plainFromHtml(htmlOf()));
+        },
+      });
+    }
+    return slots;
+  };
   return {
     vars: block.hint.variables,
     titleHtml: heading === undefined ? '' : renderInline(heading.text),
@@ -212,7 +274,10 @@ function themeScope(block: Block, heading: HeadingNode | undefined, bodyNodes: N
       return (bodyText ??= plainFromHtml(html()));
     },
     get items() {
-      return (items ??= themeItems(block, page));
+      return (items ??= themeItems(bodyNodes, block, page));
+    },
+    get slots() {
+      return slotMap();
     },
     idPrefix: block.pageId ?? `line-${block.hint.line + 1}`,
   };
@@ -223,20 +288,22 @@ function renderThemed(block: Block, page: PageRender): string {
   const view = block.themeView;
   if (view === undefined) return '';
   const heading = block.children[0]?.kind === 'heading' ? block.children[0] : undefined;
-  const bodyNodes = heading === undefined ? block.children : block.children.slice(1);
+  const rawBody = heading === undefined ? block.children : block.children.slice(1);
   const attributes = themeAttrs(block, view.variant);
   if (view.template === undefined) {
-    const bodyHtml = renderNodes(bodyNodes, block.type === DIAGRAM, page);
+    const bodyHtml = renderNodes(rawBody, block.type === DIAGRAM, page);
     const head = heading === undefined ? '' : renderNode(heading, block.type === DIAGRAM, page);
     const inner = head === '' ? bodyHtml : bodyHtml === '' ? head : `${head}\n${bodyHtml}`;
     return `<div${attributes}>${inner}</div>`;
   }
-  return renderCompiled(view.template, themeScope(block, heading, bodyNodes, page), attributes);
+  const split = splitSlots(block, rawBody);
+  return renderCompiled(view.template, themeScope(block, heading, split.body, split.parts, page), attributes);
 }
 
 function renderBlock(block: Block, page: PageRender): string {
   const cached = page.blocks.get(block);
   if (cached !== undefined) return cached;
+  page.themed = block.themeView !== undefined;
   const html = block.themeView !== undefined ? renderThemed(block, page) : renderLegacy(block, page);
   page.blocks.set(block, html);
   return html;
@@ -458,7 +525,7 @@ function renderShell(doc: Doc, page: PageInput, shell: string, themeName: string
 
 /** The whole page. The same source and config always give the same bytes. */
 export function renderPage(doc: Doc, page: PageInput): string {
-  const rendered: PageRender = { blocks: new Map() };
+  const rendered: PageRender = { blocks: new Map(), themed: false };
   if (page.shell !== undefined && page.themeName !== undefined) return renderShell(doc, page, page.shell, page.themeName, rendered);
   const h1 = doc.nodes.find((node) => node.kind === 'heading' && node.level === 1);
   const title = h1?.kind === 'heading' ? h1.text.replace(/[`*]/g, '') : page.source;

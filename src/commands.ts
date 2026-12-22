@@ -1,9 +1,9 @@
 // The commands that read pages, ids, and history: identify, index, status, diff, and the feature export.
 import { lstat, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { loadConfig, readCheckedConfig } from './config.js';
+import { readCheckedConfig } from './config.js';
 import { gherkinSteps, ownText, parseDocument, type Doc } from './document.js';
-import { openTheme } from './theme.js';
+import { openTheme, type ActiveTheme } from './theme.js';
 import { insideRoot, LINK_WORDS, linkedPart, MAX_BYTES, outsideLine, pushOnce, readSource, symlinkLine, writeGuarded } from './files.js';
 import { listVersions, readVersion, versionPath } from './history.js';
 import { freshId } from './ids.js';
@@ -34,13 +34,20 @@ export async function identify(options: IdentifyOptions): Promise<CommandOutput>
   const files = options.files.map((file) => insideRoot(options.root, file));
   const refused = files.findIndex((file) => file === undefined);
   if (refused >= 0) return { ok: false, lines: [outsideLine(options.files[refused] as string)] };
-  const loaded = await loadConfig(options.root);
+  const loaded = await readCheckedConfig(options.root);
   if ('line' in loaded) return { lines: [loaded.line] };
+  const theme = await openTheme(options.root, loaded.themeName, loaded.themeExplicit);
   // Ids are read, written into the sources, and registered by one command at a time.
-  return withLock(options.root, (warning) => identifyLocked(options, files as string[], loaded.config, warning));
+  return withLock(options.root, (warning) => identifyLocked(options, files as string[], loaded.config, theme, warning));
 }
 
-async function identifyLocked(options: IdentifyOptions, files: string[], config: Config, lockWarning?: string): Promise<CommandOutput> {
+async function identifyLocked(
+  options: IdentifyOptions,
+  files: string[],
+  config: Config,
+  theme: ActiveTheme | undefined,
+  lockWarning?: string,
+): Promise<CommandOutput> {
   const registry = await loadRegistry(options.root);
   const newId = options.newId ?? randomId;
   const lines: string[] = [];
@@ -57,8 +64,8 @@ async function identifyLocked(options: IdentifyOptions, files: string[], config:
           continue;
         }
         const text = source.bytes.toString('utf8');
-        const doc = parseDocument(text, config);
-        const scan = await scanWatched(options.root, config, file);
+        const doc = parseDocument(text, config, theme);
+        const scan = await scanWatched(options.root, config, file, theme);
         const inFile = new Set(doc.blocks.flatMap((block) => (block.id === undefined ? [] : [block.id])));
         // Edits go into the raw bytes (read as latin1, one char per byte), so bytes that are not valid UTF-8 survive.
         const original = source.bytes.toString('latin1');
@@ -192,8 +199,9 @@ export async function diff(options: DiffOptions): Promise<DiffResult> {
   }
   const source = await readSource(options.root, file);
   if ('line' in source) return { skipped: source.line, blocks: {} };
-  const loaded = await loadConfig(options.root);
+  const loaded = await readCheckedConfig(options.root);
   if ('line' in loaded) return { skipped: loaded.line, blocks: {} };
+  const theme = await openTheme(options.root, loaded.themeName, loaded.themeExplicit);
   const { config } = loaded;
   const current = source.bytes;
   const linked = await linkedPart(options.root, `beautifact/history/${file}`);
@@ -209,8 +217,8 @@ export async function diff(options: DiffOptions): Promise<DiffResult> {
   const base = options.from ?? (latestIsCurrent && versions.length > 1 ? versions.at(-2) : latest);
   const baseBytes = base === undefined ? Buffer.alloc(0) : await readVersion(options.root, file, base);
   if (base !== undefined && baseBytes === undefined) return { skipped: historyLine(file, base), blocks: {} };
-  const before = snapshotOf(parseDocument((baseBytes as Buffer).toString('utf8'), config));
-  const after = snapshotOf(parseDocument(current.toString('utf8'), config));
+  const before = snapshotOf(parseDocument((baseBytes as Buffer).toString('utf8'), config, theme));
+  const after = snapshotOf(parseDocument(current.toString('utf8'), config, theme));
   const blocks = Object.create(null) as Record<string, DiffKind>;
   for (const [id, now] of after) {
     const old = before.get(id);
@@ -232,6 +240,7 @@ function acceptanceBlocks(doc: Doc): { name: string; block: Block }[] {
     for (const node of nodes) {
       if (node.kind === 'heading') heading = plainText(node.text);
       else if (node.kind === 'list') node.items.forEach(walk);
+      else if (node.kind === 'slot') walk(node.children);
       else if (node.kind === 'block') {
         const { block } = node;
         walk(block.children.slice(0, 1));

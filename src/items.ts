@@ -103,13 +103,18 @@ export function splitItem(item: Node[]): SplitItem {
   };
 }
 
-/** The items of the first list at the top level of the block's content, after its heading. */
-export function topLevelItems(block: Block): Node[][] {
-  const start = block.children[0]?.kind === 'heading' ? 1 : 0;
-  for (const node of block.children.slice(start)) {
+/** The items of the first list in `nodes`. */
+export function itemsOf(nodes: Node[]): Node[][] {
+  for (const node of nodes) {
     if (node.kind === 'list') return node.items;
   }
   return [];
+}
+
+/** The items of the first list at the top level of the block's content, after its heading. */
+export function topLevelItems(block: Block): Node[][] {
+  const start = block.children[0]?.kind === 'heading' ? 1 : 0;
+  return itemsOf(block.children.slice(start));
 }
 
 /** True when `name` is a Gherkin step label. */

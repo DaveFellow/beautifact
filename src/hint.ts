@@ -1,4 +1,4 @@
-// The hint language: `<!-- bf:type/variant.mod id|event ^depends ~mentions >builds $name:value -->` on its own line.
+// The hint language: `<!-- bf:type/variant.mod id|event ^depends ~mentions >builds #slot $name:value -->` on its own line.
 
 export type CitationMark = '^' | '~' | '>';
 
@@ -29,6 +29,10 @@ export interface Hint {
   duplicateVariables: string[];
   /** Tokens that start with `$` and are not a variable. */
   badVariables: string[];
+  /** Slot name from `#name`, when the token matches `^[a-z][a-z0-9-]*$`. */
+  slot?: string;
+  /** Tokens that start with `#` and are not a slot name. */
+  badSlots: string[];
   /** Column in the source line where ` <id>` goes when the hint has none. */
   idAt: number;
 }
@@ -52,6 +56,7 @@ function splitHintLine(text: string): { open: string; content: string } | undefi
 const HEAD = /^([A-Za-z][\w-]*)?(?:\/([\w-]+))?((?:\.[\w-]+)*)$/;
 const CITATION = /^([\^~>])(.+)$/;
 const VAR_NAME = /^[A-Za-z][A-Za-z0-9-]*$/;
+const SLOT_NAME = /^[a-z][a-z0-9-]*$/;
 
 function eventRef(segment: string): EventRef {
   const colon = segment.indexOf(':');
@@ -119,23 +124,32 @@ function parseVariable(token: string): { name: string; value: string } | undefin
   return { name, value: raw };
 }
 
-/** Reads one source line. Returns undefined when the line is not a hint on its own line. */
-export function parseHintLine(text: string, line: number): Hint | undefined {
+/** Reads one source line. Returns undefined when the line is not a hint on its own line. `#` is a slot only when `themed` is true. */
+export function parseHintLine(text: string, line: number, themed = false): Hint | undefined {
   const split = splitHintLine(text);
   if (!split || split.content.includes('-->') || split.content.includes('<!--')) return undefined;
   const tokens = hintTokens(split.content);
   const first = tokens[0];
   if (first === undefined) return undefined;
+  const slotOnly = themed && first.startsWith('#');
   const [headPart, ...firstEvents] = first.split('|') as [string, ...string[]];
-  const head = HEAD.exec(headPart);
-  if (!head) return undefined;
+  const head = slotOnly ? undefined : HEAD.exec(headPart);
+  if (!slotOnly && !head) return undefined;
   const variables: Record<string, string> = {};
   const duplicateVariables = new Set<string>();
   const badVariables: string[] = [];
+  const badSlots: string[] = [];
   const cites: Citation[] = [];
-  const events = firstEvents.filter((segment) => segment !== '').map(eventRef);
+  const events = slotOnly ? [] : firstEvents.filter((segment) => segment !== '').map(eventRef);
   let id: string | undefined;
+  let slot: string | undefined;
   let sawId = false;
+  const takeSlot = (token: string): void => {
+    const name = token.slice(1);
+    if (SLOT_NAME.test(name)) slot = name;
+    else badSlots.push(token);
+  };
+  if (slotOnly) takeSlot(first);
   for (const token of tokens.slice(1)) {
     if (token.startsWith('$')) {
       const parsed = parseVariable(token);
@@ -144,6 +158,10 @@ export function parseHintLine(text: string, line: number): Hint | undefined {
         if (Object.hasOwn(variables, parsed.name)) duplicateVariables.add(parsed.name);
         variables[parsed.name] = parsed.value;
       }
+      continue;
+    }
+    if (themed && token.startsWith('#')) {
+      takeSlot(token);
       continue;
     }
     const cited = CITATION.exec(token);
@@ -160,16 +178,18 @@ export function parseHintLine(text: string, line: number): Hint | undefined {
   }
   const hint: Hint = {
     line,
-    mods: (head[3] as string).split('.').filter((mod) => mod !== ''),
+    mods: slotOnly ? [] : (head?.[3] as string).split('.').filter((mod) => mod !== ''),
     events,
     cites,
     variables,
     duplicateVariables: [...duplicateVariables],
     badVariables,
-    idAt: split.open.length + headPart.length,
+    badSlots,
+    idAt: split.open.length + (slotOnly ? first.length : headPart.length),
   };
-  if (head[1] !== undefined) hint.type = head[1];
-  if (head[2] !== undefined) hint.variant = head[2];
+  if (!slotOnly && head?.[1] !== undefined) hint.type = head[1];
+  if (!slotOnly && head?.[2] !== undefined) hint.variant = head[2];
   if (id !== undefined) hint.id = id;
+  if (slot !== undefined) hint.slot = slot;
   return hint;
 }

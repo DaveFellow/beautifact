@@ -50,7 +50,14 @@ export interface BlockNode extends NodeBase {
   block: Block;
 }
 
-export type Node = HeadingNode | ParagraphNode | ListNode | CodeNode | HtmlNode | HintNode | BlockNode;
+/** Content a slot-only hint sends to the nearest hinted block around it. */
+export interface SlotNode extends NodeBase {
+  kind: 'slot';
+  slot: string;
+  children: Node[];
+}
+
+export type Node = HeadingNode | ParagraphNode | ListNode | CodeNode | HtmlNode | HintNode | BlockNode | SlotNode;
 
 /** A part of a block that a variant's child element carries. */
 export interface ChildPart {

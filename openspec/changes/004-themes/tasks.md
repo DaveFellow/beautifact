@@ -37,13 +37,13 @@
 
 ## 4. Slice 4 · Slots
 
-- **Status:** in progress
+- **Status:** accepted
 - **Delivers:** `hints` › «Slot hint»; `themes` › «Template slots»
 - **Depends on:** Slice 1
 
-- [ ] 4.1 Read `#name` in hints, including slot-only hints.
-- [ ] 4.2 Write slot content at `{{slot.name}}`, taken out of `{{body}}`, and warn when the template has no such slot.
-- [ ] 4.3 Update `specs.md` to match.
+- [x] 4.1 Read `#name` in hints, including slot-only hints.
+- [x] 4.2 Write slot content at `{{slot.name}}`, taken out of `{{body}}`, and warn when the template has no such slot.
+- [x] 4.3 Update `specs.md` to match.
 
 ## 5. Slice 5 · Closing hints
 

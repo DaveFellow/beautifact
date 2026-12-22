@@ -42,6 +42,14 @@ Unless an entry says otherwise: the project has a theme, the parent block is a `
   - Input: Top-level `<!-- bf:note #priority n1a2 -->` above a paragraph, with no hinted block around it.
   - Expect: Exactly one `W-` line names `priority`. The note renders in place through its own template, with `id="n1a2"` and `data-route="n1a2"`.
 
+- T1.10 [logic] «Slot with no block around it»
+  - Input: Build 1: a `theme.html` with `<title>{{page.title}}</title>` and `{{page.content}}`, and a source of `# Notes` / `<!-- bf:#notes #Bad $:x -->` / `Loose text.` with no hinted block. Build 2: inside block `k5my`, `<!-- bf:#priority $:y -->` above a paragraph.
+  - Expect: Build 1 prints exactly three `W-` lines: one names `#Bad`, one names `$:x`, and one says `notes` has no block around it. The heading and `Loose text.` render once each, and `<title>` is `Notes`. Build 2 prints one `W-` line naming `$:y`, and the paragraph is in slot `priority`.
+
+- T1.11 [logic] «Slot-only hint»
+  - Input: Two `req` blocks whose template writes `{{slot.priority}}` and `{{body}}`. Block `k5my`: `Intro.`, then `<!-- bf:#priority -->` directly above `#### Sub`, then `Sub text.`. Block `m2n3`: `Intro.`, then `<!-- bf:#priority -->` directly above `<!-- bf:note n1a2 -->`, then `A note.`.
+  - Expect: In `k5my`, slot `priority` is empty, `Sub` is in `{{body}}`, and one `E-` line reports that `Sub` has no hint. In `m2n3`, one `<aside id="n1a2" data-type="note">` holds `A note.`, and `A note.` appears once. Do not assert whether the note is in the slot or in the body, because Slice 5 may settle that.
+
 ## Template slots
 
 - T2.1 [logic] «Content moves to the slot»
@@ -95,6 +103,52 @@ Unless an entry says otherwise: the project has a theme, the parent block is a `
 - T2.13 [e2e] «Content moves to the slot»
   - Input: `bf build docs/spec.md` through `buildBfCommand()`: a `req/card` block sends `Priority: must` to `#priority`, a typed note to `#priority`, and a paragraph to `#notes`, which the template lacks.
   - Expect: Exit code 0, stderr empty, source bytes unchanged. The `span` with `slot="footer"` holds the paragraph then the note, `{{body}}` holds the `#notes` paragraph, and stdout has one `W-` line naming `notes`.
+
+- T2.14 [logic] «Template without that slot»
+  - Input: `req/default.html` is `<bf-req><div class="body">{{body}}</div></bf-req>` and `note/default.html` is `<aside>{{body}}</aside>`. Neither writes a slot. Under `### Card` / `<!-- bf:req k5my -->`: `<!-- bf:note #aaa -->` above a paragraph; a list item `- <!-- bf:#bbb -->` with an indented paragraph below it; then `#### Part` / `<!-- bf:#ccc -->` with a paragraph, then `<!-- bf:#ddd -->` above another paragraph. Next, a `##` heading with no hint, then a standalone `<!-- bf:note n1a2 -->` above the list item `- <!-- bf:#eee -->` with an indented paragraph.
+  - Expect: Exactly one `W-` line for each of `aaa`, `bbb`, `ccc`, `ddd`, and `eee`. Every paragraph renders once, inside its own block.
+
+- T2.15 [logic] «Content moves to the slot»
+  - Input: A template with `{{slot.extra}}`, `{{#each items}}<span class="item">{{item.body}}</span>{{/each}}`, and `{{#if body}}<div class="has-body">{{body}}</div>{{/if}}`. Block 1: a list with `- <!-- bf:#extra -->` plus an indented `Gone.`, then `- kept`. Block 2: a list whose only item is `- <!-- bf:#extra -->` plus an indented `All gone.`. Block 3: the list `- a`, a bare `-`, `- b`.
+  - Expect: Block 1 has `Gone.` in the slot, one `li` in the body, and one `.item` with `kept`. Block 2 has `All gone.` in the slot, no `.has-body`, no `ul`, and no `.item`. Block 3 keeps three `li` elements, the middle one empty.
+
+- T2.16 [security] «Content moves to the slot»
+  - Input: `req` and `diagram` templates that both write `<div class="art">{{slot.art}}</div>{{body}}`. Each block has `<!-- bf:#art -->` above `<svg onclick="go()"></svg>`.
+  - Expect: The `req` slot has no `svg` element and holds the SVG source as escaped text in `<pre class="html">`. The `diagram` slot holds one live `svg` element.
+
+## Template guard gaps (from mutation audit)
+
+- T3.1 [security] «Variable between tags is escaped»
+  - Input: Hint variables `$a:x $b:script`. Valid `ok.html`: `<bf-ok><!doctype html><p>{{$a}}<{{$b}}></p><p>1 < 2</p><div><STYLE>a < b c<=d e<0 f<9</STYLE></div>{{body}}</bf-ok>`. Three broken files, each with the style on line 2 of its root: `<style>a<{{$b}}</style>`, `<style>a<:b</style>`, and `<style>a<.b</style>`. One broken `text.html`: an empty line 1, then `< plain` on line 2.
+  - Expect: `ok.html` renders `<!doctype html>` once and unchanged inside `<bf-ok>`, `<p>x&lt;script></p>`, `<p>1 &lt; 2</p>`, and the raw style text `a < b c<=d e<0 f<9`. It creates no `script` element from `$b`. Each broken style file gives one `E-` line at line 2, `text.html` gives one at line 2, and all four blocks use `default.html`.
+
+- T3.2 [security] «Unquoted placeholder is an error»
+  - Input: One variation per tag, each on line 2 inside a root element: `<i class=a{{$x}}>t</i>`, `<i class=a"b>t</i>`, `<i class=a'b>t</i>`, `<i title==a>t</i>`, `<i title={a}>t</i>`, `<i title=/>t</i>`. Two more files end inside a value on line 1, with no final newline: `<bf-x title="a` and `<bf-x title=a`.
+  - Expect: Exactly one `E-` line per file, at line 2 for the first six and line 1 for the last two. Every block uses `default.html`, and the build finishes.
+
+- T3.3 [logic] «Variable and default»
+  - Input: `<bf-req><i class=plain data-e=/x data-c = "d" data-f="{{$tone = neutral}}"data-g="g" title=b>t</i>{{body}}</bf-req>`, with no `$tone` in the hint.
+  - Expect: No `E-` line. The `i` element has `class="plain"`, `data-e="/x"`, `data-c="d"`, `data-f="neutral"`, `data-g="g"`, `title="b"`, and the text `t`.
+
+- T3.4 [logic] «Literal braces»
+  - Input: `<bf-req title="\{{ count }} left">{{body}}</bf-req>`
+  - Expect: No `E-` line, and the root has `title="{{ count }} left"`.
+
+- T3.5 [logic] «Title and body»
+  - Input: `<bf-req><bf-icon name="x"/><b>after</b><br/>{{body}}</bf-req>`
+  - Expect: No `E-` line. The page holds `<bf-icon name="x"/><b>after</b><br/>` (self-closing element with no children, `b` as a direct sibling of `bf-icon`, `<br>` as a sibling, and no stray `>` text).
+
+- T3.6 [security] «Unquoted placeholder is an error»
+  - Input: One variation per tag, each on line 2 inside a root element: `<i a{{#if $x}}b{{/if}}>t</i>`, `<i{{#if $x}} a{{/if}}>t</i>`, `<i {{#if $x}}a{{/if}}b>t</i>`, `<i {{#if $x}}a {{:else}}b{{/if}}c>t</i>`, `<i {{#if $x}}a{{:else}}b {{/if}}c>t</i>`.
+  - Expect: Exactly one `E-` line per file at line 2, and every block uses `default.html`.
+
+- T3.7 [logic] «Boolean attribute»
+  - Input: `<bf-req><i {{#if $x}}{{:else}}off{{/if}}>1</i><i {{#if $x}}a{{ :else }}b{{ /if }}>2</i><i {{#if $x}}a {{:else}}b {{/if}}c>3</i><i {{#if $x}}a {{/if}}c>4</i>{{body}}</bf-req>`, rendered by one hint with `$x` and one without.
+  - Expect: No `E-` line. With `$x`, the four `i` elements have these attributes: none; `a`; `a` and `c`; `a` and `c`. Without `$x`: `off`; `b`; `b` and `c`; `c`.
+
+- T3.8 [security] «Broken variation falls back»
+  - Input: One variation each. On line 2 inside a root element: `<i {{#if $x}}title="a{{:else}}"{{/if}}>t</i>`, `<i title="{{#if $x}}a" {{/if}}>t</i>`, and `<i {{/if}}>t</i>`. `multiline.html`: `<bf-m>`, `<i`, `title={{$x}}>t</i>`, `</bf-m>`, one per line. `open.html`: `<bf-o>`, then `<i a`, then a final newline and nothing else.
+  - Expect: Exactly one `E-` line per file: line 2 for the first three, line 3 for `multiline.html`, and line 2 for `open.html`. Every block uses `default.html`.
 
 ## Assumptions
 

@@ -12,3 +12,11 @@ Choices the AI made without asking. To change one, name its id.
   - Other options: class mermaid only (a modifier on that fence would not show).
 - D5 «Themed Gherkin export block selection»: when a project uses a theme (with no `config.types`), `bf export --feature` exports blocks of type `ac`, extracting `Given`, `When`, `Then`, `And`, and `But` bold-label items (any case) from the block's first top-level list in source order — preserves Gherkin export without needing the removed `config.types.ac.fields` setting. Change it in the feature exporter in `src/`. (change 004, slice 3)
   - Other options: export every type that has bold-label items (turns non-acceptance lists such as `steps` or `check` into Gherkin scenarios).
+- D6 «Bad slot token»: a token that starts with `#` and does not match `^#[a-z][a-z0-9-]*$` prints one `W-` line naming the token, and the rest of the hint is still read — matches the bad variable token rule. Change it in the hint reader in `src/hint.ts`. (change 004, slice 4)
+  - Other options: drop the whole hint (loses the type and id over one typo).
+- D7 «Hint with only a bad slot token»: it types nothing, prints only the bad token warning, and its content renders where it stands — the token warning already names the mistake. Change it in the hint reader in `src/hint.ts`. (change 004, slice 4)
+  - Other options: also report an unknown type (two lines for one mistake).
+- D8 «Slot-only hints in `bf identify`»: `bf identify` adds no id to a slot-only hint — its content is not a typed block, so there is no block to cite. Change it in the identify command in `src/`. (change 004, slice 4)
+  - Other options: add an id to every hint (writes ids that no rendered block carries).
+- D9 «Bad slot warning sentence»: `#Bad is not a slot` — names the token the same way a bad `$` token is named. Change it in `warnBadSlots` in `src/document.ts`. (change 004, slice 4)
+  - Other options: `bad slot #Bad` (does not match the `$` token line).

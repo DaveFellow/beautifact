@@ -263,6 +263,23 @@ A command and an agent wizard that install a theme. Installing a theme means tak
 - THM-3.2 Headings (such as `#### Scenario:` or `### Tasks`), paragraphs, a second list, and hinted blocks outside that first list are omitted from the rendered page with no report line.
 - THM-3.3 Decide whether to render `{{title}}` and extra content in those default templates (updating any pinned default-theme tests in the same change).
 
+### THM-4 Reject a literal `:` after a URL-start placeholder
+
+- THM-4.1 The URL attribute guard checks each placeholder on its own before the first literal text, so a literal `:` immediately after a URL-start placeholder slips past it.
+- THM-4.2 With `<a href="{{slot.scheme}}://{{slot.host}}">`, values like `javascript` and `%0aalert(1)` pass individually and render `href="javascript://%0aalert(1)"`, which runs on click. Variables and items share this gap.
+- THM-4.3 In a URL attribute, report a template error when a literal `:` follows a placeholder with no literal `/`, `?`, or `#` between them, and document it beside `decisions/themes.md` D14.
+
+### THM-5 Add `fast-check` template security fuzzing
+
+- THM-5.1 Manual audit rounds catch one malformed HTML tag quirk at a time in the template scanner (`src/template.ts`).
+- THM-5.2 Add a `fast-check` property test that generates randomized tag, condition, quote, whitespace, and placeholder templates and asserts that untrusted values never create extra attributes, disallowed URL schemes, `on*`/`srcdoc` attributes, or extra elements.
+- THM-5.3 Optionally pair the fuzzer with a dev-only HTML5 parser oracle (such as `parse5` in `devDependencies`) to check browser parsing parity in one run.
+
+### THM-6 Reconsider a spec-compliant HTML5 parser for templates
+
+- THM-6.1 `src/template.ts` uses a zero-dependency allow-list tag scanner to match `.claude/rules/architecture.md`, which keeps runtime dependencies at zero.
+- THM-6.2 Reconsider replacing that scanner with a spec-compliant runtime HTML5 parser (such as `parse5`) in a later change if runtime dependencies are opened up.
+
 ## Editing
 
 ### EDT-1 Patch by ID

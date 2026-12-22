@@ -74,12 +74,12 @@ function itemOf(text: string): { ordered: boolean; marker: string; width: number
 }
 
 /** True when a line cannot continue a paragraph. */
-function interrupts(text: string): boolean {
+function interrupts(text: string, themed: boolean): boolean {
   const item = itemOf(text);
   return (
     parseHeading(text) !== undefined ||
     FENCE.test(text) ||
-    parseHintLine(text, 0) !== undefined ||
+    parseHintLine(text, 0, themed) !== undefined ||
     (item !== undefined && item.rest !== '' && (!item.ordered || item.start === 1))
   );
 }
@@ -129,7 +129,7 @@ function svgCloses(text: string): boolean {
  * The value is -1 when such a hint line or the end of the file comes first, so the opener stays ordinary HTML.
  * One backward pass: `parseBlocks` calls this once, then each opener looks up its own line.
  */
-function nextSvgClose(lines: readonly { text: string }[]): number[] {
+function nextSvgClose(lines: readonly { text: string }[], themed: boolean): number[] {
   const end = lines.length;
   const closeAt = new Array<number>(end);
   let nextClose = end;
@@ -139,7 +139,7 @@ function nextSvgClose(lines: readonly { text: string }[]): number[] {
     const hintAfter = nextHint;
     if (svgCloses(text)) nextClose = i;
     closeAt[i] = nextClose < hintAfter ? nextClose : -1;
-    if (parseHintLine(text, 0) !== undefined) nextHint = i;
+    if (parseHintLine(text, 0, themed) !== undefined) nextHint = i;
   }
   return closeAt;
 }
@@ -151,9 +151,9 @@ function closeAtLine(closeAt: readonly number[], at: number): number | undefined
 }
 
 /** True when `text` is one live SVG: a real `svg` element through its first `</svg>` line, with no hint line before that close. */
-export function isSvgBlock(text: string): boolean {
+export function isSvgBlock(text: string, themed = false): boolean {
   const lines = text.split('\n').map((line) => ({ text: line }));
-  return svgOpens(lines[0]?.text ?? '') && closeAtLine(nextSvgClose(lines), 0) !== undefined;
+  return svgOpens(lines[0]?.text ?? '') && closeAtLine(nextSvgClose(lines, themed), 0) !== undefined;
 }
 
 /**
@@ -162,7 +162,7 @@ export function isSvgBlock(text: string): boolean {
  * Anything else stops at a blank line or at a hint line, whichever comes first, so the hint starts its own block.
  * A hint inside a fence does not end the block: the fence keeps that line as text, and the unclosed SVG stays escaped.
  */
-function readHtml(lines: Line[], at: number, closeAt: () => readonly number[]): [Node, number] {
+function readHtml(lines: Line[], at: number, closeAt: () => readonly number[], themed: boolean): [Node, number] {
   const first = lines[at] as Line;
   const close = svgOpens(first.text) ? closeAtLine(closeAt(), at) : undefined;
   const body: string[] = [];
@@ -172,7 +172,7 @@ function readHtml(lines: Line[], at: number, closeAt: () => readonly number[]): 
     const line = lines[i] as Line;
     if (close !== undefined) {
       if (i > close) break;
-    } else if (isBlank(line) || (i > at && fence === undefined && parseHintLine(line.text, 0) !== undefined)) break;
+    } else if (isBlank(line) || (i > at && fence === undefined && parseHintLine(line.text, 0, themed) !== undefined)) break;
     body.push(line.text);
     if (close === undefined) fence = fenceAfter(line.text, fence);
     i += 1;
@@ -180,7 +180,7 @@ function readHtml(lines: Line[], at: number, closeAt: () => readonly number[]): 
   return [{ kind: 'html', text: body.join('\n'), line: first.no, classes: [] }, i];
 }
 
-function readList(lines: Line[], at: number, depth: number): [Node, number] {
+function readList(lines: Line[], at: number, depth: number, themed: boolean): [Node, number] {
   const first = lines[at] as Line;
   const head = itemOf(first.text) as NonNullable<ReturnType<typeof itemOf>>;
   const items: Node[][] = [];
@@ -203,12 +203,12 @@ function readList(lines: Line[], at: number, depth: number): [Node, number] {
       } else if (indentOf(next.text) >= item.width) {
         body.push(dedent(next, item.width));
         i += 1;
-      } else if (!isBlank(lines[i - 1] as Line) && !interrupts(next.text) && !itemOf(next.text)) {
+      } else if (!isBlank(lines[i - 1] as Line) && !interrupts(next.text, themed) && !itemOf(next.text)) {
         body.push({ ...next, text: next.text.trimStart(), col: next.col + (next.text.length - next.text.trimStart().length) });
         i += 1;
       } else break;
     }
-    items.push(parseBlocks(body, depth + 1));
+    items.push(parseBlocks(body, depth + 1, themed));
     let j = i;
     while (j < lines.length && isBlank(lines[j] as Line)) j += 1;
     const following = j < lines.length ? itemOf((lines[j] as Line).text) : undefined;
@@ -219,10 +219,10 @@ function readList(lines: Line[], at: number, depth: number): [Node, number] {
 }
 
 /** Reads the lines of one container into nodes. Hint lines stay in place as `hint` nodes. */
-export function parseBlocks(lines: Line[], depth = 0): Node[] {
+export function parseBlocks(lines: Line[], depth = 0, themed = false): Node[] {
   // Computed on the first SVG opener only: most containers hold none.
   let closeAts: number[] | undefined;
-  const closeAt = (): readonly number[] => (closeAts ??= nextSvgClose(lines));
+  const closeAt = (): readonly number[] => (closeAts ??= nextSvgClose(lines, themed));
   const nodes: Node[] = [];
   let i = 0;
   while (i < lines.length) {
@@ -239,7 +239,7 @@ export function parseBlocks(lines: Line[], depth = 0): Node[] {
       i = next;
       continue;
     }
-    const hint = parseHintLine(text, line.no);
+    const hint = parseHintLine(text, line.no, themed);
     if (hint) {
       hint.idAt += line.col;
       nodes.push({ kind: 'hint', hint, line: line.no, classes: [] });
@@ -253,7 +253,7 @@ export function parseBlocks(lines: Line[], depth = 0): Node[] {
       continue;
     }
     if (depth < MAX_LIST_DEPTH && itemOf(text)) {
-      const [node, next] = readList(lines, i, depth);
+      const [node, next] = readList(lines, i, depth, themed);
       nodes.push(node);
       i = next;
       continue;
@@ -265,14 +265,14 @@ export function parseBlocks(lines: Line[], depth = 0): Node[] {
       continue;
     }
     if (HTML_START.test(text)) {
-      const [node, next] = readHtml(lines, i, closeAt);
+      const [node, next] = readHtml(lines, i, closeAt, themed);
       nodes.push(node);
       i = next;
       continue;
     }
     const paragraph = [text.trim()];
     i += 1;
-    while (i < lines.length && !isBlank(lines[i] as Line) && !interrupts((lines[i] as Line).text)) {
+    while (i < lines.length && !isBlank(lines[i] as Line) && !interrupts((lines[i] as Line).text, themed)) {
       paragraph.push((lines[i] as Line).text.trim());
       i += 1;
     }

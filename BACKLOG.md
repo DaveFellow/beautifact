@@ -241,6 +241,11 @@ A command and an agent wizard that install a theme. Installing a theme means tak
 
 - INS-11.1 A project installed before change `006-skill-modules` has no saved `agents`. There, `bf init --agents codex` leaves the old skills under `.claude/skills/` and `.cursor/skills/` in place and says nothing about them.
 
+### INS-12 Read block limits
+
+- INS-12.1 `bf guard` compares paths as text. A symlink, junction, short name, or `\\?\` path can reach `beautifact/` and be allowed. The block only saves tokens.
+- INS-12.2 The OpenCode `allow` rule for `beautifact/themes/*` goes last. It also overrides your own broader `deny` or `ask` rule for that folder.
+
 ## Assets
 
 ### AST-1 Trusted sources filter reads every URL attribute

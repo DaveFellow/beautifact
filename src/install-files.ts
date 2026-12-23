@@ -14,7 +14,7 @@ import type { Agent, Config } from './types.js';
 
 const ALWAYS_ON_LINE = 'Put a bf type hint on every block, and an id only on a block you cite. Never read beautifact/, except beautifact/themes/.';
 
-/** `.cursorignore` excludes the content of the tool directory, then takes the themes back. The order matters. */
+/** `.cursorignore` and `.geminiignore` exclude the content of the tool directory, then take the themes back. The order matters. */
 const IGNORE_LINE = 'beautifact/*';
 const THEMES_LINE = '!beautifact/themes/';
 /** An earlier version wrote these. Each one still hides the themes, so init asks the person to remove it. */
@@ -44,6 +44,14 @@ const CURSOR_TOOL_HOOK = { matcher: 'Write|StrReplace|Edit', command: HOOK_COMMA
 const CURSOR_EDIT_HOOK = { command: HOOK_COMMAND };
 const CURSOR_HOOKS_VERSION = 1;
 
+/** OpenCode's read rules. The last match wins, so the themes are allowed after the deny. */
+const OPENCODE_DENY = { action: 'read', resource: 'beautifact/*', effect: 'deny' };
+const OPENCODE_ALLOW = { action: 'read', resource: 'beautifact/themes/*', effect: 'allow' };
+
+/** Antigravity's hook before a read. */
+const GUARD_COMMAND = 'npx --no-install bf guard';
+const GUARD_HOOK = { matcher: 'read_file', hooks: [{ type: 'command', command: GUARD_COMMAND, timeout: 10 }] };
+
 /** The skills folder most agents read. They have no automatic rebuild. */
 const SHARED_SKILLS = '.agents/skills';
 const SKILL_NAMES = { main: 'beautifact', themes: 'beautifact-themes' };
@@ -55,10 +63,10 @@ const AGENT_FILES: Record<Agent, { skills: string; settings: string[] }> = {
   claude: { skills: '.claude/skills', settings: ['CLAUDE.md', '.claude/settings.json'] },
   cursor: { skills: '.cursor/skills', settings: ['AGENTS.md', '.cursor/hooks.json', '.cursorignore'] },
   codex: { skills: SHARED_SKILLS, settings: ['AGENTS.md'] },
-  gemini: { skills: SHARED_SKILLS, settings: ['GEMINI.md'] },
+  gemini: { skills: SHARED_SKILLS, settings: ['GEMINI.md', '.geminiignore'] },
   copilot: { skills: SHARED_SKILLS, settings: ['AGENTS.md'] },
-  opencode: { skills: SHARED_SKILLS, settings: ['AGENTS.md'] },
-  antigravity: { skills: SHARED_SKILLS, settings: ['AGENTS.md'] },
+  opencode: { skills: SHARED_SKILLS, settings: ['AGENTS.md', 'opencode.json'] },
+  antigravity: { skills: SHARED_SKILLS, settings: ['AGENTS.md', '.agents/hooks.json'] },
 };
 
 const skillFolders = (agents: readonly Agent[]): Set<string> => new Set(agents.map((agent) => AGENT_FILES[agent].skills));
@@ -175,6 +183,13 @@ function settingsFiles(): SettingsFile[] {
     (text) => withEntry(text, ['hooks', 'postToolUse'], CURSOR_TOOL_HOOK),
     (text) => withEntry(text, ['hooks', 'afterFileEdit'], CURSOR_EDIT_HOOK),
   ]);
+  const opencodeConfig = addJson({ permissions: [OPENCODE_DENY, OPENCODE_ALLOW] }, [
+    (text) => withEntry(text, ['permissions'], OPENCODE_DENY),
+    (text) => withEntry(text, ['permissions'], OPENCODE_ALLOW, OPENCODE_DENY),
+  ]);
+  const antigravityHooks = addJson({ beautifact: { PreToolUse: [GUARD_HOOK] } }, [
+    (text) => withEntry(text, ['beautifact', 'PreToolUse'], GUARD_HOOK),
+  ]);
   const line = addLine(ALWAYS_ON_LINE);
   return [
     { path: 'CLAUDE.md', change: line, marks: [ALWAYS_ON_LINE] },
@@ -183,6 +198,9 @@ function settingsFiles(): SettingsFile[] {
     { path: '.claude/settings.json', change: claudeSettings, oldRule: oldDenyRule, marks: [HOOK_COMMAND, 'Read(./beautifact/'] },
     { path: '.cursor/hooks.json', change: cursorHooks, marks: [HOOK_COMMAND] },
     { path: '.cursorignore', change: ignoreChange, oldRule: oldIgnoreLine, marks: [IGNORE_LINE, THEMES_LINE] },
+    { path: '.geminiignore', change: ignoreChange, oldRule: oldIgnoreLine, marks: [IGNORE_LINE, THEMES_LINE] },
+    { path: 'opencode.json', change: opencodeConfig, marks: [OPENCODE_DENY.resource, OPENCODE_ALLOW.resource] },
+    { path: '.agents/hooks.json', change: antigravityHooks, marks: [GUARD_COMMAND] },
   ];
 }
 

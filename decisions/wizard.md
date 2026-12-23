@@ -94,3 +94,20 @@ Choices the AI made without asking. To change one, name its id.
 - D57 «Old module behind a symlink or hard link»: it stays, with one warning line; init reads only its first line through the link — matches D49. Change it in `isGeneratedModule` in src/install-files.ts. (change 006, slice 2)
   - Other options: skip linked paths without reading them (no warning).
 - D58 «Module delete line»: `deleted: <path>`, as for a dropped skill — matches D46. Change it in src/install-files.ts. (change 006, slice 2)
+- D59 «OpenCode block»: a top-level `permissions` list with a deny for `beautifact/*`, then an allow for `beautifact/themes/*` — the v2 form that the current OpenCode release documents. Change it in `src/install-files.ts`. (change 006, slice 3)
+  - Other options: `permission.read` (the older form).
+- D60 «OpenCode rule position»: added at the end of an existing list, and the allow is added again when it sits only above the deny — the last matching rule wins. It also overrides your own broader rule for the themes folder (BACKLOG.md INS-12.2). Change it in `src/install-files.ts`. (change 006, slice 3)
+  - Other options: at the start (an older broad rule would cancel the block).
+- D61 «Antigravity hook»: group `beautifact`, matcher `read_file`, command `npx --no-install bf guard`, timeout `10` — the same command shape as `bf hook`, and it never downloads a package. Change it in `src/install-files.ts`. (change 006, slice 3)
+- D62 «Hint lines»: one `hint:` line each for Codex and GitHub Copilot, printed last — the two block a folder in different ways. Change it in `BLOCK_HINTS` in `src/init.ts`. (change 006, slice 3)
+  - Other options: one shared line (it could not say how).
+- D63 «When a hint prints»: on every init run while that agent is chosen — init cannot see whether you blocked the folder. Change it in `src/init.ts`. (change 006, slice 3)
+  - Other options: only on the first run (easy to miss).
+- D64 «Old `beautifact/` line in `.geminiignore`»: kept, with one `W-init` line — matches D28 and D33. Change it in `src/install-files.ts`. (change 006, slice 3)
+- D65 «Deny reason»: `beautifact/ holds built pages and tool files, so read the Markdown source instead. Only beautifact/themes/ can be read.` — it tells the agent what to do next. Change it in `DENY_REASON` in `src/guard.ts`. (change 006, slice 3)
+- D66 «Project root of the guard»: the working folder, or its parent when that folder is `.agents`, never the input's `cwd` — decisions/agent.md D4. Change it in `src/guard.ts`. (change 006, slice 3)
+  - Other options: the input's `cwd`.
+- D67 «Paths in the guard»: `..` is resolved first, a relative path starts at the project root, and letter case is ignored on Windows only. Change it in `src/guard.ts`. (change 006, slice 3)
+- D68 «What the guard judges»: `read_file` only. It denies the `beautifact` folder itself and allows `beautifact/themes`, and it never reads the config. Change it in `src/guard.ts`. (change 006, slice 3)
+- D69 «Usage line»: it lists `guard` after `hook`. Change it in `USAGE` in `src/cli.ts`. (change 006, slice 3)
+- D70 «Old test after the read blocks»: 006-S01-T4.11 also expects `.geminiignore` in the `kept:` lines — «Agent choice» requires it. (change 006, slice 3)

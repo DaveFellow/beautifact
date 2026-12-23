@@ -101,9 +101,10 @@ function parseObject(text: string): Record<string, unknown> | undefined {
 
 /**
  * The text with `entry` in the array at `path`, creating the keys that are missing. The text is unchanged when the
- * array already holds that entry. Undefined when the text is not a JSON object, or a key on the path holds another kind.
+ * array already holds that entry, or holds it below the last `after` entry when one is given. Undefined when the text
+ * is not a JSON object, or a key on the path holds another kind.
  */
-export function withEntry(text: string, path: readonly string[], entry: unknown): string | undefined {
+export function withEntry(text: string, path: readonly string[], entry: unknown, after?: unknown): string | undefined {
   let node: unknown = parseObject(text);
   let start = skipSpace(text, 0);
   for (const [index, key] of path.entries()) {
@@ -118,7 +119,10 @@ export function withEntry(text: string, path: readonly string[], entry: unknown)
     start = container.members.findLast((member) => member.key === key)?.start ?? start;
   }
   if (!Array.isArray(node)) return undefined;
-  return node.some((item) => isDeepStrictEqual(item, entry)) ? text : insert(text, scan(text, start), undefined, entry);
+  const items: unknown[] = node;
+  const from = after === undefined ? 0 : items.findLastIndex((item) => isDeepStrictEqual(item, after)) + 1;
+  const held = items.slice(from).some((item) => isDeepStrictEqual(item, entry));
+  return held ? text : insert(text, scan(text, start), undefined, entry);
 }
 
 /**

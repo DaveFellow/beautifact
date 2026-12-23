@@ -5,8 +5,8 @@
 - `bf guard` is a new command. The *«Antigravity»* hook calls it.
 - `beautifact/config.json` gets a new `agents` list.
 - `bf init` deletes files for the first time, and only files it generated.
-- Nobody has confirmed yet that *«Antigravity»* reads `AGENTS.md`, or what its read tool is called.
-- Nobody has confirmed yet that *«Gemini CLI»* obeys `.geminiignore` when it reads one file.
+- *«Antigravity»* reads `AGENTS.md`, and its read tool is `read_file`. Checked on 2026-12-23 with `agy` 1.6.1.
+- *«Gemini CLI»* source code refuses an ignored file in `read_file`. It was not run, because it is not installed.
 
 ## Decisions
 

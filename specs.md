@@ -41,7 +41,7 @@ AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML c
 ```
 
 - Frameworks in v1: OpenSpec and Spec Kit adapters, plus "none" (proposal).
-- Platforms: parser on any OS with a JS runtime (proposal). Agent hooks in this phase: Claude Code and Cursor.
+- Platforms: parser on any OS with a JS runtime (proposal). Auto-rebuild hooks in this phase: Claude Code and Cursor. Antigravity has a hook for its read guard only (RF-29).
 - Agents `bf init` installs for: Claude Code, Cursor, Codex, Gemini CLI, GitHub Copilot, OpenCode, and Antigravity.
 
 ## 3. Main flow
@@ -148,7 +148,8 @@ AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML c
 - RF-27 A `beautifact` skill, generated from the theme, loads when the AI writes an SDD artifact: the hint grammar, the hint rules ("a type hint on every block, and an ID only on a block you cite"), the closing hint rule, the watch-add command, and a map with one line per type of the theme: its name, the description of its `default.html`, and the module files of its variations (RF-66). It tells the agent to open the modules it needs in one go after it plans the document, to open the module of every type it plans to use more than once, and to warn the user in the chat when it cannot open one. It points the Mermaid rule at the `diagram` type in the map. A second skill, `beautifact-themes`, loads when the AI creates or edits a theme file. Text from theme files is cleaned before it goes into a skill or a module, as report lines are cleaned. Claude Code reads both skills from `.claude/skills/`, Cursor from `.cursor/skills/`, and the other agents from `.agents/skills/`. The `beautifact` skill under `.agents/skills/` also says to run `bf build <file>` after writing a watched file, because those agents have no automatic rebuild. [M]
 - RF-66 `bf init` writes the variations of each type to `beautifact/types/<type>.md` in each chosen agent's skills folder, beside the main skill, one line per variation with its description. A type with no variation besides `default` gets no module. A module starts with a line that says init wrote it under that name, and is at most 200 lines. A longer list goes on in `types/<type>-2.md`, and so on, past any number that another type with variations has as its name. Running init again rewrites the modules from the theme, and deletes a module it generated that no type needs now, printing `deleted: <path>`. It deletes none when the agent choice cannot be saved (RF-65). It never deletes or overwrites a file under `types/` that does not start with its own module line: at a path init wants to write, such a file gets one warning line. It leaves a module that is a symlink, sits under one, has a second hard link, or is larger than 5 MB, with one warning line. [M]
 - RF-28 One always-loaded line in `CLAUDE.md` for Claude Code, `GEMINI.md` for Gemini CLI, and `AGENTS.md` for the other agents: put a bf type hint on every block, an ID only on a block you cite; never read `beautifact/`, except `beautifact/themes/`. [M]
-- RF-29 Read guard: an agent permission rule denies reading the content of `beautifact/` where the agent supports it, and `beautifact/themes/` stays readable. Claude Code and Cursor in this phase. `bf init` warns, without removing it, when an older rule still blocks the themes. [S]
+- RF-29 Read guard: `bf init` blocks each chosen agent from reading the content of `beautifact/` where the agent supports it, and `beautifact/themes/` stays readable. Claude Code gets permission rules, Cursor `.cursorignore`, Gemini CLI `.geminiignore`, OpenCode rules in `opencode.json`, and Antigravity a hook in `.agents/hooks.json` that runs `bf guard` (RF-67). For Codex and GitHub Copilot, `bf init` writes no block and prints one `hint:` line each, on every run, that says how to block the folder yourself. The block saves tokens and is not a security boundary, because a terminal command can still read the folder. `bf init` warns, without removing it, when an older rule still blocks the themes. [S]
+- RF-67 `bf guard` reads Antigravity's tool call from stdin and prints one line of JSON, `allow` or `deny` with a short reason, and exits with code 0. It refuses a `read_file` of a path inside `beautifact/` outside `themes/`, and allows every other call, including input it cannot understand. It takes the project root from its working folder, or the parent when that folder is `.agents`, and never from the input. A relative path starts at that root. Letter case is ignored on Windows. It only compares the path, and opens and runs nothing the input names. [S]
 - RF-30 Auto hook: after an AI write to a watched path, runs `bf build` on that file silently. The hook prints nothing. Issues go to `beautifact/build.log`, never back to the AI. This phase hooks Claude Code (`PostToolUse` on `Write|Edit|MultiEdit`) and Cursor (`postToolUse` on `Write|StrReplace|Edit`, and `afterFileEdit`). [M]
 - RF-31 `bf watch` file watcher as an agent-agnostic fallback; it also catches shell writes such as `openspec archive`. [S]
 
@@ -260,7 +261,8 @@ beautifact/themes/default/
 - `bf identify <file…>`: gives every typed block with no ID a free random ID. Prints `wrote: file ID` per change.
 - `bf legend` and `bf index`: AI context. `bf diff <file> --from <version>`, where the version must look like `v0001`; `bf export --feature <file>` writes `beautifact/features/<source path without .md, folders joined by a dash>.feature`.
 - `bf hook`: called by the agent hook; reads the tool call from stdin, exits 0 always.
-- Exit codes: 0 for success and for every warning or issue. 1 for a refused path, a bad `--from`, a usage mistake, or a `bf serve` port that cannot be used. `bf hook` always exits 0.
+- `bf guard`: called by Antigravity's read hook; reads the tool call from stdin, prints allow or deny, exits 0 always (RF-67).
+- Exit codes: 0 for success and for every warning or issue. 1 for a refused path, a bad `--from`, a usage mistake, or a `bf serve` port that cannot be used. `bf hook` and `bf guard` always exit 0.
 - Fixes: one per line, `fixed: ID old→new`. Issues: `E-code ID message` or `W-code ID message`. Only `W-variation` lists candidates: `W-variation ID name (candidates: …)`.
 
 ### 🪝 Hooks (this phase)
@@ -283,10 +285,26 @@ Cursor:
   }
 }
 ```
-Cursor's `.cursorignore`:
+Cursor's `.cursorignore` and Gemini CLI's `.geminiignore`:
 ```text
 beautifact/*
 !beautifact/themes/
+```
+OpenCode's `opencode.json` (the last matching rule wins):
+```json
+{
+  "permissions": [
+    { "action": "read", "resource": "beautifact/*", "effect": "deny" },
+    { "action": "read", "resource": "beautifact/themes/*", "effect": "allow" }
+  ]
+}
+```
+Antigravity's `.agents/hooks.json`:
+```json
+{
+  "beautifact": { "PreToolUse": [{ "matcher": "read_file",
+    "hooks": [{ "type": "command", "command": "npx --no-install bf guard", "timeout": 10 }] }] }
+}
 ```
 
 ## 8. Backlog (decide later)
@@ -443,6 +461,14 @@ UI items are in [UI-BACKLOG.md](UI-BACKLOG.md). Other deferred items are in [BAC
   GIVEN the `risk` type is deleted from the theme · WHEN `bf init` runs again · THEN `types/risk.md` is deleted and named
 - [ ] CA-63 · Your own file under `types/` is kept (RF-66)
   GIVEN you added `types/notes.md` · WHEN `bf init` runs again · THEN it is unchanged
+- [ ] CA-64 · A built page is refused (RF-67)
+  WHEN `bf guard` receives an Antigravity read of `beautifact/docs/a.html` · THEN it answers deny with a short reason
+- [ ] CA-65 · A theme file is allowed (RF-67)
+  WHEN `bf guard` receives a read of `beautifact/themes/default/theme.html` · THEN it answers allow
+- [ ] CA-66 · Gemini CLI gets ignore lines (RF-29)
+  GIVEN a fresh project · WHEN `bf init --agents gemini --yes` runs · THEN `.geminiignore` blocks `beautifact/` and keeps `beautifact/themes/` readable
+- [ ] CA-67 · Codex gets a hint (RF-29)
+  GIVEN a fresh project · WHEN `bf init --agents codex --yes` runs · THEN it prints one line that says how to block `beautifact/`
 
 ## 11. Open questions
 

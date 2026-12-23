@@ -15,6 +15,13 @@ const FRAMEWORKS: { id: Framework; folder: string; name: string }[] = [
   { id: 'speckit', folder: '.specify', name: 'Spec Kit' },
 ];
 
+/** Init writes no read block for these agents, so it says how to set one up. */
+const BLOCK_HINTS: Partial<Record<Agent, string>> = {
+  codex: 'hint: Codex can still read beautifact/. To block it, deny that folder in a Codex permission profile.',
+  copilot:
+    'hint: GitHub Copilot can still read beautifact/. To block it, add a content exclusion for that folder in the repository settings on GitHub.',
+};
+
 const DEFAULT_MODE: Mode = 'auto';
 const MODE_QUESTION = `Mode, auto or manual? [${DEFAULT_MODE}] `;
 const agentQuestion = (suggested: Agent): string =>
@@ -92,8 +99,8 @@ async function settleConfig(options: InitOptions): Promise<Settled | string> {
 }
 
 /**
- * `bf init`: writes the config, the default theme, and each chosen agent's skills, always-on line, and hooks. Running it
- * again re-syncs the skills and modules, and removes those no longer needed.
+ * `bf init`: writes the config, the default theme, and each chosen agent's skills, always-on line, hooks, and read
+ * block. Running it again re-syncs the skills and modules, and removes those no longer needed.
  */
 export async function init(options: InitOptions): Promise<CommandOutput> {
   const settled = await settleConfig(options);
@@ -128,5 +135,6 @@ export async function init(options: InitOptions): Promise<CommandOutput> {
     lines.push(...(await removeOldModules(options.root, modules, agents)));
     lines.push(...(await dropAgents(options.root, saved ?? [], agents)));
   }
+  lines.push(...agents.flatMap((agent) => BLOCK_HINTS[agent] ?? []));
   return { lines };
 }

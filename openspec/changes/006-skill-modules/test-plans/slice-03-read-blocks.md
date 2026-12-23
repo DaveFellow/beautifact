@@ -61,6 +61,10 @@ Terms used below:
   - Input: `bf nope`.
   - Expect: The usage line names the word `guard`, exit 1.
 
+- T1.13 [logic] «A built page is refused»
+  - Input: Guard run with working folder `<root>` itself, not `<root>/.agents`. The absolute `Path` is `beautifact/docs/a.html` under `<root>`; `cwd` and `workspacePaths` name another existing folder outside `<root>`. Then the same run for `beautifact/themes/default/theme.html`.
+  - Expect: deny for the first, allow for the second.
+
 ## What init adds
 
 - T2.1 [logic] «Gemini CLI gets ignore lines»

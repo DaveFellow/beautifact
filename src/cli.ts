@@ -4,6 +4,7 @@ import { build, diff, exportFeature, identify, index, init, legend, startWatcher
 import type { CommandOutput, InitOptions } from './types.js';
 import { loadConfig } from './config.js';
 import { insideRoot, refusedWatchedLine, watchedFiles } from './files.js';
+import { guardAnswer } from './guard.js';
 import { runHook } from './hook.js';
 import { startServer } from './serve.js';
 import { cleanLine, errorMessage } from './text.js';
@@ -13,14 +14,14 @@ export interface CliIo {
   cwd: string;
   out: (line: string) => void;
   err: (line: string) => void;
-  /** Reads the whole standard input. Only `bf hook` and the questions of `bf init` call it, so other commands never wait on it. */
+  /** Reads the whole standard input. Only `bf hook`, `bf guard`, and the questions of `bf init` call it, so other commands never wait on it. */
   stdin?: () => Promise<string>;
   /** Asks a person at a terminal one question. Without it, `bf init` takes its answers from `stdin`, one per line. */
   ask?: NonNullable<InitOptions['ask']>;
 }
 
 const USAGE =
-  'usage: bf init [--framework openspec|speckit|none] [--mode auto|manual] [--agents <names>] [--yes] | build [--all | <file…>] | identify <file…> | legend | index | status | diff <file> [--from <version>] | export --feature <file> | watch add <glob> | watch | serve [--port <n>] | hook';
+  'usage: bf init [--framework openspec|speckit|none] [--mode auto|manual] [--agents <names>] [--yes] | build [--all | <file…>] | identify <file…> | legend | index | status | diff <file> [--from <version>] | export --feature <file> | watch add <glob> | watch | serve [--port <n>] | hook | guard';
 
 type InitFlags = Pick<InitOptions, 'framework' | 'mode' | 'agents' | 'yes'>;
 
@@ -83,6 +84,12 @@ export async function main(argv: readonly string[], io: CliIo): Promise<number> 
   try {
     if (command === 'hook') {
       await runHook(root, (await io.stdin?.()) ?? '');
+      return 0;
+    }
+    if (command === 'guard') {
+      // A failed read counts as empty input, so the answer is always one JSON line.
+      const input = await (io.stdin?.() ?? Promise.resolve('')).catch(() => '');
+      out(guardAnswer(root, input));
       return 0;
     }
     if (command === 'init') {

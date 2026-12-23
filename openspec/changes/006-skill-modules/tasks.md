@@ -33,12 +33,12 @@
 
 ## 3. Slice 3 · Read blocks
 
-- **Status:** in progress
+- **Status:** accepted
 - **Delivers:** `wizard` › «Read blocks»
 - **Depends on:** Slice 1
 - **Rewrites in red:** the `kept:` lines of 006-S01-T4.11 in `tests/wizard/agent-choice-gaps.test.ts`, which now also name `.geminiignore` for `gemini`.
 
-- [ ] 3.1 Add the blocks for Gemini CLI, OpenCode, and Antigravity, and the hint line for Codex and Copilot.
-- [ ] 3.2 Add `bf guard`.
-- [ ] 3.3 Check in the real agents: Antigravity's read tool name and `AGENTS.md`, and Gemini CLI with `.geminiignore`.
-- [ ] 3.4 Update `specs.md` to match.
+- [x] 3.1 Add the blocks for Gemini CLI, OpenCode, and Antigravity, and the hint line for Codex and Copilot.
+- [x] 3.2 Add `bf guard`.
+- [x] 3.3 Check in the real agents: Antigravity's read tool name and `AGENTS.md`, and Gemini CLI with `.geminiignore`. Gemini CLI is not installed, so only its source was read.
+- [x] 3.4 Update `specs.md` to match.

@@ -25,24 +25,29 @@ An offline parser, the `bf` command, turns them into pages.
 
 ## Install
 
-You need Node.js 22 or newer.
+You need Node.js 22 or newer, and git.
 
-Get the code and build it:
+### Ask your agent
 
-```sh
-git clone https://github.com/DaveFellow/beautifact.git
-cd beautifact
-npm ci
-npm run build
+Paste this to your agent, in your project:
+
+```text
+Install https://github.com/DaveFellow/beautifact in this project.
 ```
 
-Then add it to your own project. Run this in your project folder, with the path to your clone:
+The agent follows [`INSTALL.md`](INSTALL.md). It asks you a few questions, installs the package, and runs `bf init`.
+
+### Or install it yourself
+
+Run this in your project folder:
 
 ```sh
-npm install --save-dev ../beautifact
+npm install --save-dev git+https://github.com/DaveFellow/beautifact.git
 ```
 
-The agent hooks run `npx --no-install bf`, so `bf` has to be installed in the project like this.
+This builds `bf` during the install. Then continue with the quick start.
+
+The agent hooks run `npx --no-install bf`, so keep `bf` installed in the project like this.
 
 ## Quick start
 
@@ -169,7 +174,7 @@ The build reads them as text and never runs them.
 
 To use `webawesome`:
 
-1. Copy `beautifact/themes/webawesome/` from this repository into your project's `beautifact/themes/`.
+1. Copy `node_modules/beautifact/beautifact/themes/webawesome/` into your project's `beautifact/themes/`.
 2. Set `"theme": "webawesome"` in `beautifact/config.json`.
 3. Run `npx bf init` again, so your agent learns the new types.
 

@@ -10,8 +10,14 @@
   "bin": {
     "bf": "dist/bin.js"
   },
+  "files": [
+    "dist",
+    "themes",
+    "beautifact/themes/webawesome"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "prepare": "npm run build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0 --ignore-pattern dist/",

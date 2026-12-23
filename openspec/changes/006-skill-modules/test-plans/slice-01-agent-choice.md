@@ -81,6 +81,14 @@ Terms used below:
   - Input: `init` with no flag, one project per saved value: `"claude"`, `[]`, `["foo"]`, `[5]`; a `.cursor/skills/beautifact/SKILL.md` exists.
   - Expect: Exactly one `E-config` line naming `agents`, no question, no file created, changed, or deleted, exit 0.
 
+- T3.6 [logic] «The choice is remembered»
+  - Input: `init` with no flag and empty stdin, one project per saved value: `["claude", "foo"]` and `["claude", 5]`.
+  - Expect: Exactly one `E-config` line naming `agents`, no question, no file created, changed, or deleted, exit 0.
+
+- T3.7 [logic] «The choice is remembered»
+  - Input: Install with framework `openspec`, mode `auto`, and `--agents claude`. Then run, in order: (a) `init --framework speckit`; (b) `init --framework speckit --agents claude`; (c) `init --mode manual --agents claude`; (d) `init --framework none --mode manual --agents claude`; (e) `init --framework openspec --mode auto`. In a second project installed with `--framework none --mode auto --agents claude --yes`, run (f) `init --framework none`.
+  - Expect: The config bytes never change, and every run exits 0. Runs (a) to (d) each print exactly one `kept:` line, `kept: beautifact/config.json already holds its own choices, so <which> nothing`. `<which>` is (a) `the flags change`, (b) `--framework changes`, (c) `--mode changes`, (d) `--framework and --mode change`. Runs (e) and (f) print no `kept:` line.
+
 ## Dropping an agent
 
 - T4.1 [logic] «A dropped agent loses its skills»
@@ -115,6 +123,18 @@ Terms used below:
   - Input: Install `--agents claude,codex,copilot`, then run `init --agents claude`.
   - Expect: Both `.agents/skills/` skills are deleted, with exactly one `deleted:` line each, because no chosen agent uses them.
 
+- T4.9 [logic] «A dropped agent loses its skills»
+  - Input: Install `--agents claude,cursor`, hard-link `beautifact/config.json` to a file outside the root, then run `init --agents claude`.
+  - Expect: The config keeps its bytes under both names, and one `W-init` line names it. Both `.cursor/skills/` skills keep their bytes. There is no `deleted:` line and no `kept:` line. Exit 0.
+
+- T4.10 [logic] «A dropped agent loses its skills»
+  - Input: Install `--agents claude,cursor`, overwrite `.cursor/skills/beautifact/SKILL.md` with 5,000,001 bytes, then run `init --agents claude`.
+  - Expect: That file keeps its bytes. Exactly one `W-init` line names it and contains `larger than 5 MB`. The only `deleted:` line names `.cursor/skills/beautifact-themes/SKILL.md`. Exit 0.
+
+- T4.11 [logic] «A dropped agent loses its skills»
+  - Input: Project A: install `--agents claude,cursor,gemini`. Remove the whole `hooks` key from `.claude/settings.json` and keep its deny rules. Delete `.cursorignore`. Run `init --agents codex`, then run `init --agents gemini`. Project B: install `--agents claude,cursor`, replace `.claude/settings.json` with `{}`, then run `init --agents cursor`.
+  - Expect: Compare the full sorted set of `kept:` lines for each run, each shaped `kept: <path> still holds what init added for <agent>`. A, first run: `CLAUDE.md` for claude, `.claude/settings.json` for claude, `GEMINI.md` for gemini, `.cursor/hooks.json` for cursor, and nothing else. A, second run: only `AGENTS.md` for codex. B: only `CLAUDE.md` for claude. Every named file keeps its bytes.
+
 ## Bad names
 
 - T5.1 [logic] «Unknown agent name»
@@ -128,6 +148,10 @@ Terms used below:
 - T5.3 [logic] «Unknown agent name»
   - Input: `init --agents` with no value, and `init --agents ""`.
   - Expect: Nothing is written, output holds the usage line with `--agents`, exit 1.
+
+- T5.4 [logic] «Unknown agent name»
+  - Input: `init --agent codex --yes`, `init --framework codex --yes`, and `init --mode codex --yes`, each in a fresh project.
+  - Expect: No file is created, the output holds the usage line once, exit 1.
 
 ## Safety for the new targets
 

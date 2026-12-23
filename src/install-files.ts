@@ -1,14 +1,17 @@
-// The files `bf init` writes besides the config: the default theme, the skills, the always-on line, the hooks, and the
+// The files `bf init` writes: the config, the default theme, and each chosen agent's skills, always-on line, hooks, and
 // read guard. It adds to a file that already exists, keeps a theme file as it is, and never writes through a symlink.
+// It deletes only the skills it generated for an agent that is dropped.
 import { readFileSync } from 'node:fs';
-import { lstat, readFile } from 'node:fs/promises';
+import { lstat, readFile, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
-import { legendLines } from './config.js';
+import { isDeepStrictEqual } from 'node:util';
+import { CONFIG_PATH, legendLines } from './config.js';
 import { linkedPart, MAX_BYTES, writeGuarded } from './files.js';
-import { withEntry, withKey } from './json-insert.js';
-import { MAIN_SKILL, THEMES_SKILL } from './skills.js';
+import { withEntry, withKey, withValue } from './json-insert.js';
+import { BUILD_LINE, MAIN_SKILL, THEMES_SKILL } from './skills.js';
 import { errorMessage } from './text.js';
 import type { ActiveTheme } from './theme.js';
+import type { Agent, Config } from './types.js';
 
 const ALWAYS_ON_LINE = 'Put a bf type hint on every block, and an id only on a block you cite. Never read beautifact/, except beautifact/themes/.';
 
@@ -41,6 +44,24 @@ const CLAUDE_HOOK = { matcher: 'Write|Edit|MultiEdit', hooks: [{ type: 'command'
 const CURSOR_TOOL_HOOK = { matcher: 'Write|StrReplace|Edit', command: HOOK_COMMAND };
 const CURSOR_EDIT_HOOK = { command: HOOK_COMMAND };
 const CURSOR_HOOKS_VERSION = 1;
+
+/** The skills folder most agents read. They have no automatic rebuild. */
+const SHARED_SKILLS = '.agents/skills';
+const SKILL_NAMES = { main: 'beautifact', themes: 'beautifact-themes' };
+
+/** Where each agent reads its skills, and the instruction and settings files it uses. */
+const AGENT_FILES: Record<Agent, { skills: string; settings: string[] }> = {
+  claude: { skills: '.claude/skills', settings: ['CLAUDE.md', '.claude/settings.json'] },
+  cursor: { skills: '.cursor/skills', settings: ['AGENTS.md', '.cursor/hooks.json', '.cursorignore'] },
+  codex: { skills: SHARED_SKILLS, settings: ['AGENTS.md'] },
+  gemini: { skills: SHARED_SKILLS, settings: ['GEMINI.md'] },
+  copilot: { skills: SHARED_SKILLS, settings: ['AGENTS.md'] },
+  opencode: { skills: SHARED_SKILLS, settings: ['AGENTS.md'] },
+  antigravity: { skills: SHARED_SKILLS, settings: ['AGENTS.md'] },
+};
+
+const skillFolders = (agents: readonly Agent[]): Set<string> => new Set(agents.map((agent) => AGENT_FILES[agent].skills));
+const skillPath = (folder: string, name: string): string => `${folder}/${name}/SKILL.md`;
 
 /** The new content of a file from its old bytes (undefined when it does not exist), or undefined when it cannot be added to. */
 export type Change = (old: Buffer | undefined) => Buffer | undefined;
@@ -118,10 +139,16 @@ export function themeFiles(): InstallFile[] {
   ];
 }
 
-/** The files the agents read: both skills, the always-on line, the hooks, and the read guard. `theme` gives the legend. */
-export function agentFiles(theme: ActiveTheme): InstallFile[] {
-  const skill = rewrite([...MAIN_SKILL, '', ...legendLines(theme), ''].join('\n'));
-  const themesSkill = rewrite([...THEMES_SKILL, ''].join('\n'));
+/** The config file: written whole when it is missing, else only its `agents` value changes. */
+export function configFile(config: Config, agents: Agent[], saved: Agent[] | undefined): InstallFile {
+  const add = addJson({ ...config, agents }, [(text) => withValue(text, 'agents', agents)]);
+  return { path: CONFIG_PATH, change: (old) => (old !== undefined && isDeepStrictEqual(saved, agents) ? old : add(old)) };
+}
+
+/** An instruction or settings file, and the texts that show it holds something init added. */
+type SettingsFile = InstallFile & { marks: string[] };
+
+function settingsFiles(): SettingsFile[] {
   const claudeSettings = addJson({ permissions: { deny: DENY_RULES }, hooks: { PostToolUse: [CLAUDE_HOOK] } }, [
     ...DENY_RULES.map((rule) => (text: string) => withEntry(text, ['permissions', 'deny'], rule)),
     (text) => withEntry(text, ['hooks', 'PostToolUse'], CLAUDE_HOOK),
@@ -131,17 +158,77 @@ export function agentFiles(theme: ActiveTheme): InstallFile[] {
     (text) => withEntry(text, ['hooks', 'postToolUse'], CURSOR_TOOL_HOOK),
     (text) => withEntry(text, ['hooks', 'afterFileEdit'], CURSOR_EDIT_HOOK),
   ]);
+  const line = addLine(ALWAYS_ON_LINE);
   return [
-    { path: '.claude/skills/beautifact/SKILL.md', change: skill },
-    { path: '.cursor/skills/beautifact/SKILL.md', change: skill },
-    { path: '.claude/skills/beautifact-themes/SKILL.md', change: themesSkill },
-    { path: '.cursor/skills/beautifact-themes/SKILL.md', change: themesSkill },
-    { path: 'CLAUDE.md', change: addLine(ALWAYS_ON_LINE) },
-    { path: 'AGENTS.md', change: addLine(ALWAYS_ON_LINE) },
-    { path: '.claude/settings.json', change: claudeSettings, oldRule: oldDenyRule },
-    { path: '.cursor/hooks.json', change: cursorHooks },
-    { path: '.cursorignore', change: ignoreChange, oldRule: oldIgnoreLine },
+    { path: 'CLAUDE.md', change: line, marks: [ALWAYS_ON_LINE] },
+    { path: 'AGENTS.md', change: line, marks: [ALWAYS_ON_LINE] },
+    { path: 'GEMINI.md', change: line, marks: [ALWAYS_ON_LINE] },
+    { path: '.claude/settings.json', change: claudeSettings, oldRule: oldDenyRule, marks: [HOOK_COMMAND, 'Read(./beautifact/'] },
+    { path: '.cursor/hooks.json', change: cursorHooks, marks: [HOOK_COMMAND] },
+    { path: '.cursorignore', change: ignoreChange, oldRule: oldIgnoreLine, marks: [IGNORE_LINE, THEMES_LINE] },
   ];
+}
+
+/** The files the chosen agents read: both skills, the always-on line, the hooks, and the read guard. `theme` gives the legend. */
+export function agentFiles(theme: ActiveTheme, agents: readonly Agent[]): InstallFile[] {
+  const legend = legendLines(theme);
+  const mainSkill = (folder: string): Change =>
+    rewrite([...MAIN_SKILL, ...(folder === SHARED_SKILLS ? [BUILD_LINE] : []), '', ...legend, ''].join('\n'));
+  const themesSkill = rewrite([...THEMES_SKILL, ''].join('\n'));
+  const folders = [...skillFolders(agents)];
+  const used = new Set(agents.flatMap((agent) => AGENT_FILES[agent].settings));
+  return [
+    ...folders.map((folder) => ({ path: skillPath(folder, SKILL_NAMES.main), change: mainSkill(folder) })),
+    ...folders.map((folder) => ({ path: skillPath(folder, SKILL_NAMES.themes), change: themesSkill })),
+    ...settingsFiles().filter(({ path }) => used.has(path)),
+  ];
+}
+
+/** Deletes a file init generated. Returns the line to print: none when the file is not there. */
+async function removeGenerated(root: string, path: string): Promise<string[]> {
+  const warned = (why: string): string => `W-init ${JSON.stringify(path)} ${why}`;
+  try {
+    const info = await lstat(join(root, path)).catch(() => undefined);
+    if (info === undefined) return [];
+    if ((await linkedPart(root, path)) !== undefined) return [warned('is or sits under a symlink, so it is not deleted')];
+    if (!info.isFile()) return [warned('is not a regular file, so it is not deleted')];
+    if (info.nlink > 1) return [warned('has more than one hard link, so it is not deleted')];
+    if (info.size > MAX_BYTES) return [warned('is larger than 5 MB, so it is not deleted')];
+    await unlink(join(root, path));
+    return [`deleted: ${path}`];
+  } catch (error) {
+    return [warned(`cannot be deleted (${errorMessage(error)})`)];
+  }
+}
+
+/** True when the file under the root is one init could have added to, and it holds one of `marks`. */
+async function holds(root: string, path: string, marks: string[]): Promise<boolean> {
+  if ((await linkedPart(root, path)) !== undefined) return false;
+  const info = await lstat(join(root, path)).catch(() => undefined);
+  if (info === undefined || !info.isFile() || info.size > MAX_BYTES) return false;
+  const text = await readFile(join(root, path), 'utf8').catch(() => '');
+  return marks.some((mark) => text.includes(mark));
+}
+
+/**
+ * For the agents of `saved` that are not chosen: deletes the skills no chosen agent reads, and names each instruction or
+ * settings file no chosen agent uses that still holds what init added. Those files are left unchanged.
+ */
+export async function dropAgents(root: string, saved: readonly Agent[], chosen: readonly Agent[]): Promise<string[]> {
+  const dropped = [...new Set(saved)].filter((agent) => !chosen.includes(agent));
+  const lines: string[] = [];
+  const usedFolders = skillFolders(chosen);
+  for (const folder of skillFolders(dropped)) {
+    if (usedFolders.has(folder)) continue;
+    for (const name of Object.values(SKILL_NAMES)) lines.push(...(await removeGenerated(root, skillPath(folder, name))));
+  }
+  const used = new Set(chosen.flatMap((agent) => AGENT_FILES[agent].settings));
+  for (const { path, marks } of settingsFiles()) {
+    const owners = dropped.filter((agent) => AGENT_FILES[agent].settings.includes(path));
+    if (owners.length === 0 || used.has(path) || !(await holds(root, path, marks))) continue;
+    lines.push(`kept: ${path} still holds what init added for ${owners.join(', ')}`);
+  }
+  return lines;
 }
 
 /** Applies one change under the root. Returns the lines to print: none when the file already holds everything. */

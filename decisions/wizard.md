@@ -63,3 +63,30 @@ Choices the AI made without asking. To change one, name its id.
 - D33 «Old read-guard warning wording»: W-init "<file>" still holds <rule>, which blocks beautifact/themes/, so remove that rule. Change it in applyChange in src/install-files.ts. (change 004, slice 7)
 - D34 «Text file that is not UTF-8»: a .cursorignore in UTF-16 stays unchanged and gets one W-init line. Change it in addLine in src/install-files.ts. (change 004, slice 7)
 - D35 «Parent folder of a target is a regular file»: the parent file is kept, and each target under it gets one W-init line. Change it in applyChange in src/install-files.ts. (change 004, slice 7)
+- D36 «Agent question»: `Which agent do you use? claude, cursor, codex, gemini, copilot, opencode, or antigravity [claude] `, with the suggestion in brackets — same shape as the mode question. Change it in the init prompts in src/init.ts. (change 006, slice 1)
+- D37 «Other agents question»: `Which others do you want? Names separated by commas [none] `; Enter means none, and spaces around names are ignored — same names as `--agents`. Change it in src/init.ts. (change 006, slice 1)
+- D38 «Question order»: framework, mode, your agent, other agents — keeps the order people already know. Change it in src/init.ts. (change 006, slice 1)
+  - Other options: agent first (moves every existing answer).
+- D39 «How an agent is found»: `.claude/` or `CLAUDE.md`, `.cursor/`, `.codex/`, `GEMINI.md` or `.gemini/`, `.github/copilot-instructions.md`, `opencode.json` or `.opencode/`, `.agents/hooks.json`; the first match in D3's order, else `claude` — `AGENTS.md` and `.agents/skills/` are shared, so they name no agent. Change it in src/init.ts. (change 006, slice 1)
+- D40 «Unusable agent answer»: the `init stopped` line, nothing written, exit 0 — matches D12. Change it in src/init.ts. (change 006, slice 1)
+  - Other options: exit 1 as `--agents` does (differs from the other questions).
+- D41 «`--agents` without `--yes`»: skips only the two agent questions — each flag answers its own question. Change it in src/init.ts. (change 006, slice 1)
+  - Other options: skip every question (picks a framework without asking).
+- D42 «Saving into an existing config»: init changes only the `agents` value, and every other byte stays; this narrows D7 and D20 for `agents` only. Change it in src/init.ts. (change 006, slice 1)
+  - Other options: write the config again (reformats the user's file).
+- D43 «Bad saved agents»: a value that is not a non-empty list of agent names prints one `E-config` line, writes nothing, and exits 0, also with `--agents` — matches D21. Change it in src/init.ts. (change 006, slice 1)
+  - Other options: ask again (hides the mistake); let `--agents` overwrite it.
+- D44 «Order of the saved list»: as given, without repeats — it shows what the person chose. Change it in src/init.ts. (change 006, slice 1)
+- D45 «First choice in an older project»: a config with no `agents` drops nobody, so init deletes nothing. Change it in src/init.ts. (change 006, slice 1)
+  - Other options: treat it as `claude,cursor` (deletes files nobody asked to drop).
+- D46 «Drop lines»: `deleted: <path>` for each skill, and `kept: <path> still holds what init added for <agent>` for each settings or instruction file that no chosen agent uses — matches `wrote:`. Change it in src/install-files.ts. (change 006, slice 1)
+- D47 «When a kept line prints»: only when the file still holds text init adds (the always-on line, hook command, deny rule, or ignore line) — otherwise «still holds» would be false. Change it in src/install-files.ts. (change 006, slice 1)
+- D48 «Several dropped agents share one file»: one `kept:` line that names each, such as `for cursor, codex`. Change it in src/install-files.ts. (change 006, slice 1)
+- D49 «Dropped skill init will not delete»: a symlink, a second hard link, or a file over 5 MB stays, with one `W-init` line — design.md Security. Change it in src/install-files.ts. (change 006, slice 1)
+- D50 «Files beside a dropped skill»: kept; only the two `SKILL.md` files are deleted, and the empty folder stays. Change it in src/install-files.ts. (change 006, slice 1)
+  - Other options: remove the folder when empty.
+- D51 «Unknown agent line»: `E-agents "foo" is not an agent, so nothing is written; use <the seven names>`, without the usage line; a missing or empty `--agents` value prints the usage line. Change it in src/cli.ts. (change 006, slice 1)
+- D52 «Letter case of agent names»: typed answers ignore case; `--agents` needs lower case, like `--mode`. Change it in src/init.ts and src/agents.ts. (change 006, slice 1)
+- D53 «Misspelled flag or bad flag value»: `--agent codex`, `--framework codex`, and `--mode codex` print the usage line, write nothing, and exit 1. Change it in src/cli.ts. (change 006, slice 1)
+- D54 «Kept config line»: without `--agents` it says `the flags change`; with `--agents` it names only the ignored flags, such as `so --mode changes nothing`. Change it in src/init.ts. (change 006, slice 1)
+- D55 «Invalid tag scenario»: «Invalid tag shows as div in the skill» is removed from the change's wizard spec — `types` in the config is ignored (specs.md RF-13). Decided by the user on 2026-12-23. (change 006, slice 1)

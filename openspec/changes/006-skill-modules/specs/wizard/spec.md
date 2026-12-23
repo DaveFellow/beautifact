@@ -32,10 +32,6 @@ Init SHALL detect a framework by its folder, ask to confirm the framework or non
 - **WHEN** `beautifact/config.json` exists and is a folder or broken JSON
 - **THEN** init writes nothing, prints one config error line, and exits with code 0
 
-#### Scenario: Invalid tag shows as div in the skill
-- **WHEN** a type in the config has a tag that is not an allowed element name
-- **THEN** every skill file shows `div` for that type and hold none of the tag's text, and the config is unchanged
-
 ## ADDED Requirements
 
 ### Requirement: Agent choice
@@ -46,7 +42,8 @@ Init SHALL install only for the agents you choose: Claude Code, Cursor, Codex, G
 - With `--yes`, no `--agents`, and no saved choice, init SHALL install for Claude Code and Cursor.
 - When you drop an agent, init SHALL delete the skill and module files it generated for that agent only, and print each one.
 - Init SHALL NOT delete a file that a chosen agent still uses.
-- Init SHALL leave the settings and instruction files of a dropped agent unchanged, and SHALL print what they still hold.
+- Init SHALL leave the settings and instruction files of a dropped agent unchanged, and SHALL print which of them still hold what init added.
+- With no saved choice, no agent counts as dropped. When the new choice cannot be saved, init SHALL delete nothing.
 - Automatic rebuild SHALL be installed for Claude Code and Cursor only. The skill of another agent SHALL tell it to run `bf build` after it writes a watched file.
 
 #### Scenario: Only the chosen agent is installed

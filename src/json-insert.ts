@@ -121,6 +121,28 @@ export function withEntry(text: string, path: readonly string[], entry: unknown)
   return node.some((item) => isDeepStrictEqual(item, entry)) ? text : insert(text, scan(text, start), undefined, entry);
 }
 
+/**
+ * The text with the top-level `key` holding `value`: only the old value is replaced, or the key is added. Undefined
+ * when the text is not a JSON object.
+ */
+export function withValue(text: string, key: string, value: unknown): string | undefined {
+  const data = parseObject(text);
+  if (data === undefined) return undefined;
+  const container = scan(text, skipSpace(text, 0));
+  // With a repeated key, the last one counts, as in `JSON.parse`.
+  const member = container.members.findLast((one) => one.key === key);
+  if (member === undefined) return insert(text, container, key, value);
+  if (isDeepStrictEqual(data[key], value)) return text;
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  const unit = /\n([ \t]+)\S/.exec(text)?.[1] ?? '  ';
+  const base = /^[ \t]*/.exec(text.slice(text.lastIndexOf('\n', member.start) + 1, member.start))?.[0] ?? '';
+  // A value written over several lines stays that way.
+  const body = text.slice(member.start, member.end).includes('\n')
+    ? JSON.stringify(value, null, unit).replace(/\n/g, `${eol}${base}`)
+    : JSON.stringify(value);
+  return `${text.slice(0, member.start)}${body}${text.slice(member.end)}`;
+}
+
 /** The text with the top-level `key` added when it is missing. Undefined when the text is not a JSON object. */
 export function withKey(text: string, key: string, value: unknown): string | undefined {
   const data = parseObject(text);

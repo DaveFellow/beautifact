@@ -42,6 +42,7 @@ AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML c
 
 - Frameworks in v1: OpenSpec and Spec Kit adapters, plus "none" (proposal).
 - Platforms: parser on any OS with a JS runtime (proposal). Agent hooks in this phase: Claude Code and Cursor.
+- Agents `bf init` installs for: Claude Code, Cursor, Codex, Gemini CLI, GitHub Copilot, OpenCode, and Antigravity.
 
 ## 3. Main flow
 
@@ -80,7 +81,10 @@ AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML c
  Mode: Auto or Manual
     │
     ▼
- Write beautifact/config.json, default theme, skills, AGENTS.md line, hooks, read guard
+ Your agent, then the others you want
+    │
+    ▼
+ Write beautifact/config.json, default theme, and each chosen agent's skills, line, hooks, read guard
 ```
 
 - Manual mode: the user (or the AI on request) runs `bf build <file>`; stale pages are flagged.
@@ -141,8 +145,8 @@ AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML c
 - RF-50 Bad input never stops a command. No content of a source, a page, `beautifact/ids.json`, or the config makes a command throw or exit with a code other than 0. A file that cannot be processed is reported with one line, and the other files are still processed. A watched or named source that is not a regular file, or that is larger than 5 MB, is skipped with one warning line. An `ids.json` that is malformed or larger than 5 MB is treated as empty with one warning line, and is left byte-identical. When the config is absent, malformed, or a symlink, the command prints one warning line that names the config, writes nothing, and exits with code 0. `bf identify` still saves `ids.json` for the files it changed when another file is skipped. [M]
 
 ### 🤖 Agent integration
-- RF-27 A `beautifact` skill, generated from the theme, loads when the AI writes an SDD artifact: the hint grammar, the hint rules ("a type hint on every block, and an ID only on a block you cite"), the closing hint rule, the watch-add command, and the legend. A second skill, `beautifact-themes`, loads when the AI creates or edits a theme file. Text from theme files is cleaned before it goes into a skill, as report lines are cleaned. [M]
-- RF-28 One always-loaded line in `AGENTS.md`/`CLAUDE.md`: put a bf type hint on every block, an ID only on a block you cite; never read `beautifact/`, except `beautifact/themes/`. [M]
+- RF-27 A `beautifact` skill, generated from the theme, loads when the AI writes an SDD artifact: the hint grammar, the hint rules ("a type hint on every block, and an ID only on a block you cite"), the closing hint rule, the watch-add command, and the legend. A second skill, `beautifact-themes`, loads when the AI creates or edits a theme file. Text from theme files is cleaned before it goes into a skill, as report lines are cleaned. Claude Code reads both skills from `.claude/skills/`, Cursor from `.cursor/skills/`, and the other agents from `.agents/skills/`. The `beautifact` skill under `.agents/skills/` also says to run `bf build <file>` after writing a watched file, because those agents have no automatic rebuild. [M]
+- RF-28 One always-loaded line in `CLAUDE.md` for Claude Code, `GEMINI.md` for Gemini CLI, and `AGENTS.md` for the other agents: put a bf type hint on every block, an ID only on a block you cite; never read `beautifact/`, except `beautifact/themes/`. [M]
 - RF-29 Read guard: an agent permission rule denies reading the content of `beautifact/` where the agent supports it, and `beautifact/themes/` stays readable. Claude Code and Cursor in this phase. `bf init` warns, without removing it, when an older rule still blocks the themes. [S]
 - RF-30 Auto hook: after an AI write to a watched path, runs `bf build` on that file silently. The hook prints nothing. Issues go to `beautifact/build.log`, never back to the AI. This phase hooks Claude Code (`PostToolUse` on `Write|Edit|MultiEdit`) and Cursor (`postToolUse` on `Write|StrReplace|Edit`, and `afterFileEdit`). [M]
 - RF-31 `bf watch` file watcher as an agent-agnostic fallback; it also catches shell writes such as `openspec archive`. [S]
@@ -151,10 +155,12 @@ AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML c
 - RF-63 `bf serve` serves the files of `beautifact/` over HTTP on `127.0.0.1` until it is stopped, because a browser does not load local module scripts into a page opened from disk. The default port is `9562`, and `--port <n>` sets another from 1 to 65535. On start it prints one line with the URL it serves. It answers `GET` and `HEAD`. Any other method gets status 405. It serves a file only when the `Host` header names `127.0.0.1` or `localhost` with the port it serves. A request with any other `Host`, or with none, gets status 404. On port 80 the port may be left out of `Host`. A path that resolves outside `beautifact/`, or that passes through a symlink, gets status 404, and so does a folder path. Each file is sent with a content type that matches its extension, including `text/javascript` for `.js` and `.mjs`. The server writes no file, builds no page, and opens no browser. When the port is taken or `--port` is not a valid port, it prints one line to the error stream and exits with code 1. [M]
 
 ### 🧙 Wizard
-- RF-32 `bf init` detects frameworks by folder (`openspec/`, `.specify/`), asks to confirm the framework (or none) and the mode, then writes the config, the default theme, `beautifact/package.json`, both skills, the always-on line, the hooks, and the read guard. A theme file or a `package.json` that already exists is kept unchanged. [M]
+- RF-32 `bf init` detects frameworks by folder (`openspec/`, `.specify/`), asks to confirm the framework (or none), the mode, and the agents, then writes the config, the default theme, `beautifact/package.json`, and each chosen agent's skills, always-on line, hooks, and read guard. A theme file or a `package.json` that already exists is kept unchanged. [M]
 - RF-33 Two modes: Auto (watched artifacts rebuild on every write) and Manual (pages build only on request; stale pages flagged). [M]
 - RF-34 When a framework is found, the wizard states that bf never changes its files, so its commands and validation keep working. [M]
-- RF-35 `--framework`, `--mode` and `--yes` for non-interactive use; re-running re-syncs the skills and the legend with the theme. [S]
+- RF-35 `--framework`, `--mode`, `--agents` and `--yes` for non-interactive use; re-running re-syncs the skills and the legend with the theme. [S]
+- RF-64 `bf init` installs only for the chosen agents: `claude`, `cursor`, `codex`, `gemini`, `copilot`, `opencode`, `antigravity`. With no saved choice it asks which agent you use, suggesting the one it finds in the project, and then which others you want. It saves the choice as `agents` in `beautifact/config.json`, changes only that value in an existing config, and does not ask again. `--agents <names>` sets the list without the agent questions. An unknown name writes nothing, prints one line that names it, and exits with code 1. With `--yes`, no `--agents`, and no saved choice, it installs for Claude Code and Cursor. A saved `agents` value that is not a list of agent names prints one `E-config` line, and nothing is written. In an existing config, a `--framework` or `--mode` that differs changes nothing, and one `kept:` line says so. When `--agents` is also passed, that line names only the ignored flags. [M]
+- RF-65 When an agent is dropped, `bf init` deletes the skill files it generated that no chosen agent reads, and prints each as `deleted: <path>`. It deletes no other file, and leaves a skill that is a symlink, has a second hard link, or is larger than 5 MB, with one warning line. It leaves the settings and instruction files of a dropped agent unchanged, and prints which of them still hold what it added. When the new choice cannot be saved to the config, it deletes nothing and prints none of those lines. The paths `beautifact/SKILL.md` and `beautifact-themes/SKILL.md` in a skills folder belong to beautifact whatever they hold, so hand edits there are lost on a re-run or a drop. [M]
 
 ## 5. Non-functional requirements
 
@@ -234,6 +240,7 @@ WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
   "mode": "auto",
   "watch": ["openspec/changes/*/{proposal,design,tasks}.md",
             "openspec/changes/*/specs/**/spec.md"],
+  "agents": ["claude", "cursor"],
   "theme": "default"
 }
 ```
@@ -248,7 +255,7 @@ beautifact/themes/default/
 ```
 
 ### 💻 CLI (names are proposals)
-- `bf init`: wizard; `bf build <file…>` or `--all`; `bf watch`; `bf watch add <glob>`; `bf status`; `bf serve [--port <n>]`.
+- `bf init [--framework openspec|speckit|none] [--mode auto|manual] [--agents <names>] [--yes]`: wizard; `bf build <file…>` or `--all`; `bf watch`; `bf watch add <glob>`; `bf status`; `bf serve [--port <n>]`.
 - `bf identify <file…>`: gives every typed block with no ID a free random ID. Prints `wrote: file ID` per change.
 - `bf legend` and `bf index`: AI context. `bf diff <file> --from <version>`, where the version must look like `v0001`; `bf export --feature <file>` writes `beautifact/features/<source path without .md, folders joined by a dash>.feature`.
 - `bf hook`: called by the agent hook; reads the tool call from stdin, exits 0 always.
@@ -420,6 +427,13 @@ UI items are in [UI-BACKLOG.md](UI-BACKLOG.md). Other deferred items are in [BAC
   GIVEN two files, the second a symlink to a folder · WHEN `bf identify` runs on both · THEN the first file's new IDs are in its hints and in `ids.json`, one warning line is printed, and the command exits with code 0
 - [ ] CA-56 · Live SVG bounds (RF-09)
   GIVEN a `diagram` block that holds `<svg-chart onclick="go()"></svg-chart>`, or one that holds the line `<svg onclick="go()">` with no `</svg>` line before the next hinted block · WHEN it is built · THEN the page shows that source as text and has no live `svg-chart` or `svg` element from it · AND for the unclosed SVG, the next hinted block renders as its own block
+
+- [ ] CA-57 · Only the chosen agent is installed (RF-64)
+  GIVEN a fresh project · WHEN `bf init --agents codex --yes` runs · THEN the skills are under `.agents/skills/` · AND nothing is written under `.claude/` or `.cursor/`
+- [ ] CA-58 · The agent choice is remembered (RF-64)
+  GIVEN `bf init --agents claude,codex` has run · WHEN `bf init` runs again with no flag · THEN it asks no agent question and updates both
+- [ ] CA-59 · A dropped agent loses its skills (RF-65)
+  GIVEN `claude` and `cursor` are saved · WHEN `bf init --agents claude` runs · THEN the skills under `.cursor/skills/` are deleted and named · AND `.cursor/hooks.json` is unchanged
 
 ## 11. Open questions
 

@@ -1,11 +1,12 @@
-// `bf init`: finds the framework, settles the choices, and writes the config and the install files.
+// `bf init`: finds the framework and the agents, settles the choices, and writes the config and the install files.
 import { lstat, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { CONFIG_PATH, configText, createConfig, readCheckedConfig } from './config.js';
+import { DEFAULT_AGENTS, isAgent, isAgentList, parseAgents, suggestedAgent } from './agents.js';
+import { CONFIG_PATH, createConfig, readCheckedConfig } from './config.js';
 import { linkedPart } from './files.js';
-import { agentFiles, applyChange, themeFiles, type InstallFile } from './install-files.js';
+import { agentFiles, applyChange, configFile, dropAgents, themeFiles, type InstallFile } from './install-files.js';
 import { openTheme } from './theme.js';
-import type { CommandOutput, Config, Framework, InitOptions, Mode } from './types.js';
+import type { Agent, CommandOutput, Config, Framework, InitOptions, Mode } from './types.js';
 
 /** The frameworks init looks for, in the order it proposes them. */
 const FRAMEWORKS: { id: Framework; folder: string; name: string }[] = [
@@ -15,7 +16,11 @@ const FRAMEWORKS: { id: Framework; folder: string; name: string }[] = [
 
 const DEFAULT_MODE: Mode = 'auto';
 const MODE_QUESTION = `Mode, auto or manual? [${DEFAULT_MODE}] `;
+const agentQuestion = (suggested: Agent): string =>
+  `Which agent do you use? claude, cursor, codex, gemini, copilot, opencode, or antigravity [${suggested}] `;
+const OTHERS_QUESTION = 'Which others do you want? Names separated by commas [none] ';
 const NO_ANSWER_LINE = 'init stopped: no usable answer, so nothing is written';
+const BAD_AGENTS_LINE = `E-config ${JSON.stringify(CONFIG_PATH)} has an agents value that is not a list of agent names, so nothing is done`;
 
 /** The framework the person confirms among those found, or «none»; undefined without a usable answer. */
 async function chooseFramework(options: InitOptions): Promise<Framework | 'none' | undefined> {
@@ -37,41 +42,85 @@ async function chooseMode(options: InitOptions): Promise<Mode | undefined> {
   return answer === 'auto' || answer === 'manual' ? answer : undefined;
 }
 
+/** The agent the person uses, then the others they want; undefined without a usable answer. */
+async function chooseAgents(options: InitOptions): Promise<Agent[] | undefined> {
+  if (options.yes === true) return [...DEFAULT_AGENTS];
+  const suggested = await suggestedAgent(options.root);
+  const answer = (await options.ask?.(agentQuestion(suggested)))?.trim().toLowerCase();
+  const agent = answer === '' ? suggested : answer;
+  if (!isAgent(agent)) return undefined;
+  const others = await options.ask?.(OTHERS_QUESTION);
+  if (others === undefined) return undefined;
+  const parsed = parseAgents(`${agent},${others.toLowerCase()}`);
+  return 'unknown' in parsed ? undefined : parsed.agents;
+}
+
+interface Settled {
+  config: Config;
+  themeName: string;
+  /** True when the project already holds the config. */
+  kept: boolean;
+  /** The agents to install for. */
+  agents: Agent[];
+  /** The agents the config saved before this run, if it saved any. */
+  saved: Agent[] | undefined;
+}
+
 /**
- * The config the install is made from: the one the project holds, which is kept as it is, or a new one from the flags
- * and the answers. A symlinked config counts as absent. A string is the one line that says why nothing is written.
+ * The config the install is made from: the one the project holds, where only `agents` can change, or a new one from the
+ * flags and the answers. A symlinked config counts as absent. A string is the one line that says why nothing is written.
  */
-async function settleConfig(options: InitOptions): Promise<{ config: Config; themeName: string; kept: boolean } | string> {
+async function settleConfig(options: InitOptions): Promise<Settled | string> {
   const linked = (await linkedPart(options.root, CONFIG_PATH)) !== undefined;
   if (!linked && (await lstat(join(options.root, CONFIG_PATH)).catch(() => undefined)) !== undefined) {
     const loaded = await readCheckedConfig(options.root);
-    return 'line' in loaded ? loaded.line : { config: loaded.config, themeName: loaded.themeName, kept: true };
+    if ('line' in loaded) return loaded.line;
+    const saved = loaded.config.agents;
+    if (saved !== undefined && !isAgentList(saved)) return BAD_AGENTS_LINE;
+    const agents = options.agents ?? saved ?? (await chooseAgents(options));
+    if (agents === undefined) return NO_ANSWER_LINE;
+    return { config: loaded.config, themeName: loaded.themeName, kept: true, agents, saved };
   }
   const framework = options.framework ?? (await chooseFramework(options));
   if (framework === undefined) return NO_ANSWER_LINE;
   const mode = options.mode ?? (await chooseMode(options));
   if (mode === undefined) return NO_ANSWER_LINE;
-  return { config: createConfig({ framework, mode }), themeName: 'default', kept: false };
+  const agents = options.agents ?? (await chooseAgents(options));
+  if (agents === undefined) return NO_ANSWER_LINE;
+  return { config: createConfig({ framework, mode }), themeName: 'default', kept: false, agents, saved: undefined };
 }
 
-/** `bf init`: writes the config, the default theme, the skills, the always-on line, and the hooks. Running it again re-syncs the skills. */
+/**
+ * `bf init`: writes the config, the default theme, and each chosen agent's skills, always-on line, and hooks. Running it
+ * again re-syncs the skills, and removes those of an agent that is no longer chosen.
+ */
 export async function init(options: InitOptions): Promise<CommandOutput> {
   const settled = await settleConfig(options);
   if (typeof settled === 'string') return { lines: [settled] };
-  const { config, themeName, kept } = settled;
+  const { config, themeName, kept, agents, saved } = settled;
   const lines: string[] = [];
   const framework = FRAMEWORKS.find(({ id }) => id === config.framework);
   if (framework !== undefined) lines.push(`beautifact never changes ${framework.name} files, so its commands and validation keep working.`);
-  const differs =
-    (options.framework !== undefined && options.framework !== (config.framework ?? 'none')) ||
-    (options.mode !== undefined && options.mode !== config.mode);
-  if (kept && differs) lines.push(`kept: ${CONFIG_PATH} already holds its own choices, so the flags change nothing`);
+  const ignored: string[] = [];
+  if (options.framework !== undefined && options.framework !== (config.framework ?? 'none')) ignored.push('--framework');
+  if (options.mode !== undefined && options.mode !== config.mode) ignored.push('--mode');
+  if (kept && ignored.length > 0) {
+    // `--agents` does change a kept config, so with it the line names only the flags that are ignored.
+    const which =
+      options.agents === undefined ? 'the flags change' : `${ignored.join(' and ')} ${ignored.length === 1 ? 'changes' : 'change'}`;
+    lines.push(`kept: ${CONFIG_PATH} already holds its own choices, so ${which} nothing`);
+  }
 
   const apply = async (files: InstallFile[]): Promise<void> => {
     for (const file of files) lines.push(...(await applyChange(options.root, file)));
   };
-  await apply([{ path: CONFIG_PATH, change: (old) => old ?? Buffer.from(configText(config)) }, ...themeFiles()]);
+  const configLines = await applyChange(options.root, configFile(config, agents, saved));
+  lines.push(...configLines);
+  // Any other line says the config was refused or could not be written, so it still lists the saved agents.
+  const stored = configLines.every((line) => line === `wrote: ${CONFIG_PATH}`);
+  await apply(themeFiles());
   // The legend is read after the theme files are written, so a first run lists the shipped types.
-  await apply(agentFiles(await openTheme(options.root, themeName)));
+  await apply(agentFiles(await openTheme(options.root, themeName), agents));
+  if (stored) lines.push(...(await dropAgents(options.root, saved ?? [], agents)));
   return { lines };
 }

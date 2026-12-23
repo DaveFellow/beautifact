@@ -4,6 +4,9 @@ export type Framework = 'openspec' | 'speckit';
 
 export type Mode = 'auto' | 'manual';
 
+/** A coding agent `bf init` can install for. */
+export type Agent = 'claude' | 'cursor' | 'codex' | 'gemini' | 'copilot' | 'opencode' | 'antigravity';
+
 /** The shape of `beautifact/config.json`. */
 export interface Config {
   framework?: Framework;
@@ -14,6 +17,8 @@ export interface Config {
   /** Read by `planAssets`, which checks the shape. */
   assets?: unknown;
   trustedSources?: unknown;
+  /** The saved agent choice. `bf init` checks the shape. */
+  agents?: unknown;
 }
 
 /** Every path is relative to `root`, the project folder that holds `beautifact/`. */
@@ -120,6 +125,8 @@ export interface InitOptions {
   framework?: Framework | 'none';
   /** The mode of a new config. */
   mode?: Mode;
+  /** The agents to install for. Without it, init uses the saved choice, or asks. */
+  agents?: Agent[];
   /** Asks nothing: a choice with no flag takes its default. */
   yes?: boolean;
   /** Shows a question and resolves to the answer, or to undefined when there is none. */

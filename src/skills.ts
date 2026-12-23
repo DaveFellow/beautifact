@@ -53,6 +53,9 @@ export const MAIN_SKILL: readonly string[] = [
   'If you write an approval file that no watch pattern matches, run bf watch add <glob>.',
 ];
 
+/** Added to the main skill of an agent that has no automatic rebuild. */
+export const BUILD_LINE = 'After you write a watched file, run bf build <file>.';
+
 /** The themes skill: what an agent needs to create or edit a theme file. */
 export const THEMES_SKILL: readonly string[] = [
   '---',

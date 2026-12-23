@@ -1,4 +1,5 @@
 // The `bf` command.
+import { AGENTS, parseAgents } from './agents.js';
 import { build, diff, exportFeature, identify, index, init, legend, startWatcher, status, watchAdd } from './index.js';
 import type { CommandOutput, InitOptions } from './types.js';
 import { loadConfig } from './config.js';
@@ -19,11 +20,13 @@ export interface CliIo {
 }
 
 const USAGE =
-  'usage: bf init [--framework openspec|speckit|none] [--mode auto|manual] [--yes] | build [--all | <file…>] | identify <file…> | legend | index | status | diff <file> [--from <version>] | export --feature <file> | watch add <glob> | watch | serve [--port <n>] | hook';
+  'usage: bf init [--framework openspec|speckit|none] [--mode auto|manual] [--agents <names>] [--yes] | build [--all | <file…>] | identify <file…> | legend | index | status | diff <file> [--from <version>] | export --feature <file> | watch add <glob> | watch | serve [--port <n>] | hook';
 
-/** The flags of `bf init`, or undefined for a word or a value it does not know. */
-function initFlags(args: readonly string[]): Pick<InitOptions, 'framework' | 'mode' | 'yes'> | undefined {
-  const flags: Pick<InitOptions, 'framework' | 'mode' | 'yes'> = {};
+type InitFlags = Pick<InitOptions, 'framework' | 'mode' | 'agents' | 'yes'>;
+
+/** The flags of `bf init`, the name `--agents` does not know, or undefined for a word or a value it does not know. */
+function initFlags(args: readonly string[]): InitFlags | { unknownAgent: string } | undefined {
+  const flags: InitFlags = {};
   for (let at = 0; at < args.length; at += 1) {
     const flag = args[at];
     if (flag === '--yes') {
@@ -34,7 +37,12 @@ function initFlags(args: readonly string[]): Pick<InitOptions, 'framework' | 'mo
     const value = args[at];
     if (flag === '--framework' && (value === 'openspec' || value === 'speckit' || value === 'none')) flags.framework = value;
     else if (flag === '--mode' && (value === 'auto' || value === 'manual')) flags.mode = value;
-    else return undefined;
+    else if (flag === '--agents' && value !== undefined && !value.startsWith('--')) {
+      const parsed = parseAgents(value);
+      if ('unknown' in parsed) return { unknownAgent: parsed.unknown };
+      if (parsed.agents.length === 0) return undefined;
+      flags.agents = parsed.agents;
+    } else return undefined;
   }
   return flags;
 }
@@ -80,6 +88,10 @@ export async function main(argv: readonly string[], io: CliIo): Promise<number> 
     if (command === 'init') {
       const flags = initFlags(args);
       if (flags === undefined) throw new Error(USAGE);
+      if ('unknownAgent' in flags) {
+        err(`E-agents ${JSON.stringify(flags.unknownAgent)} is not an agent, so nothing is written; use ${AGENTS.join(', ')}`);
+        return 1;
+      }
       (await init({ root, ...flags, ask: io.ask ?? pipedAnswers(io.stdin, out) })).lines.forEach(out);
       return 0;
     }

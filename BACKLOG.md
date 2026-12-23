@@ -197,6 +197,7 @@ A `route` property in `beautifact/config.json` makes the browser's address bar p
 
 - INS-3.1 Write init targets so that a file swapped after the check cannot redirect the write.
   - INS-3.1.1 Since change `004-themes`, a missing target is created only if it still does not exist. On Windows that may still follow a dangling symlink, and a parent folder swapped for a link is followed on any system. Narrow the comment in `src/install-files.ts` too.
+  - INS-3.1.2 Since change `006-skill-modules`, `bf init` also deletes the skills of a dropped agent. A parent folder swapped for a link after the check could redirect the delete to a `beautifact*/SKILL.md` outside the project.
 - INS-3.2 Parse an edited settings file again before writing it.
 
 ### INS-4 Piped answers
@@ -235,6 +236,10 @@ A command and an agent wizard that install a theme. Installing a theme means tak
 - INS-10.1 The wizard asks for the theme name. With no name given, it uses the library's own name. When that folder already exists, it adds an incremental number, such as `webawesome-2`.
 - INS-10.2 It writes a `default.html` and the variations for each block type, with descriptions that tell the agent where each one works best.
 - INS-10.3 It may build on [INS-9](#ins-9-install-helper-for-design-systems) to add the library's files to `assets` and its origins to `trustedSources`.
+
+### INS-11 Skills from before the agent choice
+
+- INS-11.1 A project installed before change `006-skill-modules` has no saved `agents`. There, `bf init --agents codex` leaves the old skills under `.claude/skills/` and `.cursor/skills/` in place and says nothing about them.
 
 ## Assets
 

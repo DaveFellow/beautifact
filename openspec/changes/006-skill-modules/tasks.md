@@ -2,14 +2,14 @@
 
 ## 1. Slice 1 · Agent choice
 
-- **Status:** in progress
+- **Status:** accepted
 - **Delivers:** `wizard` › «Detect framework», «Agent choice»
 - **Depends on:** nothing
 - **Rewrites in red:** tests that script the answers to init's questions (`tests/wizard/piped-init-answers.test.ts`, `tests/wizard/prompted-init-answers.test.ts`, `tests/e2e/bf-init.test.ts`, and the typed answers only in `tests/wizard/framework-detection.test.ts`).
 
-- [ ] 1.1 Ask for the agents, save them, accept `--agents`, and write each agent's files.
-- [ ] 1.2 Remove a dropped agent's generated skills.
-- [ ] 1.3 Update `specs.md` to match.
+- [x] 1.1 Ask for the agents, save them, accept `--agents`, and write each agent's files.
+- [x] 1.2 Remove a dropped agent's generated skills.
+- [x] 1.3 Update `specs.md` to match.
 
 ## 2. Slice 2 · Skill modules
 

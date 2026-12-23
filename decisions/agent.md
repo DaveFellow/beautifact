@@ -39,3 +39,4 @@ Choices the AI made without asking. To change one, name its id.
 - D31 «Cursor read guard»: `beautifact/*` and `!beautifact/themes/` in `.cursorignore` — an ignored parent folder cannot be opened again with `!`, so the first line ignores its entries. Change it in the ignore lines constant in `src/`. (change 004, slice 7)
 - D32 «Old always-on line»: an earlier `Never read beautifact/.` line stays in CLAUDE.md and AGENTS.md beside the new line, with no warning. Change it in agentFiles in src/install-files.ts. (change 004, slice 7)
   - Other options: warn like the old read guard.
+- D33 «Build line»: `After you write a watched file, run bf build <file>.`, only in the main skill under `.agents/skills/` — same shape as the `bf watch add` line. Change it in src/skills.ts. (change 006, slice 1)

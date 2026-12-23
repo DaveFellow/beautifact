@@ -9,7 +9,7 @@ import { citedByTasks, practiceLine, practiceMisses } from './practice.js';
 import { failingBlocks, type FailingBlock } from './prompt.js';
 import { readCheckedConfig } from './config.js';
 import { renderPage, type PageInput } from './render.js';
-import { openTheme, type ActiveTheme } from './theme.js';
+import { openTheme, themeEvents, type ActiveTheme } from './theme.js';
 import { cloneRegistry, loadRegistry, randomId, saveRegistry, type Registry } from './registry.js';
 import { scanWatched } from './scan.js';
 import { cleanLine, errorMessage, sha256 } from './text.js';
@@ -57,6 +57,7 @@ async function buildFile(
     ...misses.map(practiceLine),
   ];
 
+  const events = theme === undefined ? undefined : themeEvents(theme);
   const pageFor = (pagePath: string): string => {
     const input: PageInput = {
       source: file,
@@ -65,6 +66,7 @@ async function buildFile(
       pagePath,
       assets,
     };
+    if (events !== undefined) input.events = events;
     if (theme?.shell !== undefined && theme.name !== undefined) {
       input.shell = theme.shell;
       input.themeName = theme.name;

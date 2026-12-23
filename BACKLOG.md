@@ -286,6 +286,18 @@ A command and an agent wizard that install a theme. Installing a theme means tak
 - THM-7.2 Retained memory stays linear after the Slice 5 cache eviction fix, but a hostile source near the 5 MB cap with over 100,000 closed ranges can slow `bf build` locally because closed ranges nest to any depth without a depth cap.
 - THM-7.3 Collect output parts into one shared array, or add a named closing-hint nesting depth cap (above the 1,000 levels tested) that reports one line when exceeded.
 
+### THM-8 Put the build's head items before an early shell script
+
+- THM-8.1 In a `theme.html` with a `<script>` before its `<head>`, or before `<body>` when it has no `<head>`, that script runs before the event script and the Content-Security-Policy.
+- THM-8.2 Such a script fails if it calls `beautifact.on` straight away. Adding a `<head>` around it fixes the theme.
+- THM-8.3 Move the insert point (`shellInsert` in `src/render.ts`) before the first element that a browser places in the head.
+
+### THM-9 Limit handler names that come from hints
+
+- THM-9.1 With `on:click="{{$action}}"`, the Markdown can choose any handler registered on the page, including one meant for another block.
+- THM-9.2 Only templates that put a placeholder in a handler name are affected, and the Markdown cannot add code.
+- THM-9.3 Consider an allowed-handlers list per template, and advise fixed handler names in the themes skill.
+
 ## Editing
 
 ### EDT-1 Patch by ID

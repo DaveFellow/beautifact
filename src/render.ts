@@ -2,6 +2,7 @@
 import { posix } from 'node:path';
 import { headTags, NO_ASSETS, type AssetPlan } from './assets.js';
 import type { Doc } from './document.js';
+import { eventScriptTag } from './events.js';
 import { gherkinStep } from './document.js';
 import { isSvgBlock, renderInline } from './markdown.js';
 import type { Block, BlockNode, CodeNode, HeadingNode, ListNode, Node } from './model.js';
@@ -28,6 +29,8 @@ export interface PageInput {
   shell?: string;
   /** The theme folder name. `{{theme.path}}` is the path to `beautifact/themes/<themeName>`. */
   themeName?: string;
+  /** The theme's event names. Set on every page of a project that uses the theme engine, which adds the event script. */
+  events?: readonly string[];
 }
 
 const RELATION = { '^': 'depends', '~': 'mentions', '>': 'builds' } as const;
@@ -570,12 +573,18 @@ function pageContent(doc: Doc, page: PageInput, rendered: PageRender): string {
   return `<main data-route="${escapeHtml(page.source)}">\n${renderNodes(doc.nodes, false, rendered)}\n</main>\n<script type="application/json" id="bf-index">${index}</script>\n`;
 }
 
+/** The policy, the event script when the page has one, and the asset tags. */
+function assetHead(page: PageInput): string {
+  const script = page.events === undefined ? undefined : eventScriptTag(page.events);
+  return headTags(page.assets ?? NO_ASSETS, page.pagePath ?? '', script);
+}
+
 /**
- * Head items the build owns. Charset, then the policy and asset tags, then the source metas.
- * The shell's own head items follow these. The event script is added in a later slice.
+ * Head items the build owns. Charset, then the policy, event script, and asset tags, then the source metas.
+ * The shell's own head items follow these.
  */
 function shellHead(page: PageInput): string {
-  const assets = headTags(page.assets ?? NO_ASSETS, page.pagePath ?? '');
+  const assets = assetHead(page);
   const source = `<meta name="bf-source" content="${escapeHtml(page.source)}">\n<meta name="bf-source-hash" content="${page.hash}">\n`;
   return `<meta charset="utf-8">\n${assets}${source}`;
 }
@@ -624,7 +633,7 @@ export function renderPage(doc: Doc, page: PageInput): string {
 <title>${escapeHtml(title)}</title>
 <meta name="bf-source" content="${escapeHtml(page.source)}">
 <meta name="bf-source-hash" content="${page.hash}">
-${headTags(page.assets ?? NO_ASSETS, page.pagePath ?? '')}</head>
+${assetHead(page)}</head>
 <body>
 <main data-route="${escapeHtml(page.source)}">
 ${renderNodes(doc.nodes, false, rendered)}

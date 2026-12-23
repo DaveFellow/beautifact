@@ -67,7 +67,8 @@ Each theme SHALL have a `theme.html` page shell, and every page SHALL be built t
 - The shell SHALL hold `{{page.content}}` exactly once. The build SHALL write the page's blocks there, inside a `main` element with the page's route attribute.
 - `{{page.title}}` SHALL write the artifact's title.
 - `{{root}}` SHALL write the relative path from the page to the tool directory, and `{{theme.path}}` the relative path from the page to the theme folder.
-- The build SHALL put its own head items at the start of the shell's `head`: the charset, the Content-Security-Policy when there is one, the config's assets, and the event script.
+- The build SHALL put its own head items at the start of the shell's `head`: the charset, the Content-Security-Policy when there is one, the event script, and the config's assets.
+  - This order holds against the shell's own scripts only when no shell script comes before the shell's `<head>`, or before `<body>` in a shell with no `<head>`.
 - A theme with no `theme.html`, or with a shell that does not hold `{{page.content}}` exactly once, SHALL print one report line, and its pages SHALL use the built-in shell.
 
 #### Scenario: Shell wraps every page

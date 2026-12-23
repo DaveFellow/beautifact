@@ -242,12 +242,16 @@ export function planAssets(assets: unknown, trustedSources: unknown, where: Wher
   return { plan: { tags, policy }, issues };
 }
 
-/** The policy and asset tags of one page's head, one per line. `pagePath` is the page's path from the project root. */
-export function headTags(plan: AssetPlan, pagePath: string): string {
+/**
+ * The policy and asset tags of one page's head, one per line. `pagePath` is the page's path from the project root.
+ * `first` is a tag that goes after the policy, which then governs it, and before the assets.
+ */
+export function headTags(plan: AssetPlan, pagePath: string, first?: string): string {
   const lines: string[] = [];
   if (plan.policy !== undefined) {
     lines.push(`<meta http-equiv="Content-Security-Policy" content="${escapeHtml(plan.policy)}">`);
   }
+  if (first !== undefined) lines.push(first);
   for (const { tag, attrs, pathAttr, path, relative } of plan.tags) {
     const written = attrs
       .map(([name, value]) => {

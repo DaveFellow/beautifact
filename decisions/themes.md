@@ -96,3 +96,27 @@ Choices the AI made without asking. To change one, name its id.
 - D53 «Self-closing element in a template»: a non-void element such as `<bf-icon name="x"/>` is written as `<bf-icon name="x"></bf-icon>`, and `<br/>` as `<br>` — browsers ignore `/` on a non-void HTML element and would nest what follows inside it. Change it in the element writer in `src/template.ts`. (change 004, slice 4)
 - D54 «List items sent to a slot»: an item whose whole content moves to a slot leaves the list and `items`, a list left with no items is not written, and an item that is empty in the source stays — a moved item would otherwise leave an empty bullet. Change it in the slot and item handling in `src/`. (change 004, slice 4)
 - D55 «Attribute name joined to a condition»: a condition inside a tag that would join its text to a neighboring attribute or tag name is a template error at that line — the attribute name would otherwise depend on the condition. Change it in the tag reader in `src/template.ts`. (change 004, slice 4)
+- D56 «Event script place»: right after the charset and the Content-Security-Policy, before the config's assets — «Theme events» says first in the head, the policy must govern every script, and an asset can then call `beautifact.on`. Change it in `shellHead` in `src/render.ts`. This extends D23. (change 004, slice 6)
+  - Other options: after the assets, as «Page shell» lists the items (a classic asset script could not call `beautifact.on`).
+- D57 «Event script form»: one inline classic script — it works in a page opened from disk, and the policy already allows inline script. Change it in the page writer in `src/`. (change 004, slice 6)
+  - Other options: a shared `.js` file under `beautifact/` (adds a generated file and a relative path per page).
+- D58 «Pages with the event script»: every page of a project that uses the theme engine, history pages and the built-in shell included. Pages of a project with no theme get it at the Slice 7 cutover — design D12 keeps Slices 1 to 6 additive, and locked tests allow only the index script there. Change it in the page writer in `src/`. (change 004, slice 6)
+  - Other options: all pages now (breaks those locked tests one slice early).
+- D59 «Listener phase»: capture, on the document — `focus` and other events that do not bubble reach the handler too. Change it in the event script in `src/`. (change 004, slice 6)
+  - Other options: bubble phase (`on:focus` would never run).
+- D60 «Letter case of event names»: the listener uses the event name as the template writes it, such as `bfOpen` — event names are case-sensitive, but a browser lowercases attribute names. Change it in the event script in `src/`. (change 004, slice 6)
+  - Other options: lowercase every name (`on:bfOpen` would never run).
+- D61 «Bad `on:` attribute»: an event or handler name that does not match the pattern, or a missing value, is a template error — it matches how other bad template syntax is reported. Change it in the template parser in `src/template.ts`. (change 004, slice 6)
+  - Other options: write the attribute as it is (hides the mistake).
+- D62 «Placeholder in a handler name»: allowed, written escaped, and a value that is not a registered name gives the console warning — design.md Security excludes `on:<event>` from the ban on placeholders. Change it in the template parser in `src/template.ts`. (change 004, slice 6)
+  - Other options: a template error (contradicts that line).
+- D63 «`on:` in `theme.html`»: not rewritten, because the specs give the attribute to templates and call `theme.html` the page shell. Change it in the shell renderer in `src/render.ts`. (change 004, slice 6)
+  - Other options: rewrite it there too (useful for a page-wide button, but not in the requirement).
+- D64 «Unknown handler warning»: `console.warn` with `beautifact: no handler named "missing"`, once per event — it names the tool and the handler. Change it in the event script in `src/`. (change 004, slice 6)
+  - Other options: warn once per name (hides later clicks).
+- D65 «Bad `on:` report wording»: `bad event name in <attr>`, `bad handler name in <attr>`, `<attr> needs a handler` — short, like the other template errors. Change it in `checkHandler` and `readAttribute` in `src/template.ts`. (change 004, slice 6)
+  - Other options: one shared message (does not say which part is wrong).
+- D66 «Letter case of the `on:` prefix»: `ON:click` counts as `on:click` — HTML attribute names ignore letter case. Change it in `EVENT_ATTR` in `src/template.ts`. (change 004, slice 6)
+  - Other options: only lowercase `on:` (other spellings would reach the page unchanged and never run).
+- D67 «Quoting of an `on:` value»: single-quoted and unquoted handler names are accepted like double-quoted ones, and the name pattern applies to all three — HTML allows all three forms, and other unquoted static values are already allowed in templates. Change it in `writtenValue` in `src/template.ts`. (change 004, slice 6)
+  - Other options: template error for unquoted values (stricter than other attributes).

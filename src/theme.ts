@@ -58,6 +58,12 @@ function withCompiled(variant: string, compiled: Compiled | undefined): Variatio
   return choice;
 }
 
+/** Every event name the theme's templates attach, sorted so the same theme gives the same page bytes. */
+export function themeEvents(theme: ActiveTheme): string[] {
+  const variations = [...theme.types.values()].flatMap((type) => [...type.variations.values()]);
+  return [...new Set(variations.flatMap((variation) => [...(variation.compiled?.events ?? [])]))].sort();
+}
+
 /** The variation a hint uses: the named file, one edit away, or `default`. */
 export function chooseVariation(theme: ActiveTheme, typeName: string, requested: string | undefined): VariationChoice {
   if (theme.missing) return { variant: 'default' };

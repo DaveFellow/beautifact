@@ -64,6 +64,10 @@ How a test runs the emitted script, with no new dependency:
   - Input: Button with `on:click="missing"`, and theme file `assets/theme.js` holding invalid JavaScript, linked from the shell. No script registers `missing`.
   - Expect: Build exits 0 with no report line about `missing` or `theme.js`. The bytes of `theme.js` are unchanged.
 
+- T2.5 [logic] «Handler runs once per click»
+  - Input: Three variations, each with one hint: `<button on:click='copyLink'>`, `<button on:click=copyLink class="card">`, and `<button on:click=do_it>` on line 2. `default.html` is `<section>{{body}}</section>`. Click each button.
+  - Expect: One `E-` line, naming the third file and line 2, and that block uses `default.html`. The other two have `data-on-click="copyLink"`, the second keeps `class="card"`, and each click runs `copyLink` once with its own button. No `on:click` attribute and no console call.
+
 ## Event script on the page
 
 - T3.1 [logic] «Handler runs once per click»

@@ -117,6 +117,8 @@ export interface Compiled {
   used: ReadonlySet<string>;
   /** Slot names the template writes with `{{slot.name}}`. A condition alone does not count. */
   slots: ReadonlySet<string>;
+  /** Event names the template attaches with `on:<event>`, written as the template writes them. */
+  events: ReadonlySet<string>;
 }
 
 /** Rendered slot content a template can write. */
@@ -158,6 +160,11 @@ const HTML_SPACE = /[ \t\n\f\r]/;
 const TAG_NAME = /^<([A-Za-z][A-Za-z0-9-]*)/;
 const ATTR_NAME = /^[A-Za-z_:][A-Za-z0-9_.:-]*/;
 const DOCTYPE = /^<!doctype\b/i;
+const EVENT_ATTR = /^on:/i;
+/** An event name, and a handler name. */
+const EVENT_NAME = /^[A-Za-z][A-Za-z0-9-]*$/;
+/** A `{{` that is not written as `\{{`. */
+const PLACEHOLDER = /(?<!\\)\{\{/;
 
 interface IfFrame {
   test: Cond;
@@ -193,6 +200,7 @@ interface State {
   notes: TemplateNote[];
   error?: { line: number; message: string };
   wroteBuildAttr: boolean;
+  events: Set<string>;
 }
 
 function note(file: string, line: number, message: string): TemplateNote {
@@ -608,6 +616,24 @@ function readQuotedValue(state: State, attribute: string): void {
   }
 }
 
+/** The handler as written at `state.i`, without its quotes. Undefined when a quoted value never closes. */
+function writtenValue(state: State): string | undefined {
+  const quote = state.source.charAt(state.i);
+  if (quote !== '"' && quote !== "'") return /^[^ \t\n\f\r>]*/.exec(state.source.slice(state.i))?.[0];
+  const end = state.source.indexOf(quote, state.i + 1);
+  return end < 0 ? undefined : state.source.slice(state.i + 1, end);
+}
+
+/**
+ * Checks the `on:<event>="<handler>"` attribute whose value starts at `state.i`.
+ * A value with a placeholder is only known at render time, so the page script reports an unknown handler.
+ */
+function checkHandler(state: State, name: string, line: number): void {
+  const value = writtenValue(state);
+  if (value === undefined || PLACEHOLDER.test(value) || EVENT_NAME.test(value)) return;
+  stopTag(state, line, `bad handler name in ${name}`);
+}
+
 /** Reads one complete attribute. Returns whether the next item needs HTML whitespace. */
 function readAttribute(state: State): boolean {
   const name = ATTR_NAME.exec(state.source.slice(state.i))?.[0];
@@ -615,14 +641,28 @@ function readAttribute(state: State): boolean {
     stopTag(state, state.line, 'bad character in a tag');
     return true;
   }
-  appendTag(state, name);
+  const line = state.line;
+  const event = EVENT_ATTR.test(name) ? name.replace(EVENT_ATTR, '') : undefined;
+  if (event !== undefined && !EVENT_NAME.test(event)) {
+    stopTag(state, line, `bad event name in ${name}`);
+    return true;
+  }
+  appendTag(state, event === undefined ? name : `data-on-${event}`);
   take(state, name.length);
   if (state.els.length === 0 && BUILD_ATTRS.has(name.toLowerCase())) state.wroteBuildAttr = true;
   const skippedAfterName = skipTagSpace(state);
-  if (state.source.charAt(state.i) !== '=') return !skippedAfterName;
+  if (state.source.charAt(state.i) !== '=') {
+    if (event !== undefined) stopTag(state, line, `${name} needs a handler`);
+    return !skippedAfterName;
+  }
   appendTag(state, '=');
   take(state, 1);
   skipTagSpace(state);
+  if (event !== undefined) {
+    state.events.add(event);
+    checkHandler(state, name, line);
+    if (state.error !== undefined) return true;
+  }
   if (state.i >= state.source.length) {
     stopTag(state, state.line, 'missing attribute value');
     return true;
@@ -868,6 +908,7 @@ export function parseTemplate(source: string, file: string): { compiled?: Compil
     eachs: [],
     notes: [],
     wroteBuildAttr: false,
+    events: new Set(),
   };
   readMeta(state);
   while (state.i < state.source.length && state.error === undefined) {
@@ -913,7 +954,7 @@ export function parseTemplate(source: string, file: string): { compiled?: Compil
   const written = new Set<string>();
   const slots = new Set<string>();
   collect([root], used, written, slots);
-  return { compiled: { root, written, used, slots }, notes: state.notes };
+  return { compiled: { root, written, used, slots, events: state.events }, notes: state.notes };
 }
 
 function truthy(cond: Cond, scope: Scope): boolean {

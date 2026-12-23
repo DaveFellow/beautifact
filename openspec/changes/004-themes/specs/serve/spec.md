@@ -8,6 +8,7 @@ The serve command SHALL serve the files of the tool directory over HTTP on `127.
 - On start it SHALL print one line with the URL it serves.
 - It SHALL answer `GET` and `HEAD` requests. Any other method SHALL get status 405.
 - A path that resolves outside the tool directory, or that passes through a symlink, SHALL get status 404. A folder path SHALL get status 404.
+- It SHALL serve a file only when the `Host` header names `127.0.0.1` or `localhost` with the port it serves. A request with any other `Host` header, or with none, SHALL get status 404.
 - It SHALL send each file with a content type that matches its extension, including `text/javascript` for `.js` and `.mjs`.
 - It SHALL NOT write any file, build any page, or open a browser.
 - When the port is taken, or `--port` is not a valid port, it SHALL print one line to the error stream and exit with code 1.
@@ -23,6 +24,10 @@ The serve command SHALL serve the files of the tool directory over HTTP on `127.
 #### Scenario: Path outside the tool directory
 - **WHEN** the browser requests `/../package.json`, or a path through a symlink in the tool directory
 - **THEN** the response has status 404 and no file outside the tool directory is read
+
+#### Scenario: Foreign host is refused
+- **WHEN** a client requests `/docs/a.html` with the header `Host: evil.example:9562`
+- **THEN** the response has status 404 and does not hold the page, and the same request with `Host: localhost:9562` gets status 200
 
 #### Scenario: Other methods are refused
 - **WHEN** a client sends `POST /docs/a.html`

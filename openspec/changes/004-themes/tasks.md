@@ -84,7 +84,7 @@
 
 ## 8. Slice 8 · Local server
 
-- **Status:** pending
+- **Status:** in progress
 - **Delivers:** `serve` › «Local server»; `parser` › «Offline build», «Command line»
 - **Depends on:** nothing
 

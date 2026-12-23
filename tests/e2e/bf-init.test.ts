@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { agentQuestion, OTHERS_QUESTION } from '../support/agents.js';
 import { OPENSPEC_WATCH } from '../support/project.js';
 import { FRESH_INSTALL, LISTED_FILES, makeRoot, MODE_QUESTION, OPENSPEC_QUESTION, readJson } from '../support/install.js';
 import { buildBfCommand, type BuiltCommand, type CommandRun } from './support/bf-command.js';
@@ -45,15 +46,19 @@ describe('bf init, built', () => {
   });
 
   it('001-S04-T3.1 «Framework folder is proposed»', () => {
-    // Test 001-S04-T3.1 «Framework folder is proposed»: the output holds `Use OpenSpec? [Y/n] ` and then `Mode, auto or manual? [auto] `; `beautifact/config.json` has `framework` `"openspec"`, `mode` `"auto"`, and `watch` equal to the OpenSpec watch list; the command exits with code 0
+    // Test 001-S04-T3.1 «Framework folder is proposed»: the output holds `Use OpenSpec? [Y/n] ` and then `Mode, auto or manual? [auto] `, followed by the two agent questions; `beautifact/config.json` has `framework` `"openspec"`, `mode` `"auto"`, and `watch` equal to the OpenSpec watch list; the command exits with code 0
     const { root } = makeRoot();
 
-    const run = runBfWithInput(command, root.root, ['init'], '\n\n');
+    const run = runBfWithInput(command, root.root, ['init'], '\n\n\n\n');
 
     const output = `${run.stdout}${run.stderr}`;
     const framework = output.indexOf(OPENSPEC_QUESTION);
     expect(framework, `output holds «${OPENSPEC_QUESTION}»`).toBeGreaterThanOrEqual(0);
-    expect(output.indexOf(MODE_QUESTION, framework + 1), `«${MODE_QUESTION}» follows it`).toBeGreaterThan(framework);
+    const mode = output.indexOf(MODE_QUESTION, framework + 1);
+    expect(mode, `«${MODE_QUESTION}» follows it`).toBeGreaterThan(framework);
+    const agent = output.indexOf(agentQuestion('claude'), mode + 1);
+    expect(agent, `«${agentQuestion('claude')}» follows it`).toBeGreaterThan(mode);
+    expect(output.indexOf(OTHERS_QUESTION, agent + 1), `«${OTHERS_QUESTION}» follows it`).toBeGreaterThan(agent);
     expect(readJson(root, 'beautifact/config.json'), 'beautifact/config.json').toMatchObject({
       framework: 'openspec',
       mode: 'auto',

@@ -22,8 +22,8 @@ describe('Piped init answers', () => {
     const declined = makeRoot().root;
     const accepted = makeRoot().root;
 
-    const no = await runBfIn(declined, ['init'], 'n\nmanual\n');
-    const yes = await runBfIn(accepted, ['init'], 'y\nmanual\n');
+    const no = await runBfIn(declined, ['init'], 'n\nmanual\nclaude\ncursor\n');
+    const yes = await runBfIn(accepted, ['init'], 'y\nmanual\nclaude\ncursor\n');
 
     const noConfig = readJson(declined, CONFIG);
     expect(noConfig, `(a) ${CONFIG}`).toMatchObject({ mode: 'manual' });

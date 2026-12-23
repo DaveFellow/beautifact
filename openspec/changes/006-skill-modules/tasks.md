@@ -33,9 +33,10 @@
 
 ## 3. Slice 3 · Read blocks
 
-- **Status:** pending
+- **Status:** in progress
 - **Delivers:** `wizard` › «Read blocks»
 - **Depends on:** Slice 1
+- **Rewrites in red:** the `kept:` lines of 006-S01-T4.11 in `tests/wizard/agent-choice-gaps.test.ts`, which now also name `.geminiignore` for `gemini`.
 
 - [ ] 3.1 Add the blocks for Gemini CLI, OpenCode, and Antigravity, and the hint line for Codex and Copilot.
 - [ ] 3.2 Add `bf guard`.

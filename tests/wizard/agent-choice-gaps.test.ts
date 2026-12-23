@@ -123,7 +123,7 @@ describe('Agent choice, pinned after mutation testing', () => {
   });
 
   it('006-S01-T4.11 «A dropped agent loses its skills»', async () => {
-    // Test 006-S01-T4.11 «A dropped agent loses its skills»: A, first run: `CLAUDE.md` for claude, `.claude/settings.json` for claude, `GEMINI.md` for gemini, `.cursor/hooks.json` for cursor, and nothing else. A, second run: only `AGENTS.md` for codex. B: only `CLAUDE.md` for claude. Every named file keeps its bytes.
+    // Test 006-S01-T4.11 «A dropped agent loses its skills»: A, first run: `CLAUDE.md` for claude, `.claude/settings.json` for claude, `GEMINI.md` for gemini, `.geminiignore` for gemini, `.cursor/hooks.json` for cursor, and nothing else. A, second run: only `AGENTS.md` for codex. B: only `CLAUDE.md` for claude. Every named file keeps its bytes.
     const a = makeRoot().root;
     await installAgents(a, 'claude,cursor,gemini');
     // Claude's settings keep the deny rules and lose the whole `hooks` key.
@@ -141,6 +141,7 @@ describe('Agent choice, pinned after mutation testing', () => {
         ['CLAUDE.md', 'claude'],
         ['.claude/settings.json', 'claude'],
         ['GEMINI.md', 'gemini'],
+        ['.geminiignore', 'gemini'],
         ['.cursor/hooks.json', 'cursor'],
       ],
       'A, first run',

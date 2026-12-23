@@ -128,6 +128,7 @@ export const THEMES_SKILL: readonly string[] = [
   '',
   '## Variations',
   'A new theme needs many variations, not one look per type.',
+  '- When the theme uses a component library, read what it offers first. Match each component to the content it shows best. Reusing one is fine.',
   '- Give each type every variation its content can use, and add types the content needs, such as findings, risks, or command references.',
   '- Each variation does one job better than its siblings, even on the same content. A new color alone is not a job.',
   '- Say the job in the description: use it when this is true, instead of that sibling.',

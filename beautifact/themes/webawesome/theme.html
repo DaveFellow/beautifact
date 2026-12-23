@@ -8,7 +8,7 @@
 (function () {
   var saved = null;
   try { saved = localStorage.getItem('bf-scheme'); } catch (error) { /* storage is blocked */ }
-  var dark = saved === null ? matchMedia('(prefers-color-scheme: dark)').matches : saved === 'dark';
+  var dark = saved !== 'light';
   document.documentElement.classList.add(dark ? 'wa-dark' : 'wa-light');
 })();
 </script>

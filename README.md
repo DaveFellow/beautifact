@@ -16,10 +16,12 @@ An offline parser, the `bf` command, turns them into pages.
 
 - [Install](#install)
 - [Quick start](#quick-start)
+- [Choose which files get pages](#choose-which-files-get-pages)
 - [Writing hints](#writing-hints)
 - [Supported agents](#supported-agents)
 - [Commands](#commands)
 - [Themes](#themes)
+- [Token usage and cost](#token-usage-and-cost)
 - [Safety and limits](#safety-and-limits)
 - [Working on beautifact](#working-on-beautifact)
 
@@ -103,6 +105,23 @@ npx bf serve
 Then visit `http://127.0.0.1:9562/docs/specs/login.html`.
 You can also open the file from disk, but a browser does not load local module scripts that way.
 
+## Choose which files get pages
+
+In auto mode, beautifact builds pages for the files on your watch list.
+
+- With OpenSpec or Spec Kit, `bf init` adds the usual files for you.
+- With your own workflow, add the files you want. Use one pattern per folder, so that new files are picked up too:
+
+```sh
+npx bf watch add "plans/**/*.md"
+npx bf watch add "docs/decisions/*.md"
+```
+
+Add your patterns when you set up the project. A file that no pattern matches is not rebuilt automatically, and nothing warns you.
+
+To stop watching files, remove their pattern from `watch` in `beautifact/config.json`.
+If you delete a Markdown file, its page stays. `bf status` lists it as an `orphan`, and you can delete it.
+
 ## Writing hints
 
 A hint is a comment on its own line. It goes first under a heading, or above any other element.
@@ -175,10 +194,34 @@ The build reads them as text and never runs them.
 To use `webawesome`:
 
 1. Copy `node_modules/beautifact/themes/webawesome/` into your project's `beautifact/themes/`.
-2. Set `"theme": "webawesome"` in `beautifact/config.json`.
+2. Set `"theme": "webawesome"` in `beautifact/config.json`, and add the Web Awesome files to `assets`:
+
+   ```json
+   "assets": [
+     "https://cdn.jsdelivr.net/npm/@awesome.me/webawesome@3.16.0/dist-cdn/styles/webawesome.css",
+     "https://cdn.jsdelivr.net/npm/@awesome.me/webawesome@3.16.0/dist-cdn/webawesome.loader.js"
+   ]
+   ```
+
 3. Run `npx bf init` again, so your agent learns the new types.
 
 The files in [`themes/webawesome/_examples/`](themes/webawesome/_examples/) show its hints in use.
+
+## Token usage and cost
+
+We measured an agent that writes four planning files and then edits them, in three ways.
+This is an estimate for a workday with 2 features and 3 rounds of edits each:
+
+| | Plain Markdown, no pages | With beautifact | Agent codes the HTML too |
+| --- | --- | --- | --- |
+| Cost | $1.13 | $1.34 | $2.28 |
+| Tokens written, without thinking | 39,828 | 39,305 | 87,267 |
+
+- beautifact costs **41% less** than an agent that codes the HTML pages itself.
+- It costs **18% more** than plain Markdown, mostly because the agent reads the guides to the hints.
+
+The numbers come from three runs per way with Claude Sonnet 5.6, on one feature, so treat them as rough.
+See [the full analysis](docs/usage-analysis.md) for every run, the prompts, and the limits.
 
 ## Safety and limits
 
@@ -205,6 +248,7 @@ npm run verify
 | `tests/` | The Vitest tests |
 | `themes/default/` | The theme that `bf init` copies |
 | `themes/webawesome/` | The larger theme that you can copy into a project |
+| [`docs/`](docs/) | The token and cost comparison |
 | [`specs.md`](specs.md) | What the tool does, requirement by requirement |
 | [`decisions/`](decisions/) | Choices made along the way, and why |
 | [`openspec/`](openspec/) | Capability specs and past changes |

@@ -61,7 +61,8 @@ npx --no-install bf init --framework openspec --mode auto --agents claude --yes
 `bf init` adds to files that already exist and keeps what they hold.
 Read its output, and tell the user about every `W-`, `E-`, `kept:`, and `hint:` line.
 
-With `--framework none`, no files are watched yet. Ask which Markdown files to watch, then run one command per pattern:
+With `--framework none`, no files are watched yet. With a framework, only its usual files are.
+Ask the user which other Markdown files their workflow uses. Then add one pattern per folder, because a file that no pattern matches is not rebuilt automatically:
 
 ```sh
 npx --no-install bf watch add "specs/**/*.md"
@@ -85,10 +86,10 @@ New-Item -ItemType Directory -Force beautifact/themes | Out-Null
 Copy-Item -Recurse node_modules/beautifact/themes/webawesome beautifact/themes/
 ```
 
-Select it and refresh the skills. Use the terminal for this, because your read guard blocks `beautifact/config.json`:
+Select it, add the Web Awesome files it needs to `assets`, and refresh the skills. Without those two `assets` lines, pages open with no styling. Use the terminal for this, because your read guard blocks `beautifact/config.json`:
 
 ```sh
-node -e "const fs=require('fs');const f='beautifact/config.json';const c=JSON.parse(fs.readFileSync(f));c.theme='webawesome';fs.writeFileSync(f,JSON.stringify(c,null,2))"
+node -e "const fs=require('fs');const f='beautifact/config.json';const c=JSON.parse(fs.readFileSync(f));const w='https://cdn.jsdelivr.net/npm/@awesome.me/webawesome@3.16.0/dist-cdn/';c.theme='webawesome';c.assets=[...new Set([...(c.assets||[]),w+'styles/webawesome.css',w+'webawesome.loader.js'])];fs.writeFileSync(f,JSON.stringify(c,null,2))"
 npx --no-install bf init --yes
 ```
 

@@ -28,6 +28,7 @@ export const MAIN_SKILL: readonly string[] = [
   'The reader sees the built page, not the Markdown. Plan each part around what the types in the map below can draw.',
   'After you plan the document, open the modules it needs in one go.',
   'Open the module of every type you plan to use more than once.',
+  'A type with no Variations in the map has only its default look and no module, so there is nothing to open for it.',
   '- Read the whole map first. Then pick the variation in the module whose description fits the part, not the default out of habit.',
   '- Shape the Markdown as that description asks: a bold label on each item, [x] marks, #slots, a table, or a fence.',
   '- Let the content choose: numbers to judge are metric, old against new is compare, an open choice is question, a procedure is steps.',

@@ -49,27 +49,11 @@ npm install-scripts approve beautifact
 npm rebuild beautifact
 ```
 
-## 4. Set up the project
-
-Use the user's answers:
-
-```sh
-npx --no-install bf init --framework openspec --mode auto --agents claude --yes
-```
-
-`bf init` adds to files that already exist and keeps what they hold.
-Read its output, and tell the user about every `W-`, `E-`, `kept:`, and `hint:` line.
-
-With `--framework none`, no files are watched yet. With a framework, only its usual files are.
-Ask the user which other Markdown files their workflow uses. Then add one pattern per folder, because a file that no pattern matches is not rebuilt automatically:
-
-```sh
-npx --no-install bf watch add "specs/**/*.md"
-```
-
-## 5. Add the webawesome theme
+## 4. Add the webawesome theme
 
 Skip this step for the `default` theme.
+
+Do this before `bf init`. After it, your read guard blocks `beautifact/config.json`, so you can no longer write that file.
 
 Copy the theme on macOS or Linux:
 
@@ -85,11 +69,34 @@ New-Item -ItemType Directory -Force beautifact/themes | Out-Null
 Copy-Item -Recurse node_modules/beautifact/themes/webawesome beautifact/themes/
 ```
 
-Select it, add the Web Awesome files it needs to `assets`, and refresh the skills. Without those two `assets` lines, pages open with no styling. Use the terminal for this, because your read guard blocks `beautifact/config.json`:
+Then write the config. Put the user's framework (`openspec`, `speckit`, or `none`) and mode (`auto` or `manual`) in it:
 
 ```sh
-node -e "const fs=require('fs');const f='beautifact/config.json';const c=JSON.parse(fs.readFileSync(f));const w='https://cdn.jsdelivr.net/npm/@awesome.me/webawesome@3.16.0/dist-cdn/';c.theme='webawesome';c.assets=[...new Set([...(c.assets||[]),w+'styles/webawesome.css',w+'webawesome.loader.js'])];fs.writeFileSync(f,JSON.stringify(c,null,2))"
-npx --no-install bf init --yes
+node -e "import('./node_modules/beautifact/dist/config.js').then(({createConfig,configText})=>{const fs=require('fs');const f='beautifact/config.json';if(fs.existsSync(f))throw new Error(f+' already exists');const w='https://cdn.jsdelivr.net/npm/@awesome.me/webawesome@3.16.0/dist-cdn/';fs.writeFileSync(f,configText({...createConfig({framework:'none',mode:'auto'}),theme:'webawesome',assets:[w+'styles/webawesome.css',w+'webawesome.loader.js']}))})"
+```
+
+The two `assets` lines load the styling. Without them, pages open with no styling.
+
+If the file already exists, beautifact is already set up. Ask the user to follow [the theme steps in the README](https://github.com/DaveFellow/beautifact#themes), because they edit the config by hand.
+
+## 5. Set up the project
+
+Use the user's answers:
+
+```sh
+npx --no-install bf init --framework openspec --mode auto --agents claude --yes
+```
+
+If you wrote the config in step 4, leave out `--framework` and `--mode`, because `bf init` keeps the ones in it.
+
+`bf init` adds to files that already exist and keeps what they hold.
+Read its output, and tell the user about every `W-`, `E-`, `kept:`, and `hint:` line.
+
+With `--framework none`, no files are watched yet. With a framework, only its usual files are.
+Ask the user which other Markdown files their workflow uses. Then add one pattern per folder, because a file that no pattern matches is not rebuilt automatically:
+
+```sh
+npx --no-install bf watch add "specs/**/*.md"
 ```
 
 ## 6. Finish

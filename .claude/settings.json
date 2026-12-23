@@ -21,6 +21,13 @@
       "Bash(npx vitest run --reporter=junit --outputFile=.claude/tdd/junit.xml)",
       "PowerShell(openspec)",
       "PowerShell(openspec *)"
+    ],
+    "deny": [
+      "Read(./beautifact/*.*)",
+      "Read(./beautifact/docs/**)",
+      "Read(./beautifact/history/**)",
+      "Read(./beautifact/features/**)",
+      "Read(./beautifact/node_modules/**)"
     ]
   },
   "hooks": {
@@ -51,6 +58,15 @@
             "type": "command",
             "command": "python -c \"import os,sys,runpy; os.chdir(os.getenv('CLAUDE_PROJECT_DIR') or '.'); sys.argv=sys.argv[1:]; runpy.run_path(sys.argv[0],run_name='__main__')\" .claude/hooks/open_preview.py",
             "async": true
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "npx --no-install bf hook"
           }
         ]
       }

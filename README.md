@@ -210,15 +210,35 @@ The files in [`themes/webawesome/_examples/`](themes/webawesome/_examples/) show
 ## Token usage and cost
 
 We measured an agent that writes four planning files and then edits them, in three ways.
-This is an estimate for a workday with 2 features and 3 rounds of edits each:
-
-| | Plain Markdown, no pages | With beautifact | Agent codes the HTML too |
-| --- | --- | --- | --- |
-| Cost | $1.13 | $1.34 | $2.28 |
-| Tokens written, without thinking | 39,828 | 39,305 | 87,267 |
 
 - beautifact costs **41% less** than an agent that codes the HTML pages itself.
-- It costs **18% more** than plain Markdown, mostly because the agent reads the guides to the hints.
+- It costs **18% more** than plain Markdown, which gives you no pages. Most of that is the agent reading the guides to the hints.
+
+### A normal workday
+
+This is an estimate from the measured averages, for 2 features with 3 rounds of edits each. It covers the planning files only, not the code.
+
+| | Plain Markdown | With beautifact | Agent codes the HTML too |
+| --- | --- | --- | --- |
+| **Cost** | **$1.13** | **$1.34** | **$2.28** |
+| New tokens read | 141,980 | 186,636 | 297,325 |
+| Cached tokens read | 536,199 | 818,101 | 940,232 |
+| Thinking tokens | 11,450 | 11,657 | 12,481 |
+| Tokens written, without thinking | 39,828 | 39,305 | 87,267 |
+| Agent time | 5.1 min | 5.2 min | 8.9 min |
+
+### What beautifact saves
+
+| | Against hand-coded HTML | Against plain Markdown |
+| --- | --- | --- |
+| **Cost** | **41% saved** | **18% more** |
+| New tokens read | 37% saved | 31% more |
+| Cached tokens read | 13% saved | 53% more |
+| Thinking tokens | 7% saved | 2% more |
+| Tokens written, without thinking | 55% saved | 1% saved |
+| Agent time | 42% saved | 2% more |
+
+More edits improve the result. With 6 rounds of edits per feature, beautifact saves 45% against hand-coded HTML and costs 9% more than plain Markdown.
 
 The numbers come from three runs per way with Claude Sonnet 5.6, on one feature, so treat them as rough.
 See [the full analysis](docs/usage-analysis.md) for every run, the prompts, and the limits.

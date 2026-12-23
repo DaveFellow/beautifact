@@ -43,6 +43,7 @@ This is a calculation from the averages, not a measured day.
 | Cached tokens read | 13% less | 53% more |
 | Thinking tokens | 7% less | 2% more |
 | Tokens written, without thinking | 55% less | 1% less |
+| Agent time | 42% less | 2% more |
 
 The number of edits changes the result:
 

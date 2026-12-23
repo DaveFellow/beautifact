@@ -1,0 +1,4 @@
+<!--
+description: Alternatives in tabs, one per list item with a bold label. Use it when a reader needs only one, such as one per platform.
+-->
+<section class="bf-sec bf-tabs">{{#if title}}<h2>{{title}}</h2>{{/if}}{{rest}}<wa-tab-group>{{#each items}}<wa-tab panel="{{id}}">{{item.label}}</wa-tab>{{/each}}{{#each items}}<wa-tab-panel name="{{id}}">{{item.body}}</wa-tab-panel>{{/each}}</wa-tab-group></section>

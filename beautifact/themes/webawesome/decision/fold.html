@@ -1,0 +1,4 @@
+<!--
+description: Decisions folded to their titles. Use it instead of decision for a long approved list that the reader only scans.
+-->
+<section class="bf-decisions">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}{{#each items}}<wa-details><span slot="summary" class="bf-fold-title">{{item.label}}</span>{{item.body}}</wa-details>{{/each}}</section>

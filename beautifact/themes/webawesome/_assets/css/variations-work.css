@@ -1,0 +1,127 @@
+/* Steps. */
+.bf-groups li[data-done] {
+  list-style: none;
+}
+.bf-board {
+  align-items: start;
+}
+.bf-board [data-column='doing'] {
+  border-color: var(--wa-color-brand-border-loud);
+}
+.bf-board ul {
+  padding-inline-start: 1.1em;
+}
+.bf-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--wa-space-s);
+}
+.bf-pager [data-step='1'] {
+  margin-inline-start: auto;
+}
+
+/* Decisions and questions. */
+.bf-record > [data-item] + [data-item] {
+  margin-block-start: var(--wa-space-m);
+  padding-block-start: var(--wa-space-m);
+  border-block-start: var(--wa-border-width-s) solid var(--wa-color-surface-border);
+}
+.bf-options > wa-card[data-done='true'] {
+  border: 2px solid var(--wa-color-success-border-loud);
+}
+.bf-options > wa-card {
+  position: relative;
+}
+.bf-options > [data-done='true']::before {
+  content: attr(data-pick);
+  position: absolute;
+  inset-block-start: var(--wa-space-xs);
+  inset-inline-start: var(--spacing, var(--wa-space-l));
+  color: var(--wa-color-success-on-quiet);
+  font-size: var(--wa-font-size-xs);
+  font-weight: var(--wa-font-weight-bold);
+  text-transform: uppercase;
+}
+.bf-options .bf-mark {
+  display: none;
+}
+.bf-log wa-timeline-item[data-done='false'] .bf-body {
+  color: var(--wa-color-text-quiet);
+  text-decoration: line-through;
+}
+main .bf-quick {
+  counter-reset: quick;
+  list-style: none;
+  padding: 0;
+}
+.bf-quick > li {
+  counter-increment: quick;
+  position: relative;
+  padding-inline-start: 3rem;
+}
+.bf-quick > li::before {
+  content: 'Q' counter(quick);
+  position: absolute;
+  inset-inline-start: 0;
+  color: var(--wa-color-brand-on-quiet);
+  font-weight: var(--wa-font-weight-bold);
+}
+
+/* Notes. */
+.bf-quote {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--wa-space-2xs) var(--wa-space-m);
+  margin-inline: 0;
+}
+.bf-quote > wa-icon {
+  font-size: var(--wa-font-size-xl);
+  color: var(--wa-color-brand-on-quiet);
+}
+main .bf-quote blockquote {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: var(--wa-font-size-l);
+}
+.bf-quote figcaption {
+  grid-column: 2;
+}
+.bf-quote figcaption::before {
+  content: '— ';
+}
+.bf-example {
+  padding: var(--wa-space-m);
+  border: var(--wa-border-width-m) dashed var(--wa-color-surface-border);
+  border-radius: var(--wa-border-radius-l);
+}
+.bf-aside {
+  padding-inline-start: var(--wa-space-m);
+  border-inline-start: 2px solid var(--wa-color-surface-border);
+  color: var(--wa-color-text-quiet);
+  font-size: var(--wa-font-size-s);
+}
+
+/* Comparisons. */
+.bf-change > div {
+  padding-block: var(--wa-space-xs);
+}
+.bf-change [data-key^='before'] dd {
+  color: var(--wa-color-text-quiet);
+  text-decoration: line-through;
+}
+.bf-change [data-key^='after'] dd {
+  font-weight: var(--wa-font-weight-semibold);
+}
+.bf-matrix :is(td, th):first-child {
+  font-weight: var(--wa-font-weight-semibold);
+}
+.bf-matrix [data-cell='yes'] {
+  background: var(--wa-color-success-fill-quiet);
+}
+.bf-matrix [data-cell='no'] {
+  background: var(--wa-color-danger-fill-quiet);
+}
+.bf-matrix [data-cell='partial'] {
+  background: var(--wa-color-warning-fill-quiet);
+}

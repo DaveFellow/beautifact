@@ -1,0 +1,4 @@
+<!--
+description: A change to approved text, from items labeled Before, After, and Why. Use it when the reason must travel with the change.
+-->
+<section class="bf-compare">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}<dl class="bf-change">{{#each items}}<div data-item data-key="{{item.name}}"><dt class="bf-label">{{item.label}}</dt><dd class="bf-body">{{item.body}}</dd></div>{{/each}}</dl></section>

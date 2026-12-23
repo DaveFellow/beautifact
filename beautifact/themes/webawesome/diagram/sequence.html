@@ -1,0 +1,4 @@
+<!--
+description: Messages in order from a list, each item starting with a bold A -> B pair. Use it instead of a mermaid sequenceDiagram for a few calls with long explanations.
+-->
+<figure class="bf-diagram bf-sequence"><ol>{{#each items}}<li data-item data-key="{{item.name}}"><strong class="bf-label">{{item.label}}</strong><div class="bf-body">{{item.body}}</div></li>{{/each}}</ol>{{rest}}{{#if title}}<figcaption>{{title}}</figcaption>{{/if}}</figure>

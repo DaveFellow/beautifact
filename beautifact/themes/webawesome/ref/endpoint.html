@@ -1,0 +1,4 @@
+<!--
+description: An HTTP endpoint with $method and $path on top, and each item a parameter or response. Use it for API design. Each item starts with its name in bold.
+-->
+<article class="bf-ref"><wa-card><div slot="header" class="bf-req-head">{{#if title}}<h3>{{title}}</h3>{{/if}}</div><div class="bf-usage">{{#if $method}}<wa-badge appearance="filled" data-tone="{{$method = }}">{{$method = }}</wa-badge>{{/if}}<code>{{$path = }}</code></div>{{rest}}<dl class="bf-ledger bf-fieldlist">{{#each items}}<div data-item data-key="{{item.name}}"><dt class="bf-label">{{item.label}}</dt><dd class="bf-body">{{item.body}}</dd></div>{{/each}}</dl></wa-card></article>

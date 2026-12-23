@@ -1,0 +1,4 @@
+<!--
+description: Risks ranked by level, each item starting with a bold high, medium, or low. Use it when the reader must know which risk to look at first.
+-->
+<section class="bf-risks">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}<ul class="bf-rows bf-severity">{{#each items}}<li data-item data-key="{{item.name}}"><strong class="bf-label">{{item.label}}</strong><div class="bf-body">{{item.body}}</div></li>{{/each}}</ul></section>

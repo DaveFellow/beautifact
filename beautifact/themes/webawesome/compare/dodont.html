@@ -1,0 +1,4 @@
+<!--
+description: A good way beside a bad way. Send them to #do and #dont. Use it for style rules and examples of what to write and what to avoid.
+-->
+<section class="bf-compare">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}<div class="bf-grid">{{#if slot.do}}<wa-callout variant="success" appearance="outlined"><wa-icon slot="icon" name="check"></wa-icon><h4>{{$do = Do}}</h4>{{slot.do}}</wa-callout>{{/if}}{{#if slot.dont}}<wa-callout variant="danger" appearance="outlined"><wa-icon slot="icon" name="xmark"></wa-icon><h4>{{$dont = Don't}}</h4>{{slot.dont}}</wa-callout>{{/if}}</div></section>

@@ -1,0 +1,4 @@
+<!--
+description: Scores from 1 to 5 as stars, each item starting with the score in bold. Use it for effort, risk, or confidence, which are judgments and not measurements.
+-->
+<section class="bf-metrics">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}<div class="bf-ratings">{{#each items}}<div data-item><span class="bf-body">{{item.body}}</span><wa-rating readonly value="{{item.label}}" label="{{item.body}}"></wa-rating></div>{{/each}}</div></section>

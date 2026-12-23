@@ -1,0 +1,4 @@
+<!--
+description: Measurable targets as large numbers. Each list item starts with the number in bold, then says what it measures.
+-->
+<section class="bf-metrics">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}<div class="bf-grid">{{#each items}}<wa-card><strong class="bf-number">{{item.label}}</strong><span>{{item.body}}</span></wa-card>{{/each}}</div></section>

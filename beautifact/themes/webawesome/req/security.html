@@ -1,0 +1,4 @@
+<!--
+description: A requirement marked with a shield. Use it for access, secrets, input checks, or personal data, so the reviewer finds those first. Takes $priority and $op.
+-->
+<article class="bf-req bf-security"><wa-card><div slot="header" class="bf-req-head"><wa-icon name="shield-halved" label="Security"></wa-icon>{{#if title}}<h3>{{title}}</h3>{{/if}}<span class="bf-marks">{{#if $op}}<wa-badge appearance="filled" data-tone="{{$op = }}">{{$op = }}</wa-badge>{{/if}}{{#if $priority}}<wa-badge appearance="filled" data-tone="{{$priority = }}">{{$priority = }}</wa-badge>{{/if}}</span></div>{{body}}</wa-card></article>

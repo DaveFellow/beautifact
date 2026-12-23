@@ -1,0 +1,4 @@
+<!--
+description: A boxed fact sheet with a heading. Use it for the facts of one component, file, or service in the middle of a document. Items are bold labels with their values, as in meta.
+-->
+<section class="bf-meta"><wa-card><div slot="header" class="bf-req-head">{{#if title}}<h3>{{title}}</h3>{{/if}}</div>{{rest}}<dl>{{#each items}}<div><dt>{{item.label}}</dt><dd>{{item.body}}</dd></div>{{/each}}</dl></wa-card></section>

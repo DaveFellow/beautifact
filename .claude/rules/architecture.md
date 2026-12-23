@@ -43,6 +43,7 @@ Anything not listed here: **stop and ask before adding it.**
   - `dependency-cruiser`
   - `secretlint` and `@secretlint/secretlint-rule-preset-recommend`
   - `@stryker-mutator/core`, `@stryker-mutator/vitest-runner`, and `@stryker-mutator/typescript-checker`
+- **Page assets:** a built page loads these from jsDelivr, and npm never installs them. The `webawesome` theme uses Web Awesome `3.16.0` and Mermaid `13.0.0`.
 - **Tooling, added for slice 2 tests:** `@fission-ai/openspec`, as a `devDependency`. Tests run its CLI to prove a hint survives `archive` and `validate --strict`. It is never imported from `src/`.
 
 ## What `npm run verify` enforces

@@ -1,0 +1,4 @@
+<!--
+description: Open questions, one per list item. The first line is the question, and the lines under it are the answer. Mark an answered one with [x].
+-->
+<section class="bf-questions">{{#if title}}<h2>{{title}}</h2>{{/if}}{{rest}}{{#each items}}<wa-details><span slot="summary" class="bf-fold-title">{{item.label}}</span>{{item.body}}</wa-details>{{/each}}</section>

@@ -1,0 +1,4 @@
+<!--
+description: An approval checklist with a count of what is approved. Use it at the end of a file the user approves, one item per group. It stays out of the task total.
+-->
+<section class="bf-steps bf-signoff">{{#if title}}<h2>{{title}}</h2>{{/if}}{{rest}}<div class="bf-progress" hidden><wa-progress-bar label="Tasks done"></wa-progress-bar><span></span></div><wa-card><ul class="bf-tasks">{{#each items}}<li>{{item}}</li>{{/each}}</ul></wa-card></section>

@@ -1,0 +1,4 @@
+<!--
+description: Three columns for to do, doing, and done. Send a list to #todo, #doing, and #done. Use it for a status report, where what is in progress matters more than the order.
+-->
+<section class="bf-steps">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}<div class="bf-grid bf-board"><wa-card appearance="filled" data-column="todo"><h4>{{$todo = To do}}</h4>{{slot.todo}}</wa-card><wa-card appearance="filled" data-column="doing"><h4>{{$doing = Doing}}</h4>{{slot.doing}}</wa-card><wa-card appearance="filled" data-column="done"><h4>{{$done = Done}}</h4>{{slot.done}}</wa-card></div></section>

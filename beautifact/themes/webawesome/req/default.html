@@ -1,0 +1,4 @@
+<!--
+description: A requirement as an open card, with its scenarios inside. $priority is must, should, could, or wont. $op is added, modified, or renamed.
+-->
+<article class="bf-req"><wa-card><div slot="header" class="bf-req-head">{{#if title}}<h3>{{title}}</h3>{{/if}}<span class="bf-marks">{{#if $op}}<wa-badge appearance="filled" data-tone="{{$op = }}">{{$op = }}</wa-badge>{{/if}}{{#if $priority}}<wa-badge appearance="filled" data-tone="{{$priority = }}">{{$priority = }}</wa-badge>{{/if}}</span></div>{{body}}</wa-card></article>

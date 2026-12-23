@@ -1,0 +1,4 @@
+<!--
+description: A scenario folded to its title. Use it when one requirement has more than about five scenarios.
+-->
+<section class="bf-ac"><wa-details appearance="plain" icon-placement="start"><span slot="summary" class="bf-fold-title" role="heading" aria-level="4">{{title}}</span>{{rest}}{{#if items}}<dl>{{#each items}}<div data-field="{{item.name}}"><dt><wa-tag size="s">{{item.label}}</wa-tag></dt><dd>{{item.body}}</dd></div>{{/each}}</dl>{{/if}}</wa-details></section>

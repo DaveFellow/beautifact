@@ -1,0 +1,172 @@
+/* ---------- Requirements and scenarios ---------- */
+
+.bf-req-head {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wa-space-2xs) var(--wa-space-m);
+}
+.bf-marks {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wa-space-xs);
+}
+.bf-marks wa-badge {
+  font-size: var(--wa-font-size-xs);
+}
+.bf-fold-title {
+  font-weight: var(--wa-font-weight-bold);
+}
+.bf-fold-title[aria-level='2'] {
+  font-size: var(--wa-font-size-xl);
+}
+.bf-fold-title[aria-level='3'] {
+  font-size: var(--wa-font-size-l);
+}
+.bf-removed h3 {
+  text-decoration: line-through;
+}
+.bf-removed .bf-kind {
+  display: none;
+}
+
+.bf-req .bf-ac:not(:has(> wa-details)) {
+  padding-block-start: var(--wa-space-m);
+  border-block-start: var(--wa-border-width-s) solid var(--wa-color-surface-border);
+}
+.bf-ac:has(> wa-details) + .bf-ac:has(> wa-details) {
+  margin-block-start: 0;
+}
+.bf-ac dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--wa-space-xs) var(--wa-space-m);
+}
+.bf-ac dl > div {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: baseline;
+}
+.bf-ac dt wa-tag {
+  display: flex;
+  justify-content: center;
+}
+.bf-ac dt:has(> wa-tag:empty) {
+  visibility: hidden;
+}
+
+/* ---------- Tasks ---------- */
+
+.bf-progress:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: var(--wa-space-m);
+  font-size: var(--wa-font-size-s);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bf-progress wa-progress-bar {
+  --track-height: 0.5rem;
+  flex: 1;
+}
+.bf-progress[data-complete] wa-progress-bar {
+  --indicator-color: var(--wa-color-success-fill-loud);
+}
+main li[data-done] {
+  list-style: none;
+}
+main .bf-tasks {
+  padding: 0;
+  max-inline-size: none;
+}
+.bf-tasks > li {
+  position: relative;
+  margin: 0;
+  padding: var(--wa-space-xs) 0;
+}
+.bf-tasks > li:not([data-done]) {
+  margin-inline-start: 1.2em;
+}
+.bf-tasks > li + li {
+  border-block-start: var(--wa-border-width-s) solid var(--wa-color-surface-border);
+}
+.bf-tasks > li[data-done] {
+  padding-inline-start: 1.75em;
+}
+.bf-mark {
+  margin-inline-end: 0.5em;
+  color: var(--wa-color-text-quiet);
+}
+.bf-tasks > li > .bf-mark {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: calc(var(--wa-space-xs) + 0.3em);
+}
+[data-done='true'] > .bf-mark,
+[data-done='true'] > * > .bf-mark {
+  color: var(--wa-color-success-on-quiet);
+}
+.bf-numbered {
+  --icon-marker-size: 2rem;
+}
+wa-timeline .bf-label {
+  display: block;
+}
+
+/* ---------- Decisions, facts, and notes ---------- */
+
+.bf-verdict {
+  display: grid;
+  gap: var(--wa-space-m);
+}
+.bf-verdict dt {
+  font-size: var(--wa-font-size-s);
+  color: var(--wa-color-text-quiet);
+}
+.bf-verdict [data-verdict^='decision'] dt {
+  color: var(--wa-color-success-on-quiet);
+}
+.bf-verdict [data-verdict^='decision'] dd {
+  font-weight: var(--wa-font-weight-semibold);
+}
+.bf-verdict [data-verdict^='rejected'] dd {
+  color: var(--wa-color-text-quiet);
+}
+.bf-meta dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--wa-space-2xs) var(--wa-space-l);
+  font-size: var(--wa-font-size-s);
+}
+.bf-meta dl > div {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+}
+.bf-meta dt {
+  color: var(--wa-color-text-quiet);
+  font-weight: var(--wa-font-weight-normal);
+}
+.bf-meta wa-badge {
+  font-size: var(--wa-font-size-xs);
+}
+/* The icon sits beside the first line, not beside the middle of a long note. */
+main wa-callout {
+  align-items: flex-start;
+}
+main wa-callout > :is(h2, h3, h4) + *,
+main .bf-label + * {
+  margin-block-start: var(--wa-space-2xs);
+}
+.bf-number {
+  display: block;
+  font-size: var(--wa-font-size-2xl);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+main .bf-number + * {
+  margin-block-start: 0;
+}

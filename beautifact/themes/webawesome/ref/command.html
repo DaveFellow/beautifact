@@ -1,0 +1,4 @@
+<!--
+description: A command with its flags. $usage is the line to copy, and each item is a flag in bold with its meaning.
+-->
+<article class="bf-ref"><wa-card><div slot="header" class="bf-req-head">{{#if title}}<h3>{{title}}</h3>{{/if}}</div>{{#if $usage}}<div class="bf-usage"><code>{{$usage = }}</code><wa-copy-button value="{{$usage = }}"></wa-copy-button></div>{{/if}}{{rest}}<dl class="bf-ledger bf-fieldlist">{{#each items}}<div data-item data-key="{{item.name}}"><dt class="bf-label">{{item.label}}</dt><dd class="bf-body">{{item.body}}</dd></div>{{/each}}</dl></wa-card></article>

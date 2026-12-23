@@ -1,0 +1,4 @@
+<!--
+description: Short facts as label and value pairs, from a list with bold labels such as Status, Delivers, and Depends on.
+-->
+<section class="bf-meta">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}{{#if items}}<dl>{{#each items}}<div><dt>{{item.label}}</dt><dd>{{item.body}}</dd></div>{{/each}}</dl>{{/if}}</section>

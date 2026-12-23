@@ -1,0 +1,4 @@
+<!--
+description: A requirement folded to its title. Use it when a section holds more than about six requirements. Takes $priority and $op.
+-->
+<article class="bf-req"><wa-details><span slot="summary" class="bf-req-head"><span class="bf-fold-title" role="heading" aria-level="3">{{title}}</span><span class="bf-marks">{{#if $op}}<wa-badge appearance="filled" data-tone="{{$op = }}">{{$op = }}</wa-badge>{{/if}}{{#if $priority}}<wa-badge appearance="filled" data-tone="{{$priority = }}">{{$priority = }}</wa-badge>{{/if}}</span></span>{{body}}</wa-details></article>

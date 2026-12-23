@@ -1,0 +1,100 @@
+/* The library's stylesheet sits in cascade layers, so every rule here wins over it. Colors and spaces come from its tokens. */
+
+wa-page {
+  --menu-width: 18rem;
+}
+wa-page[view='mobile'] {
+  --menu-width: auto;
+}
+
+main {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 58rem;
+  margin-inline: auto;
+  padding: var(--wa-space-xl) var(--wa-space-m) 20vh;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+/* Text keeps a readable measure. Cards, tables, code, and diagrams use the full column. */
+main :is(p, ul, ol, blockquote) {
+  max-inline-size: 72ch;
+}
+:where(main) :where(h1, h2, h3, h4, h5, h6, p, ul, ol, dl, figure, pre, blockquote, article, section) {
+  margin-block: 0;
+}
+main > * + *,
+main [data-type] > * + *,
+main :is(wa-card, wa-details, wa-callout, wa-tab-panel) > * + * {
+  margin-block-start: var(--wa-space-m);
+}
+main :is(wa-card, wa-details, wa-callout) > [slot] + * {
+  margin-block-start: 0;
+}
+main > :is(section, h2):not(h1 + *) {
+  margin-block-start: var(--wa-space-3xl);
+}
+main > :is(article, figure, .bf-meta, .bf-note):not(h1 + *) {
+  margin-block-start: var(--wa-space-xl);
+}
+/* A subsection stands apart from the text above it, and its title stays close to its own text. */
+main [data-type] > section:has(> :is(h3, h4)):not(.bf-ac) {
+  margin-block-start: var(--wa-space-2xl);
+}
+/* Headings without a hint sit directly in the page. */
+main > :is(h3, h4):not(h2 + *) {
+  margin-block-start: var(--wa-space-2xl);
+}
+main > h4:not(h3 + *) {
+  margin-block-start: var(--wa-space-l);
+}
+main > h1 + h2 {
+  margin-block-start: var(--wa-space-xl);
+}
+main :is(h1, h2, h3, h4, h5, h6) {
+  line-height: 1.25;
+  text-wrap: balance;
+}
+main h1 {
+  font-size: var(--wa-font-size-2xl);
+}
+main h2 {
+  font-size: var(--wa-font-size-xl);
+}
+main h3 {
+  font-size: var(--wa-font-size-l);
+}
+main :is(h4, h5, h6),
+main :is(.bf-note, .bf-ac) > :is(h2, h3, h4) {
+  font-size: var(--wa-font-size-m);
+}
+main li + li,
+main li > :is(ul, ol) {
+  margin-block-start: var(--wa-space-2xs);
+}
+main dd {
+  margin: 0;
+}
+main :is([id], h1, h2, h3, h4) {
+  scroll-margin-block-start: 5rem;
+}
+
+.bf-quiet,
+.bf-kind {
+  color: var(--wa-color-text-quiet);
+  font-size: var(--wa-font-size-s);
+  font-weight: var(--wa-font-weight-normal);
+}
+.bf-kind {
+  display: block;
+  margin-block-end: var(--wa-space-3xs);
+}
+.bf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--wa-space-m);
+}
+.bf-lead > p {
+  font-size: var(--wa-font-size-l);
+  max-inline-size: 60ch;
+}

@@ -1,0 +1,4 @@
+<!--
+description: A scenario as a connected flow. Use it for a long scenario of six or more steps, where the order is the point.
+-->
+<section class="bf-ac">{{#if title}}<h4>{{title}}</h4>{{/if}}{{rest}}<wa-timeline>{{#each items}}<wa-timeline-item data-field="{{item.name}}"><strong class="bf-label">{{item.label}}</strong>{{item.body}}</wa-timeline-item>{{/each}}</wa-timeline></section>

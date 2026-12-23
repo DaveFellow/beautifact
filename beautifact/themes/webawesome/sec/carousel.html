@@ -1,0 +1,4 @@
+<!--
+description: One slide at a time with arrows, one per list item. Use it for screens, states, or mockups that are looked at in turn and are too large to stack. Each item starts with a bold label.
+-->
+<section class="bf-sec">{{#if title}}<h2>{{title}}</h2>{{/if}}{{rest}}<wa-carousel navigation pagination mouse-dragging>{{#each items}}<wa-carousel-item data-item data-key="{{item.name}}"><strong class="bf-label">{{item.label}}</strong><div class="bf-body">{{item.body}}</div></wa-carousel-item>{{/each}}</wa-carousel></section>

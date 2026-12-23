@@ -1,0 +1,4 @@
+<!--
+description: What is in scope beside what is out. Send one list to #in and the other to #out. Also fits Goals and Non-Goals.
+-->
+<section class="bf-scope">{{#if title}}<h2>{{title}}</h2>{{/if}}{{rest}}<div class="bf-grid">{{#if slot.in}}<wa-callout variant="success" appearance="outlined"><wa-icon slot="icon" name="check"></wa-icon><h4>{{$in = In scope}}</h4>{{slot.in}}</wa-callout>{{/if}}{{#if slot.out}}<wa-callout variant="neutral" appearance="outlined"><wa-icon slot="icon" name="xmark"></wa-icon><h4>{{$out = Out of scope}}</h4>{{slot.out}}</wa-callout>{{/if}}</div></section>

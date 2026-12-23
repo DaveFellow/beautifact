@@ -1,0 +1,4 @@
+<!--
+description: Several options as cards, one per list item with a bold label, and [x] on the chosen one. Use it when three or more were compared and the losers still matter.
+-->
+<section class="bf-decisions">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}<div class="bf-grid bf-options">{{#each items}}<wa-card data-item data-key="{{item.name}}" data-pick="Chosen"><strong class="bf-label">{{item.label}}</strong><div class="bf-body">{{item.body}}</div></wa-card>{{/each}}</div></section>

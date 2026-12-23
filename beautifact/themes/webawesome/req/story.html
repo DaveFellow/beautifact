@@ -1,0 +1,4 @@
+<!--
+description: A user story, from items labeled As a, I want, and So that. Use it when the user and the reason matter more than the SHALL sentence. Takes $priority and $op.
+-->
+<article class="bf-req bf-story"><wa-card><div slot="header" class="bf-req-head">{{#if title}}<h3>{{title}}</h3>{{/if}}<span class="bf-marks">{{#if $op}}<wa-badge appearance="filled" data-tone="{{$op = }}">{{$op = }}</wa-badge>{{/if}}{{#if $priority}}<wa-badge appearance="filled" data-tone="{{$priority = }}">{{$priority = }}</wa-badge>{{/if}}</span></div><dl class="bf-fields">{{#each items}}<div data-item data-key="{{item.name}}"><dt class="bf-label">{{item.label}}</dt><dd class="bf-body">{{item.body}}</dd></div>{{/each}}</dl>{{rest}}</wa-card></article>

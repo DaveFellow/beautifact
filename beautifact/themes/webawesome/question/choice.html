@@ -1,0 +1,4 @@
+<!--
+description: One question with its options as cards, one per list item with a bold letter, and [x] on the recommended one. Use it when the reader answers by naming an option.
+-->
+<article class="bf-question">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}<div class="bf-grid bf-options">{{#each items}}<wa-card data-item data-key="{{item.name}}" data-pick="Recommended"><strong class="bf-label">{{item.label}}</strong><div class="bf-body">{{item.body}}</div></wa-card>{{/each}}</div></article>

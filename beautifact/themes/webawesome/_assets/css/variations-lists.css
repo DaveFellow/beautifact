@@ -1,0 +1,189 @@
+/* ---------- Variations ---------- */
+
+main [data-item] > .bf-body,
+main [data-item] > * > .bf-body {
+  min-inline-size: 0;
+}
+main [data-item] .bf-label {
+  display: block;
+}
+.bf-caption {
+  display: block;
+  color: var(--wa-color-text-quiet);
+  font-size: var(--wa-font-size-s);
+}
+.bf-index {
+  display: block;
+  color: var(--wa-color-brand-on-quiet);
+  font-size: var(--wa-font-size-xl);
+  font-weight: var(--wa-font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+.bf-feature {
+  padding-block-start: var(--wa-space-s);
+  border-block-start: 3px solid var(--wa-color-brand-fill-loud);
+}
+.bf-summary h2 + * {
+  margin-block-start: 0;
+}
+main .bf-links {
+  list-style: none;
+  padding: 0;
+}
+.bf-links li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--wa-space-m);
+  padding: var(--wa-space-s) var(--wa-space-m);
+  border: var(--wa-border-width-s) solid var(--wa-color-surface-border);
+  border-radius: var(--wa-border-radius-m);
+}
+.bf-links li::after {
+  content: '→';
+  color: var(--wa-color-text-quiet);
+}
+.bf-pane {
+  padding: var(--wa-space-m);
+  min-inline-size: 0;
+}
+wa-carousel {
+  --aspect-ratio: auto;
+}
+wa-carousel-item {
+  display: block;
+  box-sizing: border-box;
+  padding: var(--wa-space-l);
+  border: var(--wa-border-width-s) solid var(--wa-color-surface-border);
+  border-radius: var(--wa-border-radius-l);
+}
+wa-accordion-item [slot='label'] {
+  font-weight: var(--wa-font-weight-semibold);
+}
+
+/* Rows of a name and its text. */
+.bf-ledger {
+  border-block-start: var(--wa-border-width-s) solid var(--wa-color-surface-border);
+}
+.bf-ledger > div {
+  display: grid;
+  grid-template-columns: minmax(8rem, 14rem) 1fr;
+  gap: var(--wa-space-2xs) var(--wa-space-l);
+  padding-block: var(--wa-space-xs);
+  border-block-end: var(--wa-border-width-s) solid var(--wa-color-surface-border);
+}
+.bf-ledger dt {
+  font-weight: var(--wa-font-weight-semibold);
+}
+.bf-pairs > div {
+  grid-template-columns: 1fr 1fr;
+}
+.bf-head-row :is(dt, dd) {
+  color: var(--wa-color-text-quiet);
+  font-size: var(--wa-font-size-s);
+}
+.bf-fieldlist dt {
+  font-family: var(--wa-font-family-code);
+  font-size: var(--wa-font-size-s);
+}
+main .bf-rows {
+  list-style: none;
+  padding: 0;
+  max-inline-size: none;
+}
+.bf-rows > li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--wa-space-m);
+  margin: 0;
+  padding-block: var(--wa-space-xs);
+}
+.bf-rows > li + li {
+  border-block-start: var(--wa-border-width-s) solid var(--wa-color-surface-border);
+}
+.bf-rows .bf-label {
+  flex: 0 0 6rem;
+}
+main .bf-rows .bf-label + * {
+  margin-block-start: 0;
+}
+
+/* Requirements. */
+.bf-compact {
+  padding-inline-start: var(--wa-space-m);
+  border-inline-start: 3px solid var(--wa-color-surface-border);
+}
+main .bf-compact > * + * {
+  margin-block-start: var(--wa-space-2xs);
+}
+:is(.bf-nfr, .bf-security) .bf-req-head {
+  justify-content: flex-start;
+  gap: var(--wa-space-xs);
+}
+:is(.bf-nfr, .bf-security) .bf-marks {
+  margin-inline-start: auto;
+}
+.bf-security wa-card {
+  border-inline-start: 4px solid var(--wa-color-danger-fill-loud);
+}
+.bf-fields > div {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  gap: var(--wa-space-m);
+  padding-block: var(--wa-space-2xs);
+}
+.bf-fields dt,
+.bf-facts dt,
+.bf-io dt,
+.bf-change dt {
+  color: var(--wa-color-text-quiet);
+  font-size: var(--wa-font-size-s);
+}
+.bf-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--wa-space-m);
+}
+.bf-facts dd {
+  font-size: var(--wa-font-size-l);
+  font-weight: var(--wa-font-weight-semibold);
+}
+
+/* Scenarios. */
+.bf-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: var(--wa-space-s);
+}
+.bf-clause {
+  padding: var(--wa-space-s);
+  border-radius: var(--wa-border-radius-m);
+  background: var(--wa-color-neutral-fill-quiet);
+}
+.bf-clause > * + * {
+  display: block;
+  margin-block-start: var(--wa-space-2xs);
+}
+.bf-clause > wa-tag {
+  display: inline-flex;
+}
+.bf-io {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--wa-space-s);
+}
+.bf-ac .bf-io > div {
+  display: block;
+  padding: var(--wa-space-s) var(--wa-space-m);
+  border: var(--wa-border-width-s) solid var(--wa-color-surface-border);
+  border-radius: var(--wa-border-radius-m);
+}
+.bf-ac .bf-io [data-key^='expected'],
+.bf-ac .bf-io [data-key^='you should see'] {
+  border-color: var(--wa-color-success-border-loud);
+}
+.bf-sentence strong {
+  color: var(--wa-color-brand-on-quiet);
+}
+.bf-sentence [data-field='then'] strong {
+  color: var(--wa-color-success-on-quiet);
+}

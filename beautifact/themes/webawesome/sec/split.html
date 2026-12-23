@@ -1,0 +1,4 @@
+<!--
+description: Two panes with a draggable divider. Send one side to #left and the other to #right. Use it for text beside the code it explains, instead of compare when the sides are not old and new.
+-->
+<section class="bf-sec">{{#if title}}<h2>{{title}}</h2>{{/if}}{{rest}}<wa-split-panel position="50"><div slot="start" class="bf-pane">{{slot.left}}</div><div slot="end" class="bf-pane">{{slot.right}}</div></wa-split-panel></section>

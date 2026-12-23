@@ -1,0 +1,4 @@
+<!--
+description: Many one-line requirements in one card, one per list item with the id in bold. Use it instead of several req blocks when none needs scenarios. Takes $priority and $op.
+-->
+<article class="bf-req bf-reqlist"><wa-card><div slot="header" class="bf-req-head">{{#if title}}<h3>{{title}}</h3>{{/if}}<span class="bf-marks">{{#if $op}}<wa-badge appearance="filled" data-tone="{{$op = }}">{{$op = }}</wa-badge>{{/if}}{{#if $priority}}<wa-badge appearance="filled" data-tone="{{$priority = }}">{{$priority = }}</wa-badge>{{/if}}</span></div>{{rest}}<ul class="bf-rows">{{#each items}}<li data-item data-key="{{item.name}}"><strong class="bf-label">{{item.label}}</strong><div class="bf-body">{{item.body}}</div></li>{{/each}}</ul></wa-card></article>

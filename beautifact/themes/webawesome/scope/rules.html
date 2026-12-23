@@ -1,0 +1,4 @@
+<!--
+description: What an agent always does, asks about first, and never does. Send lists to #always, #ask, and #never. Use it for agent or team boundaries.
+-->
+<section class="bf-scope">{{#if title}}<h2>{{title}}</h2>{{/if}}{{rest}}<div class="bf-grid">{{#if slot.always}}<wa-callout variant="success" appearance="outlined"><wa-icon slot="icon" name="check"></wa-icon><h4>{{$always = Always}}</h4>{{slot.always}}</wa-callout>{{/if}}{{#if slot.ask}}<wa-callout variant="warning" appearance="outlined"><wa-icon slot="icon" name="comment"></wa-icon><h4>{{$ask = Ask first}}</h4>{{slot.ask}}</wa-callout>{{/if}}{{#if slot.never}}<wa-callout variant="danger" appearance="outlined"><wa-icon slot="icon" name="ban"></wa-icon><h4>{{$never = Never}}</h4>{{slot.never}}</wa-callout>{{/if}}</div></section>

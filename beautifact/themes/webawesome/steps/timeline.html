@@ -1,0 +1,4 @@
+<!--
+description: Dated or ordered events, with each bold label as the date or stage. Use it for a history, a rollout, or a migration plan.
+-->
+<section class="bf-steps">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}<wa-timeline>{{#each items}}<wa-timeline-item><strong class="bf-label">{{item.label}}</strong>{{item.body}}</wa-timeline-item>{{/each}}</wa-timeline></section>

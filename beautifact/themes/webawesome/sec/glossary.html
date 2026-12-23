@@ -1,0 +1,4 @@
+<!--
+description: Terms beside their meanings, one per list item with the term in bold. Use it for project vocabulary, instead of a table with two columns.
+-->
+<section class="bf-sec">{{#if title}}<h2>{{title}}</h2>{{/if}}{{rest}}<dl class="bf-ledger">{{#each items}}<div data-item data-key="{{item.name}}"><dt class="bf-label">{{item.label}}</dt><dd class="bf-body">{{item.body}}</dd></div>{{/each}}</dl></section>

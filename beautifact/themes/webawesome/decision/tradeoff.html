@@ -1,0 +1,4 @@
+<!--
+description: Arguments for and against one option, then the result. Send lists to #pros and #cons and the choice to #verdict.
+-->
+<article class="bf-decision">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}<div class="bf-grid">{{#if slot.pros}}<wa-callout variant="success" appearance="outlined"><wa-icon slot="icon" name="thumbs-up"></wa-icon><h4>{{$pros = For}}</h4>{{slot.pros}}</wa-callout>{{/if}}{{#if slot.cons}}<wa-callout variant="warning" appearance="outlined"><wa-icon slot="icon" name="thumbs-down"></wa-icon><h4>{{$cons = Against}}</h4>{{slot.cons}}</wa-callout>{{/if}}</div>{{#if slot.verdict}}<wa-callout variant="brand"><wa-icon slot="icon" name="gavel"></wa-icon>{{slot.verdict}}</wa-callout>{{/if}}</article>

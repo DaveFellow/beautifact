@@ -10,7 +10,7 @@ An offline parser, the `bf` command, turns them into pages.
 - It works with [OpenSpec](https://github.com/Fission-AI/OpenSpec), Spec Kit, or no framework at all. It is not an SDD framework.
 
 > [!NOTE]
-> beautifact is early work. It is at version `0.0.0` and is not published on npm, so you install it from this repository.
+> beautifact is early work. It is at version `0.1.0` and is not published on npm, so you install it from this repository.
 
 ## Demo
 
@@ -59,10 +59,20 @@ The agent follows [`INSTALL.md`](INSTALL.md). It asks you a few questions, insta
 Run this in your project folder:
 
 ```sh
-npm install --save-dev git+https://github.com/DaveFellow/beautifact.git
+npm install --save-dev git+https://github.com/DaveFellow/beautifact.git#dist
 ```
 
-This builds `bf` during the install. The first time can take several minutes, especially on Windows. Then continue with the quick start.
+This installs the newest release. Nothing is built and nothing else is downloaded, so the install is short. Run the same command again to update.
+
+npm 12 blocks packages from git by default. If you use it, first run the `.npmrc` command in [step 3 of `INSTALL.md`](INSTALL.md#3-install-the-package).
+
+To install one exact release, name its tag instead of `dist`:
+
+```sh
+npm install --save-dev git+https://github.com/DaveFellow/beautifact.git#v0.1.0
+```
+
+Then continue with the quick start.
 
 The agent hooks run `npx --no-install bf`, so keep `bf` installed in the project like this.
 
@@ -289,6 +299,23 @@ npm run verify
 | [`decisions/`](decisions/) | Choices made along the way, and why |
 | [`openspec/`](openspec/) | Capability specs and past changes |
 | [`WORKFLOW.md`](WORKFLOW.md) | How changes are planned and built with AI agents |
+
+### Release a new version
+
+1. Raise the version. This command changes `package.json` and `package-lock.json`:
+
+   ```sh
+   npm version 0.2.0 --no-git-tag-version
+   ```
+
+2. Commit both files, and push to `master`.
+
+The [Install check](.github/workflows/install.yml) workflow builds the package and installs it on Linux, Windows, and macOS.
+When the Linux and Windows checks pass, it adds a commit with the built package to the `dist` branch, and tags that commit `v0.2.0`.
+A macOS failure does not hold back a release.
+
+A push that keeps the version releases nothing.
+A version that is lower than the newest release, or that has a suffix such as `-beta.1`, makes the release fail.
 
 ## License
 

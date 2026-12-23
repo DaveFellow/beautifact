@@ -9,12 +9,43 @@ permissions:
   contents: read
 
 jobs:
-  install:
+  # Builds the package once. The other jobs check and release exactly these files.
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: node scripts/build-package.mjs "${{ runner.temp }}/package"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: built-package
+          path: ${{ runner.temp }}/package
+          include-hidden-files: true
+          if-no-files-found: error
+
+  check:
+    needs: package
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-        node: [22, 24]
+        os: [ubuntu-latest, windows-latest]
+        node: [22, 24, 26]
+        installer: [bundled-npm]
+        # The other `installer` value makes each entry a run of its own, instead of changing a run above.
+        include:
+          - os: ubuntu-latest
+            node: 24
+            installer: global-npm
+            npm: 12
+          - os: windows-latest
+            node: 24
+            installer: global-npm
+            npm: 12
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -22,4 +53,52 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
-      - run: node scripts/check-install.mjs "git+https://github.com/${{ github.repository }}.git#${{ github.sha }}"
+      - if: matrix.npm
+        run: npm install --global npm@${{ matrix.npm }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: built-package
+          path: ${{ runner.temp }}/package
+      - run: node scripts/check-install.mjs "${{ runner.temp }}/package"
+
+  # Reports only: `release` does not wait for it.
+  check-macos:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24, 26]
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: built-package
+          path: ${{ runner.temp }}/package
+      - run: node scripts/check-install.mjs "${{ runner.temp }}/package"
+
+  release:
+    needs: [package, check]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && github.repository == 'DaveFellow/beautifact'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    steps:
+      # The default checkout is enough: release.mjs reads the tags from `origin`, and pushes with the checkout's token.
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          name: built-package
+          path: ${{ runner.temp }}/package
+      - run: node scripts/release.mjs "${{ runner.temp }}/package"

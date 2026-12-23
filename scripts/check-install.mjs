@@ -1,26 +1,44 @@
-// Installs beautifact in an empty project with the commands of INSTALL.md, then checks that a page builds.
-// Usage: node scripts/check-install.mjs <package>, where <package> is what npm installs.
-import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+// Installs a built package in an empty project with the commands of INSTALL.md, then checks that a page builds and that
+// `npm ci` works afterwards. The package goes into a temporary local git repository, so it is installed as from GitHub.
+// Usage: node scripts/check-install.mjs <package folder>, with a folder that build-package.mjs wrote.
+import { execFileSync, spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-const source = process.argv[2];
-if (!source) throw new Error('Name the package to install.');
+const folder = process.argv[2];
+if (!folder) throw new Error('Name the package folder to install.');
 
 const windows = process.platform === 'win32';
 const guide = readFileSync(join(import.meta.dirname, '..', 'INSTALL.md'), 'utf8').replaceAll('\r\n', '\n');
 const blocks = [...guide.matchAll(/^```(sh|powershell)\n([\s\S]*?)^```/gm)].map(([, language, text]) => ({ language, text }));
 
-/** The one command block of the guide that holds `part`, in the language of this system when there are two. */
+/** The first command block of the guide that holds `part`, in the language of this system when there are two. */
 function step(part, language = 'sh') {
   const found = blocks.filter((block) => block.language === language && block.text.includes(part));
   if (found.length === 0) throw new Error(`INSTALL.md has no ${language} block with: ${part}`);
   return found[0].text;
 }
 
-// The native call also expands a short Windows name, such as RUNNER~1.
-const project = realpathSync.native(mkdtempSync(join(tmpdir(), 'beautifact-install-')));
+/** A new temporary folder. The native call also expands a short Windows name, such as RUNNER~1. */
+const temporary = (prefix) => realpathSync.native(mkdtempSync(join(tmpdir(), prefix)));
+
+/** A git repository whose `dist` branch holds the files of the package folder, byte for byte. */
+function packageRepository() {
+  const repository = temporary('beautifact-dist-');
+  cpSync(resolve(folder), repository, { recursive: true });
+  // This machine may have no git identity, and its own settings must not change or leave out a file.
+  const settings = ['user.name=beautifact', 'user.email=check@example.invalid', 'core.autocrlf=false', 'commit.gpgsign=false'];
+  const git = (...args) => execFileSync('git', [...settings.flatMap((setting) => ['-c', setting]), ...args], { cwd: repository });
+  git('init', '--quiet', '--initial-branch=dist');
+  git('add', '--all', '--force');
+  git('commit', '--quiet', '-m', 'Built package');
+  return repository;
+}
+
+const source = `git+${pathToFileURL(packageRepository()).href}#dist`;
+const project = temporary('beautifact-install-');
 
 function run(command, input) {
   console.log(`\n$ ${command.trim()}`);
@@ -44,7 +62,10 @@ function expect(condition, message) {
   console.log(`ok: ${message}`);
 }
 
-must(step('npm install --save-dev').replace(/git\+\S+/, () => source));
+// The log then shows which npm ran the check.
+must('npm --version');
+must(step('allow-git'));
+must(step('npm install --save-dev').replace(/git\+\S+/, () => `"${source}"`));
 expect(run(step('bf legend')).output.includes('E-config'), 'bf runs after the install');
 must(step('themes/webawesome', windows ? 'powershell' : 'sh'));
 must(step('createConfig'));
@@ -64,4 +85,8 @@ const hook = settings.hooks.PostToolUse[0].hooks[0].command;
 must(hook, JSON.stringify({ hook_event_name: 'PostToolUse', tool_name: 'Write', cwd: project, tool_input: { file_path: file } }));
 const page = join(project, 'beautifact', 'docs', 'specs', 'login.html');
 expect(existsSync(page) && readFileSync(page, 'utf8').includes('Five failed sign-ins'), 'the hook builds the page');
+
+// A later clean install, as in the project's own CI, reads the same .npmrc.
+must('npm ci');
+must(step('bf legend'));
 console.log(`\nThe install works on ${process.platform}.`);

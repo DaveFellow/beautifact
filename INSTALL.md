@@ -29,24 +29,27 @@ Ask these in one message. Suggest an answer for each from what you see in the pr
 
 ## 3. Install the package
 
+First, allow the project to install packages from git, because npm 12 refuses them by default. This command adds `allow-git=root` to the project's `.npmrc`:
+
 ```sh
-npm install --save-dev git+https://github.com/DaveFellow/beautifact.git
+node -e "const fs=require('fs');const f='.npmrc';const t=fs.existsSync(f)?fs.readFileSync(f,'utf8'):'';if(/^\s*allow-git\s*=/m.test(t)===false)fs.appendFileSync(f,(t===''||t.endsWith('\n')?'':'\n')+'allow-git=root\n')"
 ```
 
-This builds `bf` during the install. The first time, npm downloads the build tools, which can take several minutes on Windows. Give the command 10 minutes, and do not stop it early.
+The command leaves an `allow-git` line that is already there. If `.npmrc` has `allow-git=none`, the project blocks git packages on purpose. Ask the user before you change that line.
+
+Then install the package:
+
+```sh
+npm install --save-dev git+https://github.com/DaveFellow/beautifact.git#dist
+```
+
+This installs the newest release of `bf`. Nothing is built and nothing else is downloaded, so the install is short.
 It creates a `package.json` if the project has none. Make sure `.gitignore` lists `node_modules/`.
 
 Check that `bf` runs. It prints an `E-config` line, because the project is not set up yet. That line means the install worked:
 
 ```sh
 npx --no-install bf legend
-```
-
-**If `bf` is not found,** npm blocked the build script. Tell the user that the script is `npm run build`, which compiles beautifact. With their approval, run:
-
-```sh
-npm install-scripts approve beautifact
-npm rebuild beautifact
 ```
 
 ## 4. Add the webawesome theme
@@ -111,8 +114,18 @@ From then on, do not read anything in `beautifact/` except `beautifact/themes/`.
 
 ## Update
 
+A project that was set up earlier may not allow git packages yet, so run the command of step 3 again:
+
 ```sh
-npm install --save-dev git+https://github.com/DaveFellow/beautifact.git
+node -e "const fs=require('fs');const f='.npmrc';const t=fs.existsSync(f)?fs.readFileSync(f,'utf8'):'';if(/^\s*allow-git\s*=/m.test(t)===false)fs.appendFileSync(f,(t===''||t.endsWith('\n')?'':'\n')+'allow-git=root\n')"
+```
+
+If `.npmrc` has `allow-git=none`, ask the user before you change that line.
+
+Then install the newest release:
+
+```sh
+npm install --save-dev git+https://github.com/DaveFellow/beautifact.git#dist
 npx --no-install bf init --yes
 ```
 

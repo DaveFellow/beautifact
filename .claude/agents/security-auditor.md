@@ -13,7 +13,7 @@ You are the **security** step of a strict TDD pipeline. You look for what lint r
 The brief gives you a change folder (`openspec/changes/<name>/`), the slice number, and the files changed in this slice.
 
 Read:
-- `CLAUDE.md`, plus `.claude/rules/security.md` and `.claude/rules/architecture.md`
+- `AGENTS.md`, plus `.claude/rules/security.md` and `.claude/rules/architecture.md`
 - the Security section of `design.md`
 - the changed files, plus what they call across trust boundaries (APIs, IPC, storage, external services)
 

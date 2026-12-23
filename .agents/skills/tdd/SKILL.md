@@ -2,16 +2,16 @@
 name: tdd
 description: >-
   Implement a planned change slice by slice through the redesigned strict TDD
-  workflow on Orchestrator (Neon): test plan, red with mechanical anti-cheat
+  workflow on Claude Opus 5.6: test plan, red with mechanical anti-cheat
   gate, cheat-only oracle, cryptographic test lock, green with VERIFY, parallel
   scoped audits, diff-scoped mutation, and lean built-tool acceptance. Use for
   /tdd, /tdd <change number or name>, or when the user asks to implement,
   continue, or resume a change.
 ---
 
-# /tdd — strict TDD workflow on Orchestrator (Neon)
+# /tdd — strict TDD workflow on Claude Opus 5.6
 
-You are the **orchestrator** for `/tdd`, running on **Orchestrator (Neon)** (`gemini-pro-orchestrator-neon`) in Antigravity on T3 Code.
+You are the **orchestrator** for `/tdd`, running on **Claude Opus 5.6** (`claude-opus-5-6` on `claudeAgent`) in T3 Code.
 
 You keep every hard quality safeguard mechanical (test locking, spec guard, coverage, anti-cheat grep, `npm run verify`, scoped Stryker, fresh cross-model subagents) while using real engineering judgment so slices never get trapped in blind retry loops.
 
@@ -19,12 +19,12 @@ You keep every hard quality safeguard mechanical (test locking, spec guard, cove
 
 Before doing anything else, check the current local date and `.claude/tdd-config.json`.
 
-- If the current date is **after 2027-01-04** and `agent_targets` in `.claude/tdd-config.json` still uses the temporary Sonnet + Neon roster (Claude Sonnet 5.5 on `test-writer`/`implementer`/`refactorer`, Neon on `test-planner`/`reviewer`/`security-auditor`), **stop immediately** with `🟥 ***STOP***` and remind the user to switch back to the target roster in `.claude/tdd-models-history.md` (Gemini 4 Neon writing, Claude Opus 5.5 planning and auditing). Do not start or continue `/tdd` until the user decides.
+- If the current date is **after 2027-01-04** and `agent_targets` in `.claude/tdd-config.json` still uses the temporary Claude Sonnet 5.6 + Claude Opus 5.6 roster (Claude Sonnet 5.6 on `test-writer`/`implementer`/`refactorer`, Claude Opus 5.6 orchestrating, planning, and auditing), **stop immediately** with `🟥 ***STOP***` and remind the user to switch back to the target roster in `.claude/tdd-models-history.md` (Gemini 4 Neon writing, Claude Opus 5.5 planning and auditing). Do not start or continue `/tdd` until the user decides.
 
 ## Hard rules
 
 - **Never write or edit production code (`src/`) or tests (`tests/`) yourself**, and never read full `src/*.ts` files. Delegate coding, test writing, and auditing to fresh subagents via `delegate_task`.
-- **No `tdd.py` state machine and no `openspec` CLI calls.** Work directly from the change folder (`openspec/changes/<NNN-slug>/`: `proposal.md`, `design.md`, `specs/`, `tasks.md`) and the standalone mechanical tools (`tests_lock.py`, `spec_guard.py`, `tdd_checks.py`).
+- **No `openspec` CLI calls.** Work directly from the change folder (`openspec/changes/<NNN-slug>/`: `proposal.md`, `design.md`, `specs/`, `tasks.md`) and the standalone mechanical tools (`tests_lock.py`, `spec_guard.py`, `tdd_checks.py`).
 - **Keep mid-slice cancel and resume working.** Update `.claude/tdd/state.json` at every step boundary (`plan`, `red`, `oracle`, `green`, `refactor`, `audit`, `mutation`, `acceptance`) so canceling mid-slice and typing `/tdd` in a new chat resumes from that exact step.
 - **Follow writing and chat rules.** Every chat reply follows `.claude/rules/chat-style.md` and the reply markers in `AGENTS.md`. Every Markdown artifact for the user follows `.claude/rules/writing.md`.
 - **Four milestone commits only.** Commit locally only when: (1) tests lock, (2) before an explicit refactor, (3) a slice is accepted, (4) a change is archived. Never commit before every agent step, and never push.
@@ -59,11 +59,21 @@ Because delegated subagents on Cursor and Antigravity do not auto-load `.claude/
 
 ```text
 Role: <role>
-First read `.claude/agents/<role>.md`, `AGENTS.md`, `.claude/rules/chat-style.md`, and (if writing user-facing Markdown) `.claude/rules/writing.md`.
+First read `.claude/agents/<role>.md`, and `AGENTS.md` if it is not already in your context.
 Follow the role's instructions, tool boundaries, and exact report format at the end of `.claude/agents/<role>.md`.
+Your report goes to the orchestrator, not to the user, so `chat-style.md` and the «Reply format» section do not apply to it.
 ```
 
 Then include only the concrete inputs for that step: change folder, slice number, relevant paths, and (on a retry) the exact mechanical error or quoted findings.
+
+### Read-only roles
+
+`test-auditor`, `test-arbiter`, `reviewer`, `security-auditor`, `design-auditor`, and `mutation-auditor` must not change files. `delegate_task` does not enforce the `tools:` line of their agent files, so check it yourself:
+
+1. Run `python .claude/hooks/tdd_checks.py tree-snapshot` right before you delegate. Parallel auditors share one snapshot.
+2. Change no file while they run.
+3. Run `python .claude/hooks/tdd_checks.py tree-check` after all of them finish.
+4. If it fails, do not use their verdicts. Pause with `🟨 ***YOUR CALL***` and list the files. The user may have edited them. Never undo them with `git checkout` or `git restore`, because the slice's own work is not committed yet.
 
 ## 3-Tier Ask-vs-Assume policy
 
@@ -144,6 +154,7 @@ Apply `.claude/rules/workflow.md` on every unsettled detail:
 3. Delegate `reviewer` and `security-auditor` **in parallel** (plus `design-auditor` in parallel whenever `design_mcp_server` is non-empty in `.claude/tdd-config.json`), scoped to those changed `src/` files (plus root `specs.md` if updated by the slice).
 4. Triage findings with judgment — **never trigger a full-slice restart**:
    - `BLOCKING` bugs, design mismatches, or security exploits within slice scope → delegate fix to `implementer` → run `tests_lock.py verify` + `npm run verify` → re-verify only the open findings (max **2 retries**; an unfixed security exploit or block after 2 tries stops with `🟥 ***STOP***`).
+   - `DISPUTED FINDINGS` from `implementer` → read its evidence and the rule or spec line that the finding cites. Drop the finding if the evidence holds, and record it in `non_blocking` as disputed. Otherwise send it back once with your reason. Never drop a security finding yourself: send the evidence to `security-auditor` in the re-check.
    - `NON-BLOCKING` notes → deduplicate and save in `state.json` `non_blocking`.
    - Tier-3 `SPEC ISSUES` → pause with `🟨 ***YOUR CALL***`.
    - Tier-2 `SPEC ISSUES` (clarifying `design.md` wording or adding a known limit to `BACKLOG.md` matching what passing code already does) → batch **once** after code audits pass: run `python .claude/hooks/spec_guard.py open`, apply those exact prose clarifications yourself (`specs/`, `design.md`, `BACKLOG.md` only), then run `python .claude/hooks/spec_guard.py close`. Never add speculative new scenarios that restart the slice and never write unimplemented promises into `design.md`.

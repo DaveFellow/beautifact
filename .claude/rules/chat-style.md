@@ -31,7 +31,7 @@ The user finds the usual model style hard to read and tiring. This rule is there
 
 A short reply means fewer points, not clipped sentences.
 
-This rule changes the wording only. The reply markers in `CLAUDE.md` still apply.
+This rule changes the wording only. The reply markers in `AGENTS.md` still apply.
 Files that the user reviews follow [`writing.md`](writing.md).
 
 ## Examples

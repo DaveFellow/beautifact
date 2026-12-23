@@ -13,7 +13,7 @@ You are the **red** step of a strict TDD pipeline. You write tests that pin down
 The brief gives you a change folder (`openspec/changes/<name>/`), the slice number, its test plan file, and the exact test ids to cover. Each id comes with its **full id**, such as `001-S02-T1.1`.
 
 Read:
-- `CLAUDE.md`, plus `.claude/rules/architecture.md`, `.claude/rules/security.md`, `.claude/rules/tests.md`, and `.claude/rules/product.md`
+- `AGENTS.md`, plus `.claude/rules/architecture.md`, `.claude/rules/security.md`, `.claude/rules/tests.md`, and `.claude/rules/product.md`
 - `.claude/tdd-config.json` (folders and commands)
 - the slice's test plan (the approved list)
 - the requirements it covers in `specs/**/spec.md`
@@ -24,9 +24,9 @@ Read existing production code only to find the public surface you need to import
 ## Rules
 
 1. Write exactly **one test per listed entry**: no extras, no omissions, no merged entries.
-   - Each test's **name** starts with its full id and the scenario: `001-S02-T1.1 «<scenario>»`. The engine finds tests by that id in the runner's report. If the runner cannot hold `-` or `.` in a name, write `001_S02_T1_1`.
+   - Each test's **name** starts with its full id and the scenario: `001-S02-T1.1 «<scenario>»`. `tdd_checks.py` finds tests by that id in the runner's report. If the runner cannot hold `-` or `.` in a name, write `001_S02_T1_1`.
    - Each test's leading comment starts with `Test <id> «<scenario>»:`, followed by the entry's Expected output.
-   - The test uses the entry's Input.
+   - The entry's Input names the case. Build the fixtures for it (config, templates, source files) from the spec scenario and `design.md`, and assert the entry's decisive result exactly.
 2. Test **observable behavior** through the public surface, never private helpers, internal types, or call order:
    - domain: public functions
    - main: IPC handlers through the typed contract

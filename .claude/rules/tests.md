@@ -11,6 +11,7 @@ paths:
 - `tests/` and the files in `locked_config` (listed in `.claude/tdd-config.json`) get locked after red via `python .claude/hooks/tests_lock.py lock`.
   - `PreToolUse` hooks refuse edits while locked across Antigravity, Cursor, and Claude Code.
   - `python .claude/hooks/tests_lock.py verify` proves nothing changed.
+  - The same lock covers `locked_tooling`, the scripts and hooks that run the checks.
   - Tests are never weakened to make code, audits, or mutation pass.
 - The runner is Vitest, invoked as `npm test`. The short run is `npx vitest run --reporter=dot`.
 - Tests assert observable behavior through the public surface: no private helpers, no internal types, no call order, and no mocking `src/` modules (`vi.mock` targeting `src/` is rejected mechanically).

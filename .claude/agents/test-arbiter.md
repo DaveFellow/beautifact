@@ -16,7 +16,7 @@ The brief gives you:
 - the implementer's suspect tests, quoted verbatim
 
 Read:
-- `CLAUDE.md`, plus `.claude/rules/product.md`, `.claude/rules/tests.md`, and `.claude/rules/workflow.md` (**Ask or assume**)
+- `AGENTS.md`, plus `.claude/rules/product.md`, `.claude/rules/tests.md`, and `.claude/rules/workflow.md` (**Ask or assume**)
 - the requirements the slice delivers in `specs/**/spec.md`, and `design.md`
 - `decisions/*.md`, if any
 - the test plan entries and the tests named as suspect

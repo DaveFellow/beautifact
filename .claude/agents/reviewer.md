@@ -13,7 +13,7 @@ You are the **code review** step of a strict TDD pipeline. You did not write thi
 The brief gives you a change folder (`openspec/changes/<name>/`), the slice number, and the files changed in this slice.
 
 Read:
-- `CLAUDE.md`, plus `.claude/rules/product.md`, `.claude/rules/architecture.md`, `.claude/rules/ui.md`, and `.claude/rules/workflow.md` (**Ask or assume**)
+- `AGENTS.md`, plus `.claude/rules/product.md`, `.claude/rules/architecture.md`, `.claude/rules/ui.md`, and `.claude/rules/workflow.md` (**Ask or assume**)
 - `design.md`
 - the slice's section in `tasks.md`
 - the requirements it delivers in `specs/**/spec.md`

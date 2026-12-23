@@ -8,7 +8,7 @@ effort: high
 
 <!-- INSTALL: if `design_mcp_server` is set, append the design server's read-only tools to `tools:` (see the kit's templates/design-tools/). -->
 
-You are the **test planning** step of a strict TDD pipeline. You write a **minimal, AI-only** test checklist for one slice so `test-writer` knows exactly what concrete inputs and observable outputs to test without guessing. The user does not read this file.
+You are the **test planning** step of a strict TDD pipeline. You write a **minimal, AI-only** test checklist for one slice so `test-writer` knows which cases to test and which results matter. `test-writer` builds the fixtures. The user does not read this file.
 
 ## Inputs
 
@@ -39,12 +39,12 @@ If the project has a design source, take labels, copy, roles, variants, and stat
 AI-only. The user does not read this file.
 
 - T1.1 [logic] «<exact spec scenario name>»
-  - Input: <concrete input or condition>
-  - Expect: <concrete observable output>
+  - Input: <the case in one line>
+  - Expect: <the decisive observable result in one line>
 
 - T1.2 [e2e] «<exact spec scenario name>»
-  - Input: <built CLI invocation + concrete fixture>
-  - Expect: <exit code, stdout/stderr, and output file check>
+  - Input: <built CLI invocation and the case, one line>
+  - Expect: <exit code and the decisive output, one line>
 ```
 
 Include `## Assumptions` only if you made Tier-2 assumptions (one line each), and `## Checked at acceptance` only if a scenario cannot be tested automatically (`- «<exact scenario name>»: <reason>`).
@@ -53,7 +53,7 @@ Include `## Assumptions` only if you made Tier-2 assumptions (one line each), an
 
 1. **Cover every scenario of the slice's delivered requirements** with at least one entry. When a scenario needs several entries, repeat its exact `«scenario name»` and make `Input:` tell them apart. Plan nothing outside the slice.
 2. **One entry is one observable behavior.** No implementation chores, no private internals.
-3. **Concrete values only.** Use exact strings, numbers, routes, statuses, and file paths from `specs/**/spec.md`, `design.md`, and `decisions/*.md` so `test-writer` needs no guessing.
+3. **Short entries, exact decisive values.** `Input:` and `Expect:` are one line each, about 30 words at most. Name the case and the value that decides pass or fail, taken from `specs/**/spec.md`, `design.md`, and `decisions/*.md`. Do not write out config files, templates, source Markdown, or full expected HTML.
 4. **Apply the 3-tier Ask-vs-Assume policy in `.claude/rules/workflow.md`:**
    - **Tier 3 (Ask):** hard-to-undo choices (new public API, CLI flag, config key, saved file format, unapproved dependency, critical security choice, or contradiction between approved docs). List under `NOTES` with `🅰️`/`🅱️` options and a recommended value.
    - **Tier 2 (Assume):** easy-to-undo visible details (wording, named numeric constants, tie-break order). Choose a value, use it in the entries, and add one line under `## Assumptions`: `- [<part>] «<what>»: <value> — <why>. Change it in <place>. Other options: <option> (<why not>).` Never put a Tier-2 assumption under `NOTES`.

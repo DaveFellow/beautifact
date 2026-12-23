@@ -1,11 +1,11 @@
 # Workflow guide
 
-How a change goes from approved plan to working code with `/tdd` on **Orchestrator (Neon)**. This guide is for you; the agent rules live in `AGENTS.md`, `.claude/rules/`, `.claude/tdd-config.json`, and `.agents/skills/tdd/SKILL.md`.
+How a change goes from approved plan to working code with `/tdd` on **Claude Opus 5.6**. This guide is for you; the agent rules live in `AGENTS.md`, `.claude/rules/`, `.claude/tdd-config.json`, and `.agents/skills/tdd/SKILL.md`.
 
 ## What to check
 
 - Greenfield work uses OpenSpec once; brownfield incremental features use `/feature`.
-- `/tdd` runs on **Orchestrator (Neon)** without `tdd.py` loops or `openspec` CLI calls.
+- `/tdd` runs on **Claude Opus 5.6** without `openspec` CLI calls.
 - Anti-cheating stays mechanical (`tests_lock.py`, Red-Gate, cheat-only `test-auditor`, diff-scoped Stryker).
 - Hard-to-undo choices pause and ask you (`🟨 ***YOUR CALL***`) instead of auto-settling silently.
 
@@ -15,14 +15,14 @@ How a change goes from approved plan to working code with `/tdd` on **Orchestrat
  PLANNING (/feature or OpenSpec)
    │
    ▼
- PER SLICE (/tdd on Orchestrator Neon, fresh subagent per step)
+ PER SLICE (/tdd on Claude Opus 5.6, fresh subagent per step)
    TEST PLAN ─► RED + Mechanical Red-Gate ─► Cheat-Only ORACLE ─► 🔒 LOCK
    ─► GREEN + VERIFY ─► [REFACTOR] ─► Parallel Scoped AUDITS
    ─► Diff-Scoped MUTATION ─► Lean ACCEPTANCE (🟨 gate) ─► 🟩 new chat for next slice
 ```
 
 - **Each step runs in its own fresh subagent across model families**, so the agent writing code never shares a context with the agent that wrote or audited the tests.
-- **Tests and test config lock cryptographically** through `tests_lock.py` and `PreToolUse` hooks in Antigravity, Cursor, and Claude Code.
+- **Tests, test config, and the check scripts lock cryptographically** through `tests_lock.py` and `PreToolUse` hooks in Antigravity, Cursor, and Claude Code.
 - **Each slice is self-contained via `.claude/tdd/state.json`.** You can cancel mid-slice and resume in a new chat at any time, and completed slices hand off to a fresh chat to save Google AI Pro quota.
 
 ## 2. Reading the agent's replies
@@ -37,7 +37,7 @@ How a change goes from approved plan to working code with `/tdd` on **Orchestrat
 
 ## 3. Implementing (`/tdd`)
 
-Open a new Antigravity chat on **Orchestrator (Neon)** and run:
+Open a new chat on **Claude Opus 5.6** and run:
 
 ```text
 /tdd

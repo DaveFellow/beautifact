@@ -173,9 +173,9 @@ Run these steps when the user has no other feature to add:
 3. Fix planning gaps yourself. Ask the user only when a fix needs a product decision.
 4. Compare the artifacts with the chat. List in chat every point they hold that the user did not see: an assumption the user could notice, a requirement detail, a default, a rule file change. Give each one a concrete example and a clickable link to the line in the artifact that holds it (absolute path with `:line`), and ask for approval in one turn.
    - If the user asks for a change, update the artifacts, `interview.md`, and `decisions/`, and ask again only about what is still open.
-   - Do not ask the user to open a file.
+   - Do not create mirrors and do not ask the user to open a file.
 5. Do not implement anything, and do not start `/tdd` in this chat.
-6. After the user approves, end with the new-chat handoff (switch to **Orchestrator (Neon)** in a new Antigravity chat):
+6. After the user approves, end with the new-chat handoff (open a new chat on **Claude Opus 5.6**):
 
 🟩 ***NEXT · new chat***
 

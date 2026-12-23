@@ -30,6 +30,8 @@ Put the component libraries in a dependency list. Include only libraries that wo
 
 Candidates taken from the example column in `UI-COMPONENTS-BACKLOG.md`. A library stays on the list only when it can be used from vanilla JS. These names are candidates, not chosen packages.
 
+> **First UI kit/config choice (after `004-themes`):** Web Awesome — `https://webawesome.com/docs/components/`.
+
 - UTP-2.1 Shoelace
 - UTP-2.2 GOV.UK Frontend
 - UTP-2.3 Carbon web components and Carbon styles

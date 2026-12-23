@@ -12,6 +12,9 @@ locked and verified the same way, so no one can change what a test checks from o
 changed or removed, and move aside a file that was added, instead of stopping the run.
 `release <file>` lets red rewrite one locked file when a test in it was found wrong;
 `diff` shows what changed in released files, so the oracle can check nothing else moved.
+The files listed in `locked_tooling` (check scripts, hooks and their settings) are protected
+from the first `lock` that records them. `tooling open` lifts that part alone when the user asks
+to change the workflow, and `tooling close` locks the new content; `verify` fails in between.
 """
 
 import difflib
@@ -24,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CONFIG = json.loads((ROOT / ".claude" / "tdd-config.json").read_text(encoding="utf-8"))
 TESTS = ROOT / CONFIG["tests_dir"]
 LOCKED_CONFIG = [ROOT / name for name in CONFIG.get("locked_config", [])]
+TOOLING = {name: ROOT / name for name in CONFIG.get("locked_tooling", [])}
 LOCK = ROOT / ".claude" / "tdd" / "tests.lock.json"
 BASELINE = ROOT / ".claude" / "tdd" / "tests.baseline.json"
 STORE = ROOT / ".claude" / "tdd" / "locked-files"
@@ -32,7 +36,7 @@ QUARANTINE = ROOT / ".claude" / "tdd" / "quarantine"
 
 def snapshot() -> dict[str, str]:
     files = {}
-    paths = sorted(TESTS.rglob("*")) + [p for p in LOCKED_CONFIG if p.exists()]
+    paths = sorted(TESTS.rglob("*")) + [p for p in [*LOCKED_CONFIG, *TOOLING.values()] if p.exists()]
     for path in paths:
         if path.is_file() and "__pycache__" not in path.parts:
             files[path.relative_to(ROOT).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -43,7 +47,11 @@ def is_locked_path(target: str) -> bool:
     resolved = Path(target).resolve()
     if resolved.is_relative_to(TESTS.resolve()):
         return True
-    return any(resolved == path.resolve() for path in LOCKED_CONFIG)
+    if any(resolved == path.resolve() for path in LOCKED_CONFIG):
+        return True
+    # Tooling counts only once a lock has recorded it, and not while `tooling open` holds.
+    recorded = json.loads(LOCK.read_text())["files"] if LOCK.exists() else {}
+    return any(name in recorded and resolved == path.resolve() for name, path in TOOLING.items())
 
 
 def compare(expected: dict[str, str], *, allow_added: bool) -> list[str]:
@@ -51,7 +59,7 @@ def compare(expected: dict[str, str], *, allow_added: bool) -> list[str]:
     problems = [f"changed: {p}" for p in expected if p in current and current[p] != expected[p]]
     problems += [f"removed: {p}" for p in expected if p not in current]
     if not allow_added:
-        problems += [f"added: {p}" for p in current if p not in expected]
+        problems += [f"added: {p}" for p in current if p not in expected and p not in TOOLING]
     return problems
 
 
@@ -114,7 +122,10 @@ def verify(use_baseline: bool) -> int:
     if not source.exists():
         print(f"No {'baseline' if use_baseline else 'lock'} to verify against.")
         return 1
-    problems = compare(json.loads(source.read_text())["files"], allow_added=use_baseline)
+    data = json.loads(source.read_text())
+    problems = compare(data["files"], allow_added=use_baseline)
+    if data.get("tooling_open"):
+        problems.append("tooling window is open: run `tooling close` once the user's workflow edit is done")
     if problems:
         print("TEST LOCK VIOLATED:\n" + "\n".join(f"  {p}" for p in problems))
         return 1
@@ -146,7 +157,7 @@ def restore(use_baseline: bool) -> int:
         done.append(f"put back: {name}")
     if not use_baseline:
         for name in current:
-            if name not in expected:
+            if name not in expected and name not in TOOLING:
                 moved = QUARANTINE / name
                 moved.parent.mkdir(parents=True, exist_ok=True)
                 (ROOT / name).replace(moved)
@@ -190,6 +201,31 @@ def diff() -> int:
     return 0
 
 
+def tooling(opening: bool) -> int:
+    """Lift or restore the protection of `locked_tooling` files. The tests stay locked."""
+    source = LOCK if LOCK.exists() else BASELINE
+    if not source.exists():
+        print("No lock, so the tooling files are not protected right now.")
+        return 0
+    data = json.loads(source.read_text())
+    if opening:
+        for name in TOOLING:
+            data["files"].pop(name, None)
+        data["tooling_open"] = True
+    else:
+        STORE.mkdir(parents=True, exist_ok=True)
+        for name, path in TOOLING.items():
+            if path.exists():
+                content = path.read_bytes()
+                digest = hashlib.sha256(content).hexdigest()
+                data["files"][name] = digest
+                (STORE / digest).write_bytes(content)
+        data.pop("tooling_open", None)
+    source.write_text(json.dumps(data, indent=2))
+    print("Tooling files are open for a workflow edit." if opening else "Tooling files are locked.")
+    return 0
+
+
 def hook() -> int:
     if not LOCK.exists():
         return 0
@@ -202,7 +238,7 @@ def hook() -> int:
         print(f"Tests are locked and the edit request could not be checked ({error}).", file=sys.stderr)
         return 2
     if inside:
-        print(f"Tests are locked: {target} cannot be edited. Production code must pass the approved tests and their configuration as they are.", file=sys.stderr)
+        print(f"Tests are locked: {target} cannot be edited. Production code must pass the approved tests, their configuration and the check scripts as they are.", file=sys.stderr)
         return 2
     return 0
 
@@ -228,6 +264,8 @@ if __name__ == "__main__":
         sys.exit(restore("--baseline" in args))
     if command == "release":
         sys.exit(release(args[1:]))
+    if command == "tooling" and args[1:] in (["open"], ["close"]):
+        sys.exit(tooling(args[1] == "open"))
     if command == "diff":
         sys.exit(diff())
     if command == "hook":

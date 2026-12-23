@@ -21,12 +21,20 @@ Commands:
       (`file:start-end`) from `git diff -U0 <base-ref> -- src/` (default base:
       `HEAD`). Optional `<file> ...` filters output to only those files.
 
+  tree-snapshot
+      Record a hash of every file git can see (tracked or untracked, not ignored).
+
+  tree-check
+      Compare the files with that record. Fails when a read-only agent changed,
+      added, or removed one.
+
   evidence <change> <slice> <test_plan_file> <out_file> [--verbose-log <path>]
       Generate a human-readable Markdown evidence report combining real stdout
       from coverage, tests_lock.py verify, red-check --allow-passing, optional
       Vitest verbose console output, and per-test Did/Result/PASS entries.
 """
 
+import hashlib
 import json
 import re
 import subprocess
@@ -36,6 +44,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = json.loads((ROOT / ".claude" / "tdd-config.json").read_text(encoding="utf-8"))
+TREE = ROOT / ".claude" / "tdd" / "tree.json"
 JUNIT = ROOT / CONFIG.get("test_report_file", ".claude/tdd/junit.xml")
 
 ANTICHEAT_PATTERNS = [
@@ -555,6 +564,41 @@ def cmd_evidence(args: list[str]) -> int:
     return 0
 
 
+def tree_hashes() -> dict[str, str]:
+    listed = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "-z"],
+                            cwd=ROOT, capture_output=True, check=True).stdout.decode("utf-8")
+    hashes = {}
+    for name in filter(None, listed.split("\0")):
+        path = ROOT / name
+        if path.is_file() and "__pycache__" not in path.parts:
+            hashes[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return hashes
+
+
+def cmd_tree_snapshot() -> int:
+    TREE.parent.mkdir(parents=True, exist_ok=True)
+    hashes = tree_hashes()
+    TREE.write_text(json.dumps(hashes, indent=1), encoding="utf-8")
+    print(f"TREE SNAPSHOT: {len(hashes)} files.")
+    return 0
+
+
+def cmd_tree_check() -> int:
+    if not TREE.exists():
+        print("TREE CHECK FAIL: no snapshot. Run `tree-snapshot` before the read-only agent starts.")
+        return 1
+    before = json.loads(TREE.read_text(encoding="utf-8"))
+    now = tree_hashes()
+    problems = [f"changed: {n}" for n in before if n in now and now[n] != before[n]]
+    problems += [f"removed: {n}" for n in before if n not in now]
+    problems += [f"added: {n}" for n in now if n not in before]
+    if problems:
+        print("TREE CHECK FAIL:\n" + "\n".join(f"  {p}" for p in problems))
+        return 1
+    print("TREE CHECK PASS: no file changed.")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     if not argv:
         print(__doc__.strip())
@@ -569,6 +613,10 @@ def main(argv: list[str]) -> int:
         return cmd_red_check(argv[1], argv[2], argv[3], allow_passing)
     if cmd == "mutate-ranges":
         return cmd_mutate_ranges(argv[1:])
+    if cmd == "tree-snapshot":
+        return cmd_tree_snapshot()
+    if cmd == "tree-check":
+        return cmd_tree_check()
     if cmd == "evidence":
         return cmd_evidence(argv[1:])
     print(__doc__.strip())

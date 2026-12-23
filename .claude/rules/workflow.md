@@ -13,16 +13,16 @@ paths:
 - **Brownfield incremental features:** Planned through the `/feature` interview skill (`.agents/skills/feature/SKILL.md`). You settle decisions in chat, never read planning files, and hand off the approved change folder to `/tdd`.
 - During `/feature`, keep the stack, the rules, and every behavior the user did not change. Slice split and build order are the agent's decision.
 
-## Implementation (`/tdd` on Orchestrator Neon)
+## Implementation (`/tdd` on Claude Opus 5.6)
 
-- `/tdd` runs directly from the change folder (`openspec/changes/<NNN-slug>/`) without the `openspec` CLI or the old `tdd.py` state machine.
+- `/tdd` runs directly from the change folder (`openspec/changes/<NNN-slug>/`) without the `openspec` CLI.
 - Per slice: `test-planner` → `test-writer` + Mechanical Red-Gate → `test-auditor` (cheat-only) → cryptographic lock → `implementer` + `VERIFY` → optional `refactorer` → parallel scoped audits (`reviewer`, `security-auditor`, plus `design-auditor` whenever `design_mcp_server` is configured) → diff-scoped Stryker + `mutation-auditor` → lean acceptance written directly by the orchestrator.
 - Each step runs in its own fresh subagent via `delegate_task` across model families. Never write tests and production code in the same context.
 - **Mid-slice resume and slice handoffs:** `.claude/tdd/state.json` is updated after every step so you can cancel mid-slice and resume in a new chat. After you accept a slice, `/tdd` hands off the next slice with `🟩 ***NEXT · new chat***` and `/tdd` to keep context lean.
 
 ## 4-Layer Anti-Cheating Test Architecture
 
-1. **Cryptographic lock:** `tests_lock.py` hashes and stores copies of `tests/` and `locked_config`. `PreToolUse` hooks block edits across Antigravity, Cursor, and Claude Code, and `tests_lock.py verify` checks after every coding step.
+1. **Cryptographic lock:** `tests_lock.py` hashes and stores copies of `tests/`, `locked_config`, and `locked_tooling` (the check scripts, hooks, and their settings). `PreToolUse` hooks block edits across Antigravity, Cursor, and Claude Code, and `tests_lock.py verify` checks after every coding step.
 2. **Mechanical Red-Gate before `test-auditor`:** Run `tests_lock.py verify --baseline`, `static_command`, `tdd_checks.py anticheat` (rejects `.skip`, `.only`, `.todo`, `expect.assertions(0)`, `@ts-ignore`/`@ts-expect-error`, and `vi.mock` targeting `src/`), and `tdd_checks.py red-check` against Vitest JUnit XML.
 3. **Cheat-only `test-auditor` (max 1 retry):** Blocks only on weak/tautological assertions, mocked `src/` behavior, incomplete scenario pinning, private internals, or unauthorized diffs. Unlisted Tier-2 assumptions pass and are logged by the orchestrator.
 4. **Diff-scoped Stryker (max 1 return pass):** Generate line-range targets with `python .claude/hooks/tdd_checks.py mutate-ranges <base-ref>` (`file:start-end` for modified files, whole-file for newly created `src/*.ts` files) so unchanged legacy lines in shared files are never re-mutated. Run `npx stryker run --reporters json,html --mutate "<ranges>"`. Confirm `total > 0` in `reports/mutation/mutation.json`. Skip `mutation-auditor` when `show-mutant.mjs --survivors` finds 0 survivors. Cap mutation test additions at 1 surgical pass, verifying kills with `mutate-ranges <base-ref> <affected files>`.

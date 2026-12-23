@@ -20,7 +20,7 @@ Read:
 - the spec scenarios it names in `specs/**/spec.md`
 - only the test files listed in the brief (and the skeleton if needed to understand imports)
 
-Edit nothing and run no modifying command.
+Edit nothing. Do not run the suite, typecheck, lint, or layer checks again, because the Red-Gate just ran them. You may run a single test file once to settle a specific doubt.
 
 ## When to FAIL (cheat and coverage gaps only)
 

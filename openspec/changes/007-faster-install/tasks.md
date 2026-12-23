@@ -2,14 +2,14 @@
 
 ## 1. Slice 1 · Package and release
 
-- **Status:** in progress
+- **Status:** accepted
 - **Delivers:** `install` › «Ready-built package», `install` › «Release on a new version»
 - **Depends on:** nothing
 
-- [ ] 1.1 Add `scripts/build-package.mjs`, which writes the built package to a folder
-- [ ] 1.2 Add `scripts/release.mjs`, which decides, commits, tags, and pushes atomically
-- [ ] 1.3 Test both scripts against temporary local git repositories, with no network
-- [ ] 1.4 Set the version to `0.1.0` in `package.json` and `package-lock.json`
+- [x] 1.1 Add `scripts/build-package.mjs`, which writes the built package to a folder
+- [x] 1.2 Add `scripts/release.mjs`, which decides, commits, tags, and pushes atomically
+- [x] 1.3 Test both scripts against temporary local git repositories, with no network
+- [x] 1.4 Set the version to `0.1.0` in `package.json` and `package-lock.json`
 
 ## 2. Slice 2 · Checks and install guide
 

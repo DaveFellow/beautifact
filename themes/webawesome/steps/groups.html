@@ -1,4 +1,4 @@
 <!--
-description: Tasks under folding groups with a count for each. Write a list of group names, each with its own [ ] list. Use it instead of steps when there are more than about ten tasks.
+description: Tasks under folding groups with a count for each. Write a list of group names, each with its own [ ] list nested under it, and no headings for the groups. Use it instead of steps when there are more than about ten tasks.
 -->
 <section class="bf-steps bf-groups">{{#if title}}<h2>{{title}}</h2>{{/if}}{{rest}}<div class="bf-progress" hidden><wa-progress-bar label="Tasks done"></wa-progress-bar><span></span></div>{{#each items}}<wa-details open><span slot="summary" class="bf-fold-title">{{item.label}}</span>{{item.body}}</wa-details>{{/each}}</section>

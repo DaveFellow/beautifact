@@ -19,14 +19,15 @@ function step(part, language = 'sh') {
   return found[0].text;
 }
 
-const project = realpathSync(mkdtempSync(join(tmpdir(), 'beautifact-install-')));
+// The native call also expands a short Windows name, such as RUNNER~1.
+const project = realpathSync.native(mkdtempSync(join(tmpdir(), 'beautifact-install-')));
 
 function run(command, input) {
   console.log(`\n$ ${command.trim()}`);
   const [shell, args] = windows
     ? ['powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', `${command}\nexit $LASTEXITCODE`]]
     : ['sh', ['-ec', command]];
-  const result = spawnSync(shell, args, { cwd: project, encoding: 'utf8', input });
+  const result = spawnSync(shell, args, { cwd: project, encoding: 'utf8', input, timeout: 600_000 });
   const output = `${result.stdout}${result.stderr}`;
   console.log(output.trim());
   return { status: result.status, output };

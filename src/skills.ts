@@ -55,7 +55,9 @@ export const MAIN_SKILL: readonly string[] = [
   '- The build printed a warning or an error that you could not fix.',
   'If you cannot open a module, warn the user in the chat.',
   '',
+  'Write artifacts with your edit tools. After a shell command, run bf build <file>.',
   'If you write an approval file that no watch pattern matches, run bf watch add <glob>.',
+  'Run bf with npx or npx.cmd.',
 ];
 
 /** Added to the main skill of an agent that has no automatic rebuild. */

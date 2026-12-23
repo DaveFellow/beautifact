@@ -62,7 +62,7 @@ Run this in your project folder:
 npm install --save-dev git+https://github.com/DaveFellow/beautifact.git
 ```
 
-This builds `bf` during the install. Then continue with the quick start.
+This builds `bf` during the install. The first time can take several minutes, especially on Windows. Then continue with the quick start.
 
 The agent hooks run `npx --no-install bf`, so keep `bf` installed in the project like this.
 

@@ -33,7 +33,7 @@ Ask these in one message. Suggest an answer for each from what you see in the pr
 npm install --save-dev git+https://github.com/DaveFellow/beautifact.git
 ```
 
-This builds `bf` during the install.
+This builds `bf` during the install. The first time, npm downloads the build tools, which can take several minutes on Windows. Give the command 10 minutes, and do not stop it early.
 It creates a `package.json` if the project has none. Make sure `.gitignore` lists `node_modules/`.
 
 Check that `bf` runs. It prints an `E-config` line, because the project is not set up yet. That line means the install worked:

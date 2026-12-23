@@ -1,0 +1,4 @@
+<!--
+description: A task checklist with a progress bar. Use it for lists of [ ] and [x] items.
+-->
+<section class="bf-steps">{{#if title}}<h2>{{title}}</h2>{{/if}}{{rest}}<div class="bf-progress" hidden><wa-progress-bar label="Tasks done"></wa-progress-bar><span></span></div>{{#if items}}<ul class="bf-tasks">{{#each items}}<li>{{item}}</li>{{/each}}</ul>{{/if}}</section>

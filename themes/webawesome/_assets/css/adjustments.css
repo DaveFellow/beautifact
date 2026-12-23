@@ -1,0 +1,109 @@
+@media (max-width: 600px) {
+  .bf-ledger > div,
+  .bf-fields > div,
+  .bf-bars > div,
+  .bf-sequence li {
+    grid-template-columns: 1fr;
+  }
+  main .bf-flow ol {
+    flex-direction: column;
+    gap: 2rem;
+  }
+  .bf-flow li {
+    flex: none;
+  }
+  .bf-flow li + li::before {
+    content: '↓';
+    inset-inline-end: 50%;
+    inset-block-start: -1.7rem;
+  }
+}
+
+@media print {
+  .bf-pager {
+    display: none;
+  }
+  wa-carousel::part(scroll-container) {
+    display: block;
+  }
+}
+
+/* A name and its value start on the same line. */
+main :is(.bf-ledger, .bf-fields, .bf-rows, .bf-strip) .bf-label + .bf-body {
+  margin-block-start: 0;
+}
+main .bf-quote blockquote {
+  font-family: inherit;
+}
+main .bf-diff-lines {
+  padding: var(--wa-space-m);
+  overflow-x: auto;
+  border-radius: var(--wa-border-radius-m);
+  background: var(--wa-color-neutral-fill-quiet);
+  font-size: var(--wa-font-size-s);
+  overflow-wrap: normal;
+}
+.bf-diff-lines span {
+  display: block;
+  min-block-size: 1lh;
+  white-space: pre;
+}
+.bf-diff-lines code {
+  padding: 0;
+  background: none;
+}
+.bf-diff-lines [data-line='added'] {
+  background: var(--wa-color-success-fill-quiet);
+  color: var(--wa-color-success-on-quiet);
+}
+.bf-diff-lines [data-line='removed'] {
+  background: var(--wa-color-danger-fill-quiet);
+  color: var(--wa-color-danger-on-quiet);
+}
+.bf-diff-lines [data-line='head'] {
+  color: var(--wa-color-text-quiet);
+}
+.bf-added {
+  color: var(--wa-color-success-on-quiet);
+}
+.bf-removed-count {
+  color: var(--wa-color-danger-on-quiet);
+}
+
+/* Mermaid measures with the normal line height, so the page's own would cut its labels. */
+main pre.mermaid {
+  margin: 0;
+  padding: 0;
+  background: none;
+  line-height: normal;
+  text-align: center;
+  overflow-x: auto;
+}
+main pre.mermaid[data-state='drawn'] {
+  white-space: normal;
+}
+pre.mermaid svg {
+  display: block;
+  block-size: auto;
+  margin-inline: auto;
+}
+pre.mermaid[data-state='failed'] {
+  text-align: start;
+}
+pre.mermaid[data-state='failed']::before {
+  content: 'This diagram has a syntax error, so its source is shown.';
+  display: block;
+  margin-block-end: var(--wa-space-s);
+  color: var(--wa-color-danger-on-quiet);
+  font-family: var(--wa-font-family-body);
+}
+/* Only a drawn diagram can open full screen. */
+.bf-diagram:has(pre.mermaid:not([data-state='drawn'])) .bf-zoom {
+  display: none;
+}
+/* A small screen has no empty corner, so the button gets a row of its own. */
+@media (max-width: 600px) {
+  .bf-diagram:has(> .bf-zoom) {
+    padding-block-start: var(--wa-space-3xl);
+  }
+}

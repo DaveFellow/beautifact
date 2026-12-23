@@ -1,0 +1,4 @@
+<!--
+description: Where the work stands across a few phases or slices, in one line. Use it for up to seven short [ ] or [x] items.
+-->
+<section class="bf-steps bf-phases">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}<wa-stepper orientation="auto">{{#each items}}<wa-step name="{{id}}"><span class="bf-label">{{item.label}}</span><span slot="description">{{item.body}}</span></wa-step>{{/each}}</wa-stepper></section>

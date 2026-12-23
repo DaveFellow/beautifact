@@ -1,0 +1,17 @@
+{
+  "name": "beautifact",
+  "version": "0.1.0",
+  "description": "Turns Markdown SDD artifacts into readable HTML with an offline parser.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "bf": "dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "themes"
+  ]
+}

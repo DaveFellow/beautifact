@@ -1,0 +1,4 @@
+<!--
+description: One step on screen at a time, with Back and Next. Use it for a guide the reader follows while working, when each step is long. Each item may start with a short bold title.
+-->
+<section class="bf-steps bf-wizard">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}<wa-tab-group>{{#each items}}<wa-tab panel="{{id}}">{{index}}</wa-tab>{{/each}}{{#each items}}<wa-tab-panel name="{{id}}" data-item><strong class="bf-label">{{item.label}}</strong><div class="bf-body">{{item.body}}</div><div class="bf-pager"><wa-button size="s" appearance="outlined" data-step="-1" on:click="moveStep">Back</wa-button><wa-button size="s" data-step="1" on:click="moveStep">Next</wa-button></div></wa-tab-panel>{{/each}}</wa-tab-group></section>

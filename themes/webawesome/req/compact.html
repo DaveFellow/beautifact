@@ -1,0 +1,4 @@
+<!--
+description: A requirement as a title line and its text, with no card. Use it for a constraint of one sentence with no scenarios, instead of req. Takes $priority and $op.
+-->
+<article class="bf-req bf-compact"><div class="bf-req-head">{{#if title}}<h3>{{title}}</h3>{{/if}}<span class="bf-marks">{{#if $op}}<wa-badge appearance="filled" data-tone="{{$op = }}">{{$op = }}</wa-badge>{{/if}}{{#if $priority}}<wa-badge appearance="filled" data-tone="{{$priority = }}">{{$priority = }}</wa-badge>{{/if}}</span></div>{{body}}</article>

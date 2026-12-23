@@ -1,0 +1,4 @@
+<!--
+description: Numbers in one unit as bars scaled to the largest, each item starting with the number in bold. Use it when the comparison matters more than the value.
+-->
+<section class="bf-metrics">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}<div class="bf-bars">{{#each items}}<div data-item data-key="{{item.name}}"><span class="bf-body">{{item.body}}</span><wa-progress-bar></wa-progress-bar><strong class="bf-label">{{item.label}}</strong></div>{{/each}}</div></section>

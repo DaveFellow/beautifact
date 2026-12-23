@@ -1,0 +1,4 @@
+<!--
+description: Settled decisions as tight rows of name and choice. Use it instead of decision when there are many small ones and none needs a Rejected or Why line. Each item starts with the name in bold, then the choice.
+-->
+<section class="bf-decisions">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}<dl class="bf-ledger">{{#each items}}<div data-item data-key="{{item.name}}"><dt class="bf-label">{{item.label}}</dt><dd class="bf-body">{{item.body}}</dd></div>{{/each}}</dl></section>

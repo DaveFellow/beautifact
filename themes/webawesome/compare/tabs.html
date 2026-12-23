@@ -1,0 +1,4 @@
+<!--
+description: Old and new in two tabs, opening on the new one. Send them to #before and #after. Use it for long blocks where the reader mostly needs the new text.
+-->
+<section class="bf-compare">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}<wa-tab-group active="after"><wa-tab panel="before">{{$before = Before}}</wa-tab><wa-tab panel="after">{{$after = After}}</wa-tab><wa-tab-panel name="before">{{slot.before}}</wa-tab-panel><wa-tab-panel name="after">{{slot.after}}</wa-tab-panel></wa-tab-group></section>

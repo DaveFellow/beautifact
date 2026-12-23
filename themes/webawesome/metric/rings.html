@@ -1,0 +1,4 @@
+<!--
+description: Percentages as rings, each item starting with the number in bold, such as 92%. Use it for coverage or other shares of a whole.
+-->
+<section class="bf-metrics">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}<div class="bf-rings">{{#each items}}<div data-item data-key="{{item.name}}"><wa-progress-ring><span class="bf-label">{{item.label}}</span></wa-progress-ring><span class="bf-body">{{item.body}}</span></div>{{/each}}</div></section>

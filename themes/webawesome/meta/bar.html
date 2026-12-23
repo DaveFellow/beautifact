@@ -1,0 +1,4 @@
+<!--
+description: Facts as small tags in one line. Use it for two to five very short values under a title, instead of meta. Items are bold labels with their values, as in meta.
+-->
+<section class="bf-meta bf-bar">{{#if title}}<h3>{{title}}</h3>{{/if}}{{#each items}}<wa-tag data-item data-key="{{item.name}}" appearance="outlined"><span class="bf-label">{{item.label}}</span> <span class="bf-body">{{item.body}}</span></wa-tag>{{/each}}{{rest}}</section>

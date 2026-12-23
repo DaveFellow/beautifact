@@ -1,0 +1,4 @@
+<!--
+description: One scenario run with many values: the step list, then a table of examples under it. Use it instead of several scenarios that differ only in data. $caption names the table.
+-->
+<section class="bf-ac">{{#if title}}<h4>{{title}}</h4>{{/if}}<dl>{{#each items}}<div data-field="{{item.name}}"><dt><wa-tag size="s">{{item.label}}</wa-tag></dt><dd>{{item.body}}</dd></div>{{/each}}</dl><div class="bf-examples"><span class="bf-caption">{{$caption = Examples}}</span>{{rest}}</div></section>

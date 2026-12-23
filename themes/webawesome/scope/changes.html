@@ -1,0 +1,4 @@
+<!--
+description: What a change adds, modifies, and removes. Send lists to #added, #modified, and #removed. Use it for What changes or Impact.
+-->
+<section class="bf-scope">{{#if title}}<h2>{{title}}</h2>{{/if}}{{rest}}<div class="bf-grid">{{#if slot.added}}<wa-callout variant="success" appearance="outlined"><wa-icon slot="icon" name="plus"></wa-icon><h4>{{$added = Added}}</h4>{{slot.added}}</wa-callout>{{/if}}{{#if slot.modified}}<wa-callout variant="brand" appearance="outlined"><wa-icon slot="icon" name="pen"></wa-icon><h4>{{$modified = Modified}}</h4>{{slot.modified}}</wa-callout>{{/if}}{{#if slot.removed}}<wa-callout variant="danger" appearance="outlined"><wa-icon slot="icon" name="minus"></wa-icon><h4>{{$removed = Removed}}</h4>{{slot.removed}}</wa-callout>{{/if}}</div></section>

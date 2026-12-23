@@ -1,0 +1,4 @@
+<!--
+description: Stacked layers drawn from a list, the top one first. Use it instead of mermaid when each layer depends only on the one below. Each item is a layer: a bold name, then its text.
+-->
+<figure class="bf-diagram bf-layers"><ol>{{#each items}}<li data-item data-key="{{item.name}}"><strong class="bf-label">{{item.label}}</strong><div class="bf-body">{{item.body}}</div></li>{{/each}}</ol>{{rest}}{{#if title}}<figcaption>{{title}}</figcaption>{{/if}}</figure>

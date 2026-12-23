@@ -1,0 +1,4 @@
+<!--
+description: A colored band that takes its color from the Status item. Use it when the state of the file, such as blocked or approved, must be seen first. Items are bold labels with their values, as in meta.
+-->
+<section class="bf-meta bf-banner"><wa-callout variant="neutral"><wa-icon slot="icon" name="flag"></wa-icon>{{#if title}}<h3>{{title}}</h3>{{/if}}<dl>{{#each items}}<div><dt>{{item.label}}</dt><dd>{{item.body}}</dd></div>{{/each}}</dl>{{rest}}</wa-callout></section>

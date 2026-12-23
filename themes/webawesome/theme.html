@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en" class="wa-cloak wa-brand-cyan">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{page.title}}</title>
+<script>
+// Runs before the first paint, so a dark page never flashes white.
+(function () {
+  var saved = null;
+  try { saved = localStorage.getItem('bf-scheme'); } catch (error) { /* storage is blocked */ }
+  var dark = saved !== 'light';
+  document.documentElement.classList.add(dark ? 'wa-dark' : 'wa-light');
+})();
+</script>
+<link rel="stylesheet" href="{{theme.path}}/_assets/css/base.css">
+<link rel="stylesheet" href="{{theme.path}}/_assets/css/navigation.css">
+<link rel="stylesheet" href="{{theme.path}}/_assets/css/blocks.css">
+<link rel="stylesheet" href="{{theme.path}}/_assets/css/content.css">
+<link rel="stylesheet" href="{{theme.path}}/_assets/css/variations-lists.css">
+<link rel="stylesheet" href="{{theme.path}}/_assets/css/variations-work.css">
+<link rel="stylesheet" href="{{theme.path}}/_assets/css/variations-data.css">
+<link rel="stylesheet" href="{{theme.path}}/_assets/css/adjustments.css">
+<script defer src="{{theme.path}}/_assets/js/helpers.js"></script>
+<script defer src="{{theme.path}}/_assets/js/markdown.js"></script>
+<script defer src="{{theme.path}}/_assets/js/components.js"></script>
+<script defer src="{{theme.path}}/_assets/js/outline.js"></script>
+<script defer src="{{theme.path}}/_assets/js/variations.js"></script>
+<script defer src="{{theme.path}}/_assets/js/navigation.js"></script>
+<script defer src="{{theme.path}}/_assets/js/diagrams.js"></script>
+<script defer src="{{theme.path}}/_assets/js/start.js"></script>
+</head>
+<body>
+<wa-page data-root="{{root}}" mobile-breakpoint="920px">
+<header slot="header" class="bf-header">
+<div id="bf-path"></div>
+<div class="bf-tools">
+<span id="bf-total" class="bf-total" hidden></span>
+<wa-button id="bf-fold" size="s" appearance="plain" hidden>Collapse all</wa-button>
+<wa-button id="bf-scheme" size="s" appearance="plain"><wa-icon name="circle-half-stroke" label="Switch between light and dark"></wa-icon></wa-button>
+</div>
+</header>
+<nav slot="navigation" id="bf-nav" aria-label="On this page"></nav>
+{{page.content}}
+</wa-page>
+</body>
+</html>

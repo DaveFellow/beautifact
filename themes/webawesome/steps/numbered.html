@@ -1,0 +1,4 @@
+<!--
+description: Numbered instructions that someone follows in order. Use it for a procedure, not for a checklist. Each item may start with a short bold title.
+-->
+<section class="bf-steps">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}<wa-timeline class="bf-numbered">{{#each items}}<wa-timeline-item variant="brand"><span slot="icon">{{index}}</span><strong class="bf-label">{{item.label}}</strong>{{item.body}}</wa-timeline-item>{{/each}}</wa-timeline></section>

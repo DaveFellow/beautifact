@@ -1,0 +1,4 @@
+<!--
+description: Numbered steps as cards side by side. Use it instead of steps/numbered for three to six setup steps that each hold a short command. Each item starts with a short bold title.
+-->
+<section class="bf-steps">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}<div class="bf-grid">{{#each items}}<wa-card data-item data-key="{{item.name}}"><span class="bf-index">{{index}}</span><strong class="bf-label">{{item.label}}</strong><div class="bf-body">{{item.body}}</div></wa-card>{{/each}}</div></section>

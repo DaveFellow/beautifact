@@ -1,0 +1,4 @@
+<!--
+description: A list of decisions, one per item. The first line of each item is its title, and the lines under it say what was decided, rejected, and why.
+-->
+<section class="bf-decisions">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}{{#each items}}<wa-details open><span slot="summary" class="bf-fold-title">{{item.label}}</span>{{item.body}}</wa-details>{{/each}}</section>

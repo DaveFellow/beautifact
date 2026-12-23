@@ -1,0 +1,4 @@
+<!--
+description: A mermaid or SVG diagram folded to its title. Use it for a large drawing that supports the text and is not needed to follow it.
+-->
+<figure class="bf-diagram"><wa-details appearance="plain" icon-placement="start"><span slot="summary" class="bf-fold-title">{{#if title}}{{title}}{{:else}}Diagram{{/if}}</span><wa-button class="bf-zoom" size="s" appearance="filled" on:click="zoomDiagram"><wa-icon name="expand" label="Open full screen"></wa-icon></wa-button>{{body}}</wa-details></figure>

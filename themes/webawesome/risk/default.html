@@ -1,0 +1,4 @@
+<!--
+description: Risks, one per item: the first line names the risk, and the lines under it say how it is handled. Use it for a Risks section.
+-->
+<section class="bf-risks">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}{{#each items}}<wa-callout variant="warning" appearance="outlined" data-item><wa-icon slot="icon" name="triangle-exclamation"></wa-icon><strong class="bf-label">{{item.label}}</strong><div class="bf-body">{{item.body}}</div></wa-callout>{{/each}}</section>

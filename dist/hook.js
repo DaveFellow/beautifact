@@ -1,0 +1,42 @@
+// `bf hook`: rebuilds the watched file an agent's tool call wrote. Its input is untrusted.
+import { build } from './build.js';
+import { loadConfig } from './config.js';
+import { insideRoot, isWatched } from './files.js';
+/** The hook events of both agents. */
+const EVENTS = new Set(['PostToolUse', 'postToolUse', 'afterFileEdit']);
+/** The tools that write a file. Cursor's `afterFileEdit` names no tool. */
+const WRITE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'StrReplace']);
+const isRecord = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
+/** The written path of a tool call, or undefined for any other input. */
+function writtenPath(input) {
+    const call = JSON.parse(input);
+    if (!isRecord(call) || !EVENTS.has(call['hook_event_name']))
+        return undefined;
+    let path;
+    if (call['hook_event_name'] === 'afterFileEdit')
+        path = call['file_path'];
+    else if (WRITE_TOOLS.has(call['tool_name']) && isRecord(call['tool_input']))
+        path = call['tool_input']['file_path'];
+    return typeof path === 'string' ? path : undefined;
+}
+async function rebuild(root, input) {
+    const path = writtenPath(input);
+    if (path === undefined)
+        return;
+    const loaded = await loadConfig(root);
+    if ('line' in loaded || loaded.config.mode !== 'auto')
+        return;
+    const file = insideRoot(root, path);
+    if (file === undefined || !isWatched(file, loaded.config.watch))
+        return;
+    await build({ root, files: [file] });
+}
+/** `bf hook`: rebuilds the written file and prints nothing, so the agent's context gains no text. It never throws. */
+export async function runHook(root, input) {
+    try {
+        await rebuild(root, input);
+    }
+    catch {
+        // The agent gets no error from the hook; `bf status` still shows a page that stayed stale.
+    }
+}

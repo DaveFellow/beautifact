@@ -1,0 +1,4 @@
+<!--
+description: Two versions side by side. Send the old one to #before and the new one to #after. Use it for changed text, code, or tables.
+-->
+<section class="bf-compare">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}<div class="bf-grid"><wa-card appearance="filled"><h4>{{$before = Before}}</h4>{{slot.before}}</wa-card><wa-card><h4>{{$after = After}}</h4>{{slot.after}}</wa-card></div></section>

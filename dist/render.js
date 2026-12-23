@@ -1,0 +1,563 @@
+// Writes one self-contained HTML page for a parsed source file.
+import { posix } from 'node:path';
+import { headTags, NO_ASSETS } from './assets.js';
+import { eventScriptTag } from './events.js';
+import { isSvgBlock, renderInline } from './markdown.js';
+import { itemsOf, splitItem } from './items.js';
+import { renderCompiled } from './template.js';
+import { escapeHtml, plainText } from './text.js';
+const DIAGRAM = 'diagram';
+const MERMAID = 'mermaid';
+const attrs = (pairs) => pairs.map(([name, value]) => (value === undefined || value === '' ? '' : ` ${name}="${escapeHtml(value)}"`)).join('');
+function renderItem(item, inDiagram, page) {
+    return item.map((node, index) => (index === 0 && node.kind === 'paragraph' ? renderInline(node.text) : renderNode(node, inDiagram, page))).join('');
+}
+function renderNodes(nodes, inDiagram, page) {
+    const stack = [{ nodes, i: 0, parts: [] }];
+    while (stack.length > 0) {
+        const frame = stack[stack.length - 1];
+        if (frame.i >= frame.nodes.length) {
+            const html = frame.parts.join('\n');
+            stack.pop();
+            if (stack.length === 0)
+                return html;
+            stack[stack.length - 1].parts.push(html);
+            continue;
+        }
+        const node = frame.nodes[frame.i];
+        frame.i += 1;
+        if (node.kind === 'slot')
+            stack.push({ nodes: node.children, i: 0, parts: [] });
+        else
+            frame.parts.push(renderNode(node, inDiagram, page));
+    }
+    return '';
+}
+/** A `mermaid` fence in a diagram block: escaped source, so Mermaid reads the same text the fence held. */
+function renderMermaid(node) {
+    return `<pre class="${MERMAID}">${escapeHtml(node.text)}</pre>`;
+}
+function renderCode(node) {
+    const lang = node.lang === '' ? '' : ` class="language-${escapeHtml(node.lang)}"`;
+    return `<pre><code${lang}>${escapeHtml(node.text)}</code></pre>`;
+}
+function renderNode(node, inDiagram, page) {
+    switch (node.kind) {
+        case 'heading':
+            return `<h${node.level}>${renderInline(node.text)}</h${node.level}>`;
+        case 'paragraph':
+            return `<p>${renderInline(node.text)}</p>`;
+        case 'list': {
+            const tag = node.ordered ? 'ol' : 'ul';
+            return `<${tag}>${node.items.map((item) => `<li>${renderItem(item, inDiagram, page)}</li>`).join('')}</${tag}>`;
+        }
+        case 'code':
+            return inDiagram && node.lang === MERMAID ? renderMermaid(node) : renderCode(node);
+        case 'html':
+            // A closed SVG in a diagram block is written as the source wrote it, with no checks.
+            return inDiagram && isSvgBlock(node.text) ? node.text : `<pre class="html">${escapeHtml(node.text)}</pre>`;
+        case 'slot':
+            return renderNodes(node.children, inDiagram, page);
+        default:
+            return renderBlock(node.block, page);
+    }
+}
+/** Replaces each tag with a space. One forward scan, so a long run of `<` with no `>` stays linear. */
+function tagsToSpaces(html) {
+    let out = '';
+    let i = 0;
+    while (i < html.length) {
+        const open = html.indexOf('<', i);
+        if (open < 0) {
+            out += html.slice(i);
+            break;
+        }
+        const close = html.indexOf('>', open + 1);
+        if (close < 0) {
+            out += html.slice(i);
+            break;
+        }
+        out += `${html.slice(i, open)} `;
+        i = close + 1;
+    }
+    return out;
+}
+function plainFromHtml(html) {
+    return tagsToSpaces(html)
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&amp;/g, '&')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+function themeAttrs(block, variant) {
+    const cited = (mark) => block.cites.filter((cite) => cite.mark === mark).map((cite) => cite.id).join(' ');
+    return attrs([
+        ['id', block.pageId],
+        ['data-type', block.type],
+        ['data-variant', variant],
+        ['data-route', block.topLevel ? `${block.pageId ?? `line-${block.hint.line + 1}`}` : undefined],
+        ['data-depends', cited('^')],
+        ['data-mentions', cited('~')],
+        ['data-builds', cited('>')],
+    ]);
+}
+function renderItemBody(item, inDiagram, page) {
+    if (item.labelMd === '' && !item.bold)
+        return renderItem(item.item, inDiagram, page);
+    const lead = item.bodyLead === undefined || item.bodyLead === '' ? '' : renderInline(item.bodyLead);
+    const rest = renderNodes(item.bodyRest, inDiagram, page);
+    if (lead === '')
+        return rest;
+    if (rest === '')
+        return lead;
+    return `${lead}\n${rest}`;
+}
+function themeItems(nodes, block, page) {
+    const inDiagram = block.type === DIAGRAM;
+    return itemsOf(nodes).map((itemNodes) => {
+        const split = splitItem(itemNodes);
+        const labelHtml = split.labelMd === '' ? '' : renderInline(split.labelMd);
+        let wholeHtml;
+        let bodyHtml;
+        let wholeText;
+        let bodyText;
+        const whole = () => (wholeHtml ??= renderItem(itemNodes, inDiagram, page));
+        const body = () => (bodyHtml ??= renderItemBody(split, inDiagram, page));
+        return {
+            labelHtml,
+            labelText: plainText(split.labelMd),
+            name: split.name,
+            get bodyHtml() {
+                return body();
+            },
+            get bodyText() {
+                return (bodyText ??= plainFromHtml(body()));
+            },
+            get wholeHtml() {
+                return whole();
+            },
+            get wholeText() {
+                return (wholeText ??= plainFromHtml(whole()));
+            },
+        };
+    });
+}
+/**
+ * Splits a block's body into remaining body nodes and the parts sent to each slot.
+ * Walks list items and slot children in source order, and stops at nested typed blocks.
+ */
+function splitSlots(block, bodyNodes) {
+    const written = block.themeView.template?.slots ?? new Set();
+    const parts = new Map();
+    const slotList = (name) => {
+        let list = parts.get(name);
+        if (list === undefined) {
+            list = [];
+            parts.set(name, list);
+        }
+        return list;
+    };
+    const body = [];
+    const jobs = [{ kind: 'seq', nodes: bodyNodes, i: 0, target: body }];
+    while (jobs.length > 0) {
+        const job = jobs[jobs.length - 1];
+        if (job.kind === 'seq') {
+            if (job.i >= job.nodes.length) {
+                jobs.pop();
+                continue;
+            }
+            const node = job.nodes[job.i];
+            job.i += 1;
+            if (node.kind === 'slot') {
+                jobs.push({ kind: 'seq', nodes: node.children, i: 0, target: written.has(node.slot) ? slotList(node.slot) : job.target });
+            }
+            else if (node.kind === 'block' && node.block.hint.slot !== undefined) {
+                const slot = node.block.hint.slot;
+                (written.has(slot) ? slotList(slot) : job.target).push(node);
+            }
+            else if (node.kind === 'list') {
+                const current = [];
+                jobs.push({ kind: 'list', node, target: job.target, pos: job.target.length, items: [], itemIndex: 0, current });
+                if (node.items.length > 0)
+                    jobs.push({ kind: 'seq', nodes: node.items[0], i: 0, target: current });
+            }
+            else
+                job.target.push(node);
+            continue;
+        }
+        if (job.node.items.length === 0) {
+            job.target.splice(job.pos, 0, { ...job.node, items: [] });
+            jobs.pop();
+            continue;
+        }
+        const source = job.node.items[job.itemIndex];
+        if (job.current.length > 0 || source.length === 0)
+            job.items.push(job.current);
+        job.itemIndex += 1;
+        if (job.itemIndex < job.node.items.length) {
+            job.current = [];
+            jobs.push({ kind: 'seq', nodes: job.node.items[job.itemIndex], i: 0, target: job.current });
+        }
+        else {
+            if (job.items.length > 0)
+                job.target.splice(job.pos, 0, { ...job.node, items: job.items });
+            jobs.pop();
+        }
+    }
+    return { body, parts };
+}
+/** `body` without the items the template writes from its first list: all with `{{#each items}}`, or one for each `{{items.<name>}}`. */
+function withoutWrittenItems(writes, body) {
+    const at = body.findIndex((node) => node.kind === 'list');
+    const list = body[at];
+    if (list?.kind !== 'list' || (!writes.items && writes.lookups.size === 0))
+        return body;
+    const items = writes.items ? [] : [...list.items];
+    for (const name of writes.lookups) {
+        const found = items.findIndex((item) => splitItem(item).name === name);
+        if (found >= 0)
+            items.splice(found, 1);
+    }
+    const left = items.length === 0 ? [] : [{ ...list, items }];
+    return [...body.slice(0, at), ...left, ...body.slice(at + 1)];
+}
+/** The nodes `{{rest}}` writes: what no other placeholder of the template writes. `body` no longer holds slot content. */
+function restNodes(writes, heading, body) {
+    const kept = writes.body ? [] : withoutWrittenItems(writes, body);
+    return heading === undefined || writes.title ? kept : [heading, ...kept];
+}
+function themeScope(block, writes, heading, bodyNodes, slotParts, page) {
+    let bodyHtml;
+    let bodyText;
+    let restHtml;
+    let restText;
+    let items;
+    let slots;
+    const html = () => (bodyHtml ??= renderNodes(bodyNodes, block.type === DIAGRAM, page));
+    const rest = () => (restHtml ??= renderNodes(restNodes(writes, heading, bodyNodes), block.type === DIAGRAM, page));
+    const slotMap = () => {
+        if (slots !== undefined)
+            return slots;
+        slots = new Map();
+        for (const [name, nodes] of slotParts) {
+            let slotHtml;
+            let slotText;
+            const htmlOf = () => (slotHtml ??= renderNodes(nodes, block.type === DIAGRAM, page));
+            slots.set(name, {
+                get html() {
+                    return htmlOf();
+                },
+                get text() {
+                    return (slotText ??= plainFromHtml(htmlOf()));
+                },
+            });
+        }
+        return slots;
+    };
+    return {
+        vars: block.hint.variables,
+        titleHtml: heading === undefined ? '' : renderInline(heading.text),
+        titleText: heading === undefined ? '' : plainText(heading.text),
+        get bodyHtml() {
+            return html();
+        },
+        get bodyText() {
+            return (bodyText ??= plainFromHtml(html()));
+        },
+        get restHtml() {
+            return rest();
+        },
+        get restText() {
+            return (restText ??= plainFromHtml(rest()));
+        },
+        get items() {
+            return (items ??= themeItems(bodyNodes, block, page));
+        },
+        get slots() {
+            return slotMap();
+        },
+        idPrefix: block.pageId ?? `line-${block.hint.line + 1}`,
+    };
+}
+/** A block through its template, or a plain div when the template cannot be used. */
+function renderWithTemplate(block, page) {
+    const view = block.themeView;
+    const heading = block.children[0]?.kind === 'heading' ? block.children[0] : undefined;
+    const rawBody = heading === undefined ? block.children : block.children.slice(1);
+    const attributes = themeAttrs(block, view.variant);
+    if (view.template === undefined) {
+        const bodyHtml = renderNodes(rawBody, block.type === DIAGRAM, page);
+        const head = heading === undefined ? '' : renderNode(heading, block.type === DIAGRAM, page);
+        const inner = head === '' ? bodyHtml : bodyHtml === '' ? head : `${head}\n${bodyHtml}`;
+        return `<div${attributes}>${inner}</div>`;
+    }
+    const split = splitSlots(block, rawBody);
+    return renderCompiled(view.template, themeScope(block, view.template.writes, heading, split.body, split.parts, page), attributes);
+}
+/** Direct child blocks of `block`, including those inside lists and slots, but not inside nested typed blocks. */
+function directChildBlocks(block) {
+    const found = [];
+    const stack = [block.children];
+    while (stack.length > 0) {
+        const nodes = stack.pop();
+        for (const node of nodes) {
+            if (node.kind === 'block')
+                found.push(node.block);
+            else if (node.kind === 'slot')
+                stack.push(node.children);
+            else if (node.kind === 'list') {
+                for (const item of node.items)
+                    stack.push(item);
+            }
+        }
+    }
+    return found;
+}
+function renderBlock(block, page) {
+    const cached = page.get(block);
+    if (cached !== undefined)
+        return cached;
+    const html = renderWithTemplate(block, page);
+    page.set(block, html);
+    for (const child of directChildBlocks(block))
+        page.delete(child);
+    return html;
+}
+/** Blocks in post-order, walked with a stack so 1,000 nested blocks stay off the call stack. */
+function blocksPostOrder(nodes) {
+    const post = [];
+    const jobs = [{ kind: 'nodes', nodes }];
+    while (jobs.length > 0) {
+        const job = jobs.pop();
+        if (job.kind === 'block') {
+            post.push(job.block);
+            continue;
+        }
+        for (let i = job.nodes.length - 1; i >= 0; i -= 1) {
+            const node = job.nodes[i];
+            if (node.kind === 'block') {
+                jobs.push({ kind: 'block', block: node.block });
+                jobs.push({ kind: 'nodes', nodes: node.block.children });
+            }
+            else if (node.kind === 'slot') {
+                jobs.push({ kind: 'nodes', nodes: node.children });
+            }
+            else if (node.kind === 'list') {
+                for (let item = node.items.length - 1; item >= 0; item -= 1)
+                    jobs.push({ kind: 'nodes', nodes: node.items[item] });
+            }
+        }
+    }
+    return post;
+}
+/** Renders nested blocks from the inside out, so a parent hits the cache instead of recursing. */
+function prerender(nodes, page) {
+    for (const block of blocksPostOrder(nodes))
+        renderBlock(block, page);
+}
+const TOOL_DIR = 'beautifact';
+const SHELL_TOKEN = /\{\{(page\.content|page\.title|root|theme\.path)\}\}/g;
+function isHtmlSpace(char) {
+    return char === ' ' || char === '\t' || char === '\n' || char === '\r' || char === '\f';
+}
+function isTagBoundary(char) {
+    return char === '>' || char === '/' || isHtmlSpace(char);
+}
+function isNameStart(char) {
+    return /^[A-Za-z]$/.test(char);
+}
+function isNameChar(char) {
+    return /^[A-Za-z0-9-]$/.test(char);
+}
+/** The tag at `<` when its name ends on whitespace, `/`, or `>`. `<head-bar>` is not `<head>`. */
+function shellTag(html, index) {
+    let i = index + 1;
+    let closing = false;
+    if (html.charAt(i) === '/') {
+        closing = true;
+        i += 1;
+    }
+    if (!isNameStart(html.charAt(i)))
+        return undefined;
+    const start = i;
+    i += 1;
+    while (isNameChar(html.charAt(i)))
+        i += 1;
+    if (!isTagBoundary(html.charAt(i)))
+        return undefined;
+    return { name: html.slice(start, i).toLowerCase(), closing };
+}
+/** The index just after this tag's `>`. A `>` inside a quoted attribute does not end the tag. */
+function shellTagEnd(html, index) {
+    let quote = '';
+    for (let i = index + 1; i < html.length; i += 1) {
+        const char = html.charAt(i);
+        if (quote !== '') {
+            if (char === quote)
+                quote = '';
+            continue;
+        }
+        if (char === '"' || char === "'") {
+            quote = char;
+            continue;
+        }
+        if (char === '>')
+            return i + 1;
+    }
+    return undefined;
+}
+/** The index just after the end tag that closes a raw `script` or `style` body. */
+function rawEnd(html, from, name) {
+    const closer = `</${name}`;
+    for (let i = from; i < html.length; i += 1) {
+        if (html.charAt(i) !== '<')
+            continue;
+        if (html.slice(i, i + closer.length).toLowerCase() !== closer)
+            continue;
+        if (!isTagBoundary(html.charAt(i + closer.length)))
+            continue;
+        return shellTagEnd(html, i) ?? html.length;
+    }
+    return html.length;
+}
+function isDoctype(html, index) {
+    const word = '<!doctype';
+    if (html.slice(index, index + word.length).toLowerCase() !== word)
+        return false;
+    return isTagBoundary(html.charAt(index + word.length));
+}
+/**
+ * Where the build's head items go, found before any placeholder is filled.
+ * Comments, declarations, quoted attributes, and raw `script` and `style` text are not tags.
+ */
+function shellInsert(html) {
+    let doctypeAt;
+    let i = 0;
+    while (i < html.length) {
+        if (html.charAt(i) !== '<') {
+            i += 1;
+            continue;
+        }
+        if (html.startsWith('<!--', i)) {
+            const end = html.indexOf('-->', i + 4);
+            i = end < 0 ? html.length : end + 3;
+            continue;
+        }
+        if (html.startsWith('<!', i)) {
+            const doctype = isDoctype(html, i);
+            const end = html.indexOf('>', i + 2);
+            if (doctype && doctypeAt === undefined && end >= 0)
+                doctypeAt = end + 1;
+            i = end < 0 ? html.length : end + 1;
+            continue;
+        }
+        const tag = shellTag(html, i);
+        if (tag === undefined) {
+            i += 1;
+            continue;
+        }
+        const end = shellTagEnd(html, i);
+        if (end === undefined)
+            return { at: doctypeAt ?? 0, insideHead: false };
+        if (!tag.closing && tag.name === 'head')
+            return { at: end, insideHead: true };
+        if (!tag.closing && tag.name === 'body')
+            return { at: i, insideHead: false };
+        if (!tag.closing && (tag.name === 'script' || tag.name === 'style')) {
+            i = rawEnd(html, end, tag.name);
+            continue;
+        }
+        i = end;
+    }
+    return { at: doctypeAt ?? 0, insideHead: false };
+}
+/** The relative path from the folder of `fromFile` to `toDir`, with `/` and no trailing slash. */
+function relativeDir(fromFile, toDir) {
+    const relative = posix.relative(posix.dirname(fromFile), toDir);
+    return relative === '' ? '.' : relative;
+}
+/** The artifact title: the plain text of the first H1, or the source path when the file has none. */
+function artifactTitle(doc, source) {
+    for (const node of doc.nodes) {
+        if (node.kind === 'heading' && node.level === 1)
+            return plainText(node.text);
+    }
+    return source;
+}
+/** The blocks of one page, inside `main`, plus the JSON index the page embeds. */
+function pageContent(doc, page, rendered) {
+    const index = JSON.stringify(page.index).replace(/</g, '\\u003c');
+    return `<main data-route="${escapeHtml(page.source)}">\n${renderNodes(doc.nodes, false, rendered)}\n</main>\n<script type="application/json" id="bf-index">${index}</script>\n`;
+}
+/** The policy, the event script, and the asset tags. */
+function assetHead(page) {
+    return headTags(page.assets ?? NO_ASSETS, page.pagePath ?? '', eventScriptTag(page.events));
+}
+/**
+ * Head items the build owns. Charset, then the policy, event script, and asset tags, then the source metas.
+ * The shell's own head items follow these.
+ */
+function shellHead(page) {
+    const assets = assetHead(page);
+    const source = `<meta name="bf-source" content="${escapeHtml(page.source)}">\n<meta name="bf-source-hash" content="${page.hash}">\n`;
+    return `<meta charset="utf-8">\n${assets}${source}`;
+}
+function shellToken(key, doc, page, themeName, rendered) {
+    if (key === 'page.content')
+        return pageContent(doc, page, rendered);
+    if (key === 'page.title')
+        return escapeHtml(artifactTitle(doc, page.source));
+    const pagePath = page.pagePath ?? '';
+    if (key === 'root')
+        return relativeDir(pagePath, TOOL_DIR);
+    if (key === 'theme.path')
+        return relativeDir(pagePath, `${TOOL_DIR}/themes/${themeName}`);
+    return '';
+}
+/** Fills shell placeholders in one pass, so a value is not read again. */
+function fillShell(html, doc, page, themeName, rendered) {
+    return html.replace(SHELL_TOKEN, (_whole, key) => shellToken(key, doc, page, themeName, rendered));
+}
+/**
+ * One page wrapped in `theme.html`.
+ * Placeholders are filled only in the shell text around the insertion point.
+ * The build's head items are spliced in as written, so a source path cannot expand one.
+ */
+function renderShell(doc, page, shell, themeName, rendered) {
+    const insert = shellInsert(shell);
+    const items = shellHead(page);
+    const middle = insert.insideHead ? items : `<head>${items}</head>`;
+    const before = fillShell(shell.slice(0, insert.at), doc, page, themeName, rendered);
+    const after = fillShell(shell.slice(insert.at), doc, page, themeName, rendered);
+    return `${before}${middle}${after}`;
+}
+/** The whole page. The same source and config always give the same bytes. */
+export function renderPage(doc, page) {
+    const rendered = new Map();
+    prerender(doc.nodes, rendered);
+    if (page.shell !== undefined && page.themeName !== undefined)
+        return renderShell(doc, page, page.shell, page.themeName, rendered);
+    const h1 = doc.nodes.find((node) => node.kind === 'heading' && node.level === 1);
+    const title = h1?.kind === 'heading' ? h1.text.replace(/[`*]/g, '') : page.source;
+    const index = JSON.stringify(page.index).replace(/</g, '\\u003c');
+    return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escapeHtml(title)}</title>
+<meta name="bf-source" content="${escapeHtml(page.source)}">
+<meta name="bf-source-hash" content="${page.hash}">
+${assetHead(page)}</head>
+<body>
+<main data-route="${escapeHtml(page.source)}">
+${renderNodes(doc.nodes, false, rendered)}
+</main>
+<script type="application/json" id="bf-index">${index}</script>
+</body>
+</html>
+`;
+}

@@ -1,0 +1,4 @@
+<!--
+description: Decisions over time, with the date in bold, [x] on those still in force and [ ] on replaced ones. Use it for a history of choices.
+-->
+<section class="bf-decisions bf-log">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}<wa-timeline>{{#each items}}<wa-timeline-item data-item data-key="{{item.name}}"><strong class="bf-label">{{item.label}}</strong><div class="bf-body">{{item.body}}</div></wa-timeline-item>{{/each}}</wa-timeline></section>

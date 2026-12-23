@@ -1,0 +1,4 @@
+<!--
+description: A full decision record, from items labeled Status, Context, Decision, and Consequences. Use it instead of decision/card for a choice that is hard to undo and needs its background.
+-->
+<article class="bf-decision"><wa-card><div slot="header" class="bf-req-head">{{#if title}}<h3>{{title}}</h3>{{/if}}</div>{{rest}}<div class="bf-record">{{#each items}}<div data-item data-key="{{item.name}}"><strong class="bf-label">{{item.label}}</strong><div class="bf-body">{{item.body}}</div></div>{{/each}}</div></wa-card></article>

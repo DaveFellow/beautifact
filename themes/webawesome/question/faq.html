@@ -1,0 +1,4 @@
+<!--
+description: Questions that are already answered, one open at a time. Use it in a guide, instead of question, which is for questions still open. The first line of each item is the question, and the lines under it are the answer.
+-->
+<section class="bf-questions">{{#if title}}<h2>{{title}}</h2>{{/if}}{{rest}}<wa-accordion mode="single-collapsible" heading-level="none">{{#each items}}<wa-accordion-item data-item data-key="{{item.name}}"><span slot="label" class="bf-label">{{item.label}}</span><div class="bf-body">{{item.body}}</div></wa-accordion-item>{{/each}}</wa-accordion></section>

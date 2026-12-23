@@ -1,0 +1,4 @@
+<!--
+description: Risk beside mitigation in two columns, one per item. Use it instead of risk for many short pairs that are compared down the page. The first line of each item is the risk, and the lines under it are the mitigation.
+-->
+<section class="bf-risks">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}<dl class="bf-ledger bf-pairs"><div class="bf-head-row"><dt>{{$risk = Risk}}</dt><dd>{{$mitigation = Mitigation}}</dd></div>{{#each items}}<div data-item data-key="{{item.name}}"><dt class="bf-label">{{item.label}}</dt><dd class="bf-body">{{item.body}}</dd></div>{{/each}}</dl></section>

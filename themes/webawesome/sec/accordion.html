@@ -1,0 +1,4 @@
+<!--
+description: Long parallel items where the reader opens one at a time, such as notes per module. Use it instead of sec/cards when each item runs past three lines, and instead of sec/tabs when there are more than five. Each item starts with a bold label.
+-->
+<section class="bf-sec">{{#if title}}<h2>{{title}}</h2>{{/if}}{{rest}}<wa-accordion mode="single-collapsible" heading-level="none">{{#each items}}<wa-accordion-item data-item data-key="{{item.name}}"><span slot="label" class="bf-label">{{item.label}}</span><div class="bf-body">{{item.body}}</div></wa-accordion-item>{{/each}}</wa-accordion></section>

@@ -1,0 +1,4 @@
+<!--
+description: One card per list item, side by side. Use it for short parallel items, such as capabilities or modules. Each item starts with a bold label.
+-->
+<section class="bf-sec">{{#if title}}<h2>{{title}}</h2>{{/if}}{{rest}}<div class="bf-grid">{{#each items}}<wa-card><h4 class="bf-label">{{item.label}}</h4>{{item.body}}</wa-card>{{/each}}</div></section>

@@ -1,0 +1,229 @@
+// Page assets and trusted sources: reads the two config fields into a plan, and writes the head tags for one page.
+// The parser never reads or fetches an asset. It only writes the tags.
+import { posix } from 'node:path';
+import { escapeHtml } from './text.js';
+export const NO_ASSETS = { tags: [], policy: undefined };
+/** The tool directory. A relative asset path starts here. */
+const TOOL_DIR = 'beautifact';
+const MAX_ASSETS = 1000;
+const MAX_VALUE = 2048;
+const MAX_KEYS = 64;
+const ANY_SOURCE = '*';
+const POLICY_BASE = ["'self'", 'file:', "'unsafe-inline'", "'unsafe-eval'", 'data:', 'blob:'];
+const ASSET_ENDINGS = ['.css', '.js', '.mjs'];
+const STYLESHEET_ENDING = '.css';
+const GLOBAL_ATTRIBUTES = new Set([
+    'accesskey', 'autocapitalize', 'autofocus', 'class', 'contenteditable', 'dir', 'draggable', 'enterkeyhint', 'hidden', 'id',
+    'inert', 'inputmode', 'is', 'itemid', 'itemprop', 'itemref', 'itemscope', 'itemtype', 'lang', 'nonce', 'popover', 'role',
+    'slot', 'spellcheck', 'style', 'tabindex', 'title', 'translate', 'writingsuggestions',
+]);
+const TAG_ATTRIBUTES = {
+    script: new Set(['async', 'blocking', 'crossorigin', 'defer', 'fetchpriority', 'integrity', 'nomodule', 'referrerpolicy', 'src', 'type']),
+    link: new Set([
+        'as', 'blocking', 'color', 'crossorigin', 'disabled', 'fetchpriority', 'href', 'hreflang', 'imagesizes', 'imagesrcset',
+        'integrity', 'media', 'referrerpolicy', 'rel', 'sizes', 'type',
+    ]),
+};
+const ATTRIBUTE_NAME = /^[^\s"'<>/=]+$/;
+const CONTROL = /\p{Cc}/u;
+/** Whitespace or a control character anywhere in a path. */
+const UNSAFE_PATH = /[\s\p{Cc}]/u;
+const SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:/;
+const ORIGIN = /^https?:\/\/[A-Za-z0-9.-]+(:\d{1,5})?$/;
+const isRecord = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
+const isStandardAttribute = (tag, name) => {
+    const lower = name.toLowerCase();
+    return (GLOBAL_ATTRIBUTES.has(lower) ||
+        TAG_ATTRIBUTES[tag].has(lower) ||
+        /^on[a-z]+$/.test(lower) ||
+        lower.startsWith('data-') ||
+        lower.startsWith('aria-'));
+};
+/** The origin of a web URL string, or undefined when the string is not a web URL. */
+function webOrigin(value) {
+    if (!/^https?:\/\//i.test(value))
+        return undefined;
+    try {
+        const url = new URL(value);
+        return url.hostname === '' ? undefined : url.origin;
+    }
+    catch {
+        return undefined;
+    }
+}
+function pathKind(value) {
+    if (typeof value !== 'string' || value === '' || value.length > MAX_VALUE || value.includes('\\') || UNSAFE_PATH.test(value))
+        return 'wrong';
+    if (SCHEME.test(value))
+        return webOrigin(value) === undefined ? 'wrong' : 'web';
+    return value.startsWith('/') ? 'wrong' : 'relative';
+}
+/** The target of a relative asset path inside or outside the project, as a normalized path from the project root. */
+function projectPath(path) {
+    return posix.normalize(posix.join(TOOL_DIR, path));
+}
+const leavesRoot = (path) => projectPath(path).split('/')[0] === '..';
+/** The path that reaches the asset from the folder of `pagePath`. Both are relative to the project root. */
+export function pathFromPage(pagePath, path) {
+    const target = projectPath(path).split('/');
+    const from = posix.dirname(pagePath).split('/').filter((part) => part !== '.');
+    let shared = 0;
+    if (target[0] !== '..') {
+        while (shared < from.length && shared < target.length - 1 && from[shared] === target[shared])
+            shared += 1;
+    }
+    const relative = [...from.slice(shared).map(() => '..'), ...target.slice(shared)].join('/');
+    // A first segment with a colon would read as a URL scheme, so mark it as a relative reference.
+    return (relative.split('/')[0] ?? '').includes(':') ? `./${relative}` : relative;
+}
+function readString(value) {
+    const kind = pathKind(value);
+    if (kind === 'wrong')
+        return 'is neither a web URL nor a relative path';
+    const stylesheet = value.split(/[?#]/)[0]?.toLowerCase().endsWith(STYLESHEET_ENDING) ?? false;
+    const tag = stylesheet
+        ? { tag: 'link', attrs: [['rel', 'stylesheet'], ['href', value]], pathAttr: 'href', path: value, relative: kind === 'relative' }
+        : { tag: 'script', attrs: [['type', 'module'], ['src', value]], pathAttr: 'src', path: value, relative: kind === 'relative' };
+    return { tag, odd: [], plain: true, origin: kind === 'web' ? webOrigin(value) : undefined };
+}
+function readObject(value) {
+    const keys = Object.keys(value);
+    if (keys.length > MAX_KEYS)
+        return 'has too many keys';
+    if (new Set(keys.map((key) => key.toLowerCase())).size !== keys.length)
+        return 'has two keys that differ only in case';
+    const hasSrc = Object.hasOwn(value, 'src');
+    const hasHref = Object.hasOwn(value, 'href');
+    if (hasSrc && hasHref)
+        return 'has both src and href';
+    if (!hasSrc && !hasHref)
+        return 'has neither src nor href';
+    const tagName = hasSrc ? 'script' : 'link';
+    const pathAttr = hasSrc ? 'src' : 'href';
+    const path = value[pathAttr];
+    const kind = pathKind(path);
+    if (kind === 'wrong')
+        return `has a ${pathAttr} that is neither a web URL nor a relative path`;
+    const attrs = [];
+    const odd = [];
+    for (const key of keys) {
+        if (!ATTRIBUTE_NAME.test(key) || CONTROL.test(key))
+            return `has the attribute name ${JSON.stringify(key)}, which is not a valid HTML attribute name`;
+        const item = value[key];
+        if (typeof item === 'string' && item.length > MAX_VALUE)
+            return `has a value for ${JSON.stringify(key)} that is too long`;
+        if (item === false)
+            continue;
+        if (item !== true && typeof item !== 'string')
+            return `has a value for ${JSON.stringify(key)} that is not a string or a boolean`;
+        attrs.push([key, item]);
+        if (!isStandardAttribute(tagName, key))
+            odd.push(key);
+    }
+    const has = (name) => keys.some((key) => key.toLowerCase() === name);
+    if (tagName === 'script' && !has('type'))
+        attrs.push(['type', 'module']);
+    if (tagName === 'link' && !has('rel'))
+        attrs.push(['rel', 'stylesheet']);
+    const tag = { tag: tagName, attrs, pathAttr, path: path, relative: kind === 'relative' };
+    return { tag, odd, plain: false, origin: kind === 'web' ? webOrigin(path) : undefined };
+}
+/** The trusted sources: the origins, whether `*` is listed, and the issues of the list. */
+function readTrusted(value, where, issues) {
+    if (value === undefined)
+        return { star: true, origins: [] };
+    if (!Array.isArray(value)) {
+        issues.push({
+            code: 'trusted-sources',
+            label: 'trustedSources',
+            message: `${where(['trustedSources'])} ${JSON.stringify(value)} is not a list, so every source is trusted`,
+            warning: true,
+        });
+        return { star: true, origins: [] };
+    }
+    let star = false;
+    const origins = [];
+    value.forEach((item, index) => {
+        if (item === ANY_SOURCE)
+            star = true;
+        else if (typeof item === 'string' && ORIGIN.test(item) && webOrigin(item) !== undefined)
+            origins.push(webOrigin(item));
+        else {
+            issues.push({
+                code: 'trusted-sources',
+                label: 'trustedSources',
+                message: `${where(['trustedSources', String(index)])} ${JSON.stringify(item)} is not * or a web origin, so it is ignored`,
+                warning: false,
+            });
+        }
+    });
+    return { star, origins };
+}
+/** Reads `assets` and `trustedSources` into the plan every page shares, and the issues found on the way. */
+export function planAssets(assets, trustedSources, where) {
+    const issues = [];
+    const trusted = readTrusted(trustedSources, where, issues);
+    const allowed = new Set(trusted.origins);
+    const tags = [];
+    if (assets !== undefined && !Array.isArray(assets)) {
+        issues.push({ code: 'assets', label: 'assets', message: `${where(['assets'])} is not a list, so it is ignored`, warning: false });
+    }
+    const list = Array.isArray(assets) ? assets : [];
+    if (list.length > MAX_ASSETS) {
+        issues.push({ code: 'assets', label: 'assets', message: `${where(['assets'])} holds more than ${MAX_ASSETS} entries, so the rest are ignored`, warning: false });
+    }
+    list.slice(0, MAX_ASSETS).forEach((item, index) => {
+        const at = where(['assets', String(index)]);
+        const read = typeof item === 'string' ? readString(item) : isRecord(item) ? readObject(item) : 'is not a string or an object';
+        if (typeof read === 'string') {
+            issues.push({ code: 'asset-shape', label: 'assets', message: `${at} entry ${read}, so it is skipped`, warning: false });
+            return;
+        }
+        const { tag } = read;
+        const named = JSON.stringify(tag.path);
+        if (!trusted.star && read.origin !== undefined && !allowed.has(read.origin)) {
+            issues.push({ code: 'asset-untrusted', label: named, message: `${at} is not in trustedSources, so it is skipped`, warning: true });
+            return;
+        }
+        const warn = (message) => {
+            issues.push({ code: 'asset-odd', label: named, message: `${at} ${message}`, warning: true });
+        };
+        if (read.odd.length > 0) {
+            const names = read.odd.map((name) => JSON.stringify(name)).join(', ');
+            warn(`has the attribute ${names}, which a ${tag.tag} tag does not use`);
+        }
+        const file = tag.path.split(/[?#]/)[0]?.toLowerCase() ?? '';
+        if (read.plain && !ASSET_ENDINGS.some((ending) => file.endsWith(ending))) {
+            warn('does not end in .css, .js, or .mjs, so use an object entry to say what it is');
+        }
+        if (tag.relative && leavesRoot(tag.path))
+            warn('leaves the project root');
+        tags.push(tag);
+    });
+    const policy = trusted.star ? undefined : `default-src ${[...POLICY_BASE, ...new Set(trusted.origins)].join(' ')}`;
+    return { plan: { tags, policy }, issues };
+}
+/**
+ * The policy and asset tags of one page's head, one per line. `pagePath` is the page's path from the project root.
+ * `first` is a tag that goes after the policy, which then governs it, and before the assets.
+ */
+export function headTags(plan, pagePath, first) {
+    const lines = [];
+    if (plan.policy !== undefined) {
+        lines.push(`<meta http-equiv="Content-Security-Policy" content="${escapeHtml(plan.policy)}">`);
+    }
+    if (first !== undefined)
+        lines.push(first);
+    for (const { tag, attrs, pathAttr, path, relative } of plan.tags) {
+        const written = attrs
+            .map(([name, value]) => {
+            if (value === true)
+                return ` ${name}`;
+            const text = name === pathAttr && relative ? pathFromPage(pagePath, path) : value;
+            return ` ${name}="${escapeHtml(text)}"`;
+        })
+            .join('');
+        lines.push(tag === 'script' ? `<script${written}></script>` : `<link${written}>`);
+    }
+    return lines.length === 0 ? '' : `${lines.join('\n')}\n`;
+}

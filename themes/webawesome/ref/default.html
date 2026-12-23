@@ -1,0 +1,4 @@
+<!--
+description: Fields of a data shape or a config file, one per item with the name in bold, then its type and meaning. Use it instead of a table when meanings run long.
+-->
+<section class="bf-ref">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}<dl class="bf-ledger bf-fieldlist">{{#each items}}<div data-item data-key="{{item.name}}"><dt class="bf-label">{{item.label}}</dt><dd class="bf-body">{{item.body}}</dd></div>{{/each}}</dl></section>

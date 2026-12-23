@@ -1,0 +1,4 @@
+<!--
+description: What ships now, later, and never. Send lists to #now, #later, and #never. Use it instead of scope when some work is only postponed.
+-->
+<section class="bf-scope">{{#if title}}<h2>{{title}}</h2>{{/if}}{{rest}}<div class="bf-grid">{{#if slot.now}}<wa-callout variant="success" appearance="outlined"><wa-icon slot="icon" name="play"></wa-icon><h4>{{$now = Now}}</h4>{{slot.now}}</wa-callout>{{/if}}{{#if slot.later}}<wa-callout variant="brand" appearance="outlined"><wa-icon slot="icon" name="clock"></wa-icon><h4>{{$later = Later}}</h4>{{slot.later}}</wa-callout>{{/if}}{{#if slot.never}}<wa-callout variant="neutral" appearance="outlined"><wa-icon slot="icon" name="ban"></wa-icon><h4>{{$never = Never}}</h4>{{slot.never}}</wa-callout>{{/if}}</div></section>

@@ -1,0 +1,4 @@
+<!--
+description: Many short findings in rows, each item starting with its severity in bold. Use it instead of one finding block each when a line says it all.
+-->
+<section class="bf-findings">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}<ul class="bf-rows bf-severity">{{#each items}}<li data-item data-key="{{item.name}}"><strong class="bf-label">{{item.label}}</strong><div class="bf-body">{{item.body}}</div></li>{{/each}}</ul></section>

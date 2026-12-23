@@ -1,0 +1,4 @@
+<!--
+description: Old above new, each at full width. Send them to #before and #after. Use it instead of compare for wide tables or long code lines.
+-->
+<section class="bf-compare">{{#if title}}<h3>{{title}}</h3>{{/if}}{{rest}}<wa-card appearance="filled"><h4>{{$before = Before}}</h4>{{slot.before}}</wa-card><wa-card><h4>{{$after = After}}</h4>{{slot.after}}</wa-card></section>

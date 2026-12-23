@@ -1,0 +1,4 @@
+<!--
+description: One decision under its own heading, with items labeled Decision, Rejected, and Why. Use it for a decision that needs room.
+-->
+<article class="bf-decision"><wa-card><div slot="header" class="bf-req-head">{{#if title}}<h3>{{title}}</h3>{{/if}}</div>{{rest}}{{#if items}}<dl class="bf-verdict">{{#each items}}<div data-verdict="{{item.name}}"><dt>{{item.label}}</dt><dd>{{item.body}}</dd></div>{{/each}}</dl>{{/if}}</wa-card></article>

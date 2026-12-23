@@ -1,0 +1,97 @@
+/* ---------- Diagrams, code, tables, and references ---------- */
+
+.bf-diagram {
+  position: relative;
+  margin-inline: 0;
+  padding: var(--wa-space-l);
+  border: var(--wa-border-width-s) solid var(--wa-color-surface-border);
+  border-radius: var(--wa-border-radius-l);
+}
+.bf-diagram > svg {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  margin-inline: auto;
+}
+wa-comparison .bf-diagram {
+  background: var(--wa-color-surface-default);
+}
+wa-comparison::part(divider) {
+  background: var(--wa-color-brand-fill-loud);
+}
+wa-comparison .bf-zoom {
+  display: none;
+}
+.bf-zoom {
+  position: absolute;
+  inset-block-start: var(--wa-space-xs);
+  inset-inline-end: var(--wa-space-xs);
+}
+main figcaption {
+  color: var(--wa-color-text-quiet);
+  font-size: var(--wa-font-size-s);
+}
+.bf-code {
+  margin-inline: 0;
+}
+main .bf-code > figcaption + * {
+  margin-block-start: var(--wa-space-xs);
+}
+.bf-viewer {
+  --width: 95vw;
+}
+.bf-viewer wa-zoomable-frame {
+  inline-size: 100%;
+  block-size: 78vh;
+}
+.bf-table table {
+  inline-size: 100%;
+  font-size: var(--wa-font-size-s);
+}
+.bf-table :is(th, td) {
+  min-inline-size: 8ch;
+  vertical-align: top;
+  overflow-wrap: normal;
+}
+.bf-refs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wa-space-2xs) var(--wa-space-s);
+  font-size: var(--wa-font-size-s);
+}
+.bf-copy {
+  margin-inline-start: var(--wa-space-2xs);
+  font-size: var(--wa-font-size-s);
+  vertical-align: middle;
+}
+@media (hover: hover) {
+  .bf-copy {
+    opacity: 0;
+  }
+  :is(h1, h2, h3, h4, .bf-fold-title):hover > .bf-copy,
+  .bf-copy:focus-within {
+    opacity: 1;
+  }
+}
+
+@media print {
+  .bf-tools,
+  .bf-zoom,
+  .bf-copy,
+  #bf-nav {
+    display: none !important;
+  }
+  wa-tab-panel {
+    display: block !important;
+  }
+  :is(.bf-ac, .bf-diagram, wa-callout) {
+    break-inside: avoid;
+  }
+}
+
+/* A folded item with nothing inside becomes a card, and it keeps the size of its folded neighbors. */
+.bf-flat {
+  --spacing: var(--wa-space-m);
+  box-shadow: none;
+  font-weight: var(--wa-font-weight-semibold);
+}

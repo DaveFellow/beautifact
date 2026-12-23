@@ -1,0 +1,4 @@
+<!--
+description: A review finding folded to its title. Use it for nits and fixed findings, so open problems stand out. Takes $severity, $status, and $file.
+-->
+<article class="bf-finding"><wa-details><span slot="summary" class="bf-req-head"><span class="bf-fold-title" role="heading" aria-level="3">{{title}}</span><span class="bf-marks">{{#if $severity}}<wa-badge appearance="filled" data-tone="{{$severity = }}">{{$severity = }}</wa-badge>{{/if}}{{#if $status}}<wa-badge appearance="outlined" data-tone="{{$status = }}">{{$status = }}</wa-badge>{{/if}}</span></span>{{#if $file}}<code class="bf-file">{{$file = }}</code>{{/if}}{{body}}</wa-details></article>

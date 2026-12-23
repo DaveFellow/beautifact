@@ -1,0 +1,4 @@
+<!--
+description: A straight chain of stages drawn from a list. Use it instead of a mermaid flowchart when nothing branches and each stage needs a short text. Each item is a stage: a bold name, then its text.
+-->
+<figure class="bf-diagram bf-flow"><ol>{{#each items}}<li data-item data-key="{{item.name}}"><strong class="bf-label">{{item.label}}</strong><div class="bf-body">{{item.body}}</div></li>{{/each}}</ol>{{rest}}{{#if title}}<figcaption>{{title}}</figcaption>{{/if}}</figure>

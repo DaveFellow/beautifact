@@ -1,0 +1,4 @@
+<!--
+description: A manual check as items labeled Do and You should see. Use it for an acceptance walk that a person performs by hand.
+-->
+<section class="bf-ac bf-walk">{{#if title}}<h4>{{title}}</h4>{{/if}}{{rest}}<dl class="bf-io">{{#each items}}<div data-item data-key="{{item.name}}"><dt class="bf-label">{{item.label}}</dt><dd class="bf-body">{{item.body}}</dd></div>{{/each}}</dl></section>

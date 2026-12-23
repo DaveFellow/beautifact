@@ -1,0 +1,4 @@
+<!--
+description: One problem found in a review, under its own heading. $severity is blocking, major, minor, or nit. $status is open or fixed. $file is the path and line.
+-->
+<article class="bf-finding"><wa-card><div slot="header" class="bf-req-head">{{#if title}}<h3>{{title}}</h3>{{/if}}<span class="bf-marks">{{#if $severity}}<wa-badge appearance="filled" data-tone="{{$severity = }}">{{$severity = }}</wa-badge>{{/if}}{{#if $status}}<wa-badge appearance="outlined" data-tone="{{$status = }}">{{$status = }}</wa-badge>{{/if}}</span></div>{{#if $file}}<code class="bf-file">{{$file = }}</code>{{/if}}{{body}}</wa-card></article>

@@ -1,0 +1,4 @@
+<!--
+description: A quality requirement such as speed or size, from items labeled Target and Measured by. Use it when a number decides whether it passes. Takes $priority and $op.
+-->
+<article class="bf-req bf-nfr"><wa-card><div slot="header" class="bf-req-head"><wa-icon name="gauge-high"></wa-icon>{{#if title}}<h3>{{title}}</h3>{{/if}}<span class="bf-marks">{{#if $op}}<wa-badge appearance="filled" data-tone="{{$op = }}">{{$op = }}</wa-badge>{{/if}}{{#if $priority}}<wa-badge appearance="filled" data-tone="{{$priority = }}">{{$priority = }}</wa-badge>{{/if}}</span></div><dl class="bf-facts">{{#each items}}<div data-item data-key="{{item.name}}"><dt class="bf-label">{{item.label}}</dt><dd class="bf-body">{{item.body}}</dd></div>{{/each}}</dl>{{rest}}</wa-card></article>

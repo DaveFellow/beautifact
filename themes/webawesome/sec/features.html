@@ -1,0 +1,4 @@
+<!--
+description: Numbered highlights, one per list item with a bold label. Use it instead of sec/cards when the order ranks them, such as the top three goals.
+-->
+<section class="bf-sec">{{#if title}}<h2>{{title}}</h2>{{/if}}{{rest}}<div class="bf-grid">{{#each items}}<div data-item data-key="{{item.name}}" class="bf-feature"><span class="bf-index">{{index}}</span><strong class="bf-label">{{item.label}}</strong><div class="bf-body">{{item.body}}</div></div>{{/each}}</div></section>

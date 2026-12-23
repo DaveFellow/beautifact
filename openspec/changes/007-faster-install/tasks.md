@@ -13,7 +13,7 @@
 
 ## 2. Slice 2 · Checks and install guide
 
-- **Status:** pending
+- **Status:** in progress
 - **Delivers:** `install` › «Checks before a release», `install` › «Install guide»
 - **Depends on:** slice 1
 

@@ -75,14 +75,14 @@ Copy the theme on macOS or Linux:
 
 ```sh
 mkdir -p beautifact/themes
-cp -R node_modules/beautifact/beautifact/themes/webawesome beautifact/themes/
+cp -R node_modules/beautifact/themes/webawesome beautifact/themes/
 ```
 
 Or in Windows PowerShell:
 
 ```powershell
 New-Item -ItemType Directory -Force beautifact/themes | Out-Null
-Copy-Item -Recurse node_modules/beautifact/beautifact/themes/webawesome beautifact/themes/
+Copy-Item -Recurse node_modules/beautifact/themes/webawesome beautifact/themes/
 ```
 
 Select it and refresh the skills. Use the terminal for this, because your read guard blocks `beautifact/config.json`:

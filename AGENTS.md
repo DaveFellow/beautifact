@@ -18,11 +18,12 @@ The `/tdd` workflow runs primarily on **Claude Opus 5.6** from `.agents/skills/t
 - npm is the only package manager. Node and TypeScript are the stack. Vitest runs the tests.
 - A `bf` command leaves source files byte-identical, except `bf identify`, which adds ids to hints only.
 - The parser makes no network call.
-- Locked tests, `locked_config`, and `locked_tooling` are never edited or weakened.
-  - When the user asks for a workflow change that touches a `locked_tooling` file, run `python .claude/hooks/tests_lock.py tooling open`, make the edit, then run `tooling close`.
+- While `/tdd` is building a change, locked tests, `locked_config`, and `locked_tooling` are never edited or weakened.
+  - Outside `/tdd` nothing is locked. If `python .claude/hooks/tests_lock.py status` says `locked` and there is no `.claude/tdd/state.json`, the lock is left over: run `python .claude/hooks/tests_lock.py unlock`.
+  - During a run, when the user asks for a workflow change that touches a `locked_tooling` file, run `python .claude/hooks/tests_lock.py tooling open`, make the edit, then run `tooling close`.
   - An agent working on a slice never opens that window, because those files decide whether its work passes.
 - There is no design file. Do not add a design server or a screenshot command in this phase.
-- Library source lives in `src/`. `beautifact/` holds the tool's config, pages, history, and log.
+- Library source lives in `src/`. `themes/` holds the shipped themes, `default` and `webawesome`. In a project that uses the tool, `beautifact/` holds its config, pages, history, and log.
 - Stop and ask before adding a dependency that `.claude/rules/architecture.md` does not list.
 
 ## Rules by topic
@@ -75,4 +76,4 @@ Every reply in every chat, including `/feature` and `/tdd` runs:
   - `npm run build`, `npm run verify`, `npx stryker run --reporters json,html --mutate ...`, and `node scripts/show-mutant.mjs ...`
   - `python .claude/hooks/tests_lock.py …`, `python .claude/hooks/spec_guard.py …`, and `python .claude/hooks/tdd_checks.py …`
 - **The user runs, from exact commands I hand over:** installs (for unapproved packages), dependency syncs, and git pushes or resets. During `/tdd`, the orchestrator creates local milestone commits only (tests locked, checkpoint before refactor, slice accepted, change archived) and installs packages that `architecture.md` already allows. Nothing is ever pushed. `start_command` is in `.claude/tdd-config.json`.
-- **Setup:** [`setup.md`](openspec/changes/archive/2026-12-12-001-beautifact-v1/setup.md).
+- **Setup:** [`README.md`](README.md#working-on-beautifact).

@@ -96,7 +96,7 @@ Choices the AI made without asking. To change one, name its id.
 - D58 «Module delete line»: `deleted: <path>`, as for a dropped skill — matches D46. Change it in src/install-files.ts. (change 006, slice 2)
 - D59 «OpenCode block»: a top-level `permissions` list with a deny for `beautifact/*`, then an allow for `beautifact/themes/*` — the v2 form that the current OpenCode release documents. Change it in `src/install-files.ts`. (change 006, slice 3)
   - Other options: `permission.read` (the older form).
-- D60 «OpenCode rule position»: added at the end of an existing list, and the allow is added again when it sits only above the deny — the last matching rule wins. It also overrides your own broader rule for the themes folder (BACKLOG.md INS-12.2). Change it in `src/install-files.ts`. (change 006, slice 3)
+- D60 «OpenCode rule position»: added at the end of an existing list, and the allow is added again when it sits only above the deny — the last matching rule wins. It also overrides your own broader rule for the themes folder. Change it in `src/install-files.ts`. (change 006, slice 3)
   - Other options: at the start (an older broad rule would cancel the block).
 - D61 «Antigravity hook»: group `beautifact`, matcher `read_file`, command `npx --no-install bf guard`, timeout `10` — the same command shape as `bf hook`, and it never downloads a package. Change it in `src/install-files.ts`. (change 006, slice 3)
 - D62 «Hint lines»: one `hint:` line each for Codex and GitHub Copilot, printed last — the two block a folder in different ways. Change it in `BLOCK_HINTS` in `src/init.ts`. (change 006, slice 3)

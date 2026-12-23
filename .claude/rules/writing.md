@@ -33,7 +33,7 @@ A file the user reads and approves also follows these rules:
    - Use a table only to compare several items with the same fields; otherwise use entries.
    - Use a code block only for exact text the user must verify.
 9. **Close each file with a checkbox summary per group,** so its approval state is visible at a glance.
-10. **Backlog files:** this applies to every backlog file (`BACKLOG.md`, `UI-BACKLOG.md`, `UI-COMPONENTS-BACKLOG.md`, files under `backlog/`, and any later backlog file).
+10. **Backlog files:** this applies to every backlog file.
     - Each element has an ID, so it can be named in chat (`RF-51`, `TP-1`).
     - Keep an ID the element already has. A new ID is a short prefix plus a number, unique across backlog files.
     - Put the ID in the heading, or at the start of a list item or table row.

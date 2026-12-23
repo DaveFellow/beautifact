@@ -33,7 +33,7 @@ Before you ask anything, collect what is already decided. Look in these places:
 - `interview.md` in an unfinished interview change, when you resume one
 - the current specs under `openspec/specs/`
 - `specs.md` and the `design.md` of earlier changes, when they still apply
-- `decisions/`, the project rules, and the `BACKLOG.md` items the user already decided
+- `decisions/`, the project rules
 
 Do not ask a settled point again. Ask again only in two cases:
 
@@ -104,7 +104,7 @@ A batch is one change, so one `/tdd` run implements all of it. A feature added a
 
 After the user approves a step, write or update the artifact for that step. Keep it brief, because these features are small.
 
-Name the change with the next free `NNN-slug` under `openspec/changes/`. Count the archived numbers too, and never reuse a number. Create the folder `openspec/changes/<NNN-slug>/` directly.
+Name the change with the next free `NNN-slug` under `openspec/changes/`. Count the archived numbers and those in `openspec/changes/README.md` too, and never reuse a number. Create the folder `openspec/changes/<NNN-slug>/` directly.
 
 Then write `interview.md` in that folder, and keep it up to date. This file is your memory of the interview. The user does not review it.
 

@@ -42,7 +42,7 @@ Every rule in `.claude/rules/security.md`, plus these general threats:
 - **BLOCKING:** concretely exploitable under the trust model, leaks a secret, or breaks a rule of `security.md`.
 - **NON-BLOCKING:** hardening worth noting that is not exploitable now.
 - **SPEC ISSUE:** a real threat the Security section of `design.md` does not cover. Report it so it can be decided or recorded.
-  - Tag each entry `[tier2]` (easy-to-undo clarification or known limit for `BACKLOG.md`) or `[tier3]` (critical security choice or trust-model change that must pause and ask the user).
+  - Tag each entry `[tier2]` (easy-to-undo clarification or known limit for `decisions/`) or `[tier3]` (critical security choice or trust-model change that must pause and ask the user).
 
 ## Report
 

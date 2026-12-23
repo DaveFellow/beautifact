@@ -48,7 +48,7 @@ Read:
 - **BLOCKING:** a visible mismatch, a wrong token or copy, or a missing state.
 - **NON-BLOCKING:** sub-pixel or anti-aliasing differences, or choices `design.md` allows.
 - **SPEC ISSUE:** the design is inconsistent or silent, or contradicts `design_reference_doc`. Report it; do not ask for a code change.
-  - Tag each entry `[tier2]` (easy-to-undo clarification or known limit for `BACKLOG.md`) or `[tier3]` (hard-to-undo visual/public contract mismatch or contradiction that must pause and ask the user).
+  - Tag each entry `[tier2]` (easy-to-undo clarification or known limit for `decisions/`) or `[tier3]` (hard-to-undo visual/public contract mismatch or contradiction that must pause and ask the user).
 
 ## Report
 

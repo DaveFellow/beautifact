@@ -31,7 +31,7 @@ AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML c
  Markdown + hint syntax            Being an SDD framework/workflow
  Framework adapters                Changing framework files or cmds
  Offline parser + CLI              AI writing HTML directly
- JSON config + setup wizard        Visual design and UI (UI-BACKLOG.md)
+ JSON config + setup wizard        Visual design and UI
  Lint with auto-fix                Hosting, sync
  Stable IDs, history, diff         Non-SDD documents (v1)
  HTML output with UI hooks
@@ -309,7 +309,7 @@ Antigravity's `.agents/hooks.json`:
 
 ## 8. Backlog (decide later)
 
-UI items are in [UI-BACKLOG.md](UI-BACKLOG.md). Other deferred items are in [BACKLOG.md](BACKLOG.md). Not in this phase.
+Deferred items are not tracked in this repository.
 
 ## 9. Edge cases
 

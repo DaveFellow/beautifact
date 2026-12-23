@@ -25,6 +25,7 @@ export default defineConfig(
       'reports/',
       '.stryker-tmp/',
       'beautifact/',
+      'themes/webawesome/',
       '.beautifact/',
       '.claude/',
       '.cursor/',

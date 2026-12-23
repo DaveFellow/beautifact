@@ -38,4 +38,4 @@ Choices the AI made without asking. To change one, name its id.
 - D18 «Closed range that starts with a heading»: a hint above a heading types the range when it has a closing hint, and that heading becomes the block's title — a closed block covers everything between its two hints, and «Hint above a heading is ignored» applies only without a closing hint. Change it in the range matcher in `src/document.ts`. (change 004, slice 5)
 - D19 «Hint with nothing before the outer close»: an open hint directly followed by the closing hint of an outer range is reported as `E-dangling-hint` and writes no block — nothing is left for it to type. Change it in the range matcher in `src/document.ts`. (change 004, slice 5)
 - D20 «Old modifiers and events»: a hint that holds them adds no class and no event attribute. An unthemed form such as `bf:req.must` types nothing, and the block's content still shows — D9 removes both. Change it in the hint reader in `src/hint.ts`. (change 004, slice 7)
-  - Other options: report each old hint with its own line (`PAR-5` in `BACKLOG.md`).
+  - Other options: report each old hint with its own line.

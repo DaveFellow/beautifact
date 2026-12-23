@@ -174,11 +174,11 @@ The build reads them as text and never runs them.
 
 To use `webawesome`:
 
-1. Copy `node_modules/beautifact/beautifact/themes/webawesome/` into your project's `beautifact/themes/`.
+1. Copy `node_modules/beautifact/themes/webawesome/` into your project's `beautifact/themes/`.
 2. Set `"theme": "webawesome"` in `beautifact/config.json`.
 3. Run `npx bf init` again, so your agent learns the new types.
 
-The files in [`beautifact/themes/webawesome/_examples/`](beautifact/themes/webawesome/_examples/) show its hints in use.
+The files in [`themes/webawesome/_examples/`](themes/webawesome/_examples/) show its hints in use.
 
 ## Safety and limits
 
@@ -188,7 +188,6 @@ The files in [`beautifact/themes/webawesome/_examples/`](beautifact/themes/webaw
 - **The parser makes no network call.** A page can still load assets from the network, if its theme or your config asks for them.
 - **Warnings do not fail a build.** `bf` exits with code 0 and prints them.
 
-The known gaps are listed in [`BACKLOG.md`](BACKLOG.md).
 
 ## Working on beautifact
 
@@ -205,7 +204,7 @@ npm run verify
 | `src/` | The parser and the commands, in TypeScript |
 | `tests/` | The Vitest tests |
 | `themes/default/` | The theme that `bf init` copies |
-| `beautifact/` | This repository's own beautifact folder, with the `webawesome` theme |
+| `themes/webawesome/` | The larger theme that you can copy into a project |
 | [`specs.md`](specs.md) | What the tool does, requirement by requirement |
 | [`decisions/`](decisions/) | Choices made along the way, and why |
 | [`openspec/`](openspec/) | Capability specs and past changes |

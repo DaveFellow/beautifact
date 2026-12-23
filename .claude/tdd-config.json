@@ -20,7 +20,7 @@
   "shot_command": "",
   "build_command": "npm run build",
   "start_command": "npm run build && node dist/bin.js",
-  "setup_docs": "openspec/changes/archive/2026-12-12-001-beautifact-v1/setup.md",
+  "setup_docs": "README.md",
   "acceptance_dir": "acceptance",
   "design_mcp_server": "",
   "design_file_key": "",

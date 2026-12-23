@@ -104,7 +104,7 @@ Apply `.claude/rules/workflow.md` on every unsettled detail:
 ### 2. Red (`test-writer`) + Mechanical Red-Gate (max 2 tries)
 
 1. Update `state.json` (`step: "red"`).
-2. Run `python .claude/hooks/tests_lock.py unlock --keep-baseline` (or `unlock` if no lock exists yet). If the slice authorizes retiring or rewriting specific existing test files, release only those files with `python .claude/hooks/tests_lock.py release <file>`.
+2. Run `python .claude/hooks/tests_lock.py status`. If it says `unlocked` with no baseline, which is normal at the start of a change, run `python .claude/hooks/tests_lock.py lock "<change>-slice-<N>-start"` first, so the existing tests are on record. Then run `python .claude/hooks/tests_lock.py unlock --keep-baseline`. If it says `unlocked (baseline kept)`, you are resuming, so run neither. If the slice authorizes retiring or rewriting specific existing test files, release only those files with `python .claude/hooks/tests_lock.py release <file>`.
 3. Delegate `test-writer` with the test plan, change folder, slice number, and any authorized retire/rewrite list. Remind it: whenever the slice changes CLI or build behavior, include at least one `tests/e2e/` test running the built `dist/bin.js` via `buildBfCommand()`.
 4. Run the **5-second Mechanical Red-Gate** before calling `test-auditor`:
    - `python .claude/hooks/tests_lock.py verify --baseline` (when a baseline exists)
@@ -157,7 +157,7 @@ Apply `.claude/rules/workflow.md` on every unsettled detail:
    - `DISPUTED FINDINGS` from `implementer` → read its evidence and the rule or spec line that the finding cites. Drop the finding if the evidence holds, and record it in `non_blocking` as disputed. Otherwise send it back once with your reason. Never drop a security finding yourself: send the evidence to `security-auditor` in the re-check.
    - `NON-BLOCKING` notes → deduplicate and save in `state.json` `non_blocking`.
    - Tier-3 `SPEC ISSUES` → pause with `🟨 ***YOUR CALL***`.
-   - Tier-2 `SPEC ISSUES` (clarifying `design.md` wording or adding a known limit to `BACKLOG.md` matching what passing code already does) → batch **once** after code audits pass: run `python .claude/hooks/spec_guard.py open`, apply those exact prose clarifications yourself (`specs/`, `design.md`, `BACKLOG.md` only), then run `python .claude/hooks/spec_guard.py close`. Never add speculative new scenarios that restart the slice and never write unimplemented promises into `design.md`.
+   - Tier-2 `SPEC ISSUES` (clarifying `design.md` wording or adding a known limit to `decisions/<part>.md` matching what passing code already does) → batch **once** after code audits pass: run `python .claude/hooks/spec_guard.py open`, apply those exact prose clarifications yourself (`specs/`, `design.md`, `decisions/` only), then run `python .claude/hooks/spec_guard.py close`. Never add speculative new scenarios that restart the slice and never write unimplemented promises into `design.md`.
 5. Save the current `HEAD` hash (or audit marker) into `state.json` `audited_at`.
 
 ### 7. Diff-scoped mutation (`stryker --mutate` + `mutation-auditor`, max 1 return pass)
@@ -213,7 +213,7 @@ Apply `.claude/rules/workflow.md` on every unsettled detail:
      /tdd
      ```
 
-   - If this was the final slice: archive the change folder to `openspec/changes/archive/<YYYY-MM-DD>-<change>/` (syncing any capability spec updates into `openspec/specs/`), remove `.claude/tdd/state.json`, and create **Milestone Commit #4** (`Archive <change>`).
+   - If this was the final slice: archive the change folder to `openspec/changes/archive/<YYYY-MM-DD>-<change>/` (syncing any capability spec updates into `openspec/specs/`), remove `.claude/tdd/state.json`, run `python .claude/hooks/tests_lock.py unlock` so nothing stays locked outside `/tdd`, and create **Milestone Commit #4** (`Archive <change>`).
    - If the user answers `behavior: <request>`: run `python .claude/hooks/spec_guard.py open`, update the change's `specs/`, `design.md`, and `tasks.md` from their exact words, run `python .claude/hooks/spec_guard.py close`, and run Steps 1–8 for only the changed or added scenarios.
 
 ## What the user may say at any time

@@ -41,7 +41,7 @@ You may run `git diff` and `git log` only. Run no other command and edit nothing
 - **BLOCKING:** it breaks a project rule (`AGENTS.md` or `.claude/rules/`) or a decision of `design.md`, or puts a promised behavior at risk.
 - **NON-BLOCKING:** style or clarity issues worth the user's attention.
 - **SPEC ISSUE:** the code is right, but `design.md` or the specs are wrong or silent. Report it; do not ask for a code change. Do not invent speculative edge-case requirements outside the slice's scope.
-  - Tag each entry `[tier2]` (easy-to-undo prose clarification or known limit for `BACKLOG.md`) or `[tier3]` (hard-to-undo public contract, saved format, dependency, contradiction, or critical security that must pause and ask the user).
+  - Tag each entry `[tier2]` (easy-to-undo prose clarification or known limit for `decisions/`) or `[tier3]` (hard-to-undo public contract, saved format, dependency, contradiction, or critical security that must pause and ask the user).
 
 ## Report
 

@@ -8,7 +8,7 @@ paths:
 # Tests
 
 - All tests live in `tests/`, mirroring `src/` by area.
-- `tests/` and the files in `locked_config` (listed in `.claude/tdd-config.json`) get locked after red via `python .claude/hooks/tests_lock.py lock`.
+- `tests/` and the files in `locked_config` (listed in `.claude/tdd-config.json`) get locked after red via `python .claude/hooks/tests_lock.py lock`. `/tdd` unlocks them when the change is archived.
   - `PreToolUse` hooks refuse edits while locked across Antigravity, Cursor, and Claude Code.
   - `python .claude/hooks/tests_lock.py verify` proves nothing changed.
   - The same lock covers `locked_tooling`, the scripts and hooks that run the checks.

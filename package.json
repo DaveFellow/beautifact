@@ -12,8 +12,7 @@
   },
   "files": [
     "dist",
-    "themes",
-    "beautifact/themes/webawesome"
+    "themes"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

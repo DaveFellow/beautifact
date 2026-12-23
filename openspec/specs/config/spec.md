@@ -1,39 +1,9 @@
 # config Specification
 
 ## Purpose
-One JSON config defines types, events, modifiers, practice checks, mode, framework, and watch patterns. A command adds a watch pattern. The legend the agent reads is generated from that config.
+One JSON config defines the mode, the framework, the watch patterns, the page assets, the trusted sources, and the theme. A command adds a watch pattern. The legend the agent reads is generated from the theme.
 
 ## Requirements
-
-### Requirement: One config
-One JSON config SHALL define each type's tag, classes, variants, the events each variant carries, child functions, allowed modifiers, and fields. It SHALL also define the practice list, the mode, the framework, the watch patterns, the page assets, and the trusted sources. The framework SHALL be absent when none is chosen. A type or child tag SHALL match `^[a-z][a-z0-9-]*$`. Any name that matches SHALL be accepted, including script, style, iframe, object, and embed. For a type with an invalid tag, the parser SHALL report the config line, render that type's blocks as a plain `div` with the type's classes, and still write the page. A child with an invalid tag SHALL be reported the same way and render as a plain `div`.
-
-#### Scenario: Invalid tag is refused
-- **WHEN** the config gives a type the tag `My Card`
-- **THEN** the report names that config line, the page is written, and that type's blocks are plain `div` elements
-
-#### Scenario: Any matching tag is accepted
-- **WHEN** the config gives one type the tag `script` and another type the tag `iframe`, and a build runs
-- **THEN** those types' blocks render as `script` and `iframe` elements, and nothing is reported about either tag
-
-#### Scenario: Config drives the page
-- **WHEN** a build runs with a config that allows a modifier on a type
-- **THEN** a hint that uses that modifier produces the class, and a modifier absent from the config does not
-
-### Requirement: Legend
-The parser SHALL generate a compact legend from the config that lists every type with its modifiers, variants, and fields, so the agent puts a type hint on every block and an id only on a block it cites. The legend SHALL be at most 400 tokens.
-
-#### Scenario: Legend lists every configured type
-- **WHEN** the legend command runs
-- **THEN** the output names every type in the config and tells the agent to write a type hint on every block and an id only on a block it cites
-
-#### Scenario: Legend lists what each type accepts
-- **WHEN** the config gives a type one modifier, one variant, and one field, and the legend command runs
-- **THEN** the output names that modifier, that variant, and that field beside the type
-
-#### Scenario: Legend token cap
-- **WHEN** the generated legend is token-counted
-- **THEN** the count is at most 400
 
 ### Requirement: Watch list command
 A watch-add command SHALL add one pattern to the watch patterns in the config. It SHALL be idempotent, print one line, and work with or without a framework.
@@ -138,3 +108,36 @@ The config SHALL accept a trusted sources list, with `["*"]` as its default. Eac
 #### Scenario: Trusted sources that is not a list
 - **WHEN** the trusted sources value is the string `https://cdn.jsdelivr.net`
 - **THEN** one warning line names that value, every asset is written, and the page has no Content-Security-Policy
+
+### Requirement: Settings config
+One JSON config SHALL define the mode, the framework, the watch patterns, the page assets, the trusted sources, and the theme. The framework SHALL be absent when none is chosen.
+- `theme` SHALL name a theme folder. With no `theme`, the theme SHALL be `default`.
+- A `theme` value that does not match `^[a-z][a-z0-9-]*$` SHALL be reported with its config line, and the theme SHALL be `default`.
+- `types` and `practice` SHALL no longer be config keys. Like any other unknown key, they SHALL be ignored with no warning.
+
+#### Scenario: Theme is read from the config
+- **WHEN** the config holds `"theme": "docs"` and a build runs
+- **THEN** the blocks render through the templates in the `docs` theme folder
+
+#### Scenario: No theme means default
+- **WHEN** the config has no `theme` and a build runs
+- **THEN** the blocks render through the `default` theme
+
+#### Scenario: Old keys are ignored
+- **WHEN** the config still holds `types` and `practice`, and a build runs
+- **THEN** the page is written, no line names either key, and neither key changes the page
+
+### Requirement: Theme legend
+The parser SHALL generate a legend from the theme, so the agent picks a type and a variation for every block.
+- It SHALL list each type once, with the description from its `default.html`.
+- Under each type, it SHALL list each other variation once, with its description.
+- A type or variation with no description SHALL be listed by name only.
+- It SHALL tell the agent to write a type hint on every block and an id only on a block it cites.
+
+#### Scenario: Legend lists types and variations
+- **WHEN** the theme has `req` with `default.html` described as `A requirement.` and `steps.html` described as `Steps as tabs.`, and the legend command runs
+- **THEN** one line names `req` with `A requirement.`, and the line under it names `steps` with `Steps as tabs.`
+
+#### Scenario: Legend tells the hint rule
+- **WHEN** the legend command runs
+- **THEN** the output tells the agent to write a type hint on every block and an id only on a block it cites

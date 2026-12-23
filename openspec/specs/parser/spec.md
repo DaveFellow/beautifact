@@ -1,7 +1,7 @@
 # parser Specification
 
 ## Purpose
-The parser turns hinted Markdown into one HTML page, with stable ids, lint, history, diff, an index, and practice warnings, and it never opens a network connection.
+The parser turns hinted Markdown into one HTML page, with stable ids, lint, history, diff, and an index, and it makes no network call.
 
 ## Requirements
 
@@ -142,28 +142,6 @@ The block id SHALL be the id in the hint, when the hint has one, and SHALL NOT b
 - **WHEN** an id is no block's own id but a hint still cites it
 - **THEN** the id is retired and the citation is reported as unknown
 
-### Requirement: Auto-fix
-Lint SHALL check a missing hint, an unknown type, an unknown modifier, a dangling hint, and a broken reference. Lint SHALL NOT check a fields block for its Gherkin shape, including a missing When, a missing Then, more than one When, an unusual order, And or But as the first step, and a block with no steps. An unambiguous issue SHALL be fixed in the page only, reported as a fixed line, and the source SHALL stay untouched. A duplicate id SHALL be one of those fixes. A missing hint SHALL NOT be guessed.
-
-#### Scenario: Near modifier is fixed in the page
-- **WHEN** a hint uses a modifier one edit away from exactly one allowed modifier
-- **THEN** the page uses the allowed modifier, one fixed line names the old and new values, and the source still has the old modifier
-
-#### Scenario: Dangling hint is reported
-- **WHEN** a hint is followed by nothing
-- **THEN** the report calls it dangling and the source is unchanged
-
-#### Scenario: Fields block shape is not linted
-- **WHEN** a fields block has no When, no Then, or more than one When
-- **THEN** the build does not report that shape, the page is written, and the source is unchanged
-
-### Requirement: Ambiguous issue
-An ambiguous issue SHALL leave the element untyped or unstyled and SHALL be reported. The page SHALL still build. A build that reports warnings or issues SHALL exit with code 0.
-
-#### Scenario: Two equally close modifiers
-- **WHEN** a modifier is equally close to two allowed modifiers
-- **THEN** the element builds unstyled and the report lists both candidates
-
 ### Requirement: History
 Before every rebuild, the previous source and the previous page SHALL be saved in the tool history. A build whose source equals the latest saved version SHALL save no new version.
 
@@ -179,7 +157,7 @@ Before every rebuild, the previous source and the previous page SHALL be saved i
 A diff of two versions SHALL compare blocks by id and SHALL classify each as added, changed, removed, or style-only. When `--from` is left out, the diff SHALL compare the source with the version before the latest saved one when the source equals the latest saved version, and with the latest saved version when the source differs from it. When only one version exists, it SHALL compare with that version, so an unchanged source shows no added block.
 
 #### Scenario: Style-only change
-- **WHEN** a block's modifier changes and its text does not
+- **WHEN** a block's variation changes and its text does not
 - **THEN** the diff classifies that id as style-only
 
 #### Scenario: Diff with no --from
@@ -202,11 +180,11 @@ Each page SHALL embed a JSON index from id to title, file, and status, covering 
 - **THEN** the embedded index lists that id as removed
 
 ### Requirement: Page hooks
-The page SHALL put a route attribute on each top-level block and artifact, an id on every block that has one, and a reference attribute on every reference.
+The page SHALL put a route attribute on each top-level block and artifact, an id on every block that has one, and the block's citations as data attributes on that block's root element. The page SHALL NOT add a hidden link element for a citation.
 
 #### Scenario: Routes ids and references
-- **WHEN** a spec with nested sections and references is built
-- **THEN** every block that has an id carries it, every reference has a reference attribute, and every top-level block has a route attribute
+- **WHEN** a spec with nested sections and citations is built
+- **THEN** every block that has an id carries it, each citation is a data attribute on its block's root element, every top-level block has a route attribute, and the page holds no hidden citation link
 
 ### Requirement: Stale page
 Each page SHALL store its source hash. Status SHALL list pages older than their source. Status SHALL print one `orphan:` line for a page whose source file no longer exists. Status SHALL skip, with one warning line, a page whose stored source path resolves outside the project root or that has no stored source path, Status SHALL also skip, with one warning line, a page file that is or sits under a symlink, and a page that stores a source path but no source hash. When the pages folder or the tool directory is itself a symlink, status SHALL read no page and SHALL print one warning line. It SHALL exit with code 0.
@@ -234,17 +212,6 @@ Each page SHALL store its source hash. Status SHALL list pages older than their 
 #### Scenario: Page whose source was deleted is listed
 - **WHEN** a built page's source file is deleted and status runs
 - **THEN** status prints one line that starts with `orphan:` and names that page, and exits with code 0
-
-### Requirement: Practice warnings
-Practice lint SHALL ship in this build. The default list SHALL be must-task, task-done-when, and removed-reason. A rule not in the list SHALL NOT run. The whole document SHALL be parsed first. The page SHALL still be written, the command SHALL still succeed, and the person SHALL NOT be stopped. The failing blocks or lines SHALL be reported and copied to the build log.
-
-#### Scenario: Must requirement without a task
-- **WHEN** a must requirement is cited by no task
-- **THEN** the page is written, the command succeeds, and the report names that requirement
-
-#### Scenario: A rule left out of the list does not run
-- **WHEN** the practice list omits removed-reason and a removed requirement has no reason
-- **THEN** the build does not report that omission
 
 ### Requirement: Index command
 The index command SHALL print one line per block, the id and then the title, for the agent.
@@ -296,7 +263,7 @@ The identify command SHALL give every typed block with no id a free random id, w
 - **THEN** that id is unchanged
 
 ### Requirement: Command line
-An unknown verb, or no verb, SHALL print the usage line and exit with code 1. The diff command SHALL take its version only as `--from <version>`, and a second file argument SHALL be a usage mistake. The usage line SHALL name every verb and flag the command accepts. A line that comes with exit code 1 SHALL go to the error stream, and every other line SHALL go to the standard output.
+An unknown verb, or no verb, SHALL print the usage line and exit with code 1. The diff command SHALL take its version only as `--from <version>`, and a second file argument SHALL be a usage mistake. The usage line SHALL name every verb and flag the command accepts, including `serve [--port <n>]`. A line that comes with exit code 1 SHALL go to the error stream, and every other line SHALL go to the standard output.
 
 #### Scenario: Unknown verb prints the usage line
 - **WHEN** `bf nope` runs, and then `bf` with no verb
@@ -314,8 +281,12 @@ An unknown verb, or no verb, SHALL print the usage line and exit with code 1. Th
 - **WHEN** a build reports a warning and exits with code 0
 - **THEN** the warning line is on the standard output and the error stream is empty
 
+#### Scenario: Usage line names serve
+- **WHEN** the usage line is printed
+- **THEN** it holds `serve [--port <n>]`
+
 ### Requirement: Offline build
-The parser SHALL make no network call. A URL or a script inside the Markdown SHALL NOT be fetched or evaluated by the parser. A page MAY load its configured assets from the network when it is opened. A page opened from disk with no network SHALL still show its content. A link or image target that starts with `//` SHALL render as plain text, not a link or image, with one warning line that names the target.
+The parser SHALL make no network call. A URL or a script inside the Markdown SHALL NOT be fetched or evaluated by the parser. A page MAY load its configured assets from the network when it is opened. A page opened from disk with no network SHALL still show its content. A link or image target that starts with `//` SHALL render as plain text, not a link or image, with one warning line that names the target. Only the serve command SHALL open a socket, and it SHALL only listen on `127.0.0.1`.
 
 #### Scenario: Protocol-relative link stays text
 - **WHEN** a source has the link `[x](//host/path)` and a build runs
@@ -332,6 +303,10 @@ The parser SHALL make no network call. A URL or a script inside the Markdown SHA
 #### Scenario: Page opens from disk
 - **WHEN** a page is opened from disk with no network
 - **THEN** the page shows its blocks and its hooks
+
+#### Scenario: Server makes no outgoing call
+- **WHEN** `bf serve` runs and answers a request
+- **THEN** it opens no outgoing connection and listens only on `127.0.0.1`
 
 ### Requirement: Clean report lines
 Every report line and build-log line SHALL be one line with no control characters except tab, counting C0 controls, DEL, C1 controls (U+0080 to U+009F), bidi controls (U+061C, U+200E, U+200F, U+202A to U+202E, and U+2066 to U+2069), zero-width characters (U+200B to U+200D and U+FEFF), and the line and paragraph separators U+2028 and U+2029. Lines written to an exported feature file SHALL follow the same rule. Text taken from a source or a path, such as a heading, an id, or a file name, SHALL have control characters and terminal escape sequences removed before it is printed or logged.
@@ -390,3 +365,18 @@ No content of a source, a page, the id registry, or the config SHALL make a comm
 #### Scenario: Identify keeps the registry when one file is skipped
 - **WHEN** identify runs on two files and the second is a symlink to a folder
 - **THEN** the first file's new ids are in its hints and in the id registry, one warning line is printed, and the command exits with code 0
+
+### Requirement: Page-only fixes
+Lint SHALL check a missing hint, an unknown type, a dangling hint, and a broken reference. Lint SHALL NOT check an acceptance block for its Gherkin shape. An unambiguous issue SHALL be fixed in the page only, reported as a fixed line, and the source SHALL stay untouched. A duplicate id SHALL be one of those fixes. A missing hint SHALL NOT be guessed. A build that reports warnings or issues SHALL exit with code 0.
+
+#### Scenario: Duplicate id is fixed in the page
+- **WHEN** two blocks in one file have the id `k5my`
+- **THEN** the second block gets another id in the page only, one fixed line names both ids, and the source is unchanged
+
+#### Scenario: Dangling hint is reported
+- **WHEN** a hint is followed by nothing
+- **THEN** the report calls it dangling and the source is unchanged
+
+#### Scenario: Acceptance block shape is not linted
+- **WHEN** an acceptance block has no When, no Then, or more than one When
+- **THEN** the build does not report that shape, the page is written, and the source is unchanged

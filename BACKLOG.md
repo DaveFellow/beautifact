@@ -324,6 +324,16 @@ A command and an agent wizard that install a theme. Installing a theme means tak
 - SRV-2.1 `bf serve` listens on `127.0.0.1`, which every user and program on the same computer can reach while it runs.
 - SRV-2.2 They can read `beautifact/` that way, even when its file permissions deny them. Change 004 accepts this limit.
 
+### SRV-3 Harden the server
+
+The security audit of change 004 found no exploit in these points:
+
+- SRV-3.1 A file swapped for a symlink between the check and the read is served. Open the file once, and compare its real path with `beautifact/`.
+- SRV-3.2 `linkedPart` in `src/files.ts` reads every `lstat` error as "no symlink", and does not see a Windows folder mounted by volume id.
+- SRV-3.3 Each `GET` reads the whole file into memory, with no size cap and no connection limit.
+- SRV-3.4 A website can embed a served file, and so learn whether a path exists. It cannot read a page's text. Send `Cross-Origin-Resource-Policy: same-origin` and `X-Content-Type-Options: nosniff`.
+- SRV-3.5 An error after the headers were sent would stop the server. No request reaches that today, but streaming would.
+
 ## Editing
 
 ### EDT-1 Patch by ID

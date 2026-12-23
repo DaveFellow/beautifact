@@ -21,15 +21,15 @@
 
 ## 2. Slice 2 · Skill modules
 
-- **Status:** in progress
+- **Status:** accepted
 - **Delivers:** `agent` › «Main skill», «Skill modules»
 - **Depends on:** Slice 1
 - **Rewrites in red:** tests that expect variations inside `SKILL.md` (check `tests/wizard/themes-skill.test.ts`, `themes-init.test.ts`, `second-install-run.test.ts`, `themes-init-mutation-gaps.test.ts`, `tests/e2e/themes-cutover.test.ts`, `tests/wizard/generated-skill.test.ts`).
 
-- [ ] 2.1 Write the map in `SKILL.md` and one module per type with variations.
-- [ ] 2.2 Remove old generated modules.
-- [ ] 2.3 Add the warning for a module that cannot be opened.
-- [ ] 2.4 Update `specs.md` and `decisions/agent.md` D25 to match.
+- [x] 2.1 Write the map in `SKILL.md` and one module per type with variations.
+- [x] 2.2 Remove old generated modules.
+- [x] 2.3 Add the warning for a module that cannot be opened.
+- [x] 2.4 Update `specs.md` and `decisions/agent.md` D25 to match.
 
 ## 3. Slice 3 · Read blocks
 

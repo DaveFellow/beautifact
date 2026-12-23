@@ -112,22 +112,48 @@ export async function legend(options: RootOptions): Promise<CommandOutput> {
 }
 
 /** A theme file is project data, so it reaches an agent as one line with no hidden characters. */
-const legendText = (text: string): string => cleanLine(dataText(text));
+const themeText = (text: string): string => cleanLine(dataText(text));
+
+/** A type or a variation as an agent reads it: its name, and its cleaned description, empty when it has none. */
+export interface ThemeEntry {
+  name: string;
+  description: string;
+}
+
+/** A type, described by its default template, with its other variations. */
+export interface TypeEntry extends ThemeEntry {
+  variations: ThemeEntry[];
+}
+
+const byName = ([a]: [string, unknown], [b]: [string, unknown]): number => (a < b ? -1 : 1);
+const themeEntry = (name: string, description: string | undefined): ThemeEntry => ({ name, description: themeText(description ?? '') });
+
+/** The types of a theme and their variations, each sorted by name. */
+export function typeEntries(theme: ActiveTheme): TypeEntry[] {
+  return [...theme.types].sort(byName).map(([name, type]) => ({
+    ...themeEntry(name, type.variations.get('default')?.description),
+    variations: [...type.variations]
+      .filter(([variation]) => variation !== 'default')
+      .sort(byName)
+      .map(([variation, file]) => themeEntry(variation, file.description)),
+  }));
+}
+
+/** `name: description`, or the name alone. */
+export const entryText = ({ name, description }: ThemeEntry): string => (description === '' ? name : `${name}: ${description}`);
+
+/** The hint rule that opens the legend and the map of the main skill. */
+export const HINT_RULE = 'Write a type hint on every block, and an id only on a block you cite.';
 
 /** The legend of a theme, one string per line: each type and its variations, with their descriptions. */
 export function legendLines(theme: ActiveTheme): string[] {
-  const lines = ['Write a type hint on every block, and an id only on a block you cite.'];
-  const types = [...theme.types].sort(([a], [b]) => (a < b ? -1 : 1));
+  const lines = [HINT_RULE];
+  const types = typeEntries(theme);
   if (types.length === 0) return lines;
   lines.push('Types, each with its other variations (write type/variation):');
-  const entry = (name: string, description: string | undefined): string => {
-    const text = legendText(description ?? '');
-    return text === '' ? name : `${name}: ${text}`;
-  };
-  for (const [name, type] of types) {
-    lines.push(`- ${entry(name, type.variations.get('default')?.description)}`);
-    const others = [...type.variations].filter(([variation]) => variation !== 'default').sort(([a], [b]) => (a < b ? -1 : 1));
-    for (const [variation, file] of others) lines.push(`  - ${entry(variation, file.description)}`);
+  for (const type of types) {
+    lines.push(`- ${entryText(type)}`);
+    for (const variation of type.variations) lines.push(`  - ${entryText(variation)}`);
   }
   return lines;
 }

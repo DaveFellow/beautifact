@@ -2,9 +2,10 @@
 import { lstat, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DEFAULT_AGENTS, isAgent, isAgentList, parseAgents, suggestedAgent } from './agents.js';
-import { CONFIG_PATH, createConfig, readCheckedConfig } from './config.js';
+import { CONFIG_PATH, createConfig, readCheckedConfig, typeEntries } from './config.js';
 import { linkedPart } from './files.js';
-import { agentFiles, applyChange, configFile, dropAgents, themeFiles, type InstallFile } from './install-files.js';
+import { agentFiles, applyChange, configFile, dropAgents, removeOldModules, themeFiles, type InstallFile } from './install-files.js';
+import { mapAndModules } from './skills.js';
 import { openTheme } from './theme.js';
 import type { Agent, CommandOutput, Config, Framework, InitOptions, Mode } from './types.js';
 
@@ -92,7 +93,7 @@ async function settleConfig(options: InitOptions): Promise<Settled | string> {
 
 /**
  * `bf init`: writes the config, the default theme, and each chosen agent's skills, always-on line, and hooks. Running it
- * again re-syncs the skills, and removes those of an agent that is no longer chosen.
+ * again re-syncs the skills and modules, and removes those no longer needed.
  */
 export async function init(options: InitOptions): Promise<CommandOutput> {
   const settled = await settleConfig(options);
@@ -119,8 +120,13 @@ export async function init(options: InitOptions): Promise<CommandOutput> {
   // Any other line says the config was refused or could not be written, so it still lists the saved agents.
   const stored = configLines.every((line) => line === `wrote: ${CONFIG_PATH}`);
   await apply(themeFiles());
-  // The legend is read after the theme files are written, so a first run lists the shipped types.
-  await apply(agentFiles(await openTheme(options.root, themeName), agents));
-  if (stored) lines.push(...(await dropAgents(options.root, saved ?? [], agents)));
+  // The theme is read after its files are written, so a first run maps the shipped types.
+  const { map, modules } = mapAndModules(typeEntries(await openTheme(options.root, themeName)));
+  await apply(agentFiles(map, modules, agents));
+  // A choice that cannot be saved deletes nothing.
+  if (stored) {
+    lines.push(...(await removeOldModules(options.root, modules, agents)));
+    lines.push(...(await dropAgents(options.root, saved ?? [], agents)));
+  }
   return { lines };
 }

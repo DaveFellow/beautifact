@@ -39,6 +39,7 @@
 
 - `bf init` writes only inside your project, and never through a symlink or a hard link.
 - It deletes only files it generated.
+- To warn you about an old module behind a symlink, it may read that file's first line through the link. It never prints, writes, or deletes it.
 - The `SKILL.md` paths it writes belong to beautifact whatever they hold, so hand edits there are lost on a new run or a drop.
 - The read blocks save tokens. They are not a security boundary, and a terminal command can still read the folder.
 - `bf guard` only compares a path. It never opens or runs what it receives.

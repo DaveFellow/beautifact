@@ -1,6 +1,8 @@
-// The text of the two skills `bf init` writes. The legend follows the main one.
+// The text `bf init` writes: the two skills, the map of the theme's types that ends the main one, and one module per
+// type with variations.
+import { entryText, HINT_RULE, type TypeEntry } from './config.js';
 
-/** The main skill, up to its legend: the hint grammar and the hint rules. */
+/** The main skill, up to its map: the hint grammar and the hint rules. */
 export const MAIN_SKILL: readonly string[] = [
   '---',
   'name: beautifact',
@@ -23,8 +25,10 @@ export const MAIN_SKILL: readonly string[] = [
   'When a range holds other hints, write the id in its opening hint and the same id in its closing hint. The build cannot add it later.',
   '',
   '## Write for the page',
-  'The reader sees the built page, not the Markdown. Plan each part around what the types below can draw.',
-  '- Read the whole list first. Pick the variation whose description fits the part, not the default out of habit.',
+  'The reader sees the built page, not the Markdown. Plan each part around what the types in the map below can draw.',
+  'After you plan the document, open the modules it needs in one go.',
+  'Open the module of every type you plan to use more than once.',
+  '- Read the whole map first. Then pick the variation in the module whose description fits the part, not the default out of habit.',
   '- Shape the Markdown as that description asks: a bold label on each item, [x] marks, #slots, a table, or a fence.',
   '- Let the content choose: numbers to judge are metric, old against new is compare, an open choice is question, a procedure is steps.',
   '- Keep open what the reader must see. Fold long reference material.',
@@ -32,7 +36,7 @@ export const MAIN_SKILL: readonly string[] = [
   '- Never pad, drop, or invent content to fill a variation. One sentence stays a sentence.',
   '',
   '## Diagrams',
-  'Write Mermaid only when the diagram type listed below names it. Otherwise the page shows the source, so use a list, a table, or an SVG.',
+  'Write Mermaid only when the diagram type in the map below names it. Otherwise the page shows the source, so use a list, a table, or an SVG.',
   'Draw when a picture says it faster than text: a flow, calls between parts, states, a decision with yes and no, or layers. Skip it when a list already reads well.',
   'Write a mermaid fence with <!-- bf:diagram --> right above it. After it, add only what the drawing does not show.',
   '- A chain or components: flowchart LR. Branches or layers: flowchart TD, with one subgraph per layer.',
@@ -46,15 +50,61 @@ export const MAIN_SKILL: readonly string[] = [
   '',
   '## Problems',
   'Warn the user in the chat, not in the artifact, when a problem affects the page. Say what happened, what you did instead, and how to fix it. Examples:',
-  '- No type or variation fits the content, or you used only default looks because you could not read the list.',
+  '- No type or variation fits the content, or you used only default looks because you could not open a module.',
   '- A diagram would help, but the theme does not draw Mermaid.',
   '- The build printed a warning or an error that you could not fix.',
+  'If you cannot open a module, warn the user in the chat.',
   '',
   'If you write an approval file that no watch pattern matches, run bf watch add <glob>.',
 ];
 
 /** Added to the main skill of an agent that has no automatic rebuild. */
 export const BUILD_LINE = 'After you write a watched file, run bf build <file>.';
+
+const MAP_LINE = 'Types (write type, or type/variation). A types/ file, beside this one, lists the variations of its type:';
+
+/** The most lines one module holds. */
+const MODULE_LINES = 200;
+
+/** The first line of the module `types/<file>`. It shows that init wrote the file, under that name. */
+export const moduleMarker = (file: string): string => `<!-- Written by bf init: types/${file}. Edits here are lost on the next run. -->`;
+
+/** A module of the main skill: its name under `types/`, and its text. */
+export interface Module {
+  file: string;
+  text: string;
+}
+
+/**
+ * The map that ends the main skill, one line per type, and the modules that hold the variations. A list too long for one
+ * module goes on in `<type>-2.md`, and so on, past any number that another type with variations has as its name.
+ */
+export function mapAndModules(types: readonly TypeEntry[]): { map: string[]; modules: Module[] } {
+  const taken = new Set(types.filter(({ variations }) => variations.length > 0).map(({ name }) => name));
+  const map = [HINT_RULE];
+  const modules: Module[] = [];
+  if (types.length > 0) map.push(MAP_LINE);
+  for (const type of types) {
+    const head = (file: string): string[] => [moduleMarker(file), `# ${type.name} variations (write ${type.name}/<variation>)`];
+    const room = MODULE_LINES - head('').length;
+    const names: string[] = [];
+    let number = 1;
+    for (let from = 0; from < type.variations.length; from += room) {
+      let name = type.name;
+      if (from > 0) {
+        do number += 1;
+        while (taken.has(`${type.name}-${number}`));
+        name = `${type.name}-${number}`;
+      }
+      const file = `${name}.md`;
+      const lines = type.variations.slice(from, from + room).map((variation) => `- ${entryText(variation)}`);
+      names.push(`types/${file}`);
+      modules.push({ file, text: [...head(file), ...lines, ''].join('\n') });
+    }
+    map.push(`- ${entryText(type)}${names.length === 0 ? '' : ` Variations: ${names.join(', ')}`}`);
+  }
+  return { map, modules };
+}
 
 /** The themes skill: what an agent needs to create or edit a theme file. */
 export const THEMES_SKILL: readonly string[] = [
@@ -74,7 +124,7 @@ export const THEMES_SKILL: readonly string[] = [
   'A template starts with a comment that holds its description:',
   '<!-- description: A requirement as a card. -->',
   'Write each description as what the variation is for and where it works better than the others.',
-  'Descriptions make up the legend, so run bf init again after you change one.',
+  'Descriptions make up the map and the modules of the main skill, so run bf init again after you change one.',
   '',
   '## Variations',
   'A new theme needs many variations, not one look per type.',

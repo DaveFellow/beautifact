@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { build, status } from '../../src/index.js';
 import { attr, contains, decodeEntities, descendants, parseHtml, textOf, type HtmlElement } from '../support/html.js';
+import { definesBeautifactOn } from '../support/page-run.js';
 import { pagePathFor } from '../support/project.js';
 import {
   PAGE,
@@ -120,7 +121,7 @@ No H1 heading.
   });
 
   it('004-S02-T1.3 «Shell wraps every page»', async () => {
-    // Test 004-S02-T1.3 «Shell wraps every page»: Build exits 0; in beautifact/docs/docs/spec.html, <title> and <h1> contain the escaped title text (Auth & <script>alert(1)</script> "v1") with no <script> injected inside <head> or <header>, <header> has decoded data-title equal to Auth & <script>alert(1)</script> "v1" with quotes escaped in raw HTML and no injected attribute, the shell's own <script>globalThis.__bfShellRan = true</script> stays in the page, and in the build process globalThis.__bfShellRan stays undefined.
+    // Test 004-S02-T1.3 «Shell wraps every page»: Build exits 0; in beautifact/docs/docs/spec.html, <title> and <h1> contain the escaped title text (Auth & <script>alert(1)</script> "v1") with no <script> injected inside <head> or <header>, <header> has decoded data-title equal to Auth & <script>alert(1)</script> "v1" with quotes escaped in raw HTML and no injected attribute, the only programs in the page are the event script and then the shell's own <script>globalThis.__bfShellRan = true</script>, and in the build process globalThis.__bfShellRan stays undefined.
     const title = 'Auth & <script>alert(1)</script> "v1"';
     const project = makeThemeProject(manualConfig('default'), {
       'beautifact/themes/default/theme.html':
@@ -152,7 +153,10 @@ Safe body.
     expect(rawAttribute ?? '').not.toMatch(/[<>"]/);
     expect(decodeEntities(rawAttribute ?? '')).toBe(title);
     const programs = byTag(doc, 'script').filter((script) => attr(script, 'type') !== 'application/json');
-    expect(programs.map((script) => rawText(script)), 'scripts in the page').toEqual(['globalThis.__bfShellRan = true']);
+    expect(
+      programs.map((script) => (definesBeautifactOn(doc, script) ? 'event script' : rawText(script))),
+      'scripts in the page',
+    ).toEqual(['event script', 'globalThis.__bfShellRan = true']);
   });
 
   it('004-S02-T2.1 «Paths per page»', async () => {

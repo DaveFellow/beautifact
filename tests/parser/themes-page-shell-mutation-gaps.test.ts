@@ -103,7 +103,7 @@ No H1.
   });
 
   it('004-S02-T1.6 «Shell wraps every page»', async () => {
-    // Test 004-S02-T1.6 «Shell wraps every page»: Build exits 0; raw HTML escapes < in <script type="application/json" id="bf-index"> as \u003c with no extra <script> element injected, and parsing that JSON script preserves the exact </script><script>alert(1)</script> text for k5my.
+    // Test 004-S02-T1.6 «Shell wraps every page»: Build exits 0; raw HTML escapes < in <script type="application/json" id="bf-index"> as \u003c with no extra <script> element injected (the page holds two, the event script and the JSON index), and parsing that JSON script preserves the exact </script><script>alert(1)</script> text for k5my.
     const project = makeThemeProject(shellConfig('default'), {
       'beautifact/themes/default/theme.html':
         '<!doctype html><html><head><title>{{page.title}}</title></head><body>{{page.content}}</body></html>',
@@ -118,7 +118,7 @@ Body.
     const html = pageHtml(project);
 
     expectClean(result.report);
-    expect(byTag(html, 'script'), 'script elements').toHaveLength(1);
+    expect(byTag(html, 'script'), 'script elements').toHaveLength(2);
     const body = sliceBetween(html, '<script type="application/json" id="bf-index">', '</script>');
     expect(body).toContain('\\u003c');
     expect(body).not.toContain('<');

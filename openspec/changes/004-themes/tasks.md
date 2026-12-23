@@ -57,9 +57,10 @@
 
 ## 6. Slice 6 · Theme events
 
-- **Status:** pending
+- **Status:** in progress
 - **Delivers:** `themes` › «Theme events»
 - **Depends on:** Slice 2
+- **Rewrites in red:** `004-S02-T1.3` and `004-S02-T1.6`, only the assertions that count or list the page's scripts, because every page now has the event script
 
 - [ ] 6.1 Rewrite `on:<event>` attributes as `data-on-<event>`.
 - [ ] 6.2 Write the built-in event script first in every page's head, with `beautifact.on` and delegation.

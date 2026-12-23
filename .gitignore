@@ -12,3 +12,6 @@ coverage/
 reports/
 .stryker-tmp/
 dist/
+
+# Python bytecode from the hooks
+__pycache__/

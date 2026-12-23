@@ -12,7 +12,7 @@ export const SHARED_CONFIG: Config = {
   framework: 'openspec',
   mode: 'auto',
   watch: ['docs/*.md'],
-} as Config;
+};
 
 /** The two OpenSpec watch patterns of the `specs.md` §7 config. */
 export const OPENSPEC_WATCH = ['openspec/changes/*/{proposal,design,tasks}.md', 'openspec/changes/*/specs/**/spec.md'];

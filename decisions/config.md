@@ -36,3 +36,9 @@ Choices the AI made without asking. To change one, name its id.
   - Other options: no limit (one huge entry is copied into every page).
 - D19 «Warning prefix»: an asset warning line and a trusted sources warning line start with `W-`, like the `W-path` and `W-symlink` lines — `specs.md` gives `E-` to issue lines only, and these lines do not stop the build. Change it in the asset reader and the trusted sources reader in `src/assets.ts`. (change 003, slice 2)
   - Other options: start them with `E-` (reads as an issue, though the page is still written).
+- D20 «Legend layout»: one line per type, with each other variation indented on the lines under it, as `name: description` — it puts a variation right under its type. Change it in the legend writer in `src/`. (change 004, slice 7)
+  - Other options: one line per type with every variation inline (long lines with descriptions).
+- D21 «New config and `theme`»: init writes no `theme` key — a missing key already means `default`. Change it in the config writer in `src/`. (change 004, slice 7)
+  - Other options: write `"theme": "default"` (easier to discover, but one more key).
+- D22 «Type with no default.html in the legend»: listed by name only, with its variations under it. Change it in the legend writer in src/. (change 004, slice 7)
+- D23 «Legend header and order»: header `Types, each with its other variations (write type/variation):`, sorted by name; a type folder with no template is listed by name; with no theme folder only the hint rule prints. Change it in legendLines in src/config.ts. (change 004, slice 7)

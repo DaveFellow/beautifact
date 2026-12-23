@@ -1,4 +1,4 @@
-// The built-in event script of a themed page: `beautifact.on` plus one delegated document listener per event.
+// The built-in event script every page loads: `beautifact.on` plus one delegated document listener per event.
 
 const WARNING_START = 'beautifact: no handler named ';
 

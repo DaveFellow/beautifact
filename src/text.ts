@@ -62,7 +62,7 @@ function stripControls(line: string, keepLineFeeds: boolean): string {
 
 // Tag characters, variation selectors, fillers, and other hidden marks: they can hide text from a person but not from a model.
 const INVISIBLE =
-  /[\u{e0000}-\u{e007f}]|[\u{e0100}-\u{e01ef}]|[\u{fe00}-\u{fe0f}]|\u{ad}|\u{34f}|\u{115f}|\u{1160}|\u{180e}|[\u{2060}-\u{206f}]|\u{3164}|[\u{fff9}-\u{fffb}]/gu;
+  /[\u{e0000}-\u{e0fff}]|[\u{fe00}-\u{fe0f}]|\u{ad}|\u{34f}|\u{115f}|\u{1160}|\u{17b4}|\u{17b5}|[\u{180b}-\u{180f}]|[\u{2060}-\u{206f}]|\u{3164}|\u{ffa0}|[\u{fff9}-\u{fffb}]|[\u{1d173}-\u{1d17a}]/gu;
 
 /** Text of several lines, each cleaned as a report line is, with invisible characters removed too. */
 export function dataText(text: string): string {
@@ -92,20 +92,6 @@ export function damerauDistance(first: string, second: string): number {
     previous = row;
   }
   return previous[b.length] ?? 0;
-}
-
-/** The Levenshtein distance between two words. */
-export function editDistance(a: string, b: string): number {
-  let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
-  for (let i = 1; i <= a.length; i += 1) {
-    const row = [i];
-    for (let j = 1; j <= b.length; j += 1) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      row.push(Math.min((previous[j] as number) + 1, (row[j - 1] as number) + 1, (previous[j - 1] as number) + cost));
-    }
-    previous = row;
-  }
-  return previous[b.length] as number;
 }
 
 // Replaces each `[label](target)` with its label. It scans with indexOf, so a long line of open brackets stays linear.

@@ -1,9 +1,11 @@
-// The one JSON config, its adapters' watch lists, and the legend generated from it.
+// The one JSON config, its adapters' watch lists, and the legend generated from the theme it names.
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { planAssets, type AssetPlan } from './assets.js';
 import { globMatcher, jsonDepth, LINK_WORDS, linkedPart, MAX_BYTES, MAX_JSON_DEPTH, symlinkLine, writeGuarded } from './files.js';
-import type { CommandOutput, Config, ConfigChoice, Framework, RootOptions, TypeConfig, WatchAddOptions } from './types.js';
+import { cleanLine, dataText } from './text.js';
+import { openTheme, type ActiveTheme } from './theme.js';
+import type { CommandOutput, Config, ConfigChoice, Framework, RootOptions, WatchAddOptions } from './types.js';
 
 export const CONFIG_PATH = 'beautifact/config.json';
 
@@ -12,26 +14,6 @@ const WATCH_LISTS: Record<Framework | 'none', string[]> = {
   openspec: ['openspec/changes/*/{proposal,design,tasks}.md', 'openspec/changes/*/specs/**/spec.md'],
   speckit: ['specs/*/{spec,plan,tasks}.md'],
 };
-
-const DEFAULT_TYPES: Record<string, TypeConfig> = {
-  req: {
-    tag: 'article',
-    class: ['card'],
-    mods: ['wide', 'warn', 'must', 'should', 'could', 'wont'],
-    variants: {
-      card: {
-        events: [{ name: 'openModal', on: 'click', call: 'button.open' }],
-        children: { button: { tag: 'button', functions: ['open'] } },
-      },
-    },
-  },
-  ac: { tag: 'dl', fields: ['given', 'when', 'then', 'and', 'but'] },
-  sec: { tag: 'section' },
-  steps: { tag: 'ol' },
-  diagram: { tag: 'figure' },
-};
-
-const DEFAULT_PRACTICE: Config['practice'] = ['must-task', 'task-done-when', 'removed-reason'];
 
 /** The adapter's default watch list. */
 export function adapterWatchList(framework: Framework): string[] {
@@ -43,9 +25,7 @@ export function createConfig(choice: ConfigChoice): Config {
   return {
     ...(choice.framework === 'none' ? {} : { framework: choice.framework }),
     mode: choice.mode ?? 'auto',
-    practice: [...DEFAULT_PRACTICE],
     watch: choice.watch ?? [...WATCH_LISTS[choice.framework]],
-    types: structuredClone(DEFAULT_TYPES),
   };
 }
 
@@ -70,7 +50,6 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const MAX_LIST = 1000;
 const MAX_TEXT = 256;
 const isText = (value: unknown): value is string => typeof value === 'string' && value.length <= MAX_TEXT;
-const shortKeys = (value: Record<string, unknown>): boolean => Object.keys(value).length <= MAX_LIST && Object.keys(value).every((key) => key.length <= MAX_TEXT);
 
 const isStrings = (value: unknown): value is string[] =>
   Array.isArray(value) && value.length <= MAX_LIST && value.every(isText);
@@ -86,41 +65,11 @@ function isGlob(pattern: string): boolean {
   }
 }
 
-function isVariant(value: unknown): boolean {
-  if (!isRecord(value)) return false;
-  const { events, children } = value;
-  const eventsOk =
-    events === undefined ||
-    (Array.isArray(events) &&
-      events.length <= MAX_LIST &&
-      events.every((event) => isRecord(event) && isText(event.name) && isText(event.on) && isText(event.call)));
-  const childrenOk =
-    children === undefined ||
-    (isRecord(children) &&
-      shortKeys(children) &&
-      Object.values(children).every((child) => isRecord(child) && isText(child.tag) && isStrings(child.functions)));
-  return eventsOk && childrenOk;
-}
-
-function isType(value: unknown): boolean {
-  if (!isRecord(value) || !isText(value.tag)) return false;
-  for (const key of ['class', 'mods', 'fields']) {
-    if (value[key] !== undefined && !isStrings(value[key])) return false;
-  }
-  const { variants } = value;
-  return variants === undefined || (isRecord(variants) && shortKeys(variants) && Object.values(variants).every(isVariant));
-}
-
 /** Checks every key that is present against the config schema, and defaults the keys whose absence would throw. */
 function checkedConfig(value: unknown): Config | undefined {
   if (!isRecord(value)) return undefined;
-  if (value.types === undefined) value.types = {};
-  if (!isRecord(value.types) || !shortKeys(value.types)) return undefined;
-  if (!Object.values(value.types).every(isType)) return undefined;
   value.watch ??= [];
   if (!isStrings(value.watch) || !value.watch.every(isGlob)) return undefined;
-  value.practice ??= [...DEFAULT_PRACTICE];
-  if (!isStrings(value.practice)) return undefined;
   value.mode ??= 'auto';
   if (value.mode !== 'auto' && value.mode !== 'manual') return undefined;
   if (value.framework !== undefined && !isText(value.framework)) return undefined;
@@ -155,34 +104,34 @@ export async function watchAdd(options: WatchAddOptions): Promise<CommandOutput>
   return { lines: [skipped ?? `watching: ${options.pattern}`] };
 }
 
-/** `bf legend`: the compact legend generated from `beautifact/config.json`. */
+/** `bf legend`: the compact legend generated from the descriptions in the theme's template files. */
 export async function legend(options: RootOptions): Promise<CommandOutput> {
-  const loaded = await loadConfig(options.root);
-  if ('line' in loaded) return { lines: [loaded.line] };
-  return { lines: legendLines(loaded.config) };
+  const read = await readCheckedConfig(options.root);
+  if ('line' in read) return { lines: [read.line] };
+  return { lines: legendLines(await openTheme(options.root, read.themeName)) };
 }
 
-/** The legend of a config, one string per line. */
-export function legendLines(config: Config): string[] {
-  const lines = [
-    'Write a type hint on every block, and an id only on a block you cite.',
-    'Hint, on its own line: <!-- bf:type/variant.mod id|event ^depends ~mentions >builds -->',
-    'A heading takes a hint only as the first line right under it; that hint types the section with its heading.',
-    'Types:',
-  ];
-  for (const [name, type] of Object.entries(config.types)) {
-    const details = [
-      `<${type.tag}>`,
-      ...(type.mods ? [`mods ${type.mods.join(' ')}`] : []),
-      ...(type.variants ? [`variants ${Object.keys(type.variants).join(' ')}`] : []),
-      ...(type.fields ? [`fields ${type.fields.join(' ')}`] : []),
-    ];
-    lines.push(`- ${name} ${details.join('; ')}`);
+/** A theme file is project data, so it reaches an agent as one line with no hidden characters. */
+const legendText = (text: string): string => cleanLine(dataText(text));
+
+/** The legend of a theme, one string per line: each type and its variations, with their descriptions. */
+export function legendLines(theme: ActiveTheme): string[] {
+  const lines = ['Write a type hint on every block, and an id only on a block you cite.'];
+  const types = [...theme.types].sort(([a], [b]) => (a < b ? -1 : 1));
+  if (types.length === 0) return lines;
+  lines.push('Types, each with its other variations (write type/variation):');
+  const entry = (name: string, description: string | undefined): string => {
+    const text = legendText(description ?? '');
+    return text === '' ? name : `${name}: ${text}`;
+  };
+  for (const [name, type] of types) {
+    lines.push(`- ${entry(name, type.variations.get('default')?.description)}`);
+    const others = [...type.variations].filter(([variation]) => variation !== 'default').sort(([a], [b]) => (a < b ? -1 : 1));
+    for (const [variation, file] of others) lines.push(`  - ${entry(variation, file.description)}`);
   }
   return lines;
 }
 
-const TAG = /^[a-z][a-z0-9-]*$/;
 const THEME_NAME = /^[a-z][a-z0-9-]*$/;
 
 /** A config problem, shaped like a document issue so the build reports it the same way. */
@@ -227,48 +176,24 @@ function keyLines(text: string): Map<string, number> {
   return lines;
 }
 
-/**
- * Reads the config and replaces each invalid type or child tag with `div`. Each replacement is an issue that
- * names the config line. The file on disk is never changed.
- */
-export async function readCheckedConfig(root: string): Promise<{ config: Config; issues: ConfigIssue[]; assets: AssetPlan; themeName: string; themeExplicit: boolean } | { line: string }> {
+/** Reads the config and checks its asset and theme keys. Each problem is an issue. The file on disk is never changed. */
+export async function readCheckedConfig(root: string): Promise<{ config: Config; issues: ConfigIssue[]; assets: AssetPlan; themeName: string } | { line: string }> {
   const loaded = await loadConfig(root);
   if ('line' in loaded) return loaded;
   const { config, text } = loaded;
   const lines = keyLines(text);
   const issues: ConfigIssue[] = [];
-  const check = (owner: { tag: string }, label: string, path: string[]): void => {
-    const { tag } = owner;
-    if (typeof tag === 'string' && TAG.test(tag)) return;
-    const line = lines.get([...path, 'tag'].join('\0')) ?? 1;
-    issues.push({
-      code: 'invalid-tag',
-      label,
-      message: `${CONFIG_PATH}:${line} tag ${JSON.stringify(tag)} is not allowed, so it renders as div`,
-      warning: false,
-    });
-    owner.tag = 'div';
-  };
-  for (const [name, type] of Object.entries(config.types)) {
-    check(type, name, ['types', name]);
-    for (const [variantName, variant] of Object.entries(type.variants ?? {})) {
-      for (const [childName, child] of Object.entries(variant.children ?? {})) {
-        check(child, `${name}/${variantName}/${childName}`, ['types', name, 'variants', variantName, 'children', childName]);
-      }
-    }
-  }
   const where = (path: string[]): string => `${CONFIG_PATH}:${lines.get(path.join('\0')) ?? 1}`;
   const planned = planAssets(config.assets, config.trustedSources, where);
   issues.push(...planned.issues);
-  const theme = readTheme(config, lines, issues);
-  return { config, issues, assets: planned.plan, themeName: theme.name, themeExplicit: theme.explicit };
+  return { config, issues, assets: planned.plan, themeName: themeNameOf(config, lines, issues) };
 }
 
 /** The theme name the build will look up. An invalid `theme` is reported and the build uses `default` instead. The file is not changed. */
-function readTheme(config: Config, lines: Map<string, number>, issues: ConfigIssue[]): { name: string; explicit: boolean } {
-  if (!Object.hasOwn(config, 'theme')) return { name: 'default', explicit: false };
+function themeNameOf(config: Config, lines: Map<string, number>, issues: ConfigIssue[]): string {
+  if (!Object.hasOwn(config, 'theme')) return 'default';
   const theme: unknown = config.theme;
-  if (typeof theme === 'string' && THEME_NAME.test(theme)) return { name: theme, explicit: true };
+  if (typeof theme === 'string' && THEME_NAME.test(theme)) return theme;
   const line = lines.get('theme') ?? 1;
   issues.push({
     code: 'theme',
@@ -276,5 +201,5 @@ function readTheme(config: Config, lines: Map<string, number>, issues: ConfigIss
     message: `${JSON.stringify(theme)} is not a theme name, so the theme is default`,
     warning: false,
   });
-  return { name: 'default', explicit: true };
+  return 'default';
 }

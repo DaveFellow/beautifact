@@ -86,6 +86,9 @@
 ## Security
 
 - **Theme files:** the build reads them as text, skips symlinks, and never runs them. A theme can add any script to the page. That follows the trust model of change 003: you choose your theme and its libraries.
+  - ⚠️ **Known limit:** the generated `beautifact` skill and `bf legend` carry each theme description as text of any length, without hidden characters or line breaks. A theme you did not write can therefore give your agent instructions. Read its descriptions before you run `bf init`. See `INS-1` in `BACKLOG.md`.
+- **Read guard:** the Claude Code deny rules list the places where the tool writes: files at the top of `beautifact/`, `docs/`, `history/`, `features/`, and `node_modules/`.
+  - ⚠️ **Known limit:** another folder that you add under `beautifact/`, or a top-level file with no dot in its name, stays readable in Claude Code. Cursor blocks both. A later change that adds an output folder must add its deny rule.
 - **Hint values:** every variable is escaped for the place where it lands. A handler gets values through `data-` attributes, never from JavaScript built from hint text.
   - Placeholders inside inline `on*` attributes (`/^on[a-z]+$/i`, excluding delegated `on:<event>`) and `srcdoc` are template errors. Placeholders at the start of URL attributes (`href`, `src`, `action`, `formaction`, `xlink:href`, `data`, `poster`) allow only `#`, `http(s)://`, empty, or relative paths without interior ASCII tabs or newlines.
   - Bare `<` outside tags (and outside `<script>`/`<style>`) is written as `&lt;`. Inside `<style>`, a literal `<` must be followed by HTML whitespace (`[ \t\n\f\r]`), `=`, or a digit; anything else is a template error.

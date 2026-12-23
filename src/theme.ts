@@ -18,6 +18,8 @@ export interface ThemeIssue {
 
 interface VariationFile {
   compiled?: Compiled;
+  /** The `description` of the file's metadata comment. */
+  description?: string;
 }
 
 export interface ThemeType {
@@ -121,6 +123,7 @@ async function readType(root: string, themeName: string, typeName: string, issue
     for (const note of parsed.notes) issues.push(issue(note));
     const stored: VariationFile = {};
     if (parsed.compiled !== undefined) stored.compiled = parsed.compiled;
+    if (parsed.description !== undefined) stored.description = parsed.description;
     variations.set(variation, stored);
   }
   return { variations };
@@ -195,11 +198,8 @@ async function readTheme(root: string, themeName: string): Promise<ActiveTheme> 
   return theme;
 }
 
-/**
- * The theme engine for this build, or undefined when the project stays on the legacy path.
- * The engine is on when `explicit` is true or `beautifact/themes/<name>/` is a real folder.
- */
-export async function openTheme(root: string, name: string, explicit: boolean): Promise<ActiveTheme | undefined> {
+/** The theme this build renders through. A folder that is not there gives a `missing` theme with its issue. */
+export async function openTheme(root: string, name: string): Promise<ActiveTheme> {
   const issues: ThemeIssue[] = [];
   const path = `beautifact/themes/${name}`;
   let realDirectory = false;
@@ -216,7 +216,6 @@ export async function openTheme(root: string, name: string, explicit: boolean): 
       }
     }
   }
-  if (!realDirectory && !explicit) return undefined;
   if (!realDirectory) {
     issues.push({ code: 'theme', label: name, message: 'has no folder', warning: false });
     return { missing: true, types: new Map(), issues };

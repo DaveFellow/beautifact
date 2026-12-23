@@ -2,10 +2,9 @@
 import type { CloseHint, Hint } from './hint.js';
 import { parseBlocks, toLines } from './markdown.js';
 import type { Block, HeadingNode, ListNode, Node, SlotNode } from './model.js';
-import { editDistance, plainText } from './text.js';
+import { plainText } from './text.js';
 import { isGherkinName, splitItem, topLevelItems } from './items.js';
 import { chooseVariation, type ActiveTheme } from './theme.js';
-import type { Config, TypeConfig } from './types.js';
 
 export interface Issue {
   /** For example `missing-hint`. */
@@ -13,7 +12,7 @@ export interface Issue {
   /** The block's id, or its quoted title when it has none. */
   label: string;
   message: string;
-  /** A warning never fails a strict build. */
+  /** True for a `W-` line, false for an `E-` line. */
   warning: boolean;
 }
 
@@ -38,17 +37,11 @@ export interface GherkinStep {
 }
 
 interface Context {
-  config: Config;
-  types: Map<string, TypeConfig>;
   blocks: Block[];
   issues: Issue[];
   fixes: Fix[];
-  trail: { level: number; text: string }[];
-  /** Set when this build renders through a theme. Absent keeps the legacy path. */
-  theme?: ActiveTheme;
+  theme: ActiveTheme;
 }
-
-const GHERKIN = /^\*\*(given|when|then|and|but)\*\*[ \t]*(.*)$/is;
 
 export function issueLine(issue: Issue): string {
   return `${issue.warning ? 'W' : 'E'}-${issue.code} ${issue.label} ${issue.message}`;
@@ -94,18 +87,8 @@ export function ownText(nodes: Node[]): string {
   return parts.join(' ');
 }
 
-/** The Gherkin step a list item starts with, when its field is one the type allows. */
-export function gherkinStep(item: Node[], allowed: string[]): GherkinStep | undefined {
-  const first = item[0] as { text?: string } | undefined;
-  if (first === undefined) return undefined;
-  const match = GHERKIN.exec(first.text ?? '');
-  const field = match?.[1]?.toLowerCase() as string;
-  if (!match || !allowed.includes(field)) return undefined;
-  return { field, label: `${field.slice(0, 1).toUpperCase()}${field.slice(1)}`, text: (match[2] as string).trim() };
-}
-
-/** The Gherkin steps a themed `ac` block holds: bold labels on the first top-level list. */
-function themedGherkinSteps(block: Block): GherkinStep[] {
+/** The Gherkin steps a block holds: bold labels on the first top-level list. */
+export function gherkinSteps(block: Block): GherkinStep[] {
   const steps: GherkinStep[] = [];
   for (const item of topLevelItems(block)) {
     const split = splitItem(item);
@@ -116,78 +99,8 @@ function themedGherkinSteps(block: Block): GherkinStep[] {
   return steps;
 }
 
-/** The Gherkin steps a block's lists hold, in source order. */
-export function gherkinSteps(block: Block): GherkinStep[] {
-  if (block.themeView !== undefined) return themedGherkinSteps(block);
-  const allowed = block.config.fields as string[];
-  const steps: GherkinStep[] = [];
-  for (const node of block.children) {
-    if (node.kind !== 'list') continue;
-    for (const item of node.items) {
-      const step = gherkinStep(item, allowed);
-      if (step) steps.push(step);
-    }
-  }
-  return steps;
-}
-
-const PRIORITIES = ['must', 'should', 'could', 'wont'];
-
-/** A block carries at most one priority: the highest one wins, silently. */
-function withHighestPriority(mods: string[]): string[] {
-  const top = PRIORITIES.find((priority) => mods.includes(priority));
-  return mods.filter((mod) => !PRIORITIES.includes(mod) || mod === top);
-}
-
-function resolveMods(mods: string[], allowed: string[], label: string, ctx: Context): string[] {
-  const kept: string[] = [];
-  for (const mod of mods) {
-    const lower = mod.toLowerCase();
-    if (allowed.includes(lower)) {
-      kept.push(lower);
-      continue;
-    }
-    const limit = Math.max(1, Math.floor(mod.length / 3));
-    const scored = allowed.map((name) => ({ name, distance: editDistance(lower, name) })).filter((entry) => entry.distance <= limit);
-    const best = Math.min(...scored.map((entry) => entry.distance));
-    const near = scored.filter((entry) => entry.distance === best).map((entry) => entry.name);
-    const [only] = near;
-    if (near.length === 1 && only !== undefined) {
-      ctx.fixes.push({ label, from: mod, to: only });
-      kept.push(only);
-    } else if (near.length > 1) {
-      ctx.issues.push({ code: 'ambiguous-modifier', label, message: `${mod} (candidates: ${near.join(', ')})`, warning: false });
-    } else {
-      ctx.issues.push({ code: 'unknown-modifier', label, message: `${mod} is not allowed here`, warning: false });
-    }
-  }
-  return withHighestPriority([...new Set(kept)]);
-}
-
-function resolveEvents(block: Block, hint: Hint, label: string, ctx: Context): void {
-  const variant = hint.variant === undefined ? undefined : block.config.variants !== undefined && Object.hasOwn(block.config.variants, hint.variant) ? block.config.variants[hint.variant] : undefined;
-  for (const ref of hint.events) {
-    const candidates = (variant?.events ?? []).filter((event) => event.name === ref.name && (ref.on === undefined || event.on === ref.on));
-    const [found] = candidates;
-    const bareAmongSeveral = ref.on === undefined && hint.events.length > 1;
-    if (bareAmongSeveral || candidates.length > 1) {
-      ctx.issues.push({ code: 'ambiguous-event', label, message: `${ref.name} is ambiguous`, warning: false });
-    } else if (found) {
-      block.on.push(found.on);
-      block.call.push(found.call);
-      const [childName = '', fn = ''] = found.call.split('.');
-      const child = variant?.children !== undefined && Object.hasOwn(variant.children, childName) ? variant.children[childName] : undefined;
-      if (child) block.parts.push({ part: childName, tag: child.tag, functions: [fn] });
-    } else {
-      const known = (variant?.events ?? []).map((event) => event.name).join(', ');
-      ctx.issues.push({ code: 'unknown-event', label, message: `${ref.name} (candidates: ${known})`, warning: false });
-    }
-  }
-}
-
 function knownType(ctx: Context, type: string): boolean {
-  if (ctx.theme !== undefined) return ctx.theme.missing || ctx.theme.types.has(type);
-  return ctx.types.has(type);
+  return ctx.theme.missing || ctx.theme.types.has(type);
 }
 
 function warnBadVariables(hint: Hint, ctx: Context, label: string): void {
@@ -212,26 +125,18 @@ function warnVariables(hint: Hint, template: { used: ReadonlySet<string>; writte
   }
 }
 
-function createThemeBlock(hint: Hint, config: TypeConfig, first: Node, ctx: Context, parent: Block | undefined, removed: boolean): Block {
+function createBlock(hint: Hint, first: Node, ctx: Context, parent: Block | undefined): Block {
   const type = hint.type as string;
-  const theme = ctx.theme as ActiveTheme;
   const title = titleOf(first) || type;
   const label = hint.id ?? `"${title}"`;
-  const choice = chooseVariation(theme, type, hint.variant);
+  const choice = chooseVariation(ctx.theme, type, hint.variant);
   const block: Block = {
     type,
-    config,
     hint,
-    classes: [],
     title,
     children: [],
     cites: hint.cites,
-    on: [],
-    call: [],
-    parts: [],
     topLevel: parent === undefined,
-    removed,
-    variant: choice.variant,
     themeView: choice.template === undefined ? { variant: choice.variant } : { variant: choice.variant, template: choice.template },
   };
   if (hint.id !== undefined) block.id = hint.id;
@@ -239,54 +144,8 @@ function createThemeBlock(hint: Hint, config: TypeConfig, first: Node, ctx: Cont
   if (choice.warning !== undefined) ctx.issues.push({ code: 'variation', label, message: choice.warning, warning: true });
   warnVariables(hint, choice.template, ctx, label);
   warnLooseSlot(hint, ctx, parent);
-  return block;
-}
-
-function createBlock(hint: Hint, config: TypeConfig, first: Node, ctx: Context, parent: Block | undefined, removed: boolean): Block {
-  if (ctx.theme !== undefined) {
-    const block = createThemeBlock(hint, config, first, ctx, parent, removed);
-    ctx.blocks.push(block);
-    return block;
-  }
-  const type = hint.type as string;
-  const title = titleOf(first) || type;
-  const label = hint.id ?? `"${title}"`;
-  const mods = resolveMods(hint.mods, config.mods ?? [], label, ctx);
-  const block: Block = {
-    type,
-    config,
-    hint,
-    classes: [...(config.class ?? []), ...mods],
-    title,
-    children: [],
-    cites: hint.cites,
-    on: [],
-    call: [],
-    parts: [],
-    topLevel: parent === undefined,
-    removed,
-  };
-  if (hint.id !== undefined) block.id = hint.id;
-  if (hint.variant !== undefined) {
-    if (config.variants !== undefined && Object.hasOwn(config.variants, hint.variant)) block.variant = hint.variant;
-    else ctx.issues.push({ code: 'unknown-variant', label, message: `${hint.variant} is not a variant of ${type}`, warning: false });
-  }
-  resolveEvents(block, hint, label, ctx);
   ctx.blocks.push(block);
   return block;
-}
-
-/** True when a heading above the current position starts with «REMOVED». */
-function inRemoved(ctx: Context): boolean {
-  return ctx.trail.some((entry) => /^removed\b/i.test(entry.text));
-}
-
-/** Tracks the headings above the current position. Returns whether one of them is a «REMOVED» heading. */
-function enterHeading(heading: HeadingNode, ctx: Context): boolean {
-  while (ctx.trail.length > 0 && (ctx.trail.at(-1) as { level: number }).level >= heading.level) ctx.trail.pop();
-  const removed = inRemoved(ctx);
-  ctx.trail.push({ level: heading.level, text: heading.text });
-  return removed;
 }
 
 function nest(node: Node, ctx: Context, parent: Block | undefined): Node {
@@ -352,7 +211,7 @@ function skipCloses(nodes: Node[], at: number, limit: number): number {
 }
 
 function firstContent(nodes: Node[], at: number, limit: number, hint: Hint): Node {
-  return at < limit ? (nodes[at] as Node) : { kind: 'paragraph', text: '', line: hint.line, classes: [] };
+  return at < limit ? (nodes[at] as Node) : { kind: 'paragraph', text: '', line: hint.line };
 }
 
 function warnBadSlots(hint: Hint, ctx: Context, label: string): void {
@@ -361,9 +220,9 @@ function warnBadSlots(hint: Hint, ctx: Context, label: string): void {
   }
 }
 
-/** A hint that names a slot and no type. */
+/** A hint that names a slot and no type. The reader gives no other hint without a type. */
 function slotOnly(hint: Hint): boolean {
-  return hint.type === undefined && hint.mods.length === 0 && (hint.slot !== undefined || hint.badSlots.length > 0);
+  return hint.type === undefined;
 }
 
 function warnLooseSlot(hint: Hint, ctx: Context, parent: Block | undefined): void {
@@ -397,7 +256,7 @@ function slotsUsed(block: Block): Set<string> {
 }
 
 function warnMissingSlots(block: Block, ctx: Context): void {
-  const written = block.themeView?.template?.slots;
+  const written = block.themeView.template?.slots;
   if (written === undefined) return;
   const label = block.id ?? `"${block.title}"`;
   for (const name of slotsUsed(block)) {
@@ -408,37 +267,10 @@ function warnMissingSlots(block: Block, ctx: Context): void {
 }
 
 function slotNode(hint: Hint, children: Node[]): SlotNode {
-  return { kind: 'slot', slot: hint.slot as string, children, line: hint.line, classes: [] };
+  return { kind: 'slot', slot: hint.slot as string, children, line: hint.line };
 }
 
-/** The heading and the exclusive end of its section body, with trailing hint lines left for the next heading. */
-function sectionBounds(nodes: Node[], headingAt: number, bodyStart: number): { heading: HeadingNode; bodyEnd: number } {
-  const heading = nodes[headingAt] as HeadingNode;
-  let end = bodyStart;
-  while (end < nodes.length && !((nodes[end] as Node).kind === 'heading' && ((nodes[end] as HeadingNode).level <= heading.level))) end += 1;
-  let bodyEnd = end;
-  while (end < nodes.length && bodyEnd > bodyStart && (nodes[bodyEnd - 1] as Node).kind === 'hint') bodyEnd -= 1;
-  return { heading, bodyEnd };
-}
-
-function section(
-  nodes: Node[],
-  at: number,
-  bodyStart: number,
-  hint: Hint,
-  config: TypeConfig,
-  ctx: Context,
-  parent: Block | undefined,
-): [Node, number] {
-  const { heading, bodyEnd } = sectionBounds(nodes, at, bodyStart);
-  const removed = enterHeading(heading, ctx);
-  const block = createBlock(hint, config, heading, ctx, parent, removed);
-  block.children = [heading, ...structure(nodes.slice(bodyStart, bodyEnd), ctx, block)];
-  warnMissingSlots(block, ctx);
-  return [{ kind: 'block', block, line: hint.line, classes: [] }, bodyEnd];
-}
-
-interface ThemeFrame {
+interface Frame {
   nodes: Node[];
   closeAt: (number | undefined)[];
   i: number;
@@ -447,33 +279,33 @@ interface ThemeFrame {
   limit: number;
 }
 
-type ThemeResume =
+type Resume =
   | { kind: 'block'; block: Block; heading?: HeadingNode; out: Node[] }
   | { kind: 'slot'; hint: Hint; parent: Block | undefined; out: Node[]; heading?: HeadingNode }
   | { kind: 'plain' }
   | { kind: 'list'; list: ListNode; items: Node[][]; item: number; parent: Block | undefined; out: Node[] };
 
-function startContainer(nodes: Node[], ctx: Context, parent: Block | undefined): ThemeFrame {
+function startContainer(nodes: Node[], ctx: Context, parent: Block | undefined): Frame {
   return { nodes, closeAt: matchContainer(nodes, ctx), i: 0, out: [], parent, limit: nodes.length };
 }
 
-function startRange(frame: ThemeFrame, start: number, limit: number, parent: Block | undefined, out: Node[]): ThemeFrame {
+function startRange(frame: Frame, start: number, limit: number, parent: Block | undefined, out: Node[]): Frame {
   return { nodes: frame.nodes, closeAt: frame.closeAt, i: start, out, parent, limit };
 }
 
 /** A close at the frame limit is the outer close that ended this range, so the hint is still closed. */
-function closedEnd(frame: ThemeFrame, hintAt: number): number | undefined {
+function closedEnd(frame: Frame, hintAt: number): number | undefined {
   const at = frame.closeAt[hintAt];
   if (at === undefined || at > frame.limit) return undefined;
   return at;
 }
 
-function afterClose(frame: ThemeFrame, closeAt: number): number {
+function afterClose(frame: Frame, closeAt: number): number {
   return closeAt < frame.limit ? closeAt + 1 : frame.limit;
 }
 
-/** Unclosed themed section end: skip closed ranges so a close can cover a later heading. */
-function themedSectionEnd(frame: ThemeFrame, headingAt: number, bodyStart: number): number {
+/** Unclosed section end: skip closed ranges so a close can cover a later heading. */
+function sectionEnd(frame: Frame, headingAt: number, bodyStart: number): number {
   const heading = frame.nodes[headingAt] as HeadingNode;
   let end = bodyStart;
   while (end < frame.limit) {
@@ -493,18 +325,18 @@ function themedSectionEnd(frame: ThemeFrame, headingAt: number, bodyStart: numbe
   return bodyEnd;
 }
 
-/** Structures one themed container. Nested closed ranges use a frame stack, so 1,000 levels stay off the call stack. */
-function structureThemed(nodes: Node[], ctx: Context, parent: Block | undefined): Node[] {
-  const frames: ThemeFrame[] = [startContainer(nodes, ctx, parent)];
-  const resumes: ThemeResume[] = [];
+/** Structures one container. Nested closed ranges use a frame stack, so 1,000 levels stay off the call stack. */
+function structure(nodes: Node[], ctx: Context, parent: Block | undefined): Node[] {
+  const frames: Frame[] = [startContainer(nodes, ctx, parent)];
+  const resumes: Resume[] = [];
 
-  const pushRange = (frame: ThemeFrame, start: number, limit: number, childParent: Block | undefined, resume: ThemeResume, out: Node[]): void => {
+  const pushRange = (frame: Frame, start: number, limit: number, childParent: Block | undefined, resume: Resume, out: Node[]): void => {
     frames.push(startRange(frame, start, limit, childParent, out));
     resumes.push(resume);
   };
 
   while (frames.length > 0) {
-    const frame = frames[frames.length - 1] as ThemeFrame;
+    const frame = frames[frames.length - 1] as Frame;
     if (frame.i >= frame.limit) {
       const finished = frame.out;
       frames.pop();
@@ -513,7 +345,7 @@ function structureThemed(nodes: Node[], ctx: Context, parent: Block | undefined)
       if (resume.kind === 'block') {
         resume.block.children = resume.heading === undefined ? finished : [resume.heading, ...finished];
         warnMissingSlots(resume.block, ctx);
-        resume.out.push({ kind: 'block', block: resume.block, line: resume.block.hint.line, classes: [] });
+        resume.out.push({ kind: 'block', block: resume.block, line: resume.block.hint.line });
       } else if (resume.kind === 'slot') {
         if (resume.parent !== undefined) {
           const children = resume.heading === undefined ? finished : [resume.heading, ...finished];
@@ -545,7 +377,6 @@ function structureThemed(nodes: Node[], ctx: Context, parent: Block | undefined)
     if (node.kind === 'hint') {
       const { hint } = node;
       const label = hint.id ?? `line ${hint.line + 1}`;
-      const config = ctx.types.get(hint.type as string);
       const closeAt = closedEnd(frame, frame.i);
 
       if (slotOnly(hint)) {
@@ -582,29 +413,18 @@ function structureThemed(nodes: Node[], ctx: Context, parent: Block | undefined)
         continue;
       }
 
-      if (hint.type === undefined) {
-        const modLabel = `.${hint.mods.join('.')}`;
-        if (!frame.parent) {
-          ctx.issues.push({ code: 'outside-block', label: modLabel, message: 'modifier-only hint is outside a typed block, so nothing is applied', warning: true });
-        } else if (next && next.kind !== 'hint') {
-          for (const mod of resolveMods(hint.mods, frame.parent.config.mods ?? [], modLabel, ctx)) next.classes.push(mod);
-        }
-        frame.i += 1;
-        continue;
-      }
-
       if (closeAt === undefined && next?.kind === 'heading') {
         frame.i += 1;
         continue;
       }
-      if (!knownType(ctx, hint.type)) {
+      if (!knownType(ctx, hint.type as string)) {
         ctx.issues.push({ code: 'unknown-type', label, message: `${hint.type} is an unknown type`, warning: false });
         frame.i += 1;
         continue;
       }
       if (closeAt !== undefined) {
         const start = frame.i + 1;
-        const block = createBlock(hint, config ?? { tag: 'div' }, firstContent(frame.nodes, start, closeAt, hint), ctx, frame.parent, inRemoved(ctx));
+        const block = createBlock(hint, firstContent(frame.nodes, start, closeAt, hint), ctx, frame.parent);
         frame.i = afterClose(frame, closeAt);
         pushRange(frame, start, closeAt, block, { kind: 'block', block, out: frame.out }, []);
         continue;
@@ -616,15 +436,15 @@ function structureThemed(nodes: Node[], ctx: Context, parent: Block | undefined)
       }
       if (next.kind === 'hint') {
         const nextClose = closedEnd(frame, nextAt) as number;
-        const block = createBlock(hint, config ?? { tag: 'div' }, next, ctx, frame.parent, inRemoved(ctx));
+        const block = createBlock(hint, next, ctx, frame.parent);
         frame.i = afterClose(frame, nextClose);
         pushRange(frame, nextAt, nextClose, block, { kind: 'block', block, out: frame.out }, []);
         continue;
       }
-      const block = createBlock(hint, config ?? { tag: 'div' }, next, ctx, frame.parent, inRemoved(ctx));
+      const block = createBlock(hint, next, ctx, frame.parent);
       block.children = [nest(next, ctx, block)];
       warnMissingSlots(block, ctx);
-      frame.out.push({ kind: 'block', block, line: hint.line, classes: [] });
+      frame.out.push({ kind: 'block', block, line: hint.line });
       frame.i = nextAt + 1;
       continue;
     }
@@ -633,15 +453,13 @@ function structureThemed(nodes: Node[], ctx: Context, parent: Block | undefined)
       const underNode = next?.kind === 'hint' && next.line === node.line + 1 ? next : undefined;
       const under = underNode?.hint;
       const underAt = underNode === undefined ? -1 : nextAt;
-      const config = ctx.types.get(under?.type as string);
       const underClose = underAt >= 0 ? closedEnd(frame, underAt) : undefined;
 
       if (under?.type !== undefined && knownType(ctx, under.type)) {
         const heading = node;
         const bodyStart = underAt + 1;
-        const bodyEnd = underClose ?? themedSectionEnd(frame, frame.i, bodyStart);
-        const removed = enterHeading(heading, ctx);
-        const block = createBlock(under, config ?? { tag: 'div' }, heading, ctx, frame.parent, removed);
+        const bodyEnd = underClose ?? sectionEnd(frame, frame.i, bodyStart);
+        const block = createBlock(under, heading, ctx, frame.parent);
         frame.i = underClose !== undefined ? afterClose(frame, underClose) : bodyEnd;
         pushRange(frame, bodyStart, bodyEnd, block, { kind: 'block', block, heading, out: frame.out }, []);
         continue;
@@ -652,15 +470,13 @@ function structureThemed(nodes: Node[], ctx: Context, parent: Block | undefined)
         warnLooseSlot(under, ctx, frame.parent);
         const heading = node;
         const bodyStart = underAt + 1;
-        const bodyEnd = underClose ?? themedSectionEnd(frame, frame.i, bodyStart);
-        enterHeading(heading, ctx);
+        const bodyEnd = underClose ?? sectionEnd(frame, frame.i, bodyStart);
         frame.i = underClose !== undefined ? afterClose(frame, underClose) : bodyEnd;
         if (frame.parent === undefined) frame.out.push(heading);
         const slotOut = frame.parent === undefined ? frame.out : [];
         pushRange(frame, bodyStart, bodyEnd, frame.parent, { kind: 'slot', hint: under, parent: frame.parent, out: frame.out, heading }, slotOut);
         continue;
       }
-      enterHeading(node, ctx);
       ctx.issues.push({ code: 'missing-hint', label: `"${plainText(node.text)}"`, message: 'heading has no bf hint, so it stays untyped', warning: false });
       frame.out.push(node);
       frame.i += 1;
@@ -683,62 +499,6 @@ function structureThemed(nodes: Node[], ctx: Context, parent: Block | undefined)
     frame.i += 1;
   }
   return [];
-}
-
-function structure(nodes: Node[], ctx: Context, parent: Block | undefined): Node[] {
-  if (ctx.theme !== undefined) return structureThemed(nodes, ctx, parent);
-  const out: Node[] = [];
-  let i = 0;
-  while (i < nodes.length) {
-    const node = nodes[i] as Node;
-    const next = nodes[i + 1];
-    if (node.kind === 'hint') {
-      const { hint } = node;
-      const label = hint.id ?? `line ${hint.line + 1}`;
-      const config = ctx.types.get(hint.type as string);
-      if (hint.type === undefined) {
-        const modLabel = `.${hint.mods.join('.')}`;
-        if (!parent) {
-          ctx.issues.push({ code: 'outside-block', label: modLabel, message: 'modifier-only hint is outside a typed block, so nothing is applied', warning: true });
-        } else if (next && next.kind !== 'hint') {
-          for (const mod of resolveMods(hint.mods, parent.config.mods ?? [], modLabel, ctx)) next.classes.push(mod);
-        }
-        i += 1;
-      } else if (next?.kind === 'heading') {
-        // A hint above a heading types nothing. The heading is reported when it has no hint under it.
-        i += 1;
-      } else if (!knownType(ctx, hint.type)) {
-        ctx.issues.push({ code: 'unknown-type', label, message: `${hint.type} is not a type in the config`, warning: false });
-        i += 1;
-      } else if (next === undefined || next.kind === 'hint') {
-        ctx.issues.push({ code: 'dangling-hint', label, message: 'hint is followed by nothing', warning: false });
-        i += 1;
-      } else {
-        const block = createBlock(hint, config ?? { tag: 'div' }, next, ctx, parent, inRemoved(ctx));
-        block.children = [nest(next, ctx, block)];
-        warnMissingSlots(block, ctx);
-        out.push({ kind: 'block', block, line: hint.line, classes: [] });
-        i += 2;
-      }
-    } else if (node.kind === 'heading') {
-      const under = next?.kind === 'hint' && next.line === node.line + 1 ? next.hint : undefined;
-      const config = ctx.types.get(under?.type as string);
-      if (under?.type !== undefined && knownType(ctx, under.type)) {
-        const [block, end] = section(nodes, i, i + 2, under, config ?? { tag: 'div' }, ctx, parent);
-        out.push(block);
-        i = end;
-      } else {
-        enterHeading(node, ctx);
-        ctx.issues.push({ code: 'missing-hint', label: `"${plainText(node.text)}"`, message: 'heading has no bf hint, so it stays untyped', warning: false });
-        out.push(node);
-        i += 1;
-      }
-    } else {
-      out.push(nest(node, ctx, parent));
-      i += 1;
-    }
-  }
-  return out;
 }
 
 // Drops each fenced block, the fence lines included. A lazy pattern from every fence line cost quadratic time on a long
@@ -808,11 +568,10 @@ function lintProtocolRelative(source: string, ctx: Context): void {
   }
 }
 
-/** Parses a source file against the config. It never touches the file. `theme` switches the build onto the theme engine. */
-export function parseDocument(source: string, config: Config, theme?: ActiveTheme): Doc {
-  const ctx: Context = { config, types: new Map(Object.entries(config.types)), blocks: [], issues: [], fixes: [], trail: [] };
-  if (theme !== undefined) ctx.theme = theme;
-  const nodes = structure(parseBlocks(toLines(source), 0, theme !== undefined), ctx, undefined);
+/** Parses a source file against the theme. It never touches the file. */
+export function parseDocument(source: string, theme: ActiveTheme): Doc {
+  const ctx: Context = { blocks: [], issues: [], fixes: [], theme };
+  const nodes = structure(parseBlocks(toLines(source)), ctx, undefined);
   lintProtocolRelative(source, ctx);
   return { nodes, blocks: ctx.blocks, issues: ctx.issues, fixes: ctx.fixes };
 }

@@ -51,3 +51,15 @@ Choices the AI made without asking. To change one, name its id.
   - Other options: always LF (mixed endings).
 - D27 «Cursor hooks without a version»: `"version": 1` is added to an existing `.cursor/hooks.json` that has none — Cursor's format asks for it. Change it in src/install-files.ts. (change 001, slice 4)
   - Other options: leave it out (the hooks may not load).
+- D28 «Old read guard in an existing project»: init leaves the old rule and prints one `W-init` line saying that it still blocks `beautifact/themes/` — «Init keeps what a settings file already holds» lets init only add text. Change it in the settings writer in `src/`. (change 004, slice 7)
+  - Other options: remove the old rule (rewrites a line of the user's file).
+- D29 «Tool `package.json`»: `{"private": true}` — npm accepts it, and it cannot be published by mistake. Change it in the init writer in `src/`. (change 004, slice 7)
+  - Other options: add a name and version (nothing reads them).
+- D30 «Missing default theme files»: each init writes the shipped files that are missing and keeps the others — «Existing theme files are kept» covers existing files only. Change it in the init writer in `src/`. (change 004, slice 7)
+  - Other options: skip the theme when its folder exists (a half-written theme stays broken).
+- D31 «Symlinked themes folder at init»: one W-init line for each of the six theme files, and the other 11 files are still written. Change it in the init writer in src/. (change 004, slice 7)
+- D32 «Init warning for a symlinked target»: every symlinked init target prints W-init "<path>" is or sits under a symlink, so it is not written, instead of W-symlink. Change it in applyChange in src/install-files.ts. (change 004, slice 7)
+  - Other options: W-symlink for the other targets (two codes for the same case).
+- D33 «Old read-guard warning wording»: W-init "<file>" still holds <rule>, which blocks beautifact/themes/, so remove that rule. Change it in applyChange in src/install-files.ts. (change 004, slice 7)
+- D34 «Text file that is not UTF-8»: a .cursorignore in UTF-16 stays unchanged and gets one W-init line. Change it in addLine in src/install-files.ts. (change 004, slice 7)
+- D35 «Parent folder of a target is a regular file»: the parent file is kept, and each target under it gets one W-init line. Change it in applyChange in src/install-files.ts. (change 004, slice 7)

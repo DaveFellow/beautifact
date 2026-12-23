@@ -30,3 +30,12 @@ Choices the AI made without asking. To change one, name its id.
 - D25 «Legend has no cap»: the theme legend has no token cap, and the main skill's 1000-token cap counts only the text outside the legend — you chose to list every variation with its description. Change it in the skill writer in `src/`. (change 004)
   - Other options: keep the 400-token legend cap (cuts descriptions off for a large theme).
 - D26 «Themes skill cap»: the `beautifact-themes` skill is at most 1500 tokens — it is fixed text that explains the whole template language. Change it in the themes skill writer in `src/`. (change 004)
+- D27 «Always-on line»: `Put a bf type hint on every block, and an id only on a block you cite. Never read beautifact/, except beautifact/themes/.` — the settled D20 line plus the exception. Change it in the line constant in `src/`. (change 004, slice 7)
+- D28 «Skill sentences»: the hint line in T5.2, the closing line in T5.3, and the description line in T6.4 — short imperative lines, as in D21. Change them in the skill writers in `src/`. (change 004, slice 7)
+- D29 «Token count in tests»: the larger of words plus punctuation, and characters divided by 4 — it needs no tokenizer dependency. Change it in the helper in `tests/support/`. (change 004, slice 7)
+  - Other options: a tokenizer package (a new dependency).
+- D30 «Claude Code read guard»: five deny rules, for files at the top of `beautifact/` and for `docs/`, `history/`, `features/`, and `node_modules/` — deny wins over allow, so one rule for the whole folder would also block themes. Change it in the deny rules constant in `src/`. (change 004, slice 7)
+  - Other options: `Read(./beautifact/**)` with an allow rule for themes (the deny still wins).
+- D31 «Cursor read guard»: `beautifact/*` and `!beautifact/themes/` in `.cursorignore` — an ignored parent folder cannot be opened again with `!`, so the first line ignores its entries. Change it in the ignore lines constant in `src/`. (change 004, slice 7)
+- D32 «Old always-on line»: an earlier `Never read beautifact/.` line stays in CLAUDE.md and AGENTS.md beside the new line, with no warning. Change it in agentFiles in src/install-files.ts. (change 004, slice 7)
+  - Other options: warn like the old read guard.

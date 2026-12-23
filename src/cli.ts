@@ -3,7 +3,7 @@ import { build, diff, exportFeature, identify, index, init, legend, startWatcher
 import type { CommandOutput, InitOptions } from './types.js';
 import { loadConfig } from './config.js';
 import { insideRoot, refusedWatchedLine, watchedFiles } from './files.js';
-import { hookOutput } from './hook.js';
+import { runHook } from './hook.js';
 import { cleanLine, errorMessage } from './text.js';
 
 export interface CliIo {
@@ -73,7 +73,7 @@ export async function main(argv: readonly string[], io: CliIo): Promise<number> 
   const [first = '', second = ''] = files;
   try {
     if (command === 'hook') {
-      (await hookOutput(root, (await io.stdin?.()) ?? '')).forEach(out);
+      await runHook(root, (await io.stdin?.()) ?? '');
       return 0;
     }
     if (command === 'init') {

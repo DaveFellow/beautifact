@@ -4,41 +4,11 @@ export type Framework = 'openspec' | 'speckit';
 
 export type Mode = 'auto' | 'manual';
 
-export type PracticeRule = 'must-task' | 'task-done-when' | 'removed-reason';
-
-/** A variant event: `on` is the trigger, `call` is the action (it may name a child function, `button.open`). */
-export interface EventConfig {
-  name: string;
-  on: string;
-  call: string;
-}
-
-/** A child element of a variant. Its functions have no trigger. */
-export interface ChildConfig {
-  tag: string;
-  functions: string[];
-}
-
-export interface VariantConfig {
-  events?: EventConfig[];
-  children?: Record<string, ChildConfig>;
-}
-
-export interface TypeConfig {
-  tag: string;
-  class?: string[];
-  mods?: string[];
-  variants?: Record<string, VariantConfig>;
-  fields?: string[];
-}
-
 /** The shape of `beautifact/config.json`. */
 export interface Config {
   framework?: Framework;
   mode: Mode;
-  practice: PracticeRule[];
   watch: string[];
-  types: Record<string, TypeConfig>;
   /** The theme folder name, when `beautifact/config.json` sets `theme`. */
   theme?: string;
   /** Read by `planAssets`, which checks the shape. */
@@ -66,8 +36,8 @@ export interface BuildOptions {
 
 /**
  * `ok` is the command's success. `report` holds one line per issue, fix, or warning:
- * `fixed: <id> <old>→<new>` for a fix, `E-<code> <id> <message>` for an issue, and the
- * practice rule name (`must-task`, …) on a practice warning.
+ * `fixed: <id> <old>→<new>` for a fix, `E-<code> <id> <message>` for an issue, and
+ * `W-<code> <id> <message>` for a warning.
  */
 export interface BuildResult {
   ok: boolean;
@@ -143,7 +113,6 @@ export interface ConfigChoice {
   mode?: Mode;
   watch?: string[];
 }
-
 
 export interface InitOptions {
   root: string;

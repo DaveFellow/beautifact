@@ -63,6 +63,14 @@ Tables, images, blockquotes, and horizontal rules reach the page as text. A task
 
 After change `002-drop-ac-cardinality` is archived, rename the scenario «Missing When or Then is reported» to «Missing When or Then is not reported» in `openspec/specs/hints/spec.md`. Its THEN already says the shape is not reported. Change 002 could not rename it, because a MODIFIED requirement must keep every scenario name. See `design.md` K1 of change 002.
 
+### PAR-5 Report hints in the old form
+
+Change `004-themes` removed modifiers and `|event`. A hint that still holds one, such as `<!-- bf:req.must q5rt -->`, types nothing, so the block loses its type and id on the page. Its text stays.
+
+- PAR-5.1 Under a heading, the report says that the heading has no `bf` hint, which is misleading. Above a paragraph, nothing is reported.
+- PAR-5.2 Print one line that names the old hint and the part to remove, or read the type and id and ignore the rest.
+- PAR-5.3 An unindented second line in a list item has no test (`src/markdown.ts`). Found by the slice 7 mutation audit.
+
 ## Review
 
 ### RVW-1 Review state
@@ -155,7 +163,7 @@ Not decided, noted when this was added:
 
 ### SET-3 Remove the practice property
 
-**Taken by change `004-themes`.**
+**Done in change `004-themes`, slice 7.**
 
 Remove `practice` from `beautifact/config.json` and the behavior it turns on. A config that still has the key stays usable. The build ignores that key.
 
@@ -177,9 +185,9 @@ A `route` property in `beautifact/config.json` makes the browser's address bar p
 
 ## Install
 
-### INS-1 Name shape in the skill file
+### INS-1 Theme descriptions in the skill file
 
-`bf init` copies type, mod, variant, and field names from `beautifact/config.json` into both `SKILL.md` files. Hidden characters are removed, but ordinary text is not limited to a name's shape. Leave out a name that does not match the hint grammar. Found by the slice 4 security audit; it gives no more power than editing `CLAUDE.md`.
+`bf init` copies type names, variation names, and their descriptions from the theme into both `beautifact` `SKILL.md` files. Names must match `^[a-z][a-z0-9-]*$` since change `004-themes`. Hidden characters and line breaks are removed from a description, but its text and length are not limited, so a theme you did not write can give your agent instructions. Decide whether to cap the length. Also remove U+1BCA0–U+1BCA3 and U+FFF0–U+FFF8, and make the `beautifact-themes` skill say that a handler must check its `data-*` values. Found by the security audits of 001 slice 4 and 004 slice 7.
 
 ### INS-2 Hook command
 
@@ -188,6 +196,7 @@ A `route` property in `beautifact/config.json` makes the browser's address bar p
 ### INS-3 Safer writes
 
 - INS-3.1 Write init targets so that a file swapped after the check cannot redirect the write.
+  - INS-3.1.1 Since change `004-themes`, a missing target is created only if it still does not exist. On Windows that may still follow a dangling symlink, and a parent folder swapped for a link is followed on any system. Narrow the comment in `src/install-files.ts` too.
 - INS-3.2 Parse an edited settings file again before writing it.
 
 ### INS-4 Piped answers
@@ -258,6 +267,8 @@ A command and an agent wizard that install a theme. Installing a theme means tak
 - THM-2.3 (Higher priority with closed ranges.) Add a per-page rendered-character cap that stops rendering and reports one `E-` line when exceeded.
 
 ### THM-3 Default `ac` and `steps` templates omit non-list content
+
+**Done in change `004-themes`, slice 7:** both templates write the heading and `{{rest}}`.
 
 - THM-3.1 `themes/default/ac/default.html` and `themes/default/steps/default.html` loop over the first top-level list only.
 - THM-3.2 Headings (such as `#### Scenario:` or `### Tasks`), paragraphs, a second list, and hinted blocks outside that first list are omitted from the rendered page with no report line.

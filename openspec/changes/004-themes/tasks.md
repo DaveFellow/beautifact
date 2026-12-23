@@ -68,19 +68,19 @@
 
 ## 7. Slice 7 · Cutover and agent guidance
 
-- **Status:** in progress
+- **Status:** accepted
 - **Delivers:** `config` › «Settings config», «Theme legend»; `parser` › «Page hooks», «Page-only fixes»; `agent` › «Main skill», «Themes skill», «Always-on line», «Read guard», «Silent rebuild»; `wizard` › «Non-interactive init»; `themes` › «Rest of the content»
 - **Depends on:** Slice 3, Slice 5, and Slice 6
 
-- [ ] 7.1 Stop reading `types` and `practice` from `config.json` (ignore like unknown keys); remove the temporary legacy fallback, modifiers, `|event`, practice checks, practice prompt, hook output, and hidden citation links.
-- [ ] 7.2 Generate the legend from the theme, with type and variation descriptions.
-- [ ] 7.3 Generate the main skill with the new hint grammar and the closing-hint rule, and without practice sentences.
-- [ ] 7.4 Write the `beautifact-themes` skill.
-- [ ] 7.5 Let the agent read `beautifact/themes/` and keep the rest of `beautifact/` denied, for Claude Code and Cursor.
-- [ ] 7.6 Make `bf init` write the default theme and `beautifact/package.json`, and keep existing ones.
-- [ ] 7.7 Update `tests/support/project.ts` to seed the default theme and retire/rewrite the D12 locked tests in Red.
-- [ ] 7.8 Update `specs.md` to match.
-- [ ] 7.9 Add `{{rest}}` to the template language for every type, and write the heading and `{{rest}}` in the default `ac` and `steps` templates.
+- [x] 7.1 Stop reading `types` and `practice` from `config.json` (ignore like unknown keys); remove the temporary legacy fallback, modifiers, `|event`, practice checks, practice prompt, hook output, and hidden citation links.
+- [x] 7.2 Generate the legend from the theme, with type and variation descriptions.
+- [x] 7.3 Generate the main skill with the new hint grammar and the closing-hint rule, and without practice sentences.
+- [x] 7.4 Write the `beautifact-themes` skill.
+- [x] 7.5 Let the agent read `beautifact/themes/` and keep the rest of `beautifact/` denied, for Claude Code and Cursor.
+- [x] 7.6 Make `bf init` write the default theme and `beautifact/package.json`, and keep existing ones.
+- [x] 7.7 Update `tests/support/project.ts` to seed the default theme and retire/rewrite the D12 locked tests in Red.
+- [x] 7.8 Update `specs.md` to match.
+- [x] 7.9 Add `{{rest}}` to the template language for every type, and write the heading and `{{rest}}` in the default `ac` and `steps` templates.
 
 ## 8. Slice 8 · Local server
 

@@ -1,5 +1,5 @@
 // Finds the watched files of a project and names a source's page.
-import { appendFile, lstat, mkdir, readdir, readFile, realpath, stat, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readdir, readFile, realpath, stat, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 
 const SKIPPED = new Set(['node_modules', '.git', 'beautifact']);
@@ -162,19 +162,19 @@ export async function linkedPart(root: string, path: string): Promise<string | u
 }
 
 /** The warning line for a write that would pass through a symlink, or undefined when every path is safe to write. */
-export async function blockedWrite(root: string, ...paths: string[]): Promise<string | undefined> {
+async function blockedWrite(root: string, ...paths: string[]): Promise<string | undefined> {
   for (const path of paths) {
     if ((await linkedPart(root, path)) !== undefined) return symlinkLine(path, 'is or sits under a symlink, so it is not written');
   }
   return undefined;
 }
 
-/** Writes or appends a file under the root, never through a symlink. Returns the warning line when it is skipped. */
-export async function writeGuarded(root: string, path: string, data: string | Uint8Array, append = false): Promise<string | undefined> {
+/** Writes a file under the root, never through a symlink. `a` appends, and `wx` only creates. Returns the warning line when it is skipped. */
+export async function writeGuarded(root: string, path: string, data: string | Uint8Array, flag: 'w' | 'a' | 'wx' = 'w'): Promise<string | undefined> {
   const blocked = await blockedWrite(root, path);
   if (blocked !== undefined) return blocked;
   await mkdir(dirname(join(root, path)), { recursive: true });
-  await (append ? appendFile : writeFile)(join(root, path), data);
+  await writeFile(join(root, path), data, { flag });
   return undefined;
 }
 

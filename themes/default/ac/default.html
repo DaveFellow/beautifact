@@ -1,4 +1,4 @@
 <!--
 description: An acceptance scenario.
 -->
-<dl>{{#each items}}<div data-field="{{item.name}}"><dt>{{item.label}}</dt><dd>{{item.body}}</dd></div>{{/each}}</dl>
+<dl>{{#if title}}<h4>{{title}}</h4>{{/if}}{{rest}}{{#each items}}<div data-field="{{item.name}}"><dt>{{item.label}}</dt><dd>{{item.body}}</dd></div>{{/each}}</dl>

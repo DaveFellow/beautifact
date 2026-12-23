@@ -120,3 +120,9 @@ Choices the AI made without asking. To change one, name its id.
   - Other options: only lowercase `on:` (other spellings would reach the page unchanged and never run).
 - D67 «Quoting of an `on:` value»: single-quoted and unquoted handler names are accepted like double-quoted ones, and the name pattern applies to all three — HTML allows all three forms, and other unquoted static values are already allowed in templates. Change it in `writtenValue` in `src/template.ts`. (change 004, slice 6)
   - Other options: template error for unquoted values (stricter than other attributes).
+- D68 «Heading tags in `ac` and `steps`»: `{{#if title}}` around an `h4` in `ac` and an `h3` in `steps`, then `{{rest}}` with no element around it — it follows D29 in `decisions/themes.md`, and a block with no heading gets no empty tag. Change it in `themes/default/{ac,steps}/default.html`. (change 004, slice 7)
+  - Other options: let `{{rest}}` write the heading (keeps the source level, but differs from `req` and `sec`).
+- D69 «Placeholder in an attribute or an untaken branch»: it counts as written, so `{{rest}}` leaves that content out — the spec says «when the template has» the placeholder, and D17 also reads every branch. Change it in the `{{rest}}` writer in `src/`. (change 004, slice 7)
+  - Other options: count only what was written (the content of `{{rest}}` would depend on hint variables).
+- D70 «Symlinked default theme with no `theme` set»: one `W-symlink` line and the missing-theme line, as in D12 — the legacy path that D11 returned no longer exists. Change it in `openTheme` in `src/theme.ts`. (change 004, slice 7)
+- D71 «Project with no theme folder»: one `E-` line, plain `div` blocks, the built-in shell, and the event script — it follows D2, D7, and D58. Change it in the theme loader in `src/theme.ts`. (change 004, slice 7)

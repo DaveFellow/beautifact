@@ -9,10 +9,11 @@ AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML c
 ```text
  beautifact (agnostic formatter)
  ├── Source: Markdown + hints   AI writes it; any framework or none
- ├── Config: beautifact/config.json  types, mods, mode, watch paths
+ ├── Config: beautifact/config.json  mode, framework, watch paths, theme, assets
+ ├── Themes: beautifact/themes/  one template per block type and variation
  ├── Parser (offline)           hints · lint · IDs · diff
  │   ├──▶ beautifact/docs/**/*.html  readable pages + UI hooks
- │   ├──▶ legend + skill        for the AI
+ │   ├──▶ legend + skills       for the AI
  │   └──▶ beautifact/history/    versions
  ├── Wizard + hooks             auto or manual conversion
  └── CSS + JS library           look and behavior (later phase)
@@ -78,7 +79,7 @@ AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML c
  Mode: Auto or Manual
     │
     ▼
- Write beautifact/config.json, skill, AGENTS.md line, hooks
+ Write beautifact/config.json, default theme, skills, AGENTS.md line, hooks, read guard
 ```
 
 - Manual mode: the user (or the AI on request) runs `bf build <file>`; stale pages are flagged.
@@ -88,9 +89,9 @@ AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML c
 
 ### 📝 Source format
 - RF-01 The source is plain Markdown and stays valid, readable Markdown for any tool or framework. [M]
-- RF-02 A hint `<!-- bf:type/variant.mod id -->` on its own line types the next element. A heading takes a hint only as the first line under it, and the hint types that whole section (to the next heading of the same or higher level), heading included. A hint above a heading is ignored, unless it is also the first line under another heading. A hint above any other element types that element. A closing hint ends a block earlier or later, as RF-60 says. `/variant` selects a variant. `.mod` are modifiers. The `id` is optional. A bare token in a hint is always the block's own ID; a citation always has `^`, `~`, or `>` (RF-07). The AI writes one only on a block it cites, and uses the same ID in the citation. `bf identify` gives every other typed block a free random ID (RF-47). In an OpenSpec spec delta, the hint goes under the heading: archive copies a requirement from the `### Requirement:` line, so a hint above that heading is not kept. `openspec validate --strict` ignores a closed hint. [M]
-- RF-03 Modifiers `.mod` add classes; only those whitelisted for the type are valid. A base-less hint `<!-- bf:.mod -->` styles the element without changing its type. Priority is one of `.must`, `.should`, `.could`, or `.wont`. A requirement carries at most one. With several, the highest wins (`must`, `should`, `could`, `wont`, in that order) and only that class is kept. None is allowed. Neither case is reported. The default practice check applies to `.must` only. A base-less hint works only inside a typed block, against that block's `mods`. Outside a block it is a warning, and nothing is applied. [M]
-- RF-04 Each variant carries its own events. Every event has `name`, `on` (the trigger), and `call` (the action). `call` may name a child function, such as `button.open`. A child function has no trigger. It runs because the parent event calls it. A variant may list no events. A half pair is reported and not guessed. The hint selects the variant with `/`, never with a dot, so a modifier such as `.warn` cannot be read as a variant. One event in the hint names only the action, `|openModal`. The parser finds that event, copies `on`, and follows `call`. Several events name both sides: `|click:openModal|hover:preview|focus:highlight`. A bare action among several, or an action that matches more than one event, is reported and not guessed. The parser writes `data-on` and `data-call` on the block, and `data-part` and `data-fn` on the child. The script that runs the call is UI backlog (RF-46, `UI-BACKLOG.md`). [M]
+- RF-02 A hint `<!-- bf:type/variation id -->` on its own line types the next element. The `type` is required, and only a slot hint has none (RF-55). A heading takes a hint only as the first line under it, and the hint types that whole section (to the next heading of the same or higher level), heading included. A hint above a heading is ignored, unless it is also the first line under another heading. A hint above any other element types that element. A closing hint ends a block earlier or later, as RF-60 says. `/variation` selects a variation of the type (RF-53). The `id` is optional. A bare token in a hint is always the block's own ID; a citation always has `^`, `~`, or `>` (RF-07). The AI writes one only on a block it cites, and uses the same ID in the citation. `bf identify` gives every other typed block a free random ID (RF-47). In an OpenSpec spec delta, the hint goes under the heading: archive copies a requirement from the `### Requirement:` line, so a hint above that heading is not kept. `openspec validate --strict` ignores a closed hint. A comment with a `.modifier` after the type, or with a `|event`, is not a hint. It is an ordinary comment that the page does not show. [M]
+- RF-03 Retired: there are no modifiers. A block picks its look with `/variation` and `$` variables (RF-53, RF-55).
+- RF-04 Retired: there are no variant events in the config or in a hint. A template attaches events (RF-61).
 - RF-05 Every hinted element is its own block. It nests inside the nearest hinted block that contains it, by heading level or by containment (for example inside a list item), and renders inside it. When no hinted block contains it, it is top-level. No extra markers. [M]
 - RF-06 In an `ac` block, list items starting with a bold label (`**Given**`, `**When**`, `**Then**`, `**And**`, `**But**`, or any other word, any case) are fields. The default theme renders an `ac` block as a `<dl>` whose items are `<div data-field>` in source order, each with a `<dt>` label and a `<dd>` body. The block accepts any mix of labels, in any order and any count. The build does not report the Gherkin shape, including a missing When, a missing Then, more than one When, an unusual order, And or But as the first step, and a block with no steps. [M]
 - RF-07 A citation sits in the hint, separated by a space. `^m4q1` depends on that block. `~m4q1` only mentions it. `>m4q1` builds it: a task builds a requirement. A citation always needs `^`, `~`, or `>`; a bare token is the block's own ID, never a citation. The page records a citation as a data attribute: `data-depends`, `data-mentions`, or `data-builds`. It adds no visible sentence, and the prose does not carry the words. An ID that matches no block is reported. [M]
@@ -103,58 +104,59 @@ AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML c
 - RF-12 Each adapter lists the framework files that need human approval, used as the default watch patterns. OpenSpec: the proposal, design, tasks, and spec deltas of a change. Spec Kit: `specs/*/{spec,plan,tasks}.md`. [M]
 
 ### ⚙️ Config and legend
-- RF-13 One JSON config (`beautifact/config.json`) defines types (tag, classes, variants and the events each one carries (`name`, `on`, `call`), child functions, allowed modifiers, fields), the `practice` list, mode, framework and watch patterns. `framework` is absent when none is chosen. A type or child tag must match `^[a-z][a-z0-9-]*$`. Any name that matches is accepted, including `script`, `style`, `iframe`, `object`, and `embed`. For a type with an invalid tag, the parser reports the config line, renders that type's blocks as a plain `div` with the type's classes, and still writes the page. A child with an invalid tag is reported the same way and renders as a plain `div`. The build still exits with code 0. [M]
-- RF-14 The parser generates a compact AI legend from the config, listing every type, so the AI puts a type hint on every block, and an ID only on a block it cites. [M]
+- RF-13 One JSON config (`beautifact/config.json`) defines the mode, the framework, the watch patterns, the page assets, the trusted sources, and the theme. `framework` is absent when none is chosen. Any other key, such as `types` or `practice`, is ignored with no warning. [M]
+- RF-14 The parser generates a compact AI legend from the theme, so the AI puts a type hint on every block, and an ID only on a block it cites. The legend lists each type once, with the description of its `default.html`, and under it each other variation with its description. A type or variation with no description is listed by name only. [M]
 - RF-48 `bf watch add <glob>` adds a pattern to `watch` in `beautifact/config.json`. It is idempotent, prints one line, and works with or without a framework. The generated skill tells the agent to run it for an approval file that no pattern matches. [M]
 
 ### 🎨 Themes
-- RF-51 The config may set `theme` to a folder name matching `^[a-z][a-z0-9-]*$`. With no `theme` key, the name is `default`. A value that does not match is reported with `beautifact/config.json` and its line, and the build uses `default`. The theme engine runs when `beautifact/themes/<theme>/` is a real folder, or when `theme` is set. When neither is true, blocks still render from `types`, `practice`, modifiers, and `|event`, with hidden citation links. [M]
+- RF-51 The config may set `theme` to a folder name matching `^[a-z][a-z0-9-]*$`. With no `theme` key, the name is `default`. A value that does not match is reported with `beautifact/config.json` and its line, and the build uses `default`. Every block renders through `beautifact/themes/<theme>/`. [M]
 - RF-52 A theme folder holds one directory per block type and one `<variation>.html` file per variation. Both names match `^[a-z][a-z0-9-]*$`. Any other file is ignored for block rendering. `theme.html` in that folder is the page shell (RF-56). The build reads theme files as text and does not run them. A symlink file or folder is skipped with one `W-` line. A missing theme folder is one `E-` line that names the theme. Every block is then a plain `div` with `data-variant="default"`, the page uses the built-in shell, and block types are not reported as unknown. [M]
 - RF-53 `default.html` is the variation for a hint with no `/variation`, for an unknown variation, and for a broken one. A variation one edit away (insert, delete, substitute, or an adjacent swap, as in `stesp` to `steps`) is used when it is the only one, with one `fixed:` line, and the source stays unchanged. Several or none produce one `W-` line and `default.html`. With no `default.html`, or when `default.html` is broken, the block is a plain `div` with `data-variant="default"`. A heading block's fallback `div` includes the heading, then the body. [M]
-- RF-54 A variation file may start with a metadata comment of `key: value` lines. `description` is kept and is not written into the page. Any other key is one `W-` line naming `<type>/<variation>.html` and the key. The template has one root element. `{{$name}}` writes a hint variable, escaped for its place. `{{$name = text}}` uses the trimmed text when the hint omits `$name`. `{{title}}` and `{{body}}` write the heading and the rendered body. `{{#if}}` with `{{:else}}` and `!` writes one branch. `\{{` writes `{{`. A `script` element's content is copied unchanged. A placeholder in an unquoted attribute, or any placeholder other than `{{#if}}` inside a tag but outside a value, is a template error. The build adds `id`, `data-type`, `data-variant`, `data-route` on a top-level block, and the citation attributes to the root. A template that writes one of those itself is an error. A template error is reported once, as `E-` with the file and line, and the block uses `default.html`, or a plain `div` when that file is broken. An unused hint variable, a missing variable with no default, a duplicate variable, and a bad `$` token are each one `W-` line. Testing `$name` in `{{#if $name}}` counts as using it. None of these stop the build. [M]
-- RF-55 On a themed project, a hint reads `bf:type/variation`, then the id, citations, slot, and variables in any order. `$name` is true, `$name:value` is a value with no spaces, and `$name:"text"` is quoted text where `\"` is a quote. A variable name matches `^[a-zA-Z][a-zA-Z0-9-]*$`. A `$` token that does not fit is reported, and the rest of the hint is still read. A `#name` token sends that hint's content to the slot `name` of the nearest hinted block around it. `name` matches `^[a-z][a-z0-9-]*$`. A `#` token that does not fit is one `W-` line, and the rest of the hint is still read. A hint may carry only a slot, as `<!-- bf:#name -->`. That content is not a typed block, is not reported as missing a type, and `bf identify` leaves that hint unchanged. A typed hint with `#name` still gets an id from `bf identify`. A slot hint with no hinted block around it is one `W-` line that names the slot, and its content renders where it stands. [M]
-- RF-56 Every themed page is built through `theme.html`. The shell holds `{{page.content}}` exactly once. The build writes the page's blocks there, inside a `main` element whose `data-route` is the source path, and writes the JSON index script (`id="bf-index"`) at that same place. `{{page.title}}` writes the plain text of the first `#` heading, or the source path when the file has none, escaped for text and for attributes. `{{root}}` writes the relative path from the page's folder to `beautifact/`. `{{theme.path}}` writes the relative path from the page's folder to `beautifact/themes/<theme>/`. Both use `/`, have no trailing slash, and are computed again for a history page from that page's folder. At the start of the shell's `head`, the build writes `<meta charset="utf-8">`, then the Content-Security-Policy `<meta>` when `trustedSources` is restrictive, then the event script (RF-61), then the config's `assets` tags, then `<meta name="bf-source">` and `<meta name="bf-source-hash">`. The shell's own head items follow. The one exception is a shell `<script>` before the shell's `<head>`, or before `<body>` when there is no `<head>`, which comes before the event script. A shell with no `head` gets one inserted before `body`, or at the start of the page when there is no `body`. A missing `theme.html`, a symlinked `theme.html`, or a shell that does not hold `{{page.content}}` exactly once prints one `E-` line per build. The line names the theme. When the file is present and invalid, the line also names `theme.html`. A symlink also prints one `W-symlink` line that names `theme.html`. Those pages use the built-in shell. The build reads the shell as text and does not run it. [M]
+- RF-54 A variation file may start with a metadata comment of `key: value` lines. `description` is kept and is not written into the page. Any other key is one `W-` line naming `<type>/<variation>.html` and the key. The template has one root element. `{{$name}}` writes a hint variable, escaped for its place. `{{$name = text}}` uses the trimmed text when the hint omits `$name`. `{{title}}` and `{{body}}` write the heading and the rendered body, and `{{rest}}` writes what the template does not write otherwise (RF-62). `{{#if}}` with `{{:else}}` and `!` writes one branch. `\{{` writes `{{`. A `script` element's content is copied unchanged. A placeholder in an unquoted attribute, or any placeholder other than `{{#if}}` inside a tag but outside a value, is a template error. The build adds `id`, `data-type`, `data-variant`, `data-route` on a top-level block, and the citation attributes to the root. A template that writes one of those itself is an error. A template error is reported once, as `E-` with the file and line, and the block uses `default.html`, or a plain `div` when that file is broken. An unused hint variable, a missing variable with no default, a duplicate variable, and a bad `$` token are each one `W-` line. Testing `$name` in `{{#if $name}}` counts as using it. None of these stop the build. [M]
+- RF-55 A hint reads `bf:type/variation`, then the id, citations, slot, and variables in any order. `$name` is true, `$name:value` is a value with no spaces, and `$name:"text"` is quoted text where `\"` is a quote. A variable name matches `^[a-zA-Z][a-zA-Z0-9-]*$`. A `$` token that does not fit is reported, and the rest of the hint is still read. A `#name` token sends that hint's content to the slot `name` of the nearest hinted block around it. `name` matches `^[a-z][a-z0-9-]*$`. A `#` token that does not fit is one `W-` line, and the rest of the hint is still read. A hint may carry only a slot, as `<!-- bf:#name -->`. That content is not a typed block, is not reported as missing a type, and `bf identify` leaves that hint unchanged. A typed hint with `#name` still gets an id from `bf identify`. A slot hint with no hinted block around it is one `W-` line that names the slot, and its content renders where it stands. [M]
+- RF-56 Every page is built through `theme.html`. The shell holds `{{page.content}}` exactly once. The build writes the page's blocks there, inside a `main` element whose `data-route` is the source path, and writes the JSON index script (`id="bf-index"`) at that same place. `{{page.title}}` writes the plain text of the first `#` heading, or the source path when the file has none, escaped for text and for attributes. `{{root}}` writes the relative path from the page's folder to `beautifact/`. `{{theme.path}}` writes the relative path from the page's folder to `beautifact/themes/<theme>/`. Both use `/`, have no trailing slash, and are computed again for a history page from that page's folder. At the start of the shell's `head`, the build writes `<meta charset="utf-8">`, then the Content-Security-Policy `<meta>` when `trustedSources` is restrictive, then the event script (RF-61), then the config's `assets` tags, then `<meta name="bf-source">` and `<meta name="bf-source-hash">`. The shell's own head items follow. The one exception is a shell `<script>` before the shell's `<head>`, or before `<body>` when there is no `<head>`, which comes before the event script. A shell with no `head` gets one inserted before `body`, or at the start of the page when there is no `body`. A missing `theme.html`, a symlinked `theme.html`, or a shell that does not hold `{{page.content}}` exactly once prints one `E-` line per build. The line names the theme. When the file is present and invalid, the line also names `theme.html`. A symlink also prints one `W-symlink` line that names `theme.html`. Those pages use the built-in shell. The build reads the shell as text and does not run it. [M]
 - RF-57 `{{#each items}}…{{/each}}` repeats its content once for each item of the first list at the top level of the block's content. Inside the loop, `{{item}}` writes the whole item, `{{item.label}}` its label, `{{item.name}}` its label in lowercase, `{{item.body}}` the rest, and `{{index}}` its position from 1. `{{id}}` writes the block's id, or `line-<N>` when the block has no id, then a dash and the index, so two loops over the same items give each item the same value. `{{items.<name>}}` writes the body of the first item whose name is `<name>`, and nothing when no item has it. `<name>` matches `^[a-z][a-z0-9-]*$`. An item's label is its leading bold text. Without one, an item of more than one line takes its first line as the label. A one-line item without bold text has an empty label, and its whole text is its body. With no list, the loop writes nothing. `{{#if items}}` is true when that list has items. A nested loop, an unclosed loop, a block that closes out of order, a loop over anything other than `items`, a loop placeholder outside a loop, and a bad `items.` lookup are each one template error with the file and line. Loop placeholders are `{{item}}`, `{{item.label}}`, `{{item.name}}`, `{{item.body}}`, `{{index}}`, and `{{id}}`. [M]
-- RF-58 The shipped default theme lives in `themes/default/` and holds `theme.html` plus `default.html` for `req`, `ac`, `sec`, `steps`, and `diagram`. `req` renders as an `article` with class `card`, `ac` as a `dl`, `sec` as a `section`, `steps` as an `ol`, and `diagram` as a `figure`. `ac` renders each item as a field. `steps` renders each item of its list as an `li`. The `diagram` type keeps the live diagram behavior. Each default type and its default variation carries a description. `req` wraps the title in `<h3>` when present, `sec` wraps it in `<h2>`, and `diagram` wraps it in `<figcaption>`. [M]
+- RF-58 The shipped default theme lives in `themes/default/` and holds `theme.html` plus `default.html` for `req`, `ac`, `sec`, `steps`, and `diagram`. `bf init` copies it into `beautifact/themes/default/`. `req` renders as an `article` with class `card`, `ac` as a `dl`, `sec` as a `section`, `steps` as an `ol`, and `diagram` as a `figure`. `ac` renders each item as a field. `steps` renders each item of its list as an `li`. The `diagram` type keeps the live diagram behavior. Each default type and its default variation carries a description. `req` wraps the title in `<h3>` when present, `sec` wraps it in `<h2>`, `diagram` wraps it in `<figcaption>`, `ac` wraps it in `<h4>`, and `steps` wraps it in `<h3>`. `ac` and `steps` also hold `{{rest}}`, so an intro paragraph or a second list is kept. [M]
 - RF-59 `{{slot.name}}` writes the content that hints send to the slot `name`, in source order, and takes that content out of `{{body}}`. `name` matches `^[a-z][a-z0-9-]*$`. Any other `slot.` token is a template error with the file and line. `{{#if slot.name}}` is true when that slot is not empty. Testing `{{#if slot.name}}` alone does not count as having `{{slot.name}}`, so the content stays in `{{body}}` with one `W-` line that names the slot. When the template has no `{{slot.name}}`, that content stays in `{{body}}`, with one `W-` line per block and slot. A list moved to a slot is not used for `items`. Between tags, a slot is written as HTML. Inside a quoted attribute, it becomes plain text and is escaped for the attribute. At the start of a URL attribute, only `#`, `http(s)://`, empty, or a relative path is kept. [M]
-- RF-60 On a themed project, a closing hint is `<!-- /bf -->` or `<!-- /bf id -->` on its own line. Closed ranges nest to any depth. A block covers everything from its hint to its closing hint, and the hinted blocks inside it render inside it. `<!-- /bf -->` closes the nearest earlier hint that is still open. `<!-- /bf id -->` closes the open hint with that id, and every hint opened inside it and still open ends there too. A hint left open inside that range still covers only what RF-02 gives it, cut at the outer closing hint. An opening hint with no closing hint covers what RF-02 says. A heading inside a closed range does not end an unclosed section that began before that range; that section continues after the closing hint. A closing hint that finds no open hint to close, including a close by id whose hint has already ended, is one `W-` line and is ignored. A closing hint with extra text is reported with that full text and closes nothing. A line that is not one complete closing-hint comment (such as an unterminated `<!-- /bf zz99` or a line holding a second `<!--`) is not a closing hint and closes nothing. It is read as any other HTML comment: on its own after a blank line, the page does not show it, up to the line that holds `-->`; directly under a paragraph line, it stays in that paragraph as escaped text. A closing hint matches only a hint in the same list item, or outside every list. A hint closed on the next line renders an empty block. The page does not show a closing hint. [M]
-- RF-61 A template attaches an event with `on:<event>="<handler>"`, where both names match `^[a-zA-Z][a-zA-Z0-9-]*$`. The build writes it as `data-on-<event>="<handler>"`. A bad event name, a bad handler name, or a missing value is a template error (RF-54). A handler may hold a placeholder, which is not checked at build time. `theme.html` is not rewritten. Every page of a themed project, history pages and the built-in shell included, loads one inline event script before every other script in its head, with the one exception in RF-56. It defines `beautifact.on(handlers)`, which adds named handler functions. It listens once on the document, in the capture phase, for each event name the theme's templates use, in the letter case the template writes. On an event it calls the handler of the nearest element, from the target upward, that has the matching `data-on-<event>`, with the event and that element. A name that is not registered prints `beautifact: no handler named "<name>"` with `console.warn` on each event, and the page keeps working. The build does not read or check theme scripts. [M]
+- RF-60 A closing hint is `<!-- /bf -->` or `<!-- /bf id -->` on its own line. Closed ranges nest to any depth. A block covers everything from its hint to its closing hint, and the hinted blocks inside it render inside it. `<!-- /bf -->` closes the nearest earlier hint that is still open. `<!-- /bf id -->` closes the open hint with that id, and every hint opened inside it and still open ends there too. A hint left open inside that range still covers only what RF-02 gives it, cut at the outer closing hint. An opening hint with no closing hint covers what RF-02 says. A heading inside a closed range does not end an unclosed section that began before that range; that section continues after the closing hint. A closing hint that finds no open hint to close, including a close by id whose hint has already ended, is one `W-` line and is ignored. A closing hint with extra text is reported with that full text and closes nothing. A line that is not one complete closing-hint comment (such as an unterminated `<!-- /bf zz99` or a line holding a second `<!--`) is not a closing hint and closes nothing. It is read as any other HTML comment: on its own after a blank line, the page does not show it, up to the line that holds `-->`; directly under a paragraph line, it stays in that paragraph as escaped text. A closing hint matches only a hint in the same list item, or outside every list. A hint closed on the next line renders an empty block. The page does not show a closing hint. [M]
+- RF-61 A template attaches an event with `on:<event>="<handler>"`, where both names match `^[a-zA-Z][a-zA-Z0-9-]*$`. The build writes it as `data-on-<event>="<handler>"`. A bad event name, a bad handler name, or a missing value is a template error (RF-54). A handler may hold a placeholder, which is not checked at build time. `theme.html` is not rewritten. Every page, history pages and the built-in shell included, loads one inline event script before every other script in its head, with the one exception in RF-56. It defines `beautifact.on(handlers)`, which adds named handler functions. It listens once on the document, in the capture phase, for each event name the theme's templates use, in the letter case the template writes. On an event it calls the handler of the nearest element, from the target upward, that has the matching `data-on-<event>`, with the event and that element. A name that is not registered prints `beautifact: no handler named "<name>"` with `console.warn` on each event, and the page keeps working. The build does not read or check theme scripts. [M]
+- RF-62 `{{rest}}` writes, in source order, the block's content that no other placeholder of the template writes, in a template of any type. The heading is left out when the template has `{{title}}`, and written otherwise. With `{{body}}`, everything after the heading is left out. With `{{#each items}}`, the list it loops over is left out. `{{items.<name>}}` leaves out only the item it writes. Slot content is left out when the template has that `{{slot.name}}`, and otherwise stays, with the warning line that names the slot. A name used only in `{{#if}}` does not count as written. A hinted block inside it renders through its own template. `{{#if rest}}` is true when something is left. Inside a quoted attribute, it becomes plain text and is escaped like `{{body}}`. [M]
 
 ### 🔧 Parser
 - RF-15 `bf build` writes HTML to `beautifact/docs/<source folders>/<name>.html`, the source's `.md` replaced by `.html` (`specs/auth/spec.md` ──▶ `beautifact/docs/specs/auth/spec.html`). It never writes to source files. [M]
 - RF-16 The block ID is the one in the hint, when the hint has one. The parser reads it and records it in `beautifact/ids.json`. It does not match a block by title or content. The first block with an ID keeps it. Each later duplicate, including a retired ID, is replaced on the page only with a free random ID, checked again until it is neither active nor retired. `ids.json` stores the replacement, and the next build reuses it for the same duplicate. `bf build` and lint never edit the source. A block with no ID is not an error and gets no `id` attribute on the page. An ID is retired only when it is the own ID of no block in any watched file; a citation never keeps an ID alive. A retired ID is never issued again. [M]
-- RF-17 Lint checks a missing hint, unknown types and modifiers, dangling hints, and broken references (a citation to an unknown ID). A typed block with no ID is not checked. An `ac` block is not checked for its Gherkin shape. Unambiguous issues are fixed in the output, reported as `fixed:` lines, and the source is left untouched. A duplicate ID is one of those fixes: `fixed: k7m2 ──▶ a9qx`. A missing hint is not guessed. [M]
-- RF-18 Ambiguous issues leave the element untyped and are reported; the page still builds. A build that reports warnings or issues exits with code 0. [M]
+- RF-17 Lint checks a missing hint, unknown types and variations, dangling hints, and broken references (a citation to an unknown ID). A typed block with no ID is not checked. An `ac` block is not checked for its Gherkin shape. Unambiguous issues are fixed in the output, reported as `fixed:` lines, and the source is left untouched. A duplicate ID is one of those fixes: `fixed: k7m2 ──▶ a9qx`. A missing hint is not guessed. [M]
+- RF-18 A variation with several equally close candidates uses the default variation, with one `W-` line that lists them. The page still builds. A build that reports warnings or issues exits with code 0. [M]
 - RF-19 Before every rebuild, the previous source and page are saved in `beautifact/history/`. [M]
 - RF-20 Diffs two versions by ID: added, changed, removed, style-only. [M]
 - RF-21 Each page embeds a JSON index (ID ──▶ title, file, status) covering other artifacts and removed IDs. [M]
-- RF-22 HTML carries stable, non-visual UI hooks: `data-route` on top-level blocks and artifacts, `id` on every block that has an ID, `data-ref` on every reference. On a themed page the citation hooks are `data-depends`, `data-mentions`, and `data-builds` on the block's root, and the page has no hidden `data-ref` link. [M]
+- RF-22 HTML carries stable, non-visual UI hooks: `data-route` on top-level blocks and artifacts, `id` on every block that has an ID, `data-type` and `data-variant` on the block's root, and `data-depends`, `data-mentions`, and `data-builds` on the root of a block that cites. A page has no hidden citation link. [M]
 - RF-23 Each page stores its source hash; `bf status` lists pages older than their source. `bf status` skips, with one warning line, a page whose stored source path resolves outside the project root or that has no stored source path. It also skips, with one warning line, a page file that is or sits under a symlink, and a page that stores a source path but no source hash. When the pages folder or the tool directory is itself a symlink, `bf status` reads no page and prints one warning line. It never reads that file, and it exits with code 0. [M]
-- RF-24 Practice lint ships in this build. The default `practice` list is `must-task`, `task-done-when`, and `removed-reason`: a `.must` requirement without a task (a `steps` block that cites it with any mark: `^`, `~`, or `>`), a task without "done when", and a removed requirement without a reason. A rule that is not in the list does not run. The whole document is parsed first. One prompt then goes to a subagent, listing only the failing blocks or lines. The subagent rewrites only that delta, and any retry stays inside it. In slices 1-2 the parser reports and logs the failing lines; the subagent prompt that rewrites them is delivered by the agent hook (later slice). It runs on a small model such as Haiku or Composer. The parent receives the result. Hints are written in the first pass, with the artifact. A skill gives the sentence shapes that avoid the warnings. The page is still written, the command still succeeds, and the user is not stopped. The same lines are copied to `beautifact/build.log`. [M]
+- RF-24 Retired: there is no practice lint. No rule checks tasks or removed requirements, and no prompt goes to a subagent.
 - RF-25 `bf index` prints `ID title`, one per line, for the AI. [S]
-- RF-26 Exports `ac` blocks as a Gherkin `.feature` file at `beautifact/features/<source path without .md, folders joined by a dash>.feature`. On a themed project, export reads blocks of type `ac` and takes `Given`, `When`, `Then`, `And`, and `But` bold-label items, in any case, from the block's first top-level list in source order. It does not invent a missing step. [S]
+- RF-26 Exports `ac` blocks as a Gherkin `.feature` file at `beautifact/features/<source path without .md, folders joined by a dash>.feature`. Export reads blocks of type `ac` and takes `Given`, `When`, `Then`, `And`, and `But` bold-label items, in any case, from the block's first top-level list in source order. It does not invent a missing step. [S]
 - RF-47 `bf identify <file…>` gives every typed block with no ID a free random ID, writes it into the source hint, and registers all IDs in `beautifact/ids.json`. It prints one `wrote:` line per change. It is the one command that edits a source file, and it edits only hints. [M]
 - RF-49 Every report line and build-log line is one line with no control characters except tab. Text taken from a source or a path, such as a heading, an ID, or a file name, has control characters and terminal escape sequences removed before it is printed or logged. Control characters include bidi controls (U+061C, U+200E, U+200F, U+202A to U+202E, and U+2066 to U+2069), zero-width characters (U+200B to U+200D and U+FEFF), and the line and paragraph separators U+2028 and U+2029. Lines written to an exported feature file follow the same rule. [M]
 - RF-50 Bad input never stops a command. No content of a source, a page, `beautifact/ids.json`, or the config makes a command throw or exit with a code other than 0. A file that cannot be processed is reported with one line, and the other files are still processed. A watched or named source that is not a regular file, or that is larger than 5 MB, is skipped with one warning line. An `ids.json` that is malformed or larger than 5 MB is treated as empty with one warning line, and is left byte-identical. When the config is absent, malformed, or a symlink, the command prints one warning line that names the config, writes nothing, and exits with code 0. `bf identify` still saves `ids.json` for the files it changed when another file is skipped. [M]
 
 ### 🤖 Agent integration
-- RF-27 A skill, generated from the config, loads when the AI writes an SDD artifact: legend, hint rules ("a type hint on every block, and an ID only on a block you cite"), and the practice sentence shapes. A must-level requirement is cited by a task. A task states "done when". A removed requirement states a reason. [M]
-- RF-28 One always-loaded line in `AGENTS.md`/`CLAUDE.md`: put a bf type hint on every block, an ID only on a block you cite; never read `beautifact/`. [M]
-- RF-29 Read guard: an agent permission rule denies reading `beautifact/**` where the agent supports it. Claude Code and Cursor in this phase. [S]
-- RF-30 Auto hook: after an AI write to a watched path, runs `bf build` on that file silently. Structural issues go to the user and `beautifact/build.log`, never back to the AI. Practice warnings are the exception: after the whole file is parsed, one prompt to a subagent lists only the failing blocks or lines, and that subagent updates only those. This phase hooks Claude Code (`PostToolUse` on `Write|Edit|MultiEdit`) and Cursor (`postToolUse` on `Write|StrReplace|Edit`, and `afterFileEdit`). [M]
+- RF-27 A `beautifact` skill, generated from the theme, loads when the AI writes an SDD artifact: the hint grammar, the hint rules ("a type hint on every block, and an ID only on a block you cite"), the closing hint rule, the watch-add command, and the legend. A second skill, `beautifact-themes`, loads when the AI creates or edits a theme file. Text from theme files is cleaned before it goes into a skill, as report lines are cleaned. [M]
+- RF-28 One always-loaded line in `AGENTS.md`/`CLAUDE.md`: put a bf type hint on every block, an ID only on a block you cite; never read `beautifact/`, except `beautifact/themes/`. [M]
+- RF-29 Read guard: an agent permission rule denies reading the content of `beautifact/` where the agent supports it, and `beautifact/themes/` stays readable. Claude Code and Cursor in this phase. `bf init` warns, without removing it, when an older rule still blocks the themes. [S]
+- RF-30 Auto hook: after an AI write to a watched path, runs `bf build` on that file silently. The hook prints nothing. Issues go to `beautifact/build.log`, never back to the AI. This phase hooks Claude Code (`PostToolUse` on `Write|Edit|MultiEdit`) and Cursor (`postToolUse` on `Write|StrReplace|Edit`, and `afterFileEdit`). [M]
 - RF-31 `bf watch` file watcher as an agent-agnostic fallback; it also catches shell writes such as `openspec archive`. [S]
 
 ### 🧙 Wizard
-- RF-32 `bf init` detects frameworks by folder (`openspec/`, `.specify/`), asks to confirm the framework (or none) and the mode, then writes the config, skill, always-on line and hooks. [M]
+- RF-32 `bf init` detects frameworks by folder (`openspec/`, `.specify/`), asks to confirm the framework (or none) and the mode, then writes the config, the default theme, `beautifact/package.json`, both skills, the always-on line, the hooks, and the read guard. A theme file or a `package.json` that already exists is kept unchanged. [M]
 - RF-33 Two modes: Auto (watched artifacts rebuild on every write) and Manual (pages build only on request; stale pages flagged). [M]
 - RF-34 When a framework is found, the wizard states that bf never changes its files, so its commands and validation keep working. [M]
-- RF-35 `--framework`, `--mode` and `--yes` for non-interactive use; re-running re-syncs the skill and legend with the config. [S]
+- RF-35 `--framework`, `--mode` and `--yes` for non-interactive use; re-running re-syncs the skills and the legend with the theme. [S]
 
 ## 5. Non-functional requirements
 
 - RNF-01 One hint per block adds about 5–10% tokens over the same plain Markdown, measured with `count_tokens` on a reference spec. About 20% is acceptable. Above that only when graphics need it.
-- RNF-02 Conversion adds 0 tokens to the parent's context. The HTML and the structural issues never reach it. The one exception is a single practice-fix prompt, sent to a subagent after the whole file is parsed, containing only the failing blocks or lines.
-- RNF-03 Always-on line ≤ 40 tokens; legend ≤ 400; skill ≤ 1,000 including the legend.
+- RNF-02 Conversion adds 0 tokens to the parent's context. The HTML and the issues never reach it.
+- RNF-03 Always-on line ≤ 40 tokens; `beautifact` skill ≤ 1,000 without its legend; the legend has no cap; `beautifact-themes` skill ≤ 1,500.
 - RNF-04 Fully offline: no network in the parser; pages open via `file://`. This phase writes one HTML file per source. The config `assets` list adds script and link tags to every page's head. The parser never reads or fetches an asset, and a page opened from disk with no network still shows its content. A relative asset path starts at `beautifact/`, and each page gets the path that reaches the same file from its own folder. A page saved in the history gets the path from its own folder. `trustedSources` skips an untrusted web asset with one warning line, and a restrictive list also becomes each page's Content-Security-Policy. The filter only catches mistakes; the Content-Security-Policy enforces origins. An asset path with whitespace or a control character, and an object entry with two keys that differ only in case, are reported and skipped. A Markdown link or image target that starts with `//` renders as plain text, not a link or image, with one warning line that names the target, so a page opened from disk opens no network share.
 - RNF-05 Source files are byte-identical before and after any bf command, except `bf identify`, which adds IDs to hints only.
 - RNF-06 Same source + config ──▶ byte-identical HTML.
@@ -176,8 +178,8 @@ A type hint is about 6% of the plain file. An ID adds about 4% and appears only 
  └── Document ── page beautifact/docs/<path>.html, source hash
       └──< Block
            ├── type (from the hint), id, title
-           ├──< modifier, variant
-           ├──< field (given, when, then, and, but)
+           ├──< variation, variables, slot
+           ├──< item (label and body, such as Given or When)
            ├──< ref ──▶ Block.id
            └──< Block (nested: nearest hinted block containing it)
  ids.json   hint ID ──▶ block
@@ -203,7 +205,7 @@ A type hint is about 6% of the plain file. An ID adds about 4% and appears only 
 <!-- bf:sec m4q1 -->
 
 ### Requirement: Login lockout
-<!-- bf:req/card.must.warn k7m2|openModal ^m4q1 -->
+<!-- bf:req/card k7m2 ^m4q1 $tone:danger -->
 WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
 
 #### Scenario: Fifth failure
@@ -219,31 +221,26 @@ WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
 2. Show the timer
 ```
 
-- The ID in the hint is the block ID. Only blocks that are cited carry one: `m4q1` and `k7m2`. `bf identify` fills in the rest later. `^m4q1` depends on another requirement. On the task, `t2n8` is its own ID and `>k7m2` cites the requirement it builds; a citation always carries `^`, `~`, or `>`. `/card` is the variant, `.must` is the priority, `.warn` is a look, and `|openModal` is the one event, so the hint omits its trigger. The requirement hint sits under the heading so OpenSpec archive keeps it. No heading is typed without a hint. The «**Tasks**» heading is at the requirement's level, so the `steps` block is a sibling of the requirement and its `ac` block, not nested inside them.
+- The ID in the hint is the block ID. Only blocks that are cited carry one: `m4q1` and `k7m2`. `bf identify` fills in the rest later. `^m4q1` depends on another requirement. On the task, `t2n8` is its own ID and `>k7m2` cites the requirement it builds; a citation always carries `^`, `~`, or `>`. `/card` is the variation, and `$tone:danger` sets a variable that the template may use. The requirement hint sits under the heading so OpenSpec archive keeps it. No heading is typed without a hint. The «**Tasks**» heading is at the requirement's level, so the `steps` block is a sibling of the requirement and its `ac` block, not nested inside them.
 
 ### 🧩 Config (`beautifact/config.json`)
 ```json
 {
   "framework": "openspec",
   "mode": "auto",
-  "practice": ["must-task", "task-done-when", "removed-reason"],
   "watch": ["openspec/changes/*/{proposal,design,tasks}.md",
             "openspec/changes/*/specs/**/spec.md"],
-  "types": {
-    "req": {
-      "tag": "article",
-      "class": ["card"],
-      "mods": ["wide", "warn", "must", "should", "could", "wont"],
-      "variants": {
-        "card": {
-          "events": [{ "name": "openModal", "on": "click", "call": "button.open" }],
-          "children": { "button": { "tag": "button", "functions": ["open"] } }
-        }
-      }
-    },
-    "ac":  { "tag": "dl", "fields": ["given", "when", "then", "and", "but"] }
-  }
+  "theme": "default"
 }
+```
+
+### 🎨 Theme folder
+```text
+beautifact/themes/default/
+├── theme.html            page shell, holds {{page.content}} once
+├── req/default.html      the type «req»
+├── req/card.html         its variation «req/card»
+└── ac/default.html
 ```
 
 ### 💻 CLI (names are proposals)
@@ -252,7 +249,7 @@ WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
 - `bf legend` and `bf index`: AI context. `bf diff <file> --from <version>`, where the version must look like `v0001`; `bf export --feature <file>` writes `beautifact/features/<source path without .md, folders joined by a dash>.feature`.
 - `bf hook`: called by the agent hook; reads the tool call from stdin, exits 0 always.
 - Exit codes: 0 for success and for every warning or issue. 1 for a refused path or a bad `--from`. `bf hook` always exits 0.
-- Fixes: one per line, `fixed: ID old→new`. Issues: `E-code ID message (candidates: …)`.
+- Fixes: one per line, `fixed: ID old→new`. Issues: `E-code ID message` or `W-code ID message`. Only `W-variation` lists candidates: `W-variation ID name (candidates: …)`.
 
 ### 🪝 Hooks (this phase)
 Claude Code:
@@ -260,7 +257,9 @@ Claude Code:
 {
   "hooks": { "PostToolUse": [{ "matcher": "Write|Edit|MultiEdit",
     "hooks": [{ "type": "command", "command": "npx --no-install bf hook" }] }] },
-  "permissions": { "deny": ["Read(./beautifact/**)"] }
+  "permissions": { "deny": ["Read(./beautifact/*.*)",
+    "Read(./beautifact/docs/**)", "Read(./beautifact/history/**)",
+    "Read(./beautifact/features/**)", "Read(./beautifact/node_modules/**)"] }
 }
 ```
 Cursor:
@@ -271,6 +270,11 @@ Cursor:
     "afterFileEdit": [{ "command": "npx --no-install bf hook" }]
   }
 }
+```
+Cursor's `.cursorignore`:
+```text
+beautifact/*
+!beautifact/themes/
 ```
 
 ## 8. Backlog (decide later)
@@ -283,8 +287,8 @@ UI items are in [UI-BACKLOG.md](UI-BACKLOG.md). Other deferred items are in [BAC
  Lint issue found
         │
         ▼
- ¿Single obvious fix? ── no ──▶ element untyped + reported
-        │
+ ¿Single obvious fix? ── no ──▶ unknown type or missing hint: element untyped + reported
+        │                       unknown or ambiguous variation: default variation rendered + reported
        yes
         ▼
  Fix in output + "fixed: ID old▶new" (source untouched)
@@ -292,11 +296,11 @@ UI items are in [UI-BACKLOG.md](UI-BACKLOG.md). Other deferred items are in [BAC
 
 - 🧱 A hint inside a code fence or inline code stays literal.
 - 🪧 A hint followed by nothing (end of file, blank section) is reported as dangling.
-- 🔤 Modifier `wde` renders as `wide`; two equally close candidates leave it unstyled.
+- 🔤 Variation `/stesp` renders as `steps`; two equally close candidates render the default variation.
 - 🐚 A shell write (e.g. `openspec archive`) skips the agent hook: `bf watch` rebuilds it, or `bf status` flags it.
-- 🙈 The AI trying to read `beautifact/` is denied by the read guard where supported.
+- 🙈 The AI trying to read `beautifact/`, other than `themes/`, is denied by the read guard where supported.
 - 🗑️ A deleted source moves its page to `history/`. Its IDs are retired once they are the own ID of no block in any watched file.
-- 🔖 A hint with only a modifier, outside any typed block, is a warning and applies nothing. The build still exits with code 0.
+- 🔖 A comment in the old hint form, with `.mod` or `|event`, is an ordinary comment. Under a heading, the heading is reported as having no hint.
 
 ## 10. Acceptance criteria
 
@@ -305,11 +309,11 @@ UI items are in [UI-BACKLOG.md](UI-BACKLOG.md). Other deferred items are in [BAC
 - [ ] CA-02 · Missing hint (RF-10, RF-11)
   GIVEN an OpenSpec delta with no hints · WHEN it is built · THEN requirements and scenarios stay untyped and the missing hints are reported
 - [ ] CA-03 · Hint types the block (RF-02, RF-10)
-  GIVEN `<!-- bf:req.warn k7m2 -->` as the first line under `### Requirement:` · WHEN it is built · THEN the block is a `req` with the `warn` class and the ID `k7m2`
+  GIVEN `<!-- bf:req/card k7m2 -->` as the first line under `### Requirement:` · WHEN it is built · THEN the block is a `req` with the `card` variation and the ID `k7m2`
 - [ ] CA-04 · Auto-fix (RF-17)
-  WHEN a hint uses modifier `wde` · THEN the page uses `wide` and one `fixed:` line is printed · BUT the source still says `wde`
+  WHEN a hint uses variation `stesp` and the theme has `steps` · THEN the page uses `steps` and one `fixed:` line is printed · BUT the source still says `stesp`
 - [ ] CA-05 · Ambiguous issue (RF-18)
-  WHEN a modifier is equally close to two valid ones · THEN the element builds unstyled and the issue lists both · AND the build exits with code 0
+  WHEN a variation is equally close to two in the theme · THEN the block uses the default variation and the warning lists both · AND the build exits with code 0
 - [ ] CA-06 · Gherkin fields (RF-06)
   GIVEN an `ac` with Given, When, two Then and But · WHEN it is built · THEN it renders as a `<dl>` with Given, When, Then, And, But in order
 - [ ] CA-07 · Stable IDs (RF-16, RF-20)
@@ -325,9 +329,9 @@ UI items are in [UI-BACKLOG.md](UI-BACKLOG.md). Other deferred items are in [BAC
 - [ ] CA-12 · Framework untouched (RF-34, RNF-05)
   GIVEN an OpenSpec project in Auto mode · WHEN a change is written and built · THEN `openspec validate` gives the same result as without bf
 - [ ] CA-13 · UI hooks (RF-21, RF-22)
-  WHEN a spec with nested sections and references is built · THEN every block that has an ID has an `id`, every reference a `data-ref`, every top-level block a `data-route`, and the JSON index is embedded
+  WHEN a spec with nested sections and references is built · THEN every block that has an ID has an `id`, every block that cites a `data-depends`, `data-mentions`, or `data-builds`, every top-level block a `data-route`, and the JSON index is embedded
 - [ ] CA-14 · Read guard (RF-29)
-  GIVEN Claude Code or Cursor with the guard · WHEN the AI tries to read a file under `beautifact/` · THEN the read is denied
+  GIVEN Claude Code or Cursor with the guard · WHEN the AI tries to read a file under `beautifact/` that is not under `themes/` · THEN the read is denied · BUT a theme file can be read
 - [ ] CA-15 · Offline (RNF-04)
   WHEN a page is opened via `file://` with no network · THEN it loads with all content and hooks · AND a build with web assets in the config opens no network connection and writes their tags
 - [ ] CA-16 · Cost (RNF-01)

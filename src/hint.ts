@@ -1,4 +1,4 @@
-// The hint language: `<!-- bf:type/variant.mod id|event ^depends ~mentions >builds #slot $name:value -->` on its own line.
+// The hint language: `<!-- bf:type/variation id ^depends ~mentions >builds #slot $name:value -->` on its own line.
 
 export type CitationMark = '^' | '~' | '>';
 
@@ -7,21 +7,13 @@ export interface Citation {
   id: string;
 }
 
-export interface EventRef {
-  /** The trigger, when the hint names both sides: `click:openModal`. */
-  on?: string;
-  name: string;
-}
-
 export interface Hint {
   /** Index of the hint line in the source, counted from 0. */
   line: number;
-  /** Absent in a modifier-only hint. */
+  /** Absent in a slot-only hint. */
   type?: string;
   variant?: string;
-  mods: string[];
   id?: string;
-  events: EventRef[];
   cites: Citation[];
   /** Hint variables. A bare `$name` is the string `true`. The last value wins. */
   variables: Record<string, string>;
@@ -53,15 +45,10 @@ function splitHintLine(text: string): { open: string; content: string } | undefi
   if (content === '' || /\s/.test(content.charAt(0)) || LINE_BREAKS.test(content)) return undefined;
   return { open, content };
 }
-const HEAD = /^([A-Za-z][\w-]*)?(?:\/([\w-]+))?((?:\.[\w-]+)*)$/;
+const HEAD = /^([A-Za-z][\w-]*)(?:\/([\w-]+))?$/;
 const CITATION = /^([\^~>])(.+)$/;
 const VAR_NAME = /^[A-Za-z][A-Za-z0-9-]*$/;
 const SLOT_NAME = /^[a-z][a-z0-9-]*$/;
-
-function eventRef(segment: string): EventRef {
-  const colon = segment.indexOf(':');
-  return colon < 0 ? { name: segment } : { on: segment.slice(0, colon), name: segment.slice(colon + 1) };
-}
 
 /** Splits hint content on whitespace, keeping a quoted variable value in one token. */
 function hintTokens(content: string): string[] {
@@ -163,26 +150,26 @@ export function parseCloseLine(text: string, line: number): CloseHint | undefine
   return { line, label: `/bf ${tokens.join(' ')}`, bad: true };
 }
 
-/** Reads one source line. Returns undefined when the line is not a hint on its own line. `#` is a slot only when `themed` is true. */
-export function parseHintLine(text: string, line: number, themed = false): Hint | undefined {
+/**
+ * Reads one source line. Returns undefined when the line is not a hint on its own line.
+ * A head that is not `type/variation`, or an id that holds `|`, is not a hint.
+ */
+export function parseHintLine(text: string, line: number): Hint | undefined {
   const split = splitHintLine(text);
   if (!split || split.content.includes('-->') || split.content.includes('<!--')) return undefined;
   const tokens = hintTokens(split.content);
   const first = tokens[0];
   if (first === undefined) return undefined;
-  const slotOnly = themed && first.startsWith('#');
-  const [headPart, ...firstEvents] = first.split('|') as [string, ...string[]];
-  const head = slotOnly ? undefined : HEAD.exec(headPart);
+  const slotOnly = first.startsWith('#');
+  const head = slotOnly ? undefined : HEAD.exec(first);
   if (!slotOnly && !head) return undefined;
   const variables: Record<string, string> = {};
   const duplicateVariables = new Set<string>();
   const badVariables: string[] = [];
   const badSlots: string[] = [];
   const cites: Citation[] = [];
-  const events = slotOnly ? [] : firstEvents.filter((segment) => segment !== '').map(eventRef);
   let id: string | undefined;
   let slot: string | undefined;
-  let sawId = false;
   const takeSlot = (token: string): void => {
     const name = token.slice(1);
     if (SLOT_NAME.test(name)) slot = name;
@@ -199,7 +186,7 @@ export function parseHintLine(text: string, line: number, themed = false): Hint 
       }
       continue;
     }
-    if (themed && token.startsWith('#')) {
+    if (token.startsWith('#')) {
       takeSlot(token);
       continue;
     }
@@ -208,26 +195,20 @@ export function parseHintLine(text: string, line: number, themed = false): Hint 
       cites.push({ mark: cited[1] as CitationMark, id: cited[2] });
       continue;
     }
-    if (!sawId) {
-      sawId = true;
-      const [idPart, ...idEvents] = token.split('|');
-      if (idPart !== undefined && idPart !== '') id = idPart;
-      events.push(...idEvents.filter((segment) => segment !== '').map(eventRef));
-    }
+    id ??= token;
   }
+  if (id?.includes('|') === true) return undefined;
   const hint: Hint = {
     line,
-    mods: slotOnly ? [] : (head?.[3] as string).split('.').filter((mod) => mod !== ''),
-    events,
     cites,
     variables,
     duplicateVariables: [...duplicateVariables],
     badVariables,
     badSlots,
-    idAt: split.open.length + (slotOnly ? first.length : headPart.length),
+    idAt: split.open.length + first.length,
   };
-  if (!slotOnly && head?.[1] !== undefined) hint.type = head[1];
-  if (!slotOnly && head?.[2] !== undefined) hint.variant = head[2];
+  if (head?.[1] !== undefined) hint.type = head[1];
+  if (head?.[2] !== undefined) hint.variant = head[2];
   if (id !== undefined) hint.id = id;
   if (slot !== undefined) hint.slot = slot;
   return hint;

@@ -259,6 +259,28 @@ Each entry uses a custom type `note`, whose `note/default.html` has one root ele
   - Input: Two variations, each used by a block with only a heading and a one-item list: one has `<b data-t="{{title}}">` and the loop, the other `{{#if $show}}{{title}}{{/if}}` and the loop. Both end with `{{#if !rest}}<hr>{{/if}}{{rest}}`. No hint has `$show`.
   - Expect: Both blocks have the `hr`, and neither holds a heading element. The item appears once in each.
 
+## Mutation gaps
+
+- T10.10 [logic] «Rest works in any type»
+  - Input: Template: `<section>{{#if rest}}<hr>{{:else}}<b>none</b>{{/if}}<div>{{rest}}</div></section>`. The `note` block `n1a2` holds the paragraph `The first paragraph.`
+  - Expect: The block has exactly one `hr` and no `b`. The `div` holds `The first paragraph.` once.
+
+- T10.11 [logic] «Text beside the list is kept»
+  - Input: Template: `<section><b>{{items.given}}</b><i>{{items.when}}</i><div>{{rest}}</div></section>`. The block holds one list: `**Given** a locked account`, `**Then** the timer shows`. It has no When item.
+  - Expect: The `b` holds `a locked account`, and the `i` is empty. The `div` holds one list with exactly one `li`, which contains `the timer shows`. Each text appears once in the page's `main`.
+
+- T10.12 [security] «Rest works in any type»
+  - Input: `note/default` is `<bf-note>{{rest}}</bf-note>`, and `diagram/default` is `<figure>{{rest}}</figure>`. `bf:note n1a2` and `bf:diagram d3k8` each hold the line `<svg onload="alert(1)"><circle r="4"/></svg>`.
+  - Expect: `n1a2` has no `svg` element and no `onload` attribute, and its text holds `<svg onload="alert(1)">`. `d3k8` holds exactly one live `svg` with that `onload` and a `circle` inside.
+
+- T9.7 [logic] «Init leaves a target it cannot add to unchanged»
+  - Input: Before a fresh install, `.cursorignore` holds `.env` and CRLF as UTF-16LE bytes, with a leading `FF FE`.
+  - Expect: `.cursorignore` is byte-identical. Exactly one line names it, and it starts with `W-init`. The other 16 listed files are written, and the exit code is 0.
+
+- T9.8 [logic] «Init leaves a target it cannot add to unchanged»
+  - Input: Before a fresh install, `.cursor` is a regular file that holds `keep`.
+  - Expect: `.cursor` still holds `keep`. Exactly one `W-init` line names each of `.cursor/hooks.json` and the two `.cursor/skills/*/SKILL.md` files. The other 14 listed files are written, and the exit code is 0.
+
 ## Legacy test impact
 
 Approved sources: design.md D12 names every topic below. The spec sections named are in this change's `specs/`. Rewritten tests keep their ids and get a new leading comment that matches the new expectation.

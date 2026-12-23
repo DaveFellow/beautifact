@@ -26,7 +26,7 @@ import type {
 
 const historyLine = (file: string, version: string): string => symlinkLine(versionPath(file, version), 'is not a readable regular file, or sits under a symlink, so it is not read');
 
-/** A usable id: letters, digits, `_` and `-`, starting with a letter or digit, so it can never read as a citation or an event. */
+/** A usable id: letters, digits, `_` and `-`, starting with a letter or digit, so it can never read as a citation, a slot, or a variable. */
 const ID_TOKEN = /^[A-Za-z0-9][\w-]{0,63}$/;
 
 /** `bf identify <file…>`: writes a free id into each typed hint that has none. Prints `wrote: <file> <id>` per change. */
@@ -36,7 +36,7 @@ export async function identify(options: IdentifyOptions): Promise<CommandOutput>
   if (refused >= 0) return { ok: false, lines: [outsideLine(options.files[refused] as string)] };
   const loaded = await readCheckedConfig(options.root);
   if ('line' in loaded) return { lines: [loaded.line] };
-  const theme = await openTheme(options.root, loaded.themeName, loaded.themeExplicit);
+  const theme = await openTheme(options.root, loaded.themeName);
   // Ids are read, written into the sources, and registered by one command at a time.
   return withLock(options.root, (warning) => identifyLocked(options, files as string[], loaded.config, theme, warning));
 }
@@ -45,7 +45,7 @@ async function identifyLocked(
   options: IdentifyOptions,
   files: string[],
   config: Config,
-  theme: ActiveTheme | undefined,
+  theme: ActiveTheme,
   lockWarning?: string,
 ): Promise<CommandOutput> {
   const registry = await loadRegistry(options.root);
@@ -64,7 +64,7 @@ async function identifyLocked(
           continue;
         }
         const text = source.bytes.toString('utf8');
-        const doc = parseDocument(text, config, theme);
+        const doc = parseDocument(text, theme);
         const scan = await scanWatched(options.root, config, file, theme);
         const inFile = new Set(doc.blocks.flatMap((block) => (block.id === undefined ? [] : [block.id])));
         // Edits go into the raw bytes (read as latin1, one char per byte), so bytes that are not valid UTF-8 survive.
@@ -184,7 +184,7 @@ function snapshotOf(doc: Doc): Map<string, Snapshot> {
   const snapshots = new Map<string, Snapshot>();
   for (const block of doc.blocks) {
     const { hint } = block;
-    const style = JSON.stringify([block.type, hint.variant, hint.mods, hint.events, hint.cites]);
+    const style = JSON.stringify([block.type, hint.variant, Object.entries(hint.variables).sort(), hint.slot, hint.cites]);
     if (block.id !== undefined) snapshots.set(block.id, { text: ownText(block.children), style });
   }
   return snapshots;
@@ -201,8 +201,7 @@ export async function diff(options: DiffOptions): Promise<DiffResult> {
   if ('line' in source) return { skipped: source.line, blocks: {} };
   const loaded = await readCheckedConfig(options.root);
   if ('line' in loaded) return { skipped: loaded.line, blocks: {} };
-  const theme = await openTheme(options.root, loaded.themeName, loaded.themeExplicit);
-  const { config } = loaded;
+  const theme = await openTheme(options.root, loaded.themeName);
   const current = source.bytes;
   const linked = await linkedPart(options.root, `beautifact/history/${file}`);
   if (linked !== undefined) return { skipped: symlinkLine(linked, 'is a symlink, so it is not read'), blocks: {} };
@@ -217,8 +216,8 @@ export async function diff(options: DiffOptions): Promise<DiffResult> {
   const base = options.from ?? (latestIsCurrent && versions.length > 1 ? versions.at(-2) : latest);
   const baseBytes = base === undefined ? Buffer.alloc(0) : await readVersion(options.root, file, base);
   if (base !== undefined && baseBytes === undefined) return { skipped: historyLine(file, base), blocks: {} };
-  const before = snapshotOf(parseDocument((baseBytes as Buffer).toString('utf8'), config, theme));
-  const after = snapshotOf(parseDocument(current.toString('utf8'), config, theme));
+  const before = snapshotOf(parseDocument((baseBytes as Buffer).toString('utf8'), theme));
+  const after = snapshotOf(parseDocument(current.toString('utf8'), theme));
   const blocks = Object.create(null) as Record<string, DiffKind>;
   for (const [id, now] of after) {
     const old = before.get(id);
@@ -244,7 +243,7 @@ function acceptanceBlocks(doc: Doc): { name: string; block: Block }[] {
   while (jobs.length > 0) {
     const job = jobs.pop() as Job;
     if (job.kind === 'record') {
-      if (job.block.themeView !== undefined ? job.block.type === 'ac' : job.block.config.fields !== undefined) found.push({ name: heading, block: job.block });
+      if (job.block.type === 'ac') found.push({ name: heading, block: job.block });
       continue;
     }
     if (job.kind === 'rest') {
@@ -297,9 +296,8 @@ export async function exportFeature(options: FileOptions): Promise<CommandOutput
   if ('line' in source) return { lines: [source.line] };
   const loaded = await readCheckedConfig(options.root);
   if ('line' in loaded) return { lines: [loaded.line] };
-  const theme = await openTheme(options.root, loaded.themeName, loaded.themeExplicit);
-  const text = source.bytes.toString('utf8');
-  const doc = theme === undefined ? parseDocument(text, loaded.config) : parseDocument(text, loaded.config, theme);
+  const theme = await openTheme(options.root, loaded.themeName);
+  const doc = parseDocument(source.bytes.toString('utf8'), theme);
   const name = file.replace(/\.md$/, '').split('/').join('-');
   const out = [`Feature: ${name}`];
   for (const { name: heading, block } of acceptanceBlocks(doc)) {

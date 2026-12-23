@@ -1,7 +1,7 @@
 // Theme templates: `{{ }}` placeholders, conditions, loops, and one root element. The build reads them as text.
 import { escapeHtml } from './text.js';
 
-/** Where a placeholder is written. Attribute values are escaped. Text content keeps HTML for `title` and `body`. */
+/** Where a placeholder is written. Attribute values are escaped. Text content keeps HTML for `title`, `body`, and `rest`. */
 type Where = 'text' | 'attr';
 
 interface TextPart {
@@ -22,7 +22,7 @@ interface VarPart {
 
 interface HtmlPart {
   kind: 'html';
-  key: 'title' | 'body';
+  key: 'title' | 'body' | 'rest';
   where: Where;
   url?: boolean;
   line: number;
@@ -85,7 +85,7 @@ export interface TemplateItem {
 
 interface Cond {
   not: boolean;
-  key: 'var' | 'title' | 'body' | 'items' | 'slot';
+  key: 'var' | 'title' | 'body' | 'rest' | 'items' | 'slot';
   name: string;
 }
 
@@ -109,8 +109,18 @@ type Part = TextPart | VarPart | HtmlPart | SlotPart | ItemPart | LookupPart | I
 
 type ValuePart = VarPart | HtmlPart | SlotPart | ItemPart | LookupPart | IndexPart | IdPart;
 
+/** The block content the template writes itself, which `{{rest}}` leaves out. Slots are listed in `Compiled.slots`. */
+export interface Writes {
+  title: boolean;
+  body: boolean;
+  items: boolean;
+  /** Item names written with `{{items.name}}`. */
+  lookups: ReadonlySet<string>;
+}
+
 export interface Compiled {
   root: ElPart;
+  writes: Writes;
   /** Variables the template writes with `{{$name}}` and no default. */
   written: ReadonlySet<string>;
   /** Variables the template writes or tests, including `{{#if $name}}` and defaults. */
@@ -133,6 +143,9 @@ export interface Scope {
   titleText: string;
   bodyHtml: string;
   bodyText: string;
+  /** The body without what the template writes itself. */
+  restHtml: string;
+  restText: string;
   items: readonly TemplateItem[];
   /** Named slots. A `Map` so names such as `constructor` never read `Object.prototype`. */
   slots: ReadonlyMap<string, SlotValue>;
@@ -242,24 +255,27 @@ function skipComment(state: State): void {
   take(state, end + 3 - state.i);
 }
 
-function readMeta(state: State): void {
+/** Reads the leading metadata comment. Returns its description, when it has one. */
+function readMeta(state: State): string | undefined {
+  let description: string | undefined;
   const start = state.i;
   const startLine = state.line;
   while (state.i < state.source.length && /[ \t\r\n]/.test(state.source.charAt(state.i))) take(state, 1);
   if (!state.source.startsWith('<!--', state.i)) {
     state.i = start;
     state.line = startLine;
-    return;
+    return undefined;
   }
   const end = state.source.indexOf('-->', state.i + 4);
   if (end < 0) {
     fail(state, state.line, 'unclosed comment');
     state.i = state.source.length;
-    return;
+    return undefined;
   }
   const body = state.source.slice(state.i + 4, end);
   for (const rawLine of body.split('\n')) {
-    const match = /^([A-Za-z][A-Za-z0-9-]*)\s*:\s*(.*)$/.exec(rawLine.trim());
+    const match = /^([A-Za-z][A-Za-z0-9-]*)\s*:\s*([\s\S]*)$/.exec(rawLine.trim());
+    if (match?.[1] === 'description') description = match[2];
     if (match?.[1] !== undefined && !KNOWN_META.has(match[1])) {
       state.notes.push({
         code: 'metadata',
@@ -270,12 +286,13 @@ function readMeta(state: State): void {
     }
   }
   take(state, end + 3 - state.i);
+  return description;
 }
 
 function condOf(expr: string): Cond | undefined {
   const not = expr.startsWith('!');
   const body = (not ? expr.slice(1) : expr).trim();
-  if (body === 'title' || body === 'body' || body === 'items') return { not, key: body, name: body };
+  if (body === 'title' || body === 'body' || body === 'rest' || body === 'items') return { not, key: body, name: body };
   if (body.startsWith('slot.')) {
     const name = body.slice(5);
     return SLOT_NAME.test(name) ? { not, key: 'slot', name } : undefined;
@@ -339,7 +356,7 @@ function readMustache(state: State, where: Where): Mustache | undefined {
     fail(state, line, `unknown block ${inner}`);
     return undefined;
   }
-  if (inner === 'title' || inner === 'body') return { kind: 'part', part: { kind: 'html', key: inner, where, line } };
+  if (inner === 'title' || inner === 'body' || inner === 'rest') return { kind: 'part', part: { kind: 'html', key: inner, where, line } };
   const loop = loopPart(inner, where, line);
   if (loop !== undefined) {
     if (state.eachs.length === 0) {
@@ -872,28 +889,42 @@ function readTag(state: State): void {
   if (state.error === undefined) finishTag(state, tag, open, line, scanned.selfClosing);
 }
 
-function collect(parts: Part[], used: Set<string>, written: Set<string>, slots: Set<string>): void {
+interface Collected {
+  used: Set<string>;
+  written: Set<string>;
+  slots: Set<string>;
+  lookups: Set<string>;
+  writes: { title: boolean; body: boolean; items: boolean };
+}
+
+/** What the template writes, in every branch. A condition alone writes nothing. */
+function collect(parts: Part[], found: Collected): void {
   for (const part of parts) {
     if (part.kind === 'var') {
-      used.add(part.name);
-      if (part.fallback === undefined) written.add(part.name);
+      found.used.add(part.name);
+      if (part.fallback === undefined) found.written.add(part.name);
+    } else if (part.kind === 'html') {
+      if (part.key !== 'rest') found.writes[part.key] = true;
     } else if (part.kind === 'slot') {
-      slots.add(part.name);
+      found.slots.add(part.name);
+    } else if (part.kind === 'lookup') {
+      found.lookups.add(part.name);
     } else if (part.kind === 'if') {
-      if (part.test.key === 'var') used.add(part.test.name);
-      collect(part.yes, used, written, slots);
-      collect(part.no, used, written, slots);
+      if (part.test.key === 'var') found.used.add(part.test.name);
+      collect(part.yes, found);
+      collect(part.no, found);
     } else if (part.kind === 'each') {
-      collect(part.body, used, written, slots);
+      found.writes.items = true;
+      collect(part.body, found);
     } else if (part.kind === 'element') {
-      collect(part.open, used, written, slots);
-      collect(part.children, used, written, slots);
+      collect(part.open, found);
+      collect(part.children, found);
     }
   }
 }
 
 /** Parses one variation file. A broken template has notes and no compiled tree. */
-export function parseTemplate(source: string, file: string): { compiled?: Compiled; notes: TemplateNote[] } {
+export function parseTemplate(source: string, file: string): { compiled?: Compiled; description?: string; notes: TemplateNote[] } {
   const top: Part[] = [];
   const state: State = {
     source,
@@ -910,7 +941,8 @@ export function parseTemplate(source: string, file: string): { compiled?: Compil
     wroteBuildAttr: false,
     events: new Set(),
   };
-  readMeta(state);
+  const description = readMeta(state);
+  const meta = description === undefined ? {} : { description };
   while (state.i < state.source.length && state.error === undefined) {
     if (state.source.startsWith('\\{{', state.i)) {
       if (state.buffer === '') state.bufferLine = state.line;
@@ -938,23 +970,22 @@ export function parseTemplate(source: string, file: string): { compiled?: Compil
   if (state.error === undefined && state.els.length > 0) fail(state, state.els[0]?.line ?? state.line, 'unclosed element');
   if (state.error !== undefined) {
     state.notes.push(note(file, state.error.line, state.error.message));
-    return { notes: state.notes };
+    return { ...meta, notes: state.notes };
   }
   const significant = top.filter((part) => part.kind !== 'text' || part.text.trim() !== '');
   const root = significant[0];
   if (significant.length !== 1 || root?.kind !== 'element') {
     state.notes.push(note(file, root?.line ?? 1, 'template needs one root element'));
-    return { notes: state.notes };
+    return { ...meta, notes: state.notes };
   }
   if (state.wroteBuildAttr) {
     state.notes.push(note(file, root.line, 'template writes a build attribute'));
-    return { notes: state.notes };
+    return { ...meta, notes: state.notes };
   }
-  const used = new Set<string>();
-  const written = new Set<string>();
-  const slots = new Set<string>();
-  collect([root], used, written, slots);
-  return { compiled: { root, written, used, slots, events: state.events }, notes: state.notes };
+  const found: Collected = { used: new Set(), written: new Set(), slots: new Set(), lookups: new Set(), writes: { title: false, body: false, items: false } };
+  collect([root], found);
+  const compiled: Compiled = { root, written: found.written, used: found.used, slots: found.slots, writes: { ...found.writes, lookups: found.lookups }, events: state.events };
+  return { compiled, ...meta, notes: state.notes };
 }
 
 function truthy(cond: Cond, scope: Scope): boolean {
@@ -966,6 +997,7 @@ function truthy(cond: Cond, scope: Scope): boolean {
     }
   } else if (cond.key === 'title') value = scope.titleText !== '';
   else if (cond.key === 'body') value = scope.bodyHtml !== '';
+  else if (cond.key === 'rest') value = scope.restHtml !== '';
   else if (cond.key === 'items') value = scope.items.length > 0;
   else if (cond.key === 'slot') value = (scope.slots.get(cond.name)?.html ?? '') !== '';
   return cond.not ? !value : value;
@@ -1004,6 +1036,12 @@ function loopScope(scope: Scope, item: TemplateItem, index: number): Scope {
     get bodyText() {
       return scope.bodyText;
     },
+    get restHtml() {
+      return scope.restHtml;
+    },
+    get restText() {
+      return scope.restText;
+    },
     get items() {
       return scope.items;
     },
@@ -1023,8 +1061,10 @@ function renderPart(part: Part, scope: Scope): string {
     return attrValue(stored ?? '', part);
   }
   if (part.kind === 'html') {
-    if (part.where === 'attr') return attrValue(part.key === 'title' ? scope.titleText : scope.bodyText, part);
-    return part.key === 'title' ? scope.titleHtml : scope.bodyHtml;
+    if (part.key === 'title') return htmlOrAttr(scope.titleHtml, scope.titleText, part);
+    // Each branch reads only its own value, so an unwritten one stays uncomputed.
+    if (part.key === 'body') return part.where === 'attr' ? attrValue(scope.bodyText, part) : scope.bodyHtml;
+    return part.where === 'attr' ? attrValue(scope.restText, part) : scope.restHtml;
   }
   if (part.kind === 'slot') {
     const stored = scope.slots.get(part.name);

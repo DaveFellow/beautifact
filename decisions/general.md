@@ -20,3 +20,4 @@ Choices the AI made without asking. To change one, name its id.
   - Other options: also drop the `!` for images (spec CA-26 says an image shows `x`; no test covers it).
 - D9 «Which characters make a path wrong»: any whitespace or control character (`/[\s\p{Cc}]/u`) anywhere in the path — it covers the tab, newline, U+0085, U+00A0, U+3000 and similar cases in the tests. Change it in `UNSAFE_PATH` in `src/assets.ts`. (change 003, slice 2)
   - Other options: only leading and trailing whitespace (the tests also reject spaces inside a path).
+- D10 SHARED_CONFIG in tests/support/project.ts loses its `as Config`, which the smaller Config type makes unnecessary (ESLint error). (change 004, slice 7)

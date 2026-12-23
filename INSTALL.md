@@ -25,7 +25,7 @@ Ask these in one message. Suggest an answer for each from what you see in the pr
 | Which SDD framework? | `--framework` | `openspec` (there is an `openspec/` folder), `speckit` (there is a `.specify/` folder), or `none` |
 | When should pages build? | `--mode` | `auto` or `manual`. Automatic rebuild works in Claude Code and Cursor only. |
 | Which agents? | `--agents` | A comma-separated list of `claude`, `cursor`, `codex`, `gemini`, `copilot`, `opencode`, `antigravity`. Include yourself. |
-| Which theme? | — | `default` (small, works offline) or `webawesome` (many more block types, loads from `cdn.jsdelivr.net`) |
+| Which theme? | — | `webawesome` (suggest this one: many more block types, tables, and drawn diagrams, but it loads from `cdn.jsdelivr.net`) or `default` (small and works offline, but shows tables, checkboxes, and Mermaid diagrams as plain text) |
 
 ## 3. Install the package
 

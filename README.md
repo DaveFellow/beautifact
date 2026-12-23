@@ -203,8 +203,8 @@ Run each command with `npx` in your project, such as `npx bf status`.
 A theme is a folder of HTML templates in `beautifact/themes/`, with one file for each type and variation.
 The build reads them as text and never runs them.
 
-- **`default`** is small and has no network dependency. `bf init` copies it into your project.
-- **`webawesome`** has many more types and variations. It loads components from `cdn.jsdelivr.net`.
+- **`default`** is small and has no network dependency. `bf init` copies it into your project. It shows Markdown tables, checkboxes, and Mermaid diagrams as plain text.
+- **`webawesome`** has many more types and variations, and it draws tables, checkboxes, and Mermaid diagrams. The demo uses it. It loads components from `cdn.jsdelivr.net`.
 
 To use `webawesome`:
 

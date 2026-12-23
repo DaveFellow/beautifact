@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Config } from '../../src/index.js';
 import { attr, descendants, textOf, type HtmlElement } from '../support/html.js';
-import { makeProject, SHARED_CONFIG, type Project } from '../support/project.js';
+import { makeProject, type Project } from '../support/project.js';
 import { runSplit, type SplitRun } from '../support/split-run.js';
 
 const LOGIN = 'docs/login.md';
@@ -194,20 +193,15 @@ describe('Gherkin shape', () => {
 
   it('002-S01-T2.4 «Custom type with fields is not reported»', async () => {
     // Test 002-S01-T2.4 «Custom type with fields is not reported»: block `c3v7` holds fields `given` then `then`, with «4 failed attempts» and «login is blocked»; no shape report for `c3v7`
-    const config: Config = {
-      ...SHARED_CONFIG,
-      types: { ...SHARED_CONFIG.types, check: { tag: 'section', fields: ['given', 'when', 'then', 'and', 'but'] } },
-    };
-    const project = makeProject(
-      {
-        [LOGIN]: `#### Check: Fifth failure
+    const project = makeProject({
+      'beautifact/themes/default/check/default.html':
+        '<section>{{#each items}}<div data-field="{{item.name}}"><dt>{{item.label}}</dt><dd>{{item.body}}</dd></div>{{/each}}</section>\n',
+      [LOGIN]: `#### Check: Fifth failure
 <!-- bf:check c3v7 -->
 - ${GIVEN}
 - ${THEN}
 `,
-      },
-      config,
-    );
+    });
 
     const run = await runSplit(project, ['build', LOGIN]);
 
@@ -285,28 +279,6 @@ Open items
     const words = ['p9w3', 'r6v1', 'k2d4', ...SHAPE_WORDS];
     expect(run.lines.filter((line) => words.some((word) => line.includes(word)))).toEqual([]);
     expect(project.bytes(LOGIN)?.equals(before as Buffer), 'source bytes unchanged').toBe(true);
-  });
-
-  it('002-S01-T3.3 «Near modifier is fixed in the page»', async () => {
-    // Test 002-S01-T3.3 «Near modifier is fixed in the page»: element `k7m2` has the class `wide`; the output has exactly one `fixed:` line, and it names `wde` and `wide`; the source still holds `.wde`; no output line holds `p9w3`, `missing-when`, or `missing-then`
-    const project = makeProject({
-      [LOGIN]: `### Requirement: Login lockout
-<!-- bf:req.wde k7m2 -->
-WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
-
-${baseBlock([GIVEN, THEN])}`,
-    });
-
-    const run = await runSplit(project, ['build', LOGIN]);
-
-    const element = project.page().get('k7m2');
-    expect((attr(element, 'class') ?? '').split(/\s+/)).toContain('wide');
-    const fixed = run.lines.filter((line) => line.startsWith('fixed:'));
-    expect(fixed, 'fixed: lines').toHaveLength(1);
-    expect(fixed[0]).toContain('wde');
-    expect(fixed[0]).toContain('wide');
-    expect(project.text(LOGIN)).toContain('.wde');
-    expect(run.lines.filter((line) => ['p9w3', ...SHAPE_WORDS].some((word) => line.includes(word)))).toEqual([]);
   });
 
   it('002-S01-T3.4 «Dangling hint is reported»', async () => {

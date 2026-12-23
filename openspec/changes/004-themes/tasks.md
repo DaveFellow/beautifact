@@ -68,8 +68,8 @@
 
 ## 7. Slice 7 · Cutover and agent guidance
 
-- **Status:** pending
-- **Delivers:** `config` › «Settings config», «Theme legend»; `parser` › «Page hooks», «Page-only fixes»; `agent` › «Main skill», «Themes skill», «Always-on line», «Read guard», «Silent rebuild»; `wizard` › «Non-interactive init»
+- **Status:** in progress
+- **Delivers:** `config` › «Settings config», «Theme legend»; `parser` › «Page hooks», «Page-only fixes»; `agent` › «Main skill», «Themes skill», «Always-on line», «Read guard», «Silent rebuild»; `wizard` › «Non-interactive init»; `themes` › «Rest of the content»
 - **Depends on:** Slice 3, Slice 5, and Slice 6
 
 - [ ] 7.1 Stop reading `types` and `practice` from `config.json` (ignore like unknown keys); remove the temporary legacy fallback, modifiers, `|event`, practice checks, practice prompt, hook output, and hidden citation links.
@@ -80,6 +80,7 @@
 - [ ] 7.6 Make `bf init` write the default theme and `beautifact/package.json`, and keep existing ones.
 - [ ] 7.7 Update `tests/support/project.ts` to seed the default theme and retire/rewrite the D12 locked tests in Red.
 - [ ] 7.8 Update `specs.md` to match.
+- [ ] 7.9 Add `{{rest}}` to the template language for every type, and write the heading and `{{rest}}` in the default `ac` and `steps` templates.
 
 ## 8. Slice 8 · Local server
 

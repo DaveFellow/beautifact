@@ -62,8 +62,8 @@ function fieldLines(key: string, value: unknown, last: boolean): string[] {
 }
 
 /**
- * The plan config (`specs.md` §7, watching `docs/*.md`, plus `sec`, `steps`, and `diagram`) with the given
- * `assets` and `trustedSources`. Each list item sits on its own line.
+ * The plan config (the shared config watching `docs/*.md`) with the given `assets` and `trustedSources`.
+ * Each list item sits on its own line.
  */
 export function assetConfig(fields: AssetFields): AssetConfig {
   const base = JSON.stringify(planConfig(), null, 2).split('\n');

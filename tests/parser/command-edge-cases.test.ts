@@ -7,11 +7,6 @@ function namesWord(text: string, word: string): boolean {
   return new RegExp(`\\b${word}\\b`).test(text);
 }
 
-const MUST_SOURCE = `### Requirement: Login lockout
-<!-- bf:req.must k7m2 -->
-WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
-`;
-
 describe('Command edge cases', () => {
   it('T35.7 bf legend through the CLI names every type and states the hint rule', async () => {
     // Test T35.7 «Legend lists every configured type»: exit code 0. The output names `req`, `ac`, `sec`, `steps`, and `diagram`, and includes the line telling the agent to write a type hint on every block and an id only on a block it cites.
@@ -80,63 +75,6 @@ WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
     const pages = [...project.snapshot('beautifact/docs').keys()].sort();
     const expected = ['proposal.md', 'design.md', 'tasks.md', 'specs/spec.md', 'specs/auth/spec.md', 'specs/auth/deep/spec.md'];
     expect(pages).toEqual(expected.map((file) => pagePathFor(`${change}/${file}`)).sort());
-  });
-
-  it('T35.18 a must requirement needs a steps citation from any watched file, and the rule runs by default', async () => {
-    // Test T35.18 «Must requirement without a task»: cases 1 and 4 each print one `must-task` line naming `k7m2`. Cases 2 and 3 print none. Exit code 0 in all four.
-    const { practice: _practice, ...noPractice } = SHARED_CONFIG;
-    const cases: { label: string; files: Record<string, string>; config?: string; expected: number }[] = [
-      {
-        label: 'cited only by a req',
-        files: { 'docs/login.md': `${MUST_SOURCE}\n### Requirement: Session timeout\n<!-- bf:req x8r5 ^k7m2 -->\nWHEN 30 min pass THE SYSTEM SHALL end the session\n` },
-        expected: 1,
-      },
-      {
-        label: 'cited by steps in the same file',
-        files: { 'docs/login.md': `${MUST_SOURCE}\n<!-- bf:steps t2n8 >k7m2 -->\n1. Add lockout counter\n` },
-        expected: 0,
-      },
-      {
-        label: 'cited by steps in docs/tasks.md',
-        files: { 'docs/login.md': MUST_SOURCE, 'docs/tasks.md': '<!-- bf:steps t2n8 >k7m2 -->\n1. Add lockout counter\n' },
-        expected: 0,
-      },
-      {
-        label: 'no practice key',
-        files: { 'docs/login.md': MUST_SOURCE },
-        config: `${JSON.stringify(noPractice, null, 2)}\n`,
-        expected: 1,
-      },
-    ];
-    for (const { label, files, config, expected } of cases) {
-      const project = makeProject(files);
-      if (config !== undefined) project.write('beautifact/config.json', config);
-
-      const run = await runCli(project, ['build', 'docs/login.md']);
-
-      const mustTask = run.lines.filter((line) => /must-task/.test(line) && line.includes('k7m2'));
-      expect(mustTask, `must-task lines naming k7m2 (${label})`).toHaveLength(expected);
-      expect(run.code, `exit code (${label})`).toBe(0);
-    }
-  });
-
-  it('T35.19 the task-done-when rule runs only when listed and accepts a done-when sentence', async () => {
-    // Test T35.19 «A rule left out of the list does not run»: the first build prints one `task-done-when` line naming `t2n8`. The second build and the control print none.
-    const plain = '<!-- bf:steps t2n8 -->\n1. Write the lock rule\n2. Show the timer\n';
-    const done = '<!-- bf:steps t2n8 -->\n1. Write the lock rule. Done when: the lock rule ships\n2. Show the timer\n';
-    const cases: [string, string, string[], number][] = [
-      ['no done-when, task-done-when listed', plain, ['task-done-when'], 1],
-      ['no done-when, only must-task listed', plain, ['must-task'], 0],
-      ['done-when given, task-done-when listed', done, ['task-done-when'], 0],
-    ];
-    for (const [label, source, practice, expected] of cases) {
-      const project = makeProject({ 'docs/login.md': source }, { ...SHARED_CONFIG, practice: practice as typeof SHARED_CONFIG.practice });
-
-      const run = await runCli(project, ['build', 'docs/login.md']);
-
-      const lines = run.lines.filter((line) => /task-done-when/.test(line) && line.includes('t2n8'));
-      expect(lines, `task-done-when lines naming t2n8 (${label})`).toHaveLength(expected);
-    }
   });
 
   it('T35.37 identify adds ids to hints inside list items at their own indent and changes nothing else', async () => {

@@ -88,9 +88,9 @@ line two
   });
 
   it('T35.26 only typed blocks with classes carry a class attribute', async () => {
-    // Test T35.26 «Allowed modifier becomes a class»: the class attribute of `k7m2` is exactly `card warn`. `x8r5`, the untyped paragraph, and the untyped list have no class attribute.
+    // Test T35.26 «Requirement card in the default theme»: the class attribute of `k7m2` is exactly `card`. `x8r5`, the untyped paragraph, and the untyped list have no class attribute.
     const { page } = await built(`### Requirement: Login lockout
-<!-- bf:req.warn k7m2 -->
+<!-- bf:req k7m2 -->
 WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
 
 <!-- bf:sec x8r5 -->
@@ -101,36 +101,10 @@ Untyped paragraph.
 - untyped item
 `);
 
-    expect(attr(page.get('k7m2'), 'class')).toBe('card warn');
+    expect(attr(page.get('k7m2'), 'class')).toBe('card');
     expect(attr(page.get('x8r5'), 'class'), 'class of x8r5').toBeUndefined();
     expect(attr(elementWithText(page, 'p', 'Untyped paragraph.'), 'class'), 'class of the untyped paragraph').toBeUndefined();
     expect(attr(elementWithText(page, 'ul', 'untyped item'), 'class'), 'class of the untyped list').toBeUndefined();
-  });
-
-  it('T35.27 a modifier far from every allowed one is reported once and not fixed', async () => {
-    // Test T35.27 «Config drives the page»: the class of `k7m2` is exactly `card`. There is exactly one `E-unknown-modifier` line naming `zzzzzz`, and no `fixed:` line.
-    const { page, run } = await built('### Requirement: Login lockout\n<!-- bf:req.zzzzzz k7m2 -->\nWHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min\n');
-
-    expect(attr(page.get('k7m2'), 'class')).toBe('card');
-    expect(run.lines.filter((line) => /E-unknown-modifier/.test(line) && line.includes('zzzzzz')), 'E-unknown-modifier lines').toHaveLength(1);
-    expect(run.lines.filter((line) => /fixed:/.test(line)), 'fixed: lines').toEqual([]);
-  });
-
-  it('T35.28 an event named with its trigger copies it only when the trigger matches', async () => {
-    // Test T35.28 «Half pair is not guessed»: `k7m2` has `data-on="click"` and `data-call="button.open"`. `x8r5` has no `data-on`, and one report line names `openModal`.
-    const { page, run } = await built(`### Requirement: Login lockout
-<!-- bf:req/card|click:openModal k7m2 -->
-WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
-
-### Requirement: Session timeout
-<!-- bf:req/card|hover:openModal x8r5 -->
-WHEN 30 min pass THE SYSTEM SHALL end the session
-`);
-
-    expect(attr(page.get('k7m2'), 'data-on')).toBe('click');
-    expect(attr(page.get('k7m2'), 'data-call')).toBe('button.open');
-    expect(attr(page.get('x8r5'), 'data-on'), 'data-on of x8r5').toBeUndefined();
-    expect(run.lines.filter((line) => line.includes('openModal')), 'lines naming openModal').toHaveLength(1);
   });
 
   it('T35.31 a hint with a type that is not configured leaves the paragraph untyped, with one line', async () => {

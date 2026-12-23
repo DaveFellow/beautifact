@@ -10,7 +10,7 @@ const otherFiles = (skipped: string): string[] => LISTED_FILES.filter((file) => 
 
 /**
  * Makes `path` a hard link to `<root>/../outside.md`, runs the fresh install, and checks: the file outside keeps its
- * bytes; exactly one output line names `path`; the other 7 listed files are written, and the command exits with code 0.
+ * bytes; exactly one output line names `path`; the other 16 listed files are written, and the command exits with code 0.
  */
 async function expectHardLinkKept(path: string): Promise<void> {
   const { root, parent } = makeRoot();
@@ -29,7 +29,7 @@ async function expectHardLinkKept(path: string): Promise<void> {
 
 describe('Hard-linked install targets', () => {
   it('001-S04-T11.1 «Init leaves a hard-linked target unchanged»', async () => {
-    // Test 001-S04-T11.1 «Init leaves a hard-linked target unchanged»: the file outside keeps its bytes; exactly one output line names the target; the other 7 listed files are written, and the command exits with code 0
+    // Test 001-S04-T11.1 «Init leaves a hard-linked target unchanged»: the file outside keeps its bytes; exactly one output line names the target; the other 16 listed files are written, and the command exits with code 0
     await expectHardLinkKept(CLAUDE_SKILL);
     await expectHardLinkKept('CLAUDE.md');
   });

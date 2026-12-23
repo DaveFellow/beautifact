@@ -1,12 +1,13 @@
 // Builds the `bf` command from `src/` with the TypeScript compiler, and runs it as a process. Test support only.
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 const SRC_DIR = fileURLToPath(new URL('../../../src/', import.meta.url));
+const THEMES_DIR = fileURLToPath(new URL('../../../themes/', import.meta.url));
 
 export interface BuiltCommand {
   /** The emitted entry point, `bin.js`. */
@@ -20,9 +21,14 @@ export interface CommandRun {
   stderr: string;
 }
 
-/** Emits `src/` as JavaScript into a temporary folder and returns the built entry point. */
+/**
+ * Lays a temporary folder out as the package is: `src/` emitted as JavaScript into `dist/`, and the shipped `themes/`
+ * beside it. Returns the built entry point.
+ */
 export function buildBfCommand(): BuiltCommand {
-  const outDir = mkdtempSync(join(tmpdir(), 'bf-command-'));
+  const packageDir = mkdtempSync(join(tmpdir(), 'bf-command-'));
+  const outDir = join(packageDir, 'dist');
+  cpSync(THEMES_DIR, join(packageDir, 'themes'), { recursive: true });
   const program = ts.createProgram([join(SRC_DIR, 'bin.ts')], {
     target: ts.ScriptTarget.ES2023,
     module: ts.ModuleKind.NodeNext,
@@ -34,11 +40,11 @@ export function buildBfCommand(): BuiltCommand {
     outDir,
   });
   program.emit();
-  writeFileSync(join(outDir, 'package.json'), '{ "type": "module" }\n');
+  writeFileSync(join(packageDir, 'package.json'), '{ "type": "module" }\n');
   return {
     bin: join(outDir, 'bin.js'),
     dispose: () => {
-      rmSync(outDir, { recursive: true, force: true });
+      rmSync(packageDir, { recursive: true, force: true });
     },
   };
 }

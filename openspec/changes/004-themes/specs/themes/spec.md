@@ -113,9 +113,9 @@ A variation's template SHALL write values through `{{ }}` placeholders.
 
 ### Requirement: Template conditions
 `{{#if x}}…{{/if}}` SHALL write its content only when `x` is true, and `{{#if x}}…{{:else}}…{{/if}}` SHALL write the else part otherwise. `{{#if !x}}` SHALL negate the test.
-- `x` SHALL be a hint variable `$name`, `title`, `body`, `items`, or `slot.name`.
+- `x` SHALL be a hint variable `$name`, `title`, `body`, `rest`, `items`, or `slot.name`.
 - A variable SHALL be true when the hint has it and its value is neither empty nor `false`.
-- `title`, `body`, `items`, and a slot SHALL be true when they are not empty.
+- `title`, `body`, `rest`, `items`, and a slot SHALL be true when they are not empty.
 
 #### Scenario: Boolean attribute
 - **WHEN** a template holds `<bf-card {{#if $elevated}}elevated{{/if}}>`, one hint has `$elevated` and another has `$elevated:false`
@@ -127,7 +127,7 @@ A variation's template SHALL write values through `{{ }}` placeholders.
 
 ### Requirement: Placeholder escaping
 Each placeholder SHALL be written in the form its position needs.
-- Between tags, a variable SHALL be escaped as text, and `title`, `body`, items, and slots SHALL be written as HTML.
+- Between tags, a variable SHALL be escaped as text, and `title`, `body`, `rest`, items, and slots SHALL be written as HTML.
 - Inside a quoted attribute value, every placeholder SHALL be escaped for the attribute, and HTML content SHALL become its plain text.
 - Inside a tag but outside an attribute value, only `{{#if}}` SHALL be allowed, to write attribute names.
 - A placeholder in an unquoted attribute value, or any other placeholder inside a tag outside a value, SHALL be a template error.
@@ -211,6 +211,7 @@ The default theme SHALL render each default type with today's element.
 - `req` SHALL render as an `article` with class `card`, `ac` as a `dl`, `sec` as a `section`, `steps` as an `ol`, and `diagram` as a `figure`.
 - `ac` SHALL render each item as a field: a `div` with the field attribute set to the item's name, holding a `dt` with the label and a `dd` with the body, in source order.
 - `steps` SHALL render each item of its list as an `li`.
+- `ac` and `steps` SHALL write the heading when there is one, then `{{rest}}`, then the list items.
 - The `diagram` type SHALL keep the live diagram behavior.
 - Each default type and its default variation SHALL carry a description.
 
@@ -239,6 +240,32 @@ The default theme SHALL render each default type with today's element.
 #### Scenario: Template without that slot
 - **WHEN** a block sends a paragraph to `#notes` and its template has no `{{slot.notes}}`
 - **THEN** the paragraph stays in `{{body}}` and one warning line names `notes`
+
+### Requirement: Rest of the content
+`{{rest}}` SHALL write, in source order, the block's content that no other placeholder of the template writes. It SHALL work in a template of any type.
+- The heading SHALL be left out when the template has `{{title}}`. Otherwise `{{rest}}` SHALL write the heading too.
+- When the template has `{{body}}`, everything after the heading SHALL be left out.
+- When the template has `{{#each items}}`, the list it loops over SHALL be left out. `{{items.<name>}}` SHALL leave out only the item it writes, and the other items SHALL stay in their list.
+- Content sent to a slot SHALL be left out when the template has that `{{slot.name}}`. Otherwise it SHALL stay in `{{rest}}`, with the warning line that names the slot.
+- A name used only in an `{{#if}}` test SHALL NOT count as written.
+- A hinted block inside it SHALL render through its own template.
+- With nothing left, `{{rest}}` SHALL write nothing.
+
+#### Scenario: Text beside the list is kept
+- **WHEN** a block holds an intro paragraph, a list, a closing paragraph, and a second list, and its template holds `{{rest}}` and `{{#each items}}`
+- **THEN** `{{rest}}` writes both paragraphs and the second list in source order, and not the first list
+
+#### Scenario: Rest works in any type
+- **WHEN** a custom type `note` has a template with only `{{slot.owner}}` and `{{rest}}`, and its block has a heading, a paragraph, and a paragraph sent to `#owner`
+- **THEN** `{{rest}}` writes the heading and the first paragraph, and the owner paragraph is only in the slot
+
+#### Scenario: Nothing left
+- **WHEN** a template holds `{{title}}`, `{{body}}`, and `{{#if rest}}<hr>{{/if}}{{rest}}`
+- **THEN** `{{rest}}` writes nothing and the block has no `hr`
+
+#### Scenario: Default theme keeps all content
+- **WHEN** an `ac` block and a `steps` block each have a heading, an intro paragraph, and a list, with the default theme
+- **THEN** each block holds its heading, its intro paragraph, and its items, each once
 
 ### Requirement: Theme events
 A template SHALL attach an event with an `on:<event>="<handler>"` attribute, where `<event>` and `<handler>` match `^[a-zA-Z][a-zA-Z0-9-]*$`.

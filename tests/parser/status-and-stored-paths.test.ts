@@ -5,7 +5,7 @@ import { basename, join } from 'node:path';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { main } from '../../src/cli.js';
 import { build, status } from '../../src/index.js';
-import { LOGIN_SOURCE, makeProject, pagePathFor, Project, SHARED_CONFIG } from '../support/project.js';
+import { LOGIN_SOURCE, makeProject, pagePathFor, Project, seedDefaultTheme, SHARED_CONFIG } from '../support/project.js';
 
 const MANUAL = { ...SHARED_CONFIG, mode: 'manual' as const };
 const LOGIN_PAGE = pagePathFor('docs/login.md');
@@ -26,6 +26,7 @@ function makeNestedProject(files: Record<string, string>, outside: Record<string
   for (const [path, content] of Object.entries(outside)) parent.write(path, content);
   const project = new Project(join(folder, 'root'), MANUAL);
   project.writeConfig(MANUAL);
+  seedDefaultTheme(project);
   for (const [path, content] of Object.entries(files)) project.write(path, content);
   return { parent, project };
 }

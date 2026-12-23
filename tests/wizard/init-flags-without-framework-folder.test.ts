@@ -5,7 +5,7 @@ const CONFIG = 'beautifact/config.json';
 
 describe('Init flags without a framework folder', () => {
   it('001-S04-T13.2 «Yes flag writes without questions»', async () => {
-    // Test 001-S04-T13.2 «Yes flag writes without questions»: (a) `beautifact/config.json` has `framework` `"speckit"`, `mode` `"auto"`, and `watch` exactly `["specs/*/{spec,plan,tasks}.md"]`, and all 8 listed files exist. (b) `beautifact/config.json` has no `framework` key, `mode` `"manual"`, and `watch` `[]`, and all 8 listed files exist. Both exit with code 0.
+    // Test 001-S04-T13.2 «Yes flag writes without questions»: (a) `beautifact/config.json` has `framework` `"speckit"`, `mode` `"auto"`, and `watch` exactly `["specs/*/{spec,plan,tasks}.md"]`, and all 17 listed files exist. (b) `beautifact/config.json` has no `framework` key, `mode` `"manual"`, and `watch` `[]`, and all 17 listed files exist. Both exit with code 0.
     const speckit = makeRoot({}).root;
     const none = makeRoot({}).root;
 

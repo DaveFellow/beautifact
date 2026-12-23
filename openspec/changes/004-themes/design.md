@@ -38,10 +38,12 @@
 ### «Templates»
 
 - [ ] D5 🧭 «Template language»
-  - 📌 **Decision:** `{{ }}` placeholders: variables, `title`, `body`, slots, `{{#if}}` with `{{:else}}` and `!`, and `{{#each items}}`. `\{{` writes a literal. Script content is raw.
+  - 📌 **Decision:** `{{ }}` placeholders: variables, `title`, `body`, `rest`, slots, `{{#if}}` with `{{:else}}` and `!`, and `{{#each items}}`. `\{{` writes a literal. Script content is raw.
   - 📌 **Decision:** each placeholder is escaped for its position. HTML content becomes plain text inside an attribute. Only `{{#if}}` may sit inside a tag outside a value.
   - ❌ **Rejected:** single braces, which collide with CSS, JSON, and JavaScript. Raw `<style>`, which blocks `--accent: {{$color}}`.
   - 💡 **Why:** `{{ }}` is what Mustache, Handlebars, Vue, and Angular use. Escaping by position keeps hint text from breaking the markup.
+  - 📌 **Decision:** `{{rest}}` writes the content that no other placeholder of the template writes, in a template of any type. The default `ac` and `steps` templates use it.
+  - 💡 **Why:** without it, text beside the list of an `ac` or `steps` block disappears from the page with no report line.
 - [ ] D6 🧭 «Items replace fields»
   - 📌 **Decision:** an item's label is its leading bold text, or else the first line of a longer item. `{{items.when}}` finds an item by name. The type's `fields` list goes away.
   - ❌ **Rejected:** a separate `{{#each fields}}` loop, which repeats the item loop.

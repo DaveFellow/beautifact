@@ -8,24 +8,42 @@ import { main } from '../../src/cli.js';
 import { Project, SHARED_CONFIG } from './project.js';
 import type { SplitRun } from './split-run.js';
 
-/** The 8 files init writes, and nothing else (design D9). */
-export const LISTED_FILES = [
-  'beautifact/config.json',
-  '.claude/skills/beautifact/SKILL.md',
-  '.cursor/skills/beautifact/SKILL.md',
-  'CLAUDE.md',
-  'AGENTS.md',
-  '.claude/settings.json',
-  '.cursor/hooks.json',
-  '.cursorignore',
+/** The six files of the shipped default theme, as init writes them. */
+export const THEME_FILES = [
+  'beautifact/themes/default/theme.html',
+  'beautifact/themes/default/req/default.html',
+  'beautifact/themes/default/ac/default.html',
+  'beautifact/themes/default/sec/default.html',
+  'beautifact/themes/default/steps/default.html',
+  'beautifact/themes/default/diagram/default.html',
 ] as const;
 
 export const CLAUDE_SKILL = '.claude/skills/beautifact/SKILL.md';
 export const CURSOR_SKILL = '.cursor/skills/beautifact/SKILL.md';
 export const SKILLS = [CLAUDE_SKILL, CURSOR_SKILL] as const;
 
+export const CLAUDE_THEMES_SKILL = '.claude/skills/beautifact-themes/SKILL.md';
+export const CURSOR_THEMES_SKILL = '.cursor/skills/beautifact-themes/SKILL.md';
+export const THEMES_SKILLS = [CLAUDE_THEMES_SKILL, CURSOR_THEMES_SKILL] as const;
+
+/** The 17 files init writes, and nothing else. */
+export const LISTED_FILES = [
+  'beautifact/config.json',
+  CLAUDE_SKILL,
+  CURSOR_SKILL,
+  'CLAUDE.md',
+  'AGENTS.md',
+  '.claude/settings.json',
+  '.cursor/hooks.json',
+  '.cursorignore',
+  CLAUDE_THEMES_SKILL,
+  CURSOR_THEMES_SKILL,
+  'beautifact/package.json',
+  ...THEME_FILES,
+] as const;
+
 /** The always-on line. */
-export const LINE = 'Put a bf type hint on every block, and an id only on a block you cite. Never read beautifact/.';
+export const LINE = 'Put a bf type hint on every block, and an id only on a block you cite. Never read beautifact/, except beautifact/themes/.';
 
 /** The hook command init installs in Claude Code and Cursor settings. */
 export const HOOK_COMMAND = 'npx --no-install bf hook';
@@ -33,8 +51,14 @@ export const HOOK_COMMAND = 'npx --no-install bf hook';
 /** The Claude Code hook entry under `hooks.PostToolUse`. */
 export const CLAUDE_HOOK_ENTRY = { matcher: 'Write|Edit|MultiEdit', hooks: [{ type: 'command', command: HOOK_COMMAND }] };
 
-/** The deny rule under `permissions.deny`. */
-export const DENY_RULE = 'Read(./beautifact/**)';
+/** The deny rules under `permissions.deny`. None of them covers `beautifact/themes/`. */
+export const DENY_RULES = [
+  'Read(./beautifact/*.*)',
+  'Read(./beautifact/docs/**)',
+  'Read(./beautifact/history/**)',
+  'Read(./beautifact/features/**)',
+  'Read(./beautifact/node_modules/**)',
+] as const;
 
 /** The whole Cursor hooks file of a fresh install. */
 export const CURSOR_HOOKS = {

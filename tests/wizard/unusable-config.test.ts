@@ -7,7 +7,7 @@ import type { SplitRun } from '../support/split-run.js';
 const CONFIG = 'beautifact/config.json';
 const OTHER_FILES = LISTED_FILES.filter((file) => file !== CONFIG);
 
-/** None of the other 7 listed files exists; exactly one output line starts with `E-config`; exit code 0. */
+/** None of the other 16 listed files exists; exactly one output line starts with `E-config`; exit code 0. */
 function expectStopped(root: Project, run: SplitRun, label: string): void {
   for (const file of OTHER_FILES) {
     expect(lstatSync(root.path(file), { throwIfNoEntry: false }), `${label}: ${file} is not created`).toBeUndefined();
@@ -18,7 +18,7 @@ function expectStopped(root: Project, run: SplitRun, label: string): void {
 
 describe('Unusable config', () => {
   it('001-S04-T11.2 «Unusable config stops init»', async () => {
-    // Test 001-S04-T11.2 «Unusable config stops init»: none of the other 7 listed files is created; the config is unchanged; exactly one line starts with `E-config`, and the command exits with code 0
+    // Test 001-S04-T11.2 «Unusable config stops init»: none of the other 16 listed files is created; the config is unchanged; exactly one line starts with `E-config`, and the command exits with code 0
     const broken = makeRoot().root;
     broken.write(CONFIG, '{');
 

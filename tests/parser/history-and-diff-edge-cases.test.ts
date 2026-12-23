@@ -31,10 +31,10 @@ async function runSplit(project: Project, argv: string[]): Promise<SplitRun> {
   return { code, out, err, lines };
 }
 
-/** Builds `source`, writes `edited`, builds again, and runs `bf diff docs/login.md`. */
-async function diffAfterEdit(source: string, edited: string): Promise<SplitRun> {
+/** Builds `source`, writes `edited`, builds again, and runs `bf diff docs/login.md`. `files` are added to the project. */
+async function diffAfterEdit(source: string, edited: string, files: Record<string, string> = {}): Promise<SplitRun> {
   expect(edited, 'the edit changes the source').not.toBe(source);
-  const project = makeProject({ 'docs/login.md': source });
+  const project = makeProject({ ...files, 'docs/login.md': source });
   await runCli(project, ['build', 'docs/login.md']);
   project.write('docs/login.md', edited);
   await runCli(project, ['build', 'docs/login.md']);
@@ -63,11 +63,14 @@ limit = 15 min
 const CLASSIFICATION = /\b(added|changed|removed|style-only)\b/;
 
 describe('History and diff, edge cases', () => {
-  it('T35.5 a modifier change alone is the only style-only line on stdout', async () => {
+  it('T35.5 a variation change alone is the only style-only line on stdout', async () => {
     // Test T35.5 «Style-only change»: stdout is exactly `k7m2 style-only`. There is no line for `m4q1` or `t2n8`. Exit code 0.
-    expect(LOGIN_SOURCE, 'the k7m2 hint carries .warn').toContain('.must.warn k7m2');
+    expect(LOGIN_SOURCE, 'the k7m2 hint names no variation').toContain('bf:req k7m2');
+    const wide = '<article class="card wide">{{#if title}}<h3>{{title}}</h3>{{/if}}{{body}}</article>\n';
 
-    const run = await diffAfterEdit(LOGIN_SOURCE, LOGIN_SOURCE.replace('.must.warn k7m2', '.must.wide k7m2'));
+    const run = await diffAfterEdit(LOGIN_SOURCE, LOGIN_SOURCE.replace('bf:req k7m2', 'bf:req/wide k7m2'), {
+      'beautifact/themes/default/req/wide.html': wide,
+    });
 
     expect(run.out).toEqual(['k7m2 style-only']);
     expect(run.lines.filter((line) => /\b(m4q1|t2n8)\b/.test(line)), 'lines for m4q1 or t2n8').toEqual([]);

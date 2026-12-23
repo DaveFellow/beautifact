@@ -7,7 +7,7 @@ const WRONG_SHAPES = ['{"hooks":[]}', '{"permissions":"deny"}', '[]'];
 
 describe('Settings of the wrong shape', () => {
   it('001-S04-T12.3 «Init leaves a target it cannot add to unchanged»', async () => {
-    // Test 001-S04-T12.3 «Init leaves a target it cannot add to unchanged»: in each run, `.claude/settings.json` bytes are unchanged, exactly one output line names `.claude/settings.json`, the other 7 listed files are written, and the command exits with code 0
+    // Test 001-S04-T12.3 «Init leaves a target it cannot add to unchanged»: in each run, `.claude/settings.json` bytes are unchanged, exactly one output line names `.claude/settings.json`, the other 16 listed files are written, and the command exits with code 0
     for (const shape of WRONG_SHAPES) {
       const { root } = makeRoot();
       const old = Buffer.from(shape, 'utf8');

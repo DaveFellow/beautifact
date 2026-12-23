@@ -6,7 +6,7 @@ import {
   CLAUDE_HOOK_ENTRY,
   countOf,
   CURSOR_TOOL_ENTRY,
-  DENY_RULE,
+  DENY_RULES,
   FRESH_INSTALL,
   HOOK_COMMAND,
   isPlainFile,
@@ -36,7 +36,7 @@ const LISTED_FOLDERS = new Set(
 );
 
 /**
- * `parsed` with what init may add taken out: the deny rule from `permissions.deny` and the hook entry from
+ * `parsed` with what init may add taken out: the deny rules from `permissions.deny` and the hook entry from
  * `hooks.PostToolUse`, unless `old` already held them, and the keys that held only those.
  */
 function withoutAdded(parsed: unknown, old: Record<string, unknown>): unknown {
@@ -54,7 +54,7 @@ function withoutAdded(parsed: unknown, old: Record<string, unknown>): unknown {
     }
     if (!isRecord(oldParent) && Object.keys(parent).length === 0) delete copy[parentKey];
   };
-  strip('permissions', 'deny', DENY_RULE);
+  for (const rule of DENY_RULES) strip('permissions', 'deny', rule);
   strip('hooks', 'PostToolUse', CLAUDE_HOOK_ENTRY);
   return copy;
 }
@@ -73,8 +73,16 @@ const withOptional = <T>(list: fc.Arbitrary<T[]>, extra: T) =>
     copy.splice(where % (copy.length + 1), 0, extra);
     return copy;
   });
+/** A deny list that may already hold some of the rules init adds. */
+const denyList = fc
+  .tuple(fc.array(fc.string({ maxLength: 12 }), { maxLength: 3 }), fc.subarray([...DENY_RULES]), fc.nat())
+  .map(([items, held, where]) => {
+    const copy = [...items];
+    copy.splice(where % (copy.length + 1), 0, ...held);
+    return copy;
+  });
 const permissions = fc.tuple(
-  fc.option(withOptional(fc.array(fc.string({ maxLength: 12 }).filter((rule) => rule !== DENY_RULE), { maxLength: 3 }), DENY_RULE), { nil: undefined }),
+  fc.option(denyList, { nil: undefined }),
   fc.option(fc.array(fc.string({ maxLength: 12 }), { maxLength: 3 }), { nil: undefined }),
   extraKeys(['deny', 'allow']),
 ).map(([deny, allow, rest]) => ({ ...rest, ...(deny === undefined ? {} : { deny }), ...(allow === undefined ? {} : { allow }) }));
@@ -107,7 +115,7 @@ describe('Existing files are kept', () => {
   });
 
   it('001-S04-T5.2 «Init keeps what a settings file already holds»', async () => {
-    // Test 001-S04-T5.2 «Init keeps what a settings file already holds»: in each file, the old bytes all appear, in their old order (init only inserted text); `.claude/settings.json` parses with `allow` `["Bash(npm test)"]`, `deny` holding `Read(./.env)` and `Read(./beautifact/**)`, and `PostToolUse` holding the `Bash` entry and the Claude Code hook entry; `.cursor/hooks.json` parses with `afterFileEdit` holding `{"command":"./format.sh"}` and `{"command":"npx --no-install bf hook"}`, and `postToolUse` holding the Cursor entry; `.cursorignore` holds `.env` and `beautifact/`, one per line
+    // Test 001-S04-T5.2 «Init keeps what a settings file already holds»: in each file, the old bytes all appear, in their old order (init only inserted text); `.claude/settings.json` parses with `allow` `["Bash(npm test)"]`, `deny` holding `Read(./.env)` and each of the five deny rules, and `PostToolUse` holding the `Bash` entry and the Claude Code hook entry; `.cursor/hooks.json` parses with `afterFileEdit` holding `{"command":"./format.sh"}` and `{"command":"npx --no-install bf hook"}`, and `postToolUse` holding the Cursor entry; `.cursorignore` holds `.env`, `beautifact/*`, and `!beautifact/themes/`, one per line
     const bashEntry = { matcher: 'Bash', hooks: [{ type: 'command', command: 'echo done' }] };
     const old = {
       [SETTINGS]: pretty({ permissions: { allow: ['Bash(npm test)'], deny: ['Read(./.env)'] }, hooks: { PostToolUse: [bashEntry] } }),
@@ -124,18 +132,18 @@ describe('Existing files are kept', () => {
     const settings = readJson(root, SETTINGS);
     expect(at(settings, 'permissions', 'allow'), 'permissions.allow').toEqual(['Bash(npm test)']);
     expect(countOf(at(settings, 'permissions', 'deny'), 'Read(./.env)'), 'deny holds Read(./.env)').toBe(1);
-    expect(countOf(at(settings, 'permissions', 'deny'), DENY_RULE), `deny holds ${DENY_RULE}`).toBe(1);
+    for (const rule of DENY_RULES) expect(countOf(at(settings, 'permissions', 'deny'), rule), `deny holds ${rule}`).toBe(1);
     expect(countOf(at(settings, 'hooks', 'PostToolUse'), bashEntry), 'PostToolUse holds the Bash entry').toBe(1);
     expect(countOf(at(settings, 'hooks', 'PostToolUse'), CLAUDE_HOOK_ENTRY), 'PostToolUse holds the Claude Code hook entry').toBe(1);
     const cursor = readJson(root, '.cursor/hooks.json');
     expect(countOf(at(cursor, 'hooks', 'afterFileEdit'), { command: './format.sh' }), 'afterFileEdit holds ./format.sh').toBe(1);
     expect(countOf(at(cursor, 'hooks', 'afterFileEdit'), { command: HOOK_COMMAND }), `afterFileEdit holds ${HOOK_COMMAND}`).toBe(1);
     expect(countOf(at(cursor, 'hooks', 'postToolUse'), CURSOR_TOOL_ENTRY), 'postToolUse holds the Cursor entry').toBe(1);
-    expect(linesOf(root.text('.cursorignore')).filter((line) => line !== ''), '.cursorignore lines').toEqual(['.env', 'beautifact/']);
+    expect(linesOf(root.text('.cursorignore')).filter((line) => line !== ''), '.cursorignore lines').toEqual(['.env', 'beautifact/*', '!beautifact/themes/']);
   });
 
   it('001-S04-T5.3 «Init keeps what a settings file already holds»', async () => {
-    // Test 001-S04-T5.3 «Init keeps what a settings file already holds»: the old bytes all appear in the new file, in their old order; the new file parses, and every old key keeps its old value except where an array gained entries; the deny rule and the Claude Code hook entry each appear exactly once
+    // Test 001-S04-T5.3 «Init keeps what a settings file already holds»: the old bytes all appear in the new file, in their old order; the new file parses, and every old key keeps its old value except where an array gained entries; each of the five deny rules and the Claude Code hook entry appears exactly once
     await fc.assert(
       fc.asyncProperty(settingsText, async (text) => {
         const { root } = makeRoot({ ...OPENSPEC_PROJECT, [SETTINGS]: text });
@@ -147,7 +155,7 @@ describe('Existing files are kept', () => {
         const parsed = readJson(root, SETTINGS);
         expect(parsed, 'new file parses').toBeDefined();
         expect(withoutAdded(parsed, old), 'old keys keep their values').toEqual(old);
-        expect(countOf(at(parsed, 'permissions', 'deny'), DENY_RULE), 'deny rule count').toBe(1);
+        for (const rule of DENY_RULES) expect(countOf(at(parsed, 'permissions', 'deny'), rule), `${rule} count`).toBe(1);
         expect(countOf(at(parsed, 'hooks', 'PostToolUse'), CLAUDE_HOOK_ENTRY), 'hook entry count').toBe(1);
       }),
       { numRuns: 40 },
@@ -155,7 +163,7 @@ describe('Existing files are kept', () => {
   }, 120_000);
 
   it('001-S04-T5.4 «Init keeps what a settings file already holds»', async () => {
-    // Test 001-S04-T5.4 «Init keeps what a settings file already holds»: `.claude/settings.json` bytes are unchanged; exactly one output line names `.claude/settings.json`; the other 7 listed files are written, and the command exits with code 0
+    // Test 001-S04-T5.4 «Init keeps what a settings file already holds»: `.claude/settings.json` bytes are unchanged; exactly one output line names `.claude/settings.json`; the other 16 listed files are written, and the command exits with code 0
     const broken = '{ "permissions": ';
     const { root } = makeRoot({ ...OPENSPEC_PROJECT, [SETTINGS]: broken });
 
@@ -168,7 +176,7 @@ describe('Existing files are kept', () => {
   });
 
   it('001-S04-T5.5 «Init writes only its listed files»', async () => {
-    // Test 001-S04-T5.5 «Init writes only its listed files»: every created or changed file is one of the 8 listed files; every other file has its old bytes, including all of `openspec/`; no folder is created except the folders on the listed paths
+    // Test 001-S04-T5.5 «Init writes only its listed files»: every created or changed file is one of the 17 listed files; every other file has its old bytes, including all of `openspec/`; no folder is created except the folders on the listed paths
     const { root } = makeRoot({
       ...OPENSPEC_PROJECT,
       'README.md': '# Demo',

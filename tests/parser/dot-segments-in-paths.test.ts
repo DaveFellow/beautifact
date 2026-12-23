@@ -118,7 +118,7 @@ describe('Dot segments in paths', () => {
     expectOneErrorLine(run, 'build');
     expect(run.out, 'standard output').toEqual([]);
     expect(changedPaths(before, tree(project)), 'files created or changed').toEqual([]);
-    expect([...tree(project, 'beautifact').keys()].filter((path) => path.endsWith('.html')), 'pages').toEqual([]);
+    expect([...tree(project, 'beautifact/docs').keys()].filter((path) => path.endsWith('.html')), 'pages').toEqual([]);
     expect(tree(project, 'beautifact/history').size, 'history versions').toBe(0);
     expect(project.bytes('beautifact/build.log'), 'beautifact/build.log').toBeUndefined();
     expect(project.bytes('beautifact/ids.json'), 'beautifact/ids.json').toBeUndefined();

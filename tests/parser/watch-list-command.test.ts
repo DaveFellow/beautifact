@@ -53,19 +53,18 @@ describe('Watch list command', () => {
   });
 
   it('T12.3 watch add works in a config with no framework and keeps it absent', async () => {
-    // Test T12.3 «Works with no framework»: `watch` holds exactly `docs/specs/*.md` and `docs/plan.md`; the config still has no `framework` key
-    const config: Config = {
-      mode: 'auto',
-      practice: SHARED_CONFIG.practice,
-      watch: ['docs/specs/*.md'],
-      types: SHARED_CONFIG.types,
-    };
+    // Test T12.3 «Works with no framework»: `watch` holds exactly `docs/specs/*.md` and `docs/plan.md`; the config still has no `framework` key, and it has no `types` and no `practice`
+    const { framework: _framework, ...noFramework } = SHARED_CONFIG;
+    const config: Config = { ...noFramework, watch: ['docs/specs/*.md'] };
     const project = makeProject({}, config);
 
     await watchAdd({ root: project.root, pattern: 'docs/plan.md' });
 
     expect([...watchOf(project)].sort()).toEqual(['docs/plan.md', 'docs/specs/*.md']);
-    expect(Object.keys(readConfig(project))).not.toContain('framework');
+    const keys = Object.keys(readConfig(project));
+    expect(keys).not.toContain('framework');
+    expect(keys).not.toContain('types');
+    expect(keys).not.toContain('practice');
   });
 
   it('T12.4 the config writer leaves out framework when none is chosen', async () => {

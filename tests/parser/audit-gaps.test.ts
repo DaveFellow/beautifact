@@ -183,22 +183,21 @@ describe('Audit gaps', () => {
     expect(run.code).toBe(0);
   });
 
-  it('T37.6 a variant the type does not have is reported once and adds no event', async () => {
-    // Test T37.6 «Half pair is not guessed»: for each case: exactly one report line names both `tile` and `req`; block `k7m2` has no `data-on` and no `data-call`; `beautifact/docs/docs/login.html` is written, and the command exits with code 0
-    for (const hint of ['<!-- bf:req/tile k7m2 -->', '<!-- bf:req/tile k7m2|openModal -->']) {
-      const project = makeProject({
-        'docs/login.md': `### Requirement: Login lockout\n${hint}\nWHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min\n`,
-      });
+  it('T37.6 a variation the type does not have is reported once and renders the default', async () => {
+    // Test T37.6 «Unknown variation falls back»: exactly one report line names `tile`; block `k7m2` is an `article` with class `card` and `data-variant="default"`; `beautifact/docs/docs/login.html` is written, and the command exits with code 0
+    const project = makeProject({
+      'docs/login.md': '### Requirement: Login lockout\n<!-- bf:req/tile k7m2 -->\nWHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min\n',
+    });
 
-      const run = await runCli(project, ['build', 'docs/login.md']);
+    const run = await runCli(project, ['build', 'docs/login.md']);
 
-      expect(run.lines.filter((line) => namesWord(line, 'tile') && namesWord(line, 'req')), `lines naming tile and req (${hint})`).toHaveLength(1);
-      const block = project.page().get('k7m2');
-      expect(attr(block, 'data-on'), `data-on (${hint})`).toBeUndefined();
-      expect(attr(block, 'data-call'), `data-call (${hint})`).toBeUndefined();
-      expect(project.bytes(LOGIN_PAGE), `page (${hint})`).toBeDefined();
-      expect(run.code, `exit code (${hint})`).toBe(0);
-    }
+    expect(run.lines.filter((line) => namesWord(line, 'tile')), 'lines naming tile').toHaveLength(1);
+    const block = project.page().get('k7m2');
+    expect(block.tag).toBe('article');
+    expect(attr(block, 'class')).toBe('card');
+    expect(attr(block, 'data-variant')).toBe('default');
+    expect(project.bytes(LOGIN_PAGE), 'page').toBeDefined();
+    expect(run.code, 'exit code').toBe(0);
   });
 
   it('T37.7 identify skips a proposal the file already uses even when the registry does not list it', async () => {
@@ -329,30 +328,6 @@ describe('Audit gaps', () => {
     const run = await runSplit(project, ['export', '--feature', 'docs/a-b.md']);
 
     expect(project.text(FEATURE)).toContain('the user fails twice more');
-    expect(run.code).toBe(0);
-  });
-
-  it('T37.20 the legend names each type’s modifiers, variants, and fields on that type’s line', async () => {
-    // Test T37.20 «Legend lists what each type accepts»: the line that names `note` also names `pinned`, `boxed`, and `owner`; the line that names `tip` names none of them; the command exits with code 0
-    const config: Config = {
-      ...SHARED_CONFIG,
-      types: {
-        ...SHARED_CONFIG.types,
-        note: { tag: 'aside', mods: ['pinned'], variants: { boxed: {} }, fields: ['owner'] },
-        tip: { tag: 'aside' },
-      },
-    };
-    const project = makeProject({}, config);
-
-    const run = await runSplit(project, ['legend']);
-
-    const accepted = ['pinned', 'boxed', 'owner'];
-    const noteLines = run.lines.filter((line) => namesWord(line, 'note'));
-    expect(noteLines, 'lines naming note').toHaveLength(1);
-    expect(accepted.filter((word) => !namesWord(noteLines[0] ?? '', word)), `missing from «${noteLines[0] ?? ''}»`).toEqual([]);
-    const tipLines = run.lines.filter((line) => namesWord(line, 'tip'));
-    expect(tipLines, 'lines naming tip').toHaveLength(1);
-    expect(accepted.filter((word) => namesWord(tipLines[0] ?? '', word)), `named in «${tipLines[0] ?? ''}»`).toEqual([]);
     expect(run.code).toBe(0);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classes, contains, textOf } from '../support/html.js';
+import { attr, contains, textOf } from '../support/html.js';
 import { buildLogin, expectOnlyIndexScript, handlerAttributes, planConfig, tagged } from '../support/open-design.js';
 import { makeProject, pagePathFor, type Project } from '../support/project.js';
 
@@ -21,7 +21,7 @@ function projectWith(lines: string[]): Project {
 
 describe('Hint lines and fences', () => {
   it('003-S01-T6.1 «Hint line right after an unclosed SVG»', async () => {
-    // Test 003-S01-T6.1 «Hint line right after an unclosed SVG»: the page is written, and the command exits with code 0; when the page is parsed, element `x8r5` is a `section` with the class `area`; block `x8r5` is not inside block `d3k8`, and its text holds «Users sign in with email.»; the text of block `x8r5` does not hold `<svg` or `bf:sec`; the page text holds `<svg onclick="go()">`; the page has no `svg` element, and no element has an attribute whose name starts with `on`
+    // Test 003-S01-T6.1 «Hint line right after an unclosed SVG»: the page is written, and the command exits with code 0; when the page is parsed, element `x8r5` is a `section` with `data-type="sec"`; block `x8r5` is not inside block `d3k8`, and its text holds «Users sign in with email.»; the text of block `x8r5` does not hold `<svg` or `bf:sec`; the page text holds `<svg onclick="go()">`; the page has no `svg` element, and no element has an attribute whose name starts with `on`
     const project = projectWith([DIAGRAM_HINT, '<svg onclick="go()">', SEC_HINT, 'Users sign in with email.']);
 
     const run = await buildLogin(project);
@@ -31,7 +31,7 @@ describe('Hint lines and fences', () => {
     const page = project.page();
     const section = page.get('x8r5');
     expect(section.tag).toBe('section');
-    expect(classes(section)).toContain('area');
+    expect(attr(section, 'data-type')).toBe('sec');
     expect(contains(page.get('d3k8'), section), 'x8r5 sits inside d3k8').toBe(false);
     const sectionText = textOf(section);
     expect(sectionText).toContain('Users sign in with email.');
@@ -71,7 +71,7 @@ describe('Hint lines and fences', () => {
   });
 
   it('003-S01-T6.3 «Hint line right after an unclosed SVG»', async () => {
-    // Test 003-S01-T6.3 «Hint line right after an unclosed SVG»: when the page is parsed, the page text holds `<svg onclick="go()">` and `</svg>`; the page has no `svg` element; no element has an attribute whose name starts with `on`; element `x8r5` is a `section` with the class `area`, it is not inside block `d3k8`, and its text holds «Users sign in with email.»
+    // Test 003-S01-T6.3 «Hint line right after an unclosed SVG»: when the page is parsed, the page text holds `<svg onclick="go()">` and `</svg>`; the page has no `svg` element; no element has an attribute whose name starts with `on`; element `x8r5` is a `section` with `data-type="sec"`, it is not inside block `d3k8`, and its text holds «Users sign in with email.»
     const project = projectWith([
       DIAGRAM_HINT,
       '<svg onclick="go()">',
@@ -91,7 +91,7 @@ describe('Hint lines and fences', () => {
     expect(handlerAttributes(page)).toEqual([]);
     const section = page.get('x8r5');
     expect(section.tag).toBe('section');
-    expect(classes(section)).toContain('area');
+    expect(attr(section, 'data-type')).toBe('sec');
     expect(contains(page.get('d3k8'), section), 'x8r5 sits inside d3k8').toBe(false);
     expect(textOf(section)).toContain('Users sign in with email.');
   });

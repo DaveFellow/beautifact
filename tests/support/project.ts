@@ -1,35 +1,18 @@
 // Temporary beautifact projects and page readers. Test support only.
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, onTestFinished } from 'vitest';
 import type { Config } from '../../src/index.js';
-import { ancestors, attr, classes, contains, descendants, parseHtml, textOf, type HtmlElement, type HtmlNode } from './html.js';
+import { ancestors, attr, contains, descendants, parseHtml, textOf, type HtmlElement, type HtmlNode } from './html.js';
 
-/** The `specs.md` §7 config, watching `docs/*.md`, plus the test types `sec`, `steps`, and `diagram`. */
+/** The `specs.md` §7 config, watching `docs/*.md`. It names no theme, so a build uses the `default` theme. */
 export const SHARED_CONFIG: Config = {
   framework: 'openspec',
   mode: 'auto',
-  practice: ['must-task', 'task-done-when', 'removed-reason'],
   watch: ['docs/*.md'],
-  types: {
-    req: {
-      tag: 'article',
-      class: ['card'],
-      mods: ['wide', 'warn', 'must', 'should', 'could', 'wont'],
-      variants: {
-        card: {
-          events: [{ name: 'openModal', on: 'click', call: 'button.open' }],
-          children: { button: { tag: 'button', functions: ['open'] } },
-        },
-      },
-    },
-    ac: { tag: 'dl', fields: ['given', 'when', 'then', 'and', 'but'] },
-    sec: { tag: 'section' },
-    steps: { tag: 'ol' },
-    diagram: { tag: 'figure' },
-  },
-};
+} as Config;
 
 /** The two OpenSpec watch patterns of the `specs.md` §7 config. */
 export const OPENSPEC_WATCH = ['openspec/changes/*/{proposal,design,tasks}.md', 'openspec/changes/*/specs/**/spec.md'];
@@ -39,7 +22,7 @@ export const LOGIN_SOURCE = `## Login
 <!-- bf:sec m4q1 -->
 
 ### Requirement: Login lockout
-<!-- bf:req/card.must.warn k7m2|openModal ^m4q1 -->
+<!-- bf:req k7m2 ^m4q1 -->
 WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
 
 #### Scenario: Fifth failure
@@ -83,7 +66,7 @@ export class Page {
 
   constructor(
     readonly html: string,
-    private readonly config: Config,
+    readonly config: Config,
   ) {
     this.doc = parseHtml(html);
   }
@@ -145,12 +128,9 @@ export class Page {
     return parent === root ? found : found.filter((element) => !['html', 'body'].includes(element.tag));
   }
 
-  /** True when the element carries a type from the config: a configured tag or a configured class. */
+  /** True when the element is a block: it carries `data-type`. */
   isTyped(element: HtmlElement): boolean {
-    const types = Object.values(this.config.types);
-    const tags = new Set(types.map((type) => type.tag));
-    const typeClasses = new Set(types.flatMap((type) => type.class ?? []));
-    return tags.has(element.tag) || classes(element).some((name) => typeClasses.has(name));
+    return element.attrs.has('data-type');
   }
 
   /** Typed elements around `node`, strictly inside the artifact root. */
@@ -226,7 +206,18 @@ export class Project {
   }
 }
 
-/** A fresh project folder with `beautifact/config.json` and the given files. Removed when the test ends. */
+/** Repository `themes/default/`, the theme beautifact ships. */
+export const SHIPPED_THEME = fileURLToPath(new URL('../../themes/default/', import.meta.url));
+
+/** Copies the shipped `themes/default/` into `beautifact/themes/default/` of the project. */
+export function seedDefaultTheme(project: Project): void {
+  cpSync(SHIPPED_THEME, project.path('beautifact/themes/default'), { recursive: true });
+}
+
+/**
+ * A fresh project folder with `beautifact/config.json`, a copy of the shipped default theme, and the given files.
+ * A given file replaces the shipped one. Removed when the test ends.
+ */
 export function makeProject(files: Record<string, string | Uint8Array> = {}, config: Config = SHARED_CONFIG): Project {
   const root = mkdtempSync(join(tmpdir(), 'bf-project-'));
   onTestFinished(() => {
@@ -234,6 +225,7 @@ export function makeProject(files: Record<string, string | Uint8Array> = {}, con
   });
   const project = new Project(root, config);
   project.writeConfig(config);
+  seedDefaultTheme(project);
   for (const [path, content] of Object.entries(files)) project.write(path, content);
   return project;
 }

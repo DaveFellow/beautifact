@@ -5,7 +5,7 @@ import { dirname, join, relative, sep } from 'node:path';
 import { expect, onTestFinished } from 'vitest';
 import { main } from '../../src/cli.js';
 import type { Config } from '../../src/index.js';
-import { Project, SHARED_CONFIG } from './project.js';
+import { Project, seedDefaultTheme, SHARED_CONFIG } from './project.js';
 
 export interface Layout {
   /** The folder that holds `<root>`: everything outside the root that a test can see. */
@@ -14,7 +14,7 @@ export interface Layout {
   project: Project;
 }
 
-/** A project at `<parent>/root`, inside a fresh parent folder. Both are removed when the test ends. */
+/** A project at `<parent>/root`, with a copy of the shipped default theme, inside a fresh parent folder. Both are removed when the test ends. */
 export function makeNestedProject(
   files: Record<string, string> = {},
   outside: Record<string, string> = {},
@@ -28,6 +28,7 @@ export function makeNestedProject(
   for (const [path, content] of Object.entries(outside)) parent.write(path, content);
   const project = new Project(join(folder, 'root'), config);
   project.writeConfig(config);
+  seedDefaultTheme(project);
   for (const [path, content] of Object.entries(files)) project.write(path, content);
   return { parent, project };
 }

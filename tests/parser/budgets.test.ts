@@ -8,7 +8,7 @@ function bigSource(blocks: number): string {
   for (let n = 0; n < blocks; n += 1) {
     const id = `r${n.toString(36).padStart(3, '0')}`;
     parts.push(`### Requirement: Item ${n}
-<!-- bf:req.must ${id} -->
+<!-- bf:req ${id} -->
 WHEN attempt ${n} fails THE SYSTEM SHALL lock for 15 min
 `);
   }

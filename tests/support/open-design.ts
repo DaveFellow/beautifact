@@ -1,4 +1,4 @@
-// Shared values for change 003 slice 1: open tags and live diagrams. Test support only.
+// Shared values for change 003 slice 1: live diagrams. Test support only.
 import { expect } from 'vitest';
 import type { Config } from '../../src/index.js';
 import { attr, descendants, type HtmlElement } from './html.js';
@@ -7,43 +7,14 @@ import { runSplit, type SplitRun } from './split-run.js';
 
 export const CONFIG_PATH = 'beautifact/config.json';
 
-/** The `specs.md` §7 config watching `docs/*.md`, with `sec` (`section`, class `area`), `steps` (`ol`), and `diagram` (`figure`). */
+/** The shared config watching `docs/*.md`. The shipped default theme renders `sec`, `steps`, and `diagram`. */
 export function planConfig(): Config {
-  const config = structuredClone(SHARED_CONFIG);
-  config.types['sec'] = { tag: 'section', class: ['area'] };
-  config.types['steps'] = { tag: 'ol' };
-  config.types['diagram'] = { tag: 'figure' };
-  return config;
-}
-
-export type TagTarget = 'sec' | 'steps' | 'req' | 'button';
-
-/** The plan config with one type tag, or the `req/card` child `button` tag, set to `tag`. */
-export function configWithTag(target: TagTarget, tag: string, config: Config = planConfig()): Config {
-  const copy = structuredClone(config);
-  if (target === 'button') {
-    const button = copy.types['req']?.variants?.['card']?.children?.['button'];
-    expect(button, 'the req/card child button').toBeDefined();
-    if (button) button.tag = tag;
-  } else {
-    const type = copy.types[target];
-    expect(type, `the type ${target}`).toBeDefined();
-    if (type) type.tag = tag;
-  }
-  return copy;
+  return structuredClone(SHARED_CONFIG);
 }
 
 /** Runs `bf build docs/login.md` from the project root. */
 export function buildLogin(project: Project): Promise<SplitRun> {
   return runSplit(project, ['build', 'docs/login.md']);
-}
-
-/** The 1-based line number in `beautifact/config.json` of the line that sets `"tag"` to `tag`. */
-export function tagLine(project: Project, tag: string): number {
-  const lines = (project.text(CONFIG_PATH) ?? '').split('\n');
-  const index = lines.findIndex((line) => line.includes(`"tag": ${JSON.stringify(tag)}`));
-  expect(index, `config line with "tag": ${JSON.stringify(tag)}`).toBeGreaterThanOrEqual(0);
-  return index + 1;
 }
 
 /** True when the line names the config file and that line number. */
@@ -56,11 +27,17 @@ export function handlerAttributes(page: Page): string[] {
   return page.elements().flatMap((element) => [...element.attrs.keys()].filter((name) => name.startsWith('on')));
 }
 
-/** Asserts that every `script` element on the page is the parser's own JSON index, and that there is exactly one. */
+/**
+ * Asserts that the page's only scripts are the parser's own two: the inline event script, with no `src`, and the
+ * JSON index.
+ */
 export function expectOnlyIndexScript(page: Page): void {
   const scripts = page.elements().filter((element) => element.tag === 'script');
-  expect(scripts, 'script elements: only the JSON index').toHaveLength(1);
-  expect(scripts.map((script) => attr(script, 'type'))).toEqual(['application/json']);
+  expect(scripts, 'script elements: the event script and the JSON index').toHaveLength(2);
+  expect(scripts.filter((script) => script.attrs.has('src')), 'scripts with a src').toEqual([]);
+  const events = scripts.filter((script) => rawText(script).includes('window.beautifact'));
+  expect(events, 'the inline event script').toHaveLength(1);
+  expect(scripts.filter((script) => attr(script, 'type') === 'application/json'), 'the JSON index').toHaveLength(1);
   expect(page.jsonIndex()).toBeTypeOf('object');
 }
 

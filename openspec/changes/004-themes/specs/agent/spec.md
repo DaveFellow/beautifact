@@ -65,7 +65,7 @@ Init SHALL write a second skill, `beautifact-themes`, that loads when the agent 
 
 #### Scenario: Themes skill is written
 - **WHEN** init finishes
-- **THEN** the `beautifact-themes` skill exists for each agent and names `{{body}}`, `{{#each items}}`, `{{slot.name}}`, and `on:click`
+- **THEN** the `beautifact-themes` skill exists for each agent and names `{{body}}`, `{{rest}}`, `{{#each items}}`, `{{slot.name}}`, and `on:click`
 
 #### Scenario: Themes skill token cap
 - **WHEN** the themes skill is token-counted

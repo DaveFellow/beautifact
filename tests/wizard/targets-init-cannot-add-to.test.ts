@@ -15,7 +15,7 @@ const LIMIT_MS = 5_000;
 /** The listed files except `skipped`. */
 const otherFiles = (skipped: string): string[] => LISTED_FILES.filter((file) => file !== skipped);
 
-/** Exactly one printed line names `path`, the other 7 listed files are written, and the command exits with code 0. */
+/** Exactly one printed line names `path`, the other 16 listed files are written, and the command exits with code 0. */
 function expectOthersWritten(root: Project, run: SplitRun, path: string): void {
   expect(linesNaming(run, path), `lines naming ${path}`).toHaveLength(1);
   for (const file of otherFiles(path)) expect(isPlainFile(root, file), `${file} is written`).toBe(true);
@@ -35,7 +35,7 @@ async function expectFileKept(path: string, bytes: Buffer): Promise<void> {
 
 describe('Targets init cannot add to', () => {
   it('001-S04-T10.1 «Init leaves a target it cannot add to unchanged»', async () => {
-    // Test 001-S04-T10.1 «Init leaves a target it cannot add to unchanged»: that file is unchanged; exactly one output line names it; the other 7 listed files are written, and the command exits with code 0
+    // Test 001-S04-T10.1 «Init leaves a target it cannot add to unchanged»: that file is unchanged; exactly one output line names it; the other 16 listed files are written, and the command exits with code 0
     const { root } = makeRoot();
     mkdirSync(root.path('CLAUDE.md'));
 
@@ -47,18 +47,18 @@ describe('Targets init cannot add to', () => {
   });
 
   it('001-S04-T10.2 «Init leaves a target it cannot add to unchanged»', async () => {
-    // Test 001-S04-T10.2 «Init leaves a target it cannot add to unchanged»: that file is unchanged; exactly one output line names it; the other 7 listed files are written, and the command exits with code 0
+    // Test 001-S04-T10.2 «Init leaves a target it cannot add to unchanged»: that file is unchanged; exactly one output line names it; the other 16 listed files are written, and the command exits with code 0
     await expectFileKept('CLAUDE.md', Buffer.alloc(OVER_CAP_BYTES, 'a'));
   }, 30_000);
 
   it('001-S04-T10.3 «Init leaves a target it cannot add to unchanged»', async () => {
-    // Test 001-S04-T10.3 «Init leaves a target it cannot add to unchanged»: that file is unchanged; exactly one output line names it; the other 7 listed files are written, and the command exits with code 0
+    // Test 001-S04-T10.3 «Init leaves a target it cannot add to unchanged»: that file is unchanged; exactly one output line names it; the other 16 listed files are written, and the command exits with code 0
     await expectFileKept(SETTINGS, Buffer.from('{', 'utf8'));
     await expectFileKept(SETTINGS, Buffer.concat([Buffer.from('{"note":"', 'utf8'), Buffer.from([0xff]), Buffer.from('"}', 'utf8')]));
   });
 
   it('001-S04-T10.4 «Init leaves a target it cannot add to unchanged»', async () => {
-    // Test 001-S04-T10.4 «Init leaves a target it cannot add to unchanged»: that file is unchanged; exactly one output line names it; the other 7 listed files are written, and the command exits with code 0
+    // Test 001-S04-T10.4 «Init leaves a target it cannot add to unchanged»: that file is unchanged; exactly one output line names it; the other 16 listed files are written, and the command exits with code 0
     await expectFileKept(SETTINGS, Buffer.from('{"hooks":{"PostToolUse":{}}}', 'utf8'));
   });
 

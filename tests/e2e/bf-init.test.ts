@@ -63,7 +63,7 @@ describe('bf init, built', () => {
   }, 60_000);
 
   it('001-S04-T4.1 «Yes flag writes without questions»', async () => {
-    // Test 001-S04-T4.1 «Yes flag writes without questions»: init exits with code 0 within `5 s`, and its output holds neither `[Y/n]` nor `[auto]`; all 8 listed files exist; `beautifact/docs/openspec/changes/001-demo/proposal.html` exists and holds the id `m4q1`; the hook's stdout and stderr are empty, and it exits with code 0
+    // Test 001-S04-T4.1 «Yes flag writes without questions»: init exits with code 0 within `5 s`, and its output holds neither `[Y/n]` nor `[auto]`; all 17 listed files exist; `beautifact/docs/openspec/changes/001-demo/proposal.html` exists and holds the id `m4q1`; the hook's stdout and stderr are empty, and it exits with code 0
     const { root } = makeRoot();
 
     const init = await runWithOpenStdin(command, root.root, FRESH_INSTALL, LIMIT_MS);

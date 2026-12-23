@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { classes, contains, textOf } from '../support/html.js';
+import { attr, classes, contains, textOf } from '../support/html.js';
 import {
   buildLogin,
   expectOnlyIndexScript,
@@ -134,7 +134,7 @@ describe('Where a live SVG ends', () => {
   });
 
   it('003-S01-T5.3 «Unclosed SVG stays text»', async () => {
-    // Test 003-S01-T5.3 «Unclosed SVG stays text»: the page is written, and the command exits with code 0; when the page is parsed, the page text holds `<svg onclick="go()">`; the page has no `svg` element, and no element has an attribute whose name starts with `on`; element `x8r5` is a `section` with the class `area`, and its text holds «Users sign in with email.»; block `x8r5` is not inside block `d3k8`, and its text does not hold `<svg`
+    // Test 003-S01-T5.3 «Unclosed SVG stays text»: the page is written, and the command exits with code 0; when the page is parsed, the page text holds `<svg onclick="go()">`; the page has no `svg` element, and no element has an attribute whose name starts with `on`; element `x8r5` is a `section` with `data-type="sec"`, and its text holds «Users sign in with email.»; block `x8r5` is not inside block `d3k8`, and its text does not hold `<svg`
     const project = projectWith([
       DIAGRAM_HINT,
       '<svg onclick="go()">',
@@ -153,7 +153,7 @@ describe('Where a live SVG ends', () => {
     expect(handlerAttributes(page)).toEqual([]);
     const section = page.get('x8r5');
     expect(section.tag).toBe('section');
-    expect(classes(section)).toContain('area');
+    expect(attr(section, 'data-type')).toBe('sec');
     expect(textOf(section)).toContain('Users sign in with email.');
     expect(contains(page.get('d3k8'), section), 'x8r5 sits inside d3k8').toBe(false);
     expect(textOf(section)).not.toContain('<svg');
@@ -179,7 +179,7 @@ describe('Where a live SVG ends', () => {
   });
 
   it('003-S01-T5.5 «Unclosed SVG stays text»', async () => {
-    // Test 003-S01-T5.5 «Unclosed SVG stays text»: when the page is parsed, the page text holds `<svg onclick="go()">` and `</svg>`; the page has no `svg` element and no `rect` element; no element has an attribute whose name starts with `on`; element `x8r5` is a `section` with the class `area`, it is not inside block `d3k8`, and its text holds «Users sign in with email.»
+    // Test 003-S01-T5.5 «Unclosed SVG stays text»: when the page is parsed, the page text holds `<svg onclick="go()">` and `</svg>`; the page has no `svg` element and no `rect` element; no element has an attribute whose name starts with `on`; element `x8r5` is a `section` with `data-type="sec"`, it is not inside block `d3k8`, and its text holds «Users sign in with email.»
     const project = projectWith([
       DIAGRAM_HINT,
       '<svg onclick="go()">',
@@ -202,7 +202,7 @@ describe('Where a live SVG ends', () => {
     expect(handlerAttributes(page)).toEqual([]);
     const section = page.get('x8r5');
     expect(section.tag).toBe('section');
-    expect(classes(section)).toContain('area');
+    expect(attr(section, 'data-type')).toBe('sec');
     expect(contains(page.get('d3k8'), section), 'x8r5 sits inside d3k8').toBe(false);
     expect(textOf(section)).toContain('Users sign in with email.');
   });

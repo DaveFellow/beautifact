@@ -5,7 +5,7 @@ const NO_ANSWER_LINE = 'init stopped: no usable answer, so nothing is written';
 
 describe('Unusable answer to the framework question', () => {
   it('001-S04-T15.1 «Framework folder is proposed»', async () => {
-    // Test 001-S04-T15.1 «Framework folder is proposed»: one output line is `init stopped: no usable answer, so nothing is written`. None of the 8 listed files exists. Exit code 0.
+    // Test 001-S04-T15.1 «Framework folder is proposed»: one output line is `init stopped: no usable answer, so nothing is written`. None of the 17 listed files exists. Exit code 0.
     const { root } = makeRoot();
 
     const run = await runBfIn(root, ['init'], 'maybe\nauto\n');

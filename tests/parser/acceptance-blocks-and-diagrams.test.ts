@@ -209,7 +209,7 @@ graph TD; A-->B
   });
 
   it('T4.8 script and event handlers in an SVG diagram render live, beside the JSON index', async () => {
-    // Test T4.8 «SVG renders live»: the page HTML holds that SVG string exactly; when the page is parsed as HTML, the `svg` in block `d3k8` holds a `script` element whose text is `globalThis.bfRan = 1`; that `svg` also holds a `rect` element with `onclick="globalThis.bfRan = 2"`; the text of block `d3k8` does not hold `<script>`; the page has exactly two `script` elements: the one inside the `svg`, and the parser's JSON index with `type="application/json"`, whose content parses as JSON and holds `d3k8`; the command exits with code 0
+    // Test T4.8 «SVG renders live»: the page HTML holds that SVG string exactly; when the page is parsed as HTML, the `svg` in block `d3k8` holds a `script` element whose text is `globalThis.bfRan = 1`; that `svg` also holds a `rect` element with `onclick="globalThis.bfRan = 2"`; the text of block `d3k8` does not hold `<script>`; the page has exactly three `script` elements: the one inside the `svg`, the inline event script with no `src`, and the parser's JSON index with `type="application/json"`, whose content parses as JSON and holds `d3k8`; the command exits with code 0
     const svg =
       '<svg viewBox="0 0 10 10"><script>globalThis.bfRan = 1</script><rect width="10" height="10" onclick="globalThis.bfRan = 2"/></svg>';
     const project = makeProject({
@@ -235,9 +235,15 @@ ${svg}
     expect(rects.map((rect) => attr(rect, 'onclick')), 'onclick of each rect in the svg').toContain('globalThis.bfRan = 2');
     expect(textOf(block)).not.toContain('<script>');
     const scripts = page.elements().filter((element) => element.tag === 'script');
-    expect(scripts, 'script elements on the page').toHaveLength(2);
+    expect(scripts, 'script elements on the page').toHaveLength(3);
     expect(scripts.filter((script) => script === svgScripts[0]), 'the script inside the svg').toHaveLength(1);
-    const index = scripts.filter((script) => script !== svgScripts[0]);
+    const others = scripts.filter((script) => script !== svgScripts[0]);
+    const events = others.filter((script) =>
+      script.children.some((child) => child.kind === 'text' && child.value.includes('window.beautifact')),
+    );
+    expect(events, 'the event script').toHaveLength(1);
+    expect(events[0]?.attrs.has('src'), 'the event script has a src').toBe(false);
+    const index = others.filter((script) => script !== events[0]);
     expect(index.map((script) => attr(script, 'type')), 'the other script is the JSON index').toEqual(['application/json']);
     const body = (index[0]?.children ?? []).map((child) => (child.kind === 'text' ? child.value : '')).join('');
     const parsed: unknown = JSON.parse(body);

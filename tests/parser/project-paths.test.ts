@@ -5,7 +5,7 @@ import fc from 'fast-check';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { main } from '../../src/cli.js';
 import { build, diff, exportFeature, identify } from '../../src/index.js';
-import { idSource, LOGIN_SOURCE, makeProject, pagePathFor, Project, SHARED_CONFIG } from '../support/project.js';
+import { idSource, LOGIN_SOURCE, makeProject, pagePathFor, Project, seedDefaultTheme, SHARED_CONFIG } from '../support/project.js';
 
 const PAGE = pagePathFor('docs/login.md');
 
@@ -50,6 +50,7 @@ function makeNestedProject(files: Record<string, string> = {}): Layout {
   });
   const project = new Project(join(folder, 'root'), SHARED_CONFIG);
   project.writeConfig(SHARED_CONFIG);
+  seedDefaultTheme(project);
   for (const [path, content] of Object.entries(files)) project.write(path, content);
   return { parent: new Project(folder, SHARED_CONFIG), project };
 }

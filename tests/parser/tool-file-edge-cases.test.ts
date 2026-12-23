@@ -130,30 +130,6 @@ describe('Tool file edge cases', () => {
     }
   });
 
-  it('T35.14 a config whose types have the wrong shape stops the build, and a valid variant without events builds', async () => {
-    // Test T35.14 «Unusable config stops quietly»: each bad config prints exactly one line naming `beautifact/config.json`, writes nothing, and exits 0. The control writes the page.
-    type Types = Record<string, Record<string, unknown>>;
-    const card = (config: Record<string, unknown>): Record<string, unknown> =>
-      ((config.types as Types).req?.variants as Record<string, Record<string, unknown>>).card ?? {};
-    const bad: [string, (config: Record<string, unknown>) => void][] = [
-      ['types.req is 5', (config) => { (config.types as Record<string, unknown>).req = 5; }],
-      ['types.req.mods is "warn"', (config) => { ((config.types as Types).req ?? {}).mods = 'warn'; }],
-      ['types.req.variants.card is 3', (config) => { (((config.types as Types).req ?? {}).variants as Record<string, unknown>).card = 3; }],
-      ['a card event has "name": 1', (config) => { card(config).events = [{ name: 1, on: 'click', call: 'button.open' }]; }],
-    ];
-    for (const [label, edit] of bad) {
-      const project = makeProject({ 'docs/login.md': LOGIN_SOURCE });
-      project.write(CONFIG, configText(edit));
-
-      await expectConfigStop(project, ['build', 'docs/login.md'], label);
-    }
-    const control = makeProject({ 'docs/login.md': LOGIN_SOURCE });
-    control.write(CONFIG, configText((config) => { delete card(config).events; }));
-    const run = await runCli(control, ['build', 'docs/login.md']);
-    expect(control.bytes(LOGIN_PAGE), 'control page is written').toBeDefined();
-    expect(run.code, 'control exit code').toBe(0);
-  });
-
   it('T35.15 an unusable watch pattern stops the build, and a 256-character pattern builds', async () => {
     // Test T35.15 «Unusable config stops quietly»: each bad pattern prints one line naming `beautifact/config.json`, writes nothing, and exits 0. The control builds the page.
     for (const pattern of BAD_PATTERNS) {

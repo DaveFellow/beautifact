@@ -6,7 +6,7 @@ import { idSource, makeProject } from '../support/project.js';
 
 const IDS = 'beautifact/ids.json';
 
-/** Removes the id written right after the type, variant, and modifiers of a hint line. */
+/** Removes the id written right after the type and variation of a hint line. */
 function withoutInsertedId(line: string): string {
   return line.replace(/^(<!-- bf:[^\s|]*) ([^\s|]+)/, '$1');
 }
@@ -111,14 +111,14 @@ WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
     for (const id of ['m4q1', 'k7m2', newId ?? '(no new id)']) expect(registry).toContain(id);
   });
 
-  it('T14.5 the id goes after the type, variant, and modifiers and before events and citations', async () => {
-    // Test T14.5 «Typed blocks get ids»: the requirement hint is exactly `<!-- bf:req/card.must h6c4|openModal ^m4q1 -->`. The id sits after the type, variant, and modifiers, and before the event and the citation.
+  it('T14.5 the id goes after the type and variation and before variables and citations', async () => {
+    // Test T14.5 «Typed blocks get ids»: the requirement hint is exactly `<!-- bf:req/card h6c4 $tone:danger ^m4q1 -->`. The new id sits right after `bf:req/card`, before the variable and the citation.
     const project = makeProject({
       'docs/login.md': `## Login
 <!-- bf:sec m4q1 -->
 
 ### Requirement: Login lockout
-<!-- bf:req/card.must|openModal ^m4q1 -->
+<!-- bf:req/card $tone:danger ^m4q1 -->
 WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
 `,
     });
@@ -126,6 +126,6 @@ WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
     await identify({ root: project.root, files: ['docs/login.md'], newId: idSource(['h6c4']) });
 
     const lines = (project.text('docs/login.md') ?? '').split('\n');
-    expect(lines.filter((line) => line.startsWith('<!-- bf:req'))).toEqual(['<!-- bf:req/card.must h6c4|openModal ^m4q1 -->']);
+    expect(lines.filter((line) => line.startsWith('<!-- bf:req'))).toEqual(['<!-- bf:req/card h6c4 $tone:danger ^m4q1 -->']);
   });
 });

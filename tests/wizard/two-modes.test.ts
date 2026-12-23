@@ -3,7 +3,7 @@ import { build } from '../../src/index.js';
 import { tree } from '../support/outside-root.js';
 import { LOGIN_SOURCE, makeProject, pagePathFor } from '../support/project.js';
 import { runSplit } from '../support/split-run.js';
-import { claudeCall, cursorCall, cursorEdit, expectNoAgentOutput, HOOK_CONFIG, MUST_TASK_CONFIG, runHook, SOURCE_P } from '../support/hook.js';
+import { claudeCall, cursorCall, cursorEdit, expectNoAgentOutput, HOOK_CONFIG, runHook, SOURCE_P } from '../support/hook.js';
 
 const PAGE = pagePathFor('docs/login.md');
 
@@ -45,7 +45,7 @@ describe('Auto and manual modes', () => {
 
   it('001-S03-T6.3 «Manual flags a stale page»', async () => {
     // Test 001-S03-T6.3 «Manual flags a stale page»: the hook gives no agent output, and prints no prompt; the page bytes and `beautifact/history/` are unchanged by the hook; `bf status` lists the page for `docs/login.md` as stale
-    const project = makeProject({ 'docs/login.md': SOURCE_P }, { ...MUST_TASK_CONFIG, mode: 'manual' });
+    const project = makeProject({ 'docs/login.md': SOURCE_P }, { ...HOOK_CONFIG, mode: 'manual' });
     await build({ root: project.root, files: ['docs/login.md'] });
     project.write('docs/login.md', SOURCE_P.replace('15 min', '30 min'));
     const pageBefore = project.bytes(PAGE);

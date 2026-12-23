@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { main } from '../../src/cli.js';
 import { attr, classes, textOf } from '../support/html.js';
-import { LOGIN_SOURCE, pagePathFor, Project, SHARED_CONFIG } from '../support/project.js';
+import { LOGIN_SOURCE, pagePathFor, Project, seedDefaultTheme, SHARED_CONFIG } from '../support/project.js';
 
 const LOGIN_PAGE = pagePathFor('docs/login.md');
 
@@ -40,6 +40,7 @@ function makeNestedProject(files: Record<string, string> = {}, outside: Record<s
   for (const [path, content] of Object.entries(outside)) parent.write(path, content);
   const project = new Project(join(folder, 'root'), SHARED_CONFIG);
   project.writeConfig(SHARED_CONFIG);
+  seedDefaultTheme(project);
   for (const [path, content] of Object.entries(files)) project.write(path, content);
   return { parent, project };
 }

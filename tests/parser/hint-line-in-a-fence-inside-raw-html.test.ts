@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attr, classes, descendants, textOf } from '../support/html.js';
+import { attr, descendants, textOf } from '../support/html.js';
 import { buildLogin, planConfig } from '../support/open-design.js';
 import { makeProject, pagePathFor } from '../support/project.js';
 
@@ -21,7 +21,7 @@ function positionsInOrder(text: string, parts: string[]): number[] {
 
 describe('Hint line in a fence inside raw HTML', () => {
   it('003-S01-T6.7 «Hint line in a fence inside raw HTML stays text»', async () => {
-    // Test 003-S01-T6.7 «Hint line in a fence inside raw HTML stays text»: the page is written, and the command exits with code 0; when the page is parsed, the text of element `m4q1` holds `<div>`, `<!-- bf:sec x8r5 -->`, `Users sign in with email.`, and `</div>`, in that order; the page has no element `x8r5`; element `m4q1` is the only element with the class `area`
+    // Test 003-S01-T6.7 «Hint line in a fence inside raw HTML stays text»: the page is written, and the command exits with code 0; when the page is parsed, the text of element `m4q1` holds `<div>`, `<!-- bf:sec x8r5 -->`, `Users sign in with email.`, and `</div>`, in that order; the page has no element `x8r5`; element `m4q1` is the only element with `data-type="sec"`
     const cases: { name: string; fence: string }[] = [
       { name: 'case 1, tilde fence', fence: '~~~' },
       { name: 'case 2, backtick fence', fence: '```' },
@@ -51,10 +51,10 @@ describe('Hint line in a fence inside raw HTML', () => {
         `text of m4q1 holds ${ORDERED_PARTS.join(', ')} in order for ${name}: ${positions.join(', ')}`,
       ).toBe(true);
       expect(page.find('x8r5'), `element x8r5 for ${name}`).toBeUndefined();
-      const areas = descendants(page.doc).filter((element) => classes(element).includes('area'));
+      const sections = descendants(page.doc).filter((element) => attr(element, 'data-type') === 'sec');
       expect(
-        areas.map((element) => attr(element, 'id') ?? '(no id)'),
-        `elements with the class area for ${name}`,
+        sections.map((element) => attr(element, 'id') ?? '(no id)'),
+        `elements with data-type sec for ${name}`,
       ).toEqual(['m4q1']);
     }
   });

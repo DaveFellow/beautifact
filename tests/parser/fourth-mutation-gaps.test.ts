@@ -1,9 +1,9 @@
 import { chmodSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { build, type Config } from '../../src/index.js';
-import { ancestors, attr, classes, contains, descendants, textOf, type HtmlElement, type HtmlText } from '../support/html.js';
+import { build } from '../../src/index.js';
+import { ancestors, attr, contains, descendants, textOf, type HtmlElement, type HtmlText } from '../support/html.js';
 import { makeProject, pagePathFor, SHARED_CONFIG } from '../support/project.js';
-import { namesWord, runSplit } from '../support/split-run.js';
+import { runSplit } from '../support/split-run.js';
 
 const CONFIG = 'beautifact/config.json';
 const USAGE_DIFF = 'diff <file> [--from <version>]';
@@ -70,46 +70,6 @@ describe('Mutation gaps, fourth run', () => {
     const registry = project.text(IDS) ?? '';
     expect(ids.filter((id) => !registry.includes(id)), `ids missing from ${IDS}`).toEqual([]);
     expect(run.lines.filter((line) => line.startsWith('E-')), 'E- lines').toEqual([]);
-  });
-
-  it('T41.3 the legend line of a type names each modifier, variant, and field as its own word', async () => {
-    // Test T41.3 «Legend lists what each type accepts»: the `req` line holds each of `wide`, `warn`, `card`, `row`, `given`, and `when` as a separate word (word boundaries on both sides).
-    const config: Config = {
-      ...SHARED_CONFIG,
-      types: {
-        ...SHARED_CONFIG.types,
-        req: { tag: 'article', mods: ['wide', 'warn'], variants: { card: {}, row: {} }, fields: ['given', 'when'] },
-      },
-    };
-    const project = makeProject({}, config);
-
-    const run = await runSplit(project, ['legend']);
-
-    const reqLines = run.lines.filter((line) => namesWord(line, 'req'));
-    expect(reqLines, 'lines naming req').toHaveLength(1);
-    const line = reqLines[0] ?? '';
-    const words = ['wide', 'warn', 'card', 'row', 'given', 'when'];
-    expect(words.filter((word) => !namesWord(line, word)), `words not named on their own in «${line}»`).toEqual([]);
-  });
-
-  it('T41.4 a two-letter modifier one edit from an allowed one is fixed in the page', async () => {
-    // Test T41.4 «Near modifier is fixed in the page»: the page element has class `xl`. One fixed line names `xm` and `xl`. There is no unknown-modifier line, and the source still holds `.xm`.
-    const config: Config = { ...SHARED_CONFIG, types: { ...SHARED_CONFIG.types, req: { tag: 'article', mods: ['xl', 'wide'] } } };
-    const source = '<!-- bf:req.xm -->\nWHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min\n';
-    const project = makeProject({ 'docs/a.md': source }, config);
-
-    const run = await runSplit(project, ['build', 'docs/a.md']);
-
-    const articles = project.page('docs/a.md').elements().filter((element) => element.tag === 'article');
-    expect(articles, 'req elements in the page').toHaveLength(1);
-    expect(classes(articles[0] as HtmlElement), 'classes of the req element').toContain('xl');
-    const fixed = run.lines.filter((line) => /fixed:/.test(line));
-    expect(fixed, 'fixed: lines').toHaveLength(1);
-    expect(namesWord(fixed[0] ?? '', 'xm'), `«${fixed[0] ?? ''}» names xm`).toBe(true);
-    expect(namesWord(fixed[0] ?? '', 'xl'), `«${fixed[0] ?? ''}» names xl`).toBe(true);
-    expect(run.lines.filter((line) => /unknown-modifier/i.test(line)), 'unknown-modifier lines').toEqual([]);
-    expect(project.text('docs/a.md'), 'source').toBe(source);
-    expect(project.text('docs/a.md'), 'source').toContain('<!-- bf:req.xm -->');
   });
 
   it('T41.5 a hint above a twelve-item ordered list types the whole list', async () => {

@@ -8,7 +8,7 @@ export interface GeneratedMarkdown {
   hintLines: number[];
 }
 
-type PartKind = 'sec' | 'req' | 'reqEvent' | 'steps' | 'fence';
+type PartKind = 'sec' | 'req' | 'reqTone' | 'steps' | 'fence';
 
 interface Part {
   kind: PartKind;
@@ -27,7 +27,7 @@ const trailingArbitrary = fc.constantFrom('', ' ', '  ', '\t');
 
 function partArbitrary(withIds: boolean): fc.Arbitrary<Part> {
   return fc.record({
-    kind: fc.constantFrom<PartKind>('sec', 'req', 'reqEvent', 'steps', 'fence'),
+    kind: fc.constantFrom<PartKind>('sec', 'req', 'reqTone', 'steps', 'fence'),
     id: withIds ? fc.option(idArbitrary, { nil: undefined }) : fc.constant(undefined),
     title: titleArbitrary,
   });
@@ -42,14 +42,14 @@ function renderPart(part: Part): [string, boolean][] {
     case 'req':
       return [
         [`### Requirement: ${part.title}`, false],
-        [`<!-- bf:req.must${id} -->`, true],
+        [`<!-- bf:req${id} -->`, true],
         [`WHEN ${part.title} fails THE SYSTEM SHALL lock for 15 min`, false],
         ['', false],
       ];
-    case 'reqEvent':
+    case 'reqTone':
       return [
         [`### Requirement: ${part.title}`, false],
-        [`<!-- bf:req/card.must${id}|openModal -->`, true],
+        [`<!-- bf:req${id} $tone:danger -->`, true],
         [`WHEN ${part.title} fails THE SYSTEM SHALL lock for 30 min`, false],
         ['', false],
       ];

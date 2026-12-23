@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { attr, contains, type HtmlElement } from '../support/html.js';
+import { attr, type HtmlElement } from '../support/html.js';
 import { LOGIN_SOURCE, makeProject, pagePathFor } from '../support/project.js';
 import { buildBfCommand, runBf, type BuiltCommand } from './support/bf-command.js';
 
@@ -28,7 +28,7 @@ describe('The built bf command', () => {
   });
 
   it('T7.3 the page read from disk holds its ids and hooks and loads nothing remote', () => {
-    // Test T7.3 «Page opens from disk»: the static HTML holds the ids `m4q1`, `k7m2`, and `t2n8`, plus their `data-route` and `data-ref` hooks; no `script` or stylesheet loads from `http:` or `https:`
+    // Test T7.3 «Page opens from disk»: the static HTML holds the ids `m4q1`, `k7m2`, and `t2n8`, `m4q1` carries `data-route`, `k7m2` carries `data-depends="m4q1"`, `t2n8` carries `data-builds="k7m2"`, and no element has `data-ref`; no `script` or stylesheet loads from `http:` or `https:`
     const project = makeProject({ 'docs/login.md': LOGIN_SOURCE });
 
     runBf(command, project.root, ['build', 'docs/login.md']);
@@ -38,10 +38,9 @@ describe('The built bf command', () => {
     const lockout = page.get('k7m2');
     const steps = page.get('t2n8');
     expect(login.attrs.has('data-route')).toBe(true);
-    const within = (block: HtmlElement) => (element: HtmlElement): boolean =>
-      element === block || contains(block, element);
-    expect(page.withAttr('data-ref', 'm4q1').some(within(lockout)), 'data-ref="m4q1" on or inside k7m2').toBe(true);
-    expect(page.withAttr('data-ref', 'k7m2').some(within(steps)), 'data-ref="k7m2" on or inside t2n8').toBe(true);
+    expect(attr(lockout, 'data-depends'), 'data-depends of k7m2').toBe('m4q1');
+    expect(attr(steps, 'data-builds'), 'data-builds of t2n8').toBe('k7m2');
+    expect(page.elements().filter((element) => element.attrs.has('data-ref')), 'elements with data-ref').toEqual([]);
     const remoteUrl = /^(https?:)?\/\//i;
     const remoteCss = /(@import|url\()\s*['"]?(https?:)?\/\//i;
     const styleText = (element: HtmlElement): string =>

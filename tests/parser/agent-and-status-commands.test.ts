@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { build, diff, index, legend, status, type Config } from '../../src/index.js';
+import { build, diff, index, legend, status } from '../../src/index.js';
 import { LOGIN_SOURCE, makeProject, SHARED_CONFIG } from '../support/project.js';
 
 function namesWord(text: string, word: string): boolean {
@@ -15,19 +15,20 @@ WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
 }
 
 describe('Agent and status commands', () => {
-  it('T8.1 the legend names every configured type', async () => {
-    // Test T8.1 «Legend lists every configured type»: `bf legend` output names every configured type
+  it('T8.1 the legend names every type folder of the theme', async () => {
+    // Test T8.1 «Legend lists every configured type»: `bf legend` output names every type folder of the theme the config names
     await fc.assert(
       fc.asyncProperty(
-        fc.uniqueArray(fc.stringMatching(/^[a-z][a-z0-9]{1,7}$/), { minLength: 1, maxLength: 8 }),
+        fc.uniqueArray(
+          // Windows keeps device names such as `con` and `nul`, so no folder can take one.
+          fc.stringMatching(/^[a-z][a-z0-9]{1,7}$/).filter((name) => !/^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/.test(name)),
+          { minLength: 1, maxLength: 8 },
+        ),
         async (names) => {
-          const config: Config = {
-            mode: 'auto',
-            practice: ['must-task', 'task-done-when', 'removed-reason'],
-            watch: ['docs/*.md'],
-            types: Object.fromEntries(names.map((name) => [name, { tag: 'section' }])),
-          };
-          const project = makeProject({}, config);
+          const types = Object.fromEntries(
+            names.map((name) => [`beautifact/themes/docs/${name}/default.html`, '<section>{{body}}</section>\n']),
+          );
+          const project = makeProject(types, { ...SHARED_CONFIG, theme: 'docs' });
 
           const output = (await legend({ root: project.root })).lines.join('\n');
 
@@ -92,11 +93,14 @@ Sessions end after 30 min idle.
     expect(result.stale.map((page) => page.source)).not.toContain('docs/login.md');
   });
 
-  it('T8.6 a modifier change with the same text is style-only', async () => {
+  it('T8.6 a variation change with the same text is style-only', async () => {
     // Test T8.6 «Style-only change»: `bf diff docs/login.md` classifies `k7m2` as style-only
-    const project = makeProject({ 'docs/login.md': lockout('<!-- bf:req.wide k7m2 -->') });
+    const project = makeProject({
+      'beautifact/themes/default/req/wide.html': '<article class="card wide">{{#if title}}<h3>{{title}}</h3>{{/if}}{{body}}</article>\n',
+      'docs/login.md': lockout('<!-- bf:req k7m2 -->'),
+    });
     await build({ root: project.root, files: ['docs/login.md'] });
-    project.write('docs/login.md', lockout('<!-- bf:req.warn k7m2 -->'));
+    project.write('docs/login.md', lockout('<!-- bf:req/wide k7m2 -->'));
     await build({ root: project.root, files: ['docs/login.md'] });
 
     const changes = await diff({ root: project.root, file: 'docs/login.md' });

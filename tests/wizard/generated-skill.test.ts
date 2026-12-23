@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { CLAUDE_SKILL, CURSOR_SKILL, FRESH_INSTALL, legendText, linesOf, makeRoot, runBfIn } from '../support/install.js';
 
+const WATCH_ADD_LINE = 'If you write an approval file that no watch pattern matches, run bf watch add <glob>.';
+
 const PRACTICE_LINES = [
   'Cite every .must requirement from a task: put >id in the task\'s hint.',
   'Write "done when" on every task.',
   'When you remove a requirement, give the reason.',
-  'If you write an approval file that no watch pattern matches, run bf watch add <glob>.',
 ];
 
 describe('Generated skill', () => {
@@ -27,12 +28,13 @@ describe('Generated skill', () => {
   });
 
   it('001-S04-T1.2 «Skill carries the three sentence shapes»', async () => {
-    // Test 001-S04-T1.2 «Skill carries the three sentence shapes»: `.claude/skills/beautifact/SKILL.md` holds each of these lines: `Cite every .must requirement from a task: put >id in the task's hint.`, `Write "done when" on every task.`, `When you remove a requirement, give the reason.`, `If you write an approval file that no watch pattern matches, run bf watch add <glob>.`
+    // Test 001-S04-T1.2 «Skill carries the three sentence shapes»: `.claude/skills/beautifact/SKILL.md` holds the line `If you write an approval file that no watch pattern matches, run bf watch add <glob>.`, and none of these lines: `Cite every .must requirement from a task: put >id in the task's hint.`, `Write "done when" on every task.`, `When you remove a requirement, give the reason.`
     const { root } = makeRoot();
     await runBfIn(root, FRESH_INSTALL);
 
     const lines = linesOf(root.text(CLAUDE_SKILL));
-    for (const line of PRACTICE_LINES) expect(lines, `skill line «${line}»`).toContain(line);
+    expect(lines, `skill line «${WATCH_ADD_LINE}»`).toContain(WATCH_ADD_LINE);
+    for (const line of PRACTICE_LINES) expect(lines, `skill line «${line}»`).not.toContain(line);
   });
 
   it('001-S04-T1.3 «Skill carries the three sentence shapes»', async () => {

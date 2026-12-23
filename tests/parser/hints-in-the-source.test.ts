@@ -2,14 +2,14 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { build } from '../../src/index.js';
 import { attr, contains, textOf } from '../support/html.js';
-import { makeProject, SHARED_CONFIG } from '../support/project.js';
+import { makeProject } from '../support/project.js';
 
 describe('Hints in the source', () => {
-  it('T1.1 hint under a heading types the section as an article with its id and modifier', async () => {
-    // Test T1.1 «Hint under a heading types the section»: the section is an `article` with id `k7m2`, which has the class `warn`
+  it('T1.1 hint under a heading types the section as an article with its id and type', async () => {
+    // Test T1.1 «Hint under a heading types the section»: the section is an `article` with id `k7m2` and `data-type="req"`, holding its heading, with no class `warn`
     const project = makeProject({
       'docs/login.md': `### Requirement: Login lockout
-<!-- bf:req.warn k7m2 -->
+<!-- bf:req k7m2 -->
 WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
 `,
     });
@@ -19,7 +19,8 @@ WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
     const page = project.page();
     const block = page.get('k7m2');
     expect(block.tag).toBe('article');
-    expect(attr(block, 'class')?.split(/\s+/)).toContain('warn');
+    expect(attr(block, 'data-type')).toBe('req');
+    expect(attr(block, 'class')?.split(/\s+/)).not.toContain('warn');
     // The `article` is the section itself: it holds the heading it types.
     expect(contains(block, page.heading('Requirement: Login lockout'))).toBe(true);
   });
@@ -28,7 +29,7 @@ WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
     // Test T1.2 «Hint under a heading types the section»: block `k7m2` contains «Fifth failure» and does not contain «Session timeout»
     const project = makeProject({
       'docs/login.md': `### Requirement: Login lockout
-<!-- bf:req.warn k7m2 -->
+<!-- bf:req k7m2 -->
 WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
 
 #### Scenario: Fifth failure
@@ -104,7 +105,7 @@ WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
 
   it('T1.6 a hint in a fence, in inline code, or after text types no block', async () => {
     // Test T1.6 «Fenced hint is not a hint»: no block on the page has that id or is typed by that hint
-    const types = Object.keys(SHARED_CONFIG.types);
+    const types = ['req', 'ac', 'sec', 'steps', 'diagram'];
     await fc.assert(
       fc.asyncProperty(
         fc.constantFrom(...types),
@@ -128,10 +129,9 @@ Open items
 
           const page = project.page();
           const login = page.get('m4q1');
-          const tag = SHARED_CONFIG.types[type]?.tag;
           const typedByHint = page
-            .elements()
-            .filter((element) => element.tag === tag && element !== login && !contains(element, login));
+            .withAttr('data-type', type)
+            .filter((element) => element !== login && !contains(element, login));
           expect(page.find(id)).toBeUndefined();
           expect(typedByHint).toEqual([]);
           // The block after the literal is where a misread hint would land: it stays an untyped paragraph inside `m4q1`.
@@ -148,7 +148,7 @@ Open items
   }, 60_000);
 
   it('T1.7 untyped block stays untyped and is reported once', async () => {
-    // Test T1.7 «Untyped block is reported»: the «Notes» block has no type from `beautifact/config.json`. The report has exactly one missing-hint line, and it names «Notes».
+    // Test T1.7 «Untyped block is reported»: the «Notes» block has no type. The report has exactly one missing-hint line, and it names «Notes».
     const project = makeProject({
       'docs/login.md': `## Login
 <!-- bf:sec m4q1 -->

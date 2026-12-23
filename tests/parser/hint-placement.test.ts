@@ -92,10 +92,10 @@ WHEN 30 min pass THE SYSTEM SHALL end the session
   });
 
   it('T16.4 a hint above a paragraph types that paragraph', async () => {
-    // Test T16.4 «Hint above another element types it»: element `k7m2` is an `article` with the classes `card` and `warn`, and its text is that paragraph
+    // Test T16.4 «Hint above another element types it»: element `k7m2` is an `article` with the class `card` only, and its text is that paragraph
     const project = makeProject({
       'docs/login.md': `${LOGIN_START}
-<!-- bf:req.warn k7m2 -->
+<!-- bf:req k7m2 -->
 ${LOCKOUT_BODY}
 
 ${TIMER_NOTE}
@@ -107,7 +107,7 @@ ${TIMER_NOTE}
     const page = project.page();
     const block = page.get('k7m2');
     expect(block.tag).toBe('article');
-    expect(classes(block)).toEqual(expect.arrayContaining(['card', 'warn']));
+    expect(classes(block)).toEqual(['card']);
     expect(textOf(block)).toBe(LOCKOUT_BODY);
     expect(textOf(block)).not.toContain(TIMER_NOTE);
     expect(contains(block, elementWithText(page, TIMER_NOTE))).toBe(false);

@@ -6,7 +6,7 @@ const CONFIG = 'beautifact/config.json';
 
 describe('Prompted init answers', () => {
   it('001-S04-T13.1 «Framework folder is proposed»', async () => {
-    // Test 001-S04-T13.1 «Framework folder is proposed»: `beautifact/config.json` has `framework` `"openspec"`, `mode` `"auto"`, and `watch` equal to the OpenSpec watch list. All 8 listed files exist. Exit code 0.
+    // Test 001-S04-T13.1 «Framework folder is proposed»: `beautifact/config.json` has `framework` `"openspec"`, `mode` `"auto"`, and `watch` equal to the OpenSpec watch list. All 17 listed files exist. Exit code 0.
     const { root } = makeRoot();
 
     const run = await runBfIn(root, ['init'], 'y\nauto\n');

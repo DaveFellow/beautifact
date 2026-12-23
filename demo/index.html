@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>beautifact demo</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: #0e1016; color: #e8eaf0; font: 15px/1.5 system-ui, sans-serif; }
+a { color: #4cc3dc; }
+header { padding: 14px 20px 0; border-bottom: 1px solid #2a2e3a; }
+h1 { margin: 0; font-size: 19px; }
+header p { margin: 2px 0 10px; color: #a9afbf; }
+[role="tablist"] { display: flex; gap: 4px; overflow-x: auto; }
+button { font: inherit; color: #a9afbf; background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; cursor: pointer; white-space: nowrap; }
+button:hover { color: #fff; }
+button[aria-selected="true"], button[aria-pressed="true"] { color: #fff; border-color: #4cc3dc; }
+button:focus-visible, a:focus-visible, pre:focus-visible { outline: 2px solid #4cc3dc; outline-offset: -2px; }
+.sides { display: none; }
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+section { min-height: 0; display: flex; flex-direction: column; }
+section + section { border-left: 1px solid #2a2e3a; }
+.bar { display: flex; justify-content: space-between; gap: 12px; padding: 7px 20px; background: #171a23; font-size: 13px; color: #a9afbf; }
+pre { flex: 1; min-height: 0; margin: 0; padding: 16px 20px; overflow: auto; font: 13px/1.6 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.hint { color: #4cc3dc; }
+.heading { color: #fff; font-weight: 700; }
+iframe { flex: 1; width: 100%; border: 0; background: #0e1016; }
+@media (max-width: 900px) {
+  .sides { display: flex; border-bottom: 1px solid #2a2e3a; }
+  .sides button { flex: 1; }
+  main { grid-template-columns: minmax(0, 1fr); }
+  section + section { border-left: 0; }
+  body[data-side="page"] #source, body[data-side="source"] #built { display: none; }
+}
+</style>
+</head>
+<body data-side="page">
+<header>
+<h1>beautifact demo</h1>
+<p>An agent writes the Markdown, and <code>bf</code> builds the page. The feature, its numbers, and its review are invented. <a href="https://github.com/DaveFellow/beautifact">Project on GitHub</a></p>
+<div role="tablist" aria-label="Files" id="tabs"></div>
+</header>
+<div class="sides">
+<button type="button" data-side="source" aria-pressed="false">Markdown</button>
+<button type="button" data-side="page" aria-pressed="true">Built page</button>
+</div>
+<main id="panel" role="tabpanel">
+<section id="source" aria-label="Markdown source">
+<div class="bar"><span>Markdown, with hints in blue</span><a id="open-source" target="_blank" rel="noopener">Open the file</a></div>
+<pre id="markdown" tabindex="0"></pre>
+</section>
+<section id="built" aria-label="Built page">
+<div class="bar"><span>Built page</span><a id="open-page" target="_blank" rel="noopener">Open full page</a></div>
+<iframe id="page" title="Built page"></iframe>
+</section>
+</main>
+<script type="application/json" id="sources">__SOURCES__</script>
+<script>
+const byId = (id) => document.getElementById(id);
+const sources = JSON.parse(byId('sources').textContent);
+const pageOf = (name) => `beautifact/docs/waitlist/${name.replace(/\.md$/, '.html')}`;
+const labelOf = (name) => name.replace(/^\d+-|\.md$/g, '').replace(/^./, (letter) => letter.toUpperCase());
+
+const tabs = sources.map(({ name }) => {
+  const tab = document.createElement('button');
+  tab.type = 'button';
+  tab.role = 'tab';
+  tab.textContent = labelOf(name);
+  tab.setAttribute('aria-controls', 'panel');
+  tab.addEventListener('click', () => show(name));
+  byId('tabs').append(tab);
+  return tab;
+});
+
+byId('tabs').addEventListener('keydown', (event) => {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+  if (!step) return;
+  const next = (tabs.indexOf(document.activeElement) + step + tabs.length) % tabs.length;
+  tabs[next].focus();
+  show(sources[next].name);
+});
+
+function showSource(name) {
+  const index = sources.findIndex((source) => source.name === name);
+  tabs.forEach((tab, at) => {
+    tab.setAttribute('aria-selected', String(at === index));
+    tab.tabIndex = at === index ? 0 : -1;
+  });
+  byId('markdown').replaceChildren(
+    ...sources[index].markdown.split('\n').map((line) => {
+      const span = document.createElement('span');
+      if (/^\s*<!-- \/?bf/.test(line)) span.className = 'hint';
+      else if (/^#+ /.test(line)) span.className = 'heading';
+      span.textContent = `${line}\n`;
+      return span;
+    }),
+  );
+  byId('markdown').scrollTop = 0;
+  byId('open-source').href = `waitlist/${name}`;
+  byId('open-page').href = pageOf(name);
+  history.replaceState(null, '', `#${name.replace(/\.md$/, '')}`);
+}
+
+function show(name) {
+  showSource(name);
+  byId('page').contentWindow.location.replace(new URL(pageOf(name), location.href));
+}
+
+// A link inside a built page can open another file, so the Markdown follows it.
+byId('page').addEventListener('load', () => {
+  let path;
+  try { path = byId('page').contentWindow.location.pathname; } catch { return; /* opened from disk */ }
+  const name = `${path.split('/').pop().replace(/\.html$/, '')}.md`;
+  if (sources.some((source) => source.name === name)) showSource(name);
+});
+
+for (const button of document.querySelectorAll('.sides button')) {
+  button.addEventListener('click', () => {
+    document.body.dataset.side = button.dataset.side;
+    for (const other of document.querySelectorAll('.sides button')) other.setAttribute('aria-pressed', String(other === button));
+  });
+}
+
+const wanted = `${location.hash.slice(1)}.md`;
+show(sources.some((source) => source.name === wanted) ? wanted : sources[0].name);
+</script>
+</body>
+</html>

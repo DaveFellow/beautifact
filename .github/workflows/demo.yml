@@ -1,0 +1,39 @@
+name: Demo site
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-site
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    # GitHub Pages is set up when the repository becomes public. Until then, this job is skipped.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run demo
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: reports/demo
+      - id: deploy
+        uses: actions/deploy-pages@v5

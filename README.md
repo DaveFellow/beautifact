@@ -12,8 +12,23 @@ An offline parser, the `bf` command, turns them into pages.
 > [!NOTE]
 > beautifact is early work. It is at version `0.0.0` and is not published on npm, so you install it from this repository.
 
+## Demo
+
+**[Open the demo site](https://davefellow.github.io/beautifact/)** to see five planning files, each beside the page built from it. The feature in them is invented.
+
+| File | Base Markdown | Built page |
+| --- | --- | --- |
+| Proposal | [`1-proposal.md`](demo/waitlist/1-proposal.md?plain=1) | [Open](https://davefellow.github.io/beautifact/beautifact/docs/waitlist/1-proposal.html) |
+| Specification | [`2-spec.md`](demo/waitlist/2-spec.md?plain=1) | [Open](https://davefellow.github.io/beautifact/beautifact/docs/waitlist/2-spec.html) |
+| Design | [`3-design.md`](demo/waitlist/3-design.md?plain=1) | [Open](https://davefellow.github.io/beautifact/beautifact/docs/waitlist/3-design.html) |
+| Tasks | [`4-tasks.md`](demo/waitlist/4-tasks.md?plain=1) | [Open](https://davefellow.github.io/beautifact/beautifact/docs/waitlist/4-tasks.html) |
+| Review | [`5-review.md`](demo/waitlist/5-review.md?plain=1) | [Open](https://davefellow.github.io/beautifact/beautifact/docs/waitlist/5-review.html) |
+
+The site goes live when this repository becomes public. Until then, run `npm ci` and `npm run demo` in a copy of the repository, and open `reports/demo/index.html`.
+
 ## Contents
 
+- [Demo](#demo)
 - [Install](#install)
 - [Quick start](#quick-start)
 - [Choose which files get pages](#choose-which-files-get-pages)
@@ -268,6 +283,7 @@ npm run verify
 | `tests/` | The Vitest tests |
 | `themes/default/` | The theme that `bf init` copies |
 | `themes/webawesome/` | The larger theme that you can copy into a project |
+| [`demo/`](demo/) | The Markdown files and the viewer of the demo site |
 | [`docs/`](docs/) | The token and cost comparison |
 | [`specs.md`](specs.md) | What the tool does, requirement by requirement |
 | [`decisions/`](decisions/) | Choices made along the way, and why |

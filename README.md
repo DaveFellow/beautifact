@@ -24,7 +24,7 @@ An offline parser, the `bf` command, turns them into pages.
 | Tasks | [`4-tasks.md`](demo/waitlist/4-tasks.md?plain=1) | [Open](https://davefellow.github.io/beautifact/beautifact/docs/waitlist/4-tasks.html) |
 | Review | [`5-review.md`](demo/waitlist/5-review.md?plain=1) | [Open](https://davefellow.github.io/beautifact/beautifact/docs/waitlist/5-review.html) |
 
-The site goes live when this repository becomes public. Until then, run `npm ci` and `npm run demo` in a copy of the repository, and open `reports/demo/index.html`.
+To build the site yourself, run `npm ci` and `npm run demo` in a copy of the repository, and open `reports/demo/index.html`.
 
 ## Contents
 

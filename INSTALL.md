@@ -15,7 +15,6 @@ git --version
 ```
 
 - Node.js must be version 22 or newer. If it is missing or older, stop and tell the user.
-- The repository may be private. If git cannot read it, ask the user to sign in to GitHub. Do not ask for a token in the chat.
 
 ## 2. Ask the user
 

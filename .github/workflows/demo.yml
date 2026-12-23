@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   publish:
-    # GitHub Pages is set up when the repository becomes public. Until then, this job is skipped.
+    # A private copy of this repository has no public site, so this job is skipped there.
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     permissions:

@@ -16,6 +16,7 @@ import {
   runBfIn,
   SKILLS,
 } from '../support/install.js';
+import { mapLines, modulePath, written } from '../support/skill-modules.js';
 
 const CONFIG = 'beautifact/config.json';
 const KEPT = ['CLAUDE.md', 'AGENTS.md', '.claude/settings.json', '.cursor/hooks.json', '.cursorignore'];
@@ -45,19 +46,21 @@ function relayConfig(root: Project): void {
 
 describe('Second install run', () => {
   it('001-S04-T7.1 «Second run re-syncs the legend»', async () => {
-    // Test 001-S04-T7.1 «Second run re-syncs the legend»: after `risk/default.html` and `risk/high.html` are added to the theme, both skill files name `risk` and `high`; both skill files hold the whole legend output of the second run, unchanged
+    // Test 001-S04-T7.1 «Second run re-syncs the legend»: after `risk/default.html` and `risk/high.html` are added to the theme, the map of both skill files names `risk` and `types/risk.md`, and each `types/risk.md` names `high`
     const { root } = makeRoot();
     await runBfIn(root, FRESH_INSTALL);
     addRisk(root);
 
     await runBfIn(root, FRESH_INSTALL);
-    const legend = await legendText(root);
 
     for (const skill of SKILLS) {
-      const text = root.text(skill) ?? '';
-      expect(text, `${skill} names risk`).toMatch(/\brisk\b/);
-      expect(text, `${skill} names high`).toMatch(/\bhigh\b/);
-      expect(text, `${skill} holds the whole legend`).toContain(legend);
+      const lines = mapLines(root.text(skill) ?? '', 'risk');
+      expect(lines, `map lines of risk in ${skill}`).toHaveLength(1);
+      expect(lines[0], `map line of risk in ${skill}`).toContain('types/risk.md');
+    }
+    for (const folder of ['.claude/skills', '.cursor/skills']) {
+      const path = modulePath(folder, 'risk.md');
+      expect(written(root, path), `${path} names high`).toMatch(/\bhigh\b/);
     }
   });
 

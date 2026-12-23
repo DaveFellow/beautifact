@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CLAUDE_SKILL, CURSOR_SKILL, FRESH_INSTALL, legendText, linesOf, makeRoot, runBfIn } from '../support/install.js';
+import { CLAUDE_SKILL, CURSOR_SKILL, FRESH_INSTALL, linesOf, makeRoot, runBfIn } from '../support/install.js';
+import { mapLines, SHIPPED_TYPES } from '../support/skill-modules.js';
 
 const WATCH_ADD_LINE = 'If you write an approval file that no watch pattern matches, run bf watch add <glob>.';
 
@@ -11,20 +12,24 @@ const PRACTICE_LINES = [
 
 describe('Generated skill', () => {
   it('001-S04-T1.1 «Skill carries the three sentence shapes»', async () => {
-    // Test 001-S04-T1.1 «Skill carries the three sentence shapes»: both skill files exist and their bytes are equal; each holds the whole `bf legend` output, unchanged, which tells the agent to hint every block and write an id only on a block it cites
+    // Test 001-S04-T1.1 «Skill carries the three sentence shapes»: both skill files exist and their bytes are equal; each tells the agent to hint every block and write an id only on a block it cites, and has one map line for each shipped type
     const { root } = makeRoot();
     await runBfIn(root, FRESH_INSTALL);
-    const legend = await legendText(root);
 
     const claude = root.bytes(CLAUDE_SKILL);
     const cursor = root.bytes(CURSOR_SKILL);
     expect(claude, `${CLAUDE_SKILL} exists`).toBeDefined();
     expect(cursor, `${CURSOR_SKILL} exists`).toBeDefined();
     expect(cursor, 'the two skill files have equal bytes').toEqual(claude);
-    expect(legend, 'legend tells the agent to hint every block').toMatch(/hint on every block/i);
-    expect(legend, 'legend tells the agent to write an id only on a block it cites').toMatch(/id only on a block you cite/i);
-    expect(claude?.toString('utf8') ?? '', `${CLAUDE_SKILL} holds the whole legend`).toContain(legend);
-    expect(cursor?.toString('utf8') ?? '', `${CURSOR_SKILL} holds the whole legend`).toContain(legend);
+    for (const [path, bytes] of [
+      [CLAUDE_SKILL, claude],
+      [CURSOR_SKILL, cursor],
+    ] as const) {
+      const skill = bytes?.toString('utf8') ?? '';
+      expect(skill, `${path} tells the agent to hint every block`).toMatch(/hint on every block/i);
+      expect(skill, `${path} tells the agent to write an id only on a block it cites`).toMatch(/id only on a block you cite/i);
+      for (const type of SHIPPED_TYPES) expect(mapLines(skill, type), `map lines of ${type} in ${path}`).toHaveLength(1);
+    }
   });
 
   it('001-S04-T1.2 «Skill carries the three sentence shapes»', async () => {

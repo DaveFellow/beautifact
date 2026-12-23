@@ -1,5 +1,13 @@
 # Tasks
 
+**Acceptance for this change only** (user, 2026-12-23):
+
+- Slices 2 and 3 are pre-approved, so do not stop at the Step 8 gate.
+- Write the acceptance file for the user to check your decisions, with no manual walks. The user tests the rest in real use.
+- List anything you could not check yourself in that file.
+- Then record the decisions, mark the slice accepted, commit, and hand off as usual.
+- Tier-3 questions still pause. Other changes keep the gate.
+
 ## 1. Slice 1 · Agent choice
 
 - **Status:** accepted
@@ -13,10 +21,10 @@
 
 ## 2. Slice 2 · Skill modules
 
-- **Status:** pending
+- **Status:** in progress
 - **Delivers:** `agent` › «Main skill», «Skill modules»
 - **Depends on:** Slice 1
-- **Rewrites in red:** tests that expect variations inside `SKILL.md` (check `tests/wizard/themes-skill.test.ts`, `themes-init.test.ts`, `second-install-run.test.ts`, `themes-init-mutation-gaps.test.ts`, `tests/e2e/themes-cutover.test.ts`).
+- **Rewrites in red:** tests that expect variations inside `SKILL.md` (check `tests/wizard/themes-skill.test.ts`, `themes-init.test.ts`, `second-install-run.test.ts`, `themes-init-mutation-gaps.test.ts`, `tests/e2e/themes-cutover.test.ts`, `tests/wizard/generated-skill.test.ts`).
 
 - [ ] 2.1 Write the map in `SKILL.md` and one module per type with variations.
 - [ ] 2.2 Remove old generated modules.

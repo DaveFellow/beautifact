@@ -16,6 +16,7 @@ import {
 } from '../support/install.js';
 import { isSymlink, link } from '../support/outside-root.js';
 import { SHIPPED_THEME, type Project } from '../support/project.js';
+import { mapLines, modulePath, written } from '../support/skill-modules.js';
 import { namesWord, type SplitRun } from '../support/split-run.js';
 
 const REQ_TEMPLATE = 'beautifact/themes/default/req/default.html';
@@ -70,7 +71,7 @@ describe('Init', () => {
   });
 
   it('004-S07-T9.4 «Second run re-syncs the legend»', async () => {
-    // Test 004-S07-T9.4 «Second run re-syncs the legend»: The legend and both `beautifact` skills name `risk` with `A risk.` and `high` with `A high risk.` The skills hold the whole new legend.
+    // Test 004-S07-T9.4 «Second run re-syncs the legend»: The legend names `risk` with `A risk.` and `high` with `A high risk.` The map line of both `beautifact` skills has `risk` with `A risk.`, and each `types/risk.md` has `high` with `A high risk.`
     const { root } = makeRoot();
     await install(root);
     root.write('beautifact/themes/default/risk/default.html', '<!--\ndescription: A risk.\n-->\n<article>{{body}}</article>\n');
@@ -79,18 +80,23 @@ describe('Init', () => {
     await install(root);
     const legend = await legendText(root);
 
-    for (const [label, text] of [['legend', legend], ...SKILLS.map((path) => [path, root.text(path) ?? ''] as const)] as const) {
-      for (const [name, description] of [
-        ['risk', 'A risk.'],
-        ['high', 'A high risk.'],
-      ] as const) {
-        expect(
-          linesOf(text).some((line) => namesWord(line, name) && line.includes(description)),
-          `${label} names ${name} with «${description}»`,
-        ).toBe(true);
-      }
+    const names = (label: string, text: string, name: string, description: string): void => {
+      expect(
+        linesOf(text).some((line) => namesWord(line, name) && line.includes(description)),
+        `${label} names ${name} with «${description}»`,
+      ).toBe(true);
+    };
+    names('legend', legend, 'risk', 'A risk.');
+    names('legend', legend, 'high', 'A high risk.');
+    for (const path of SKILLS) {
+      const lines = mapLines(root.text(path) ?? '', 'risk');
+      expect(lines, `map lines of risk in ${path}`).toHaveLength(1);
+      expect(lines[0], `map line of risk in ${path}`).toContain('A risk.');
     }
-    for (const path of SKILLS) expect(root.text(path)?.includes(legend), `${path} holds the new legend`).toBe(true);
+    for (const folder of ['.claude/skills', '.cursor/skills']) {
+      const path = modulePath(folder, 'risk.md');
+      names(path, written(root, path), 'high', 'A high risk.');
+    }
   });
 
   it('004-S07-T9.5 «Existing theme files are kept»', async () => {

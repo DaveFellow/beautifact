@@ -15,6 +15,7 @@ import {
   THEMES_SKILLS,
 } from '../support/install.js';
 import { SHIPPED_THEME, type Project } from '../support/project.js';
+import { mainSkill, mapLines, modulePath, outsideMap } from '../support/skill-modules.js';
 import { namesWord } from '../support/split-run.js';
 import { tokenCount } from '../support/tokens.js';
 
@@ -45,12 +46,12 @@ function read(root: Project, path: string): string {
   return text ?? '';
 }
 
-/** The skill text with the exact `bf legend` output removed. Asserts the skill holds that output. */
-async function outsideLegend(root: Project, path: string = CLAUDE_SKILL): Promise<string> {
-  const legend = await legendText(root);
-  const skill = read(root, path);
-  expect(skill.includes(legend), `${path} holds the whole legend:\n${legend}`).toBe(true);
-  return skill.replace(legend, '');
+/** The Claude skill without its map lines. Asserts each shipped type and each of `added` has one map line. */
+function withoutMap(root: Project, added: readonly string[] = []): string {
+  const skill = read(root, CLAUDE_SKILL);
+  const types = [...SHIPPED_TYPES, ...added];
+  for (const type of types) expect(mapLines(skill, type), `map lines of ${type} in ${CLAUDE_SKILL}`).toHaveLength(1);
+  return outsideMap(skill, types);
 }
 
 function shippedDescription(type: string): string {
@@ -67,19 +68,17 @@ function themesSkill(root: Project): { frontMatter: string; body: string } {
 
 describe('Main skill', () => {
   it('004-S07-T5.1 «Skill carries the hint rules and the legend»', async () => {
-    // Test 004-S07-T5.1 «Skill carries the hint rules and the legend»: Both `beautifact` skills are byte-identical and hold the whole legend output unchanged, with `req`, `ac`, `sec`, `steps`, `diagram`, and their descriptions.
+    // Test 004-S07-T5.1 «Skill carries the hint rules and the legend»: Both `beautifact` skills are byte-identical and each has one map line for `req`, `ac`, `sec`, `steps`, and `diagram`, with its description.
     const root = await installed();
 
-    const legend = await legendText(root);
-
     expect(root.bytes(CURSOR_SKILL)).toEqual(root.bytes(CLAUDE_SKILL));
-    for (const path of SKILLS) expect(read(root, path).includes(legend), `${path} holds the legend`).toBe(true);
-    for (const type of SHIPPED_TYPES) {
-      const description = shippedDescription(type);
-      expect(
-        linesOf(legend).some((line) => namesWord(line, type) && line.includes(description)),
-        `legend line of ${type} with «${description}»:\n${legend}`,
-      ).toBe(true);
+    for (const path of SKILLS) {
+      const skill = read(root, path);
+      for (const type of SHIPPED_TYPES) {
+        const lines = mapLines(skill, type);
+        expect(lines, `map lines of ${type} in ${path}`).toHaveLength(1);
+        expect(lines[0], `map line of ${type} in ${path}`).toContain(shippedDescription(type));
+      }
     }
   });
 
@@ -87,7 +86,7 @@ describe('Main skill', () => {
     // Test 004-S07-T5.2 «Skill carries the hint rules and the legend»: It holds the hint line `Hint, on its own line: <!-- bf:type/variation id ^depends ~mentions >builds #slot $name:value -->`. It holds neither `.mod` nor `|event`.
     const root = await installed();
 
-    const rest = await outsideLegend(root);
+    const rest = withoutMap(root);
 
     expect(rest).toContain(HINT_LINE);
     expect(rest).not.toContain('.mod');
@@ -98,7 +97,7 @@ describe('Main skill', () => {
     // Test 004-S07-T5.3 «Skill carries the hint rules and the legend»: It holds `<!-- /bf -->`, `<!-- /bf id -->`, and the line `When a range holds other hints, write the id in its opening hint and the same id in its closing hint. The build cannot add it later.`
     const root = await installed();
 
-    const rest = await outsideLegend(root);
+    const rest = withoutMap(root);
 
     expect(rest).toContain('<!-- /bf -->');
     expect(rest).toContain('<!-- /bf id -->');
@@ -119,7 +118,7 @@ describe('Main skill', () => {
   });
 
   it('004-S07-T5.5 «Hidden characters stay out of the skill»', async () => {
-    // Test 004-S07-T5.5 «Hidden characters stay out of the skill»: Neither `beautifact` skill nor the `bf legend` output holds any of those characters. Both still name `req` and `card` with the visible words. The theme files keep their bytes.
+    // Test 004-S07-T5.5 «Hidden characters stay out of the skill»: Neither `beautifact` skill, neither `types/req.md`, nor the `bf legend` output holds any of those characters. The legend still names `req` and `card` with the visible words, both skills name `req`, and both modules name `card`. The theme files keep their bytes.
     const hide = (words: string[]): string => words.map((word, at) => `${word}${HIDDEN[at] ?? ''}`).join(' ');
     const reqWords = ['Steady', 'gate', 'holds', 'every', 'locked', 'account', 'rule'];
     const cardWords = ['Compact', 'tile', 'shows', 'one', 'short', 'summary', 'panel'];
@@ -133,19 +132,21 @@ describe('Main skill', () => {
     await install(root);
     const legend = await legendText(root);
 
-    for (const [label, text] of [
-      ['legend', legend],
-      [CLAUDE_SKILL, read(root, CLAUDE_SKILL)],
-      [CURSOR_SKILL, read(root, CURSOR_SKILL)],
-    ] as const) {
+    const req = ['req', reqWords] as const;
+    const card = ['card', cardWords] as const;
+    const texts: (readonly [string, string, readonly (readonly [string, readonly string[]])[]])[] = [
+      ['legend', legend, [req, card]],
+    ];
+    for (const folder of ['.claude/skills', '.cursor/skills']) {
+      texts.push([mainSkill(folder), read(root, mainSkill(folder)), [req]]);
+      texts.push([modulePath(folder, 'req.md'), read(root, modulePath(folder, 'req.md')), [card]]);
+    }
+    for (const [label, text, named] of texts) {
       expect(
         HIDDEN.filter((char) => text.includes(char)).map((char) => char.codePointAt(0)),
         `hidden characters in ${label}`,
       ).toEqual([]);
-      for (const [name, words] of [
-        ['req', reqWords],
-        ['card', cardWords],
-      ] as const) {
+      for (const [name, words] of named) {
         expect(
           linesOf(text).some((line) => namesWord(line, name) && words.every((word) => line.includes(word))),
           `${label} names ${name} with its words`,
@@ -156,16 +157,16 @@ describe('Main skill', () => {
   });
 
   it('004-S07-T5.6 «Skill token cap»', async () => {
-    // Test 004-S07-T5.6 «Skill token cap»: The legend was found in the skill, and the count is at most 1000.
+    // Test 004-S07-T5.6 «Skill token cap»: Each shipped type has one map line, and the count without the map lines is at most 1000.
     const root = await installed();
 
-    const rest = await outsideLegend(root);
+    const rest = withoutMap(root);
 
     expect(tokenCount(rest)).toBeLessThanOrEqual(1000);
   });
 
   it('004-S07-T5.7 «Skill token cap»', async () => {
-    // Test 004-S07-T5.7 «Skill token cap»: The skill lists all 60 types with whole descriptions, and the count without the legend equals the T5.6 count.
+    // Test 004-S07-T5.7 «Skill token cap»: The skill lists all 60 types with whole descriptions, and the count without the map lines equals the T5.6 count.
     const types = Array.from({ length: 60 }, (_, at) => {
       const name = `kind${String(at + 1).padStart(2, '0')}`;
       const description = `${`The ${name} block shows one item and reads better than the other kinds`} ${'z'.repeat(80)}`.slice(0, 79);
@@ -188,7 +189,7 @@ describe('Main skill', () => {
 
     expect(types.every(({ description }) => description.length === 80)).toBe(true);
     expect(missing.map(({ name }) => name), 'types the skill does not list whole').toEqual([]);
-    expect(tokenCount(await outsideLegend(root))).toBe(tokenCount(await outsideLegend(plain)));
+    expect(tokenCount(withoutMap(root, types.map(({ name }) => name)))).toBe(tokenCount(withoutMap(plain)));
   });
 });
 

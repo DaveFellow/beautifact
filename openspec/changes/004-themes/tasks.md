@@ -84,11 +84,11 @@
 
 ## 8. Slice 8 · Local server
 
-- **Status:** in progress
+- **Status:** accepted
 - **Delivers:** `serve` › «Local server»; `parser` › «Offline build», «Command line»
 - **Depends on:** nothing
 
-- [ ] 8.1 Add `bf serve [--port <n>]` in `src/serve.ts`, started only from `src/cli.ts`.
-- [ ] 8.2 Serve `beautifact/` on `127.0.0.1` with `GET` and `HEAD`, content types, and 404 or 405 for everything else.
-- [ ] 8.3 Report a taken or invalid port on the error stream with exit code 1.
-- [ ] 8.4 Update `specs.md` to match.
+- [x] 8.1 Add `bf serve [--port <n>]` in `src/serve.ts`, started only from `src/cli.ts`.
+- [x] 8.2 Serve `beautifact/` on `127.0.0.1` with `GET` and `HEAD`, content types, and 404 or 405 for everything else.
+- [x] 8.3 Report a taken or invalid port on the error stream with exit code 1.
+- [x] 8.4 Update `specs.md` to match.

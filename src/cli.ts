@@ -4,6 +4,7 @@ import type { CommandOutput, InitOptions } from './types.js';
 import { loadConfig } from './config.js';
 import { insideRoot, refusedWatchedLine, watchedFiles } from './files.js';
 import { runHook } from './hook.js';
+import { startServer } from './serve.js';
 import { cleanLine, errorMessage } from './text.js';
 
 export interface CliIo {
@@ -18,7 +19,7 @@ export interface CliIo {
 }
 
 const USAGE =
-  'usage: bf init [--framework openspec|speckit|none] [--mode auto|manual] [--yes] | build [--all | <file…>] | identify <file…> | legend | index | status | diff <file> [--from <version>] | export --feature <file> | watch add <glob> | watch | hook';
+  'usage: bf init [--framework openspec|speckit|none] [--mode auto|manual] [--yes] | build [--all | <file…>] | identify <file…> | legend | index | status | diff <file> [--from <version>] | export --feature <file> | watch add <glob> | watch | serve [--port <n>] | hook';
 
 /** The flags of `bf init`, or undefined for a word or a value it does not know. */
 function initFlags(args: readonly string[]): Pick<InitOptions, 'framework' | 'mode' | 'yes'> | undefined {
@@ -87,6 +88,14 @@ export async function main(argv: readonly string[], io: CliIo): Promise<number> 
       await startWatcher({ root }, out);
       out('watching for writes, press Ctrl+C to stop');
       return 0;
+    }
+    if (command === 'serve') {
+      // Only `--port` and its value may follow. A `--port` with no value is an invalid port.
+      if (args.length > 0 && (args[0] !== '--port' || args.length > 2)) throw new Error(USAGE);
+      // The listening server keeps the process running until it is stopped.
+      const started = await startServer(root, args.length === 0 ? undefined : (args[1] ?? ''));
+      (started.ok ? out : err)(started.line);
+      return started.ok ? 0 : 1;
     }
     if (command === 'build') {
       let named = files;

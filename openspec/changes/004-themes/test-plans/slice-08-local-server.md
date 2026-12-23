@@ -96,6 +96,10 @@ Unless an entry says otherwise:
   - Input: `--port 80`, where the `listen` wrapper binds a free port instead and `address()` reports 80. `Host`: `127.0.0.1`, `localhost`, `127.0.0.1:80`, then `evil.example` and `127.0.0.1:<bound port>`.
   - Expect: 200, 200, 200, then 404 and 404.
 
+- T2.14 [security] «Foreign host is refused»
+  - Input: One raw `GET /docs/a.html` with two header lines in this order: `Host: 127.0.0.1:<port>`, then `Host: evil.example:<port>`.
+  - Expect: Status 404 without the page's text.
+
 ## Refused methods
 
 - T3.1 [security] «Other methods are refused»
@@ -109,6 +113,14 @@ Unless an entry says otherwise:
 - T3.3 [security] «Other methods are refused»
   - Input: `POST /docs/a.html` and `OPTIONS /docs/a.html`, both with `Host: evil.example:<port>`.
   - Expect: Both give status 405 with `allow: GET, HEAD` and without the page's text. The tree is unchanged.
+
+- T3.4 [security] «Other methods are refused»
+  - Input: Raw requests on separate connections, each with the right `Host`: `BREW /docs/a.html`, then `POST /docs/a.html` with the extra header `Expect: x-other`. Then `GET /docs/a.html`.
+  - Expect: 405, 405, then 200. Both 405 responses have `allow: GET, HEAD` and do not hold the page's text. The tree is unchanged.
+
+- T3.5 [security] «Other methods are refused»
+  - Input: Add a second `connect` listener to the started server. In it, emit an `ECONNRESET` error on the socket inside a `try`, and keep any thrown error. Send `CONNECT example.com:443`, then `GET /docs/a.html` on a new connection.
+  - Expect: The added listener ran once and nothing was thrown. The `GET` gives status 200. The `CONNECT` status is not checked, because the reset may close the socket first.
 
 ## Ports
 
@@ -201,6 +213,7 @@ The behavior of these entries already exists. Only these IDs may pass in red. Ev
 - T7.2: complements 003-S02-T7.3 and 003-S02-T7.4 in `tests/parser/offline-assets.test.ts`. It adds `xlink:href` and a CSS import.
 - T7.3: complements 003-S02-T7.1 and 003-S02-T7.2 in `tests/parser/offline-assets.test.ts`. It adds a rebuild.
 - T8.4: complements T37.15 in `tests/parser/command-line.test.ts` and T42.3 in `tests/e2e/bf-command-streams.test.ts`. It adds a second kind of warning.
+- T2.14, T3.4, and T3.5: added after the mutation audit, when `src/serve.ts` already existed. They close mutants 127; 204, 208, 209, 210, 212, 215, and 216; and 194.
 
 ## Assumptions
 

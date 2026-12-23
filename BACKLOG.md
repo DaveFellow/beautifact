@@ -309,6 +309,21 @@ A command and an agent wizard that install a theme. Installing a theme means tak
 - THM-9.2 Only templates that put a placeholder in a handler name are affected, and the Markdown cannot add code.
 - THM-9.3 Consider an allowed-handlers list per template, and advise fixed handler names in the themes skill.
 
+## Local server
+
+### SRV-1 Script in a served page can read the other files
+
+- SRV-1.1 Under `bf serve`, every file shares one address, such as `http://127.0.0.1:9562`. Script in one page can read the other pages, the history, and the config.
+- SRV-1.2 A page gets a policy only when `trustedSources` lists specific origins. That policy always allows the page's own address, so it does not stop these reads.
+- SRV-1.3 The policy blocks a `fetch` to an origin outside the list. A form (AST-2.3) or a move to another page (AST-2.5) can still carry the data out.
+- SRV-1.4 Change 004 accepts this limit. Its advice is to set `trustedSources`, and to serve only pages whose diagrams, theme, and libraries you trust.
+- SRV-1.5 A `sandbox` policy would isolate each page, but it breaks module scripts, which are the reason for `bf serve`.
+
+### SRV-2 Other users of the computer can reach the server
+
+- SRV-2.1 `bf serve` listens on `127.0.0.1`, which every user and program on the same computer can reach while it runs.
+- SRV-2.2 They can read `beautifact/` that way, even when its file permissions deny them. Change 004 accepts this limit.
+
 ## Editing
 
 ### EDT-1 Patch by ID

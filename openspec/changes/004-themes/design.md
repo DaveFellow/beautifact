@@ -99,6 +99,8 @@
   - ⚠️ **Known limit:** caching limits rendering work, not output size. A custom theme that writes nested content more than once per block (such as both `{{body}}` and `{{item}}`, or `{{body}}` inside `{{#each items}}`) can multiply page output size across deeply nested lists or unbounded closed ranges until a page-size cap is added. See `THM-2` in `BACKLOG.md`.
   - ⚠️ **Known limit:** each nesting level joins its children's full HTML into a new string, so CPU time grows with depth × page size on multi-megabyte sources while closed ranges nest to any depth without a depth cap. See `THM-7` in `BACKLOG.md`.
 - **Server:** it listens on `127.0.0.1` only, answers `GET` and `HEAD`, refuses paths outside `beautifact/` and through symlinks, lists no folders, and writes nothing. It answers 404 when the `Host` header is not `127.0.0.1` or `localhost` with its own port, so a website open in the browser cannot read the pages through DNS rebinding.
+  - ⚠️ **Known limit:** every file under `bf serve` shares one address, so script in any served page can read everything in `beautifact/`, history and config included. Set `trustedSources` to the origins you use, and serve only pages whose diagrams, theme, and libraries you trust. The list blocks a direct `fetch` to other origins, but not a link or a form that carries the data out. See `SRV-1` in `BACKLOG.md`.
+  - ⚠️ **Known limit:** every user and program on this computer can reach the server while it runs, even when file permissions deny them `beautifact/`. See `SRV-2` in `BACKLOG.md`.
 - **Read guard:** the agent may read `beautifact/themes/` only. Pages, history, and the id registry stay denied.
 
 ## Summary

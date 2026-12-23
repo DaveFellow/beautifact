@@ -32,11 +32,12 @@ AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML c
  Framework adapters                Changing framework files or cmds
  Offline parser + CLI              AI writing HTML directly
  JSON config + setup wizard        Visual design and UI (UI-BACKLOG.md)
- Lint with auto-fix                Server, hosting, sync
+ Lint with auto-fix                Hosting, sync
  Stable IDs, history, diff         Non-SDD documents (v1)
  HTML output with UI hooks
  Skill, always-on line, hooks
  .feature export
+ Local server for the pages
 ```
 
 - Frameworks in v1: OpenSpec and Spec Kit adapters, plus "none" (proposal).
@@ -146,6 +147,9 @@ AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML c
 - RF-30 Auto hook: after an AI write to a watched path, runs `bf build` on that file silently. The hook prints nothing. Issues go to `beautifact/build.log`, never back to the AI. This phase hooks Claude Code (`PostToolUse` on `Write|Edit|MultiEdit`) and Cursor (`postToolUse` on `Write|StrReplace|Edit`, and `afterFileEdit`). [M]
 - RF-31 `bf watch` file watcher as an agent-agnostic fallback; it also catches shell writes such as `openspec archive`. [S]
 
+### 🌐 Local server
+- RF-63 `bf serve` serves the files of `beautifact/` over HTTP on `127.0.0.1` until it is stopped, because a browser does not load local module scripts into a page opened from disk. The default port is `9562`, and `--port <n>` sets another from 1 to 65535. On start it prints one line with the URL it serves. It answers `GET` and `HEAD`. Any other method gets status 405. It serves a file only when the `Host` header names `127.0.0.1` or `localhost` with the port it serves. A request with any other `Host`, or with none, gets status 404. On port 80 the port may be left out of `Host`. A path that resolves outside `beautifact/`, or that passes through a symlink, gets status 404, and so does a folder path. Each file is sent with a content type that matches its extension, including `text/javascript` for `.js` and `.mjs`. The server writes no file, builds no page, and opens no browser. When the port is taken or `--port` is not a valid port, it prints one line to the error stream and exits with code 1. [M]
+
 ### 🧙 Wizard
 - RF-32 `bf init` detects frameworks by folder (`openspec/`, `.specify/`), asks to confirm the framework (or none) and the mode, then writes the config, the default theme, `beautifact/package.json`, both skills, the always-on line, the hooks, and the read guard. A theme file or a `package.json` that already exists is kept unchanged. [M]
 - RF-33 Two modes: Auto (watched artifacts rebuild on every write) and Manual (pages build only on request; stale pages flagged). [M]
@@ -157,7 +161,7 @@ AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML c
 - RNF-01 One hint per block adds about 5–10% tokens over the same plain Markdown, measured with `count_tokens` on a reference spec. About 20% is acceptable. Above that only when graphics need it.
 - RNF-02 Conversion adds 0 tokens to the parent's context. The HTML and the issues never reach it.
 - RNF-03 Always-on line ≤ 40 tokens; `beautifact` skill ≤ 1,000 without its legend; the legend has no cap; `beautifact-themes` skill ≤ 1,500.
-- RNF-04 Fully offline: no network in the parser; pages open via `file://`. This phase writes one HTML file per source. The config `assets` list adds script and link tags to every page's head. The parser never reads or fetches an asset, and a page opened from disk with no network still shows its content. A relative asset path starts at `beautifact/`, and each page gets the path that reaches the same file from its own folder. A page saved in the history gets the path from its own folder. `trustedSources` skips an untrusted web asset with one warning line, and a restrictive list also becomes each page's Content-Security-Policy. The filter only catches mistakes; the Content-Security-Policy enforces origins. An asset path with whitespace or a control character, and an object entry with two keys that differ only in case, are reported and skipped. A Markdown link or image target that starts with `//` renders as plain text, not a link or image, with one warning line that names the target, so a page opened from disk opens no network share.
+- RNF-04 Fully offline: no network in the parser; pages open via `file://`. Only `bf serve` opens a socket: it listens on `127.0.0.1` and opens no outgoing connection (RF-63). This phase writes one HTML file per source. The config `assets` list adds script and link tags to every page's head. The parser never reads or fetches an asset, and a page opened from disk with no network still shows its content. A relative asset path starts at `beautifact/`, and each page gets the path that reaches the same file from its own folder. A page saved in the history gets the path from its own folder. `trustedSources` skips an untrusted web asset with one warning line, and a restrictive list also becomes each page's Content-Security-Policy. The filter only catches mistakes; the Content-Security-Policy enforces origins. An asset path with whitespace or a control character, and an object entry with two keys that differ only in case, are reported and skipped. A Markdown link or image target that starts with `//` renders as plain text, not a link or image, with one warning line that names the target, so a page opened from disk opens no network share.
 - RNF-05 Source files are byte-identical before and after any bf command, except `bf identify`, which adds IDs to hints only.
 - RNF-06 Same source + config ──▶ byte-identical HTML.
 - RNF-07 Build ≤ 500 ms per 1,000 blocks. A source with one 100,000-character line of any content, including a line that starts like a hint, a heading, or a code fence, also builds within 500 ms. A 100,000-character source made of any lines also builds within 500 ms. List nesting stops at 32 levels, and deeper list markers stay text. No source content makes a build fail: the page is written and the command exits with code 0. The hook adds ≤ 1 s per write (estimates, to validate).
@@ -244,11 +248,11 @@ beautifact/themes/default/
 ```
 
 ### 💻 CLI (names are proposals)
-- `bf init`: wizard; `bf build <file…>` or `--all`; `bf watch`; `bf watch add <glob>`; `bf status`.
+- `bf init`: wizard; `bf build <file…>` or `--all`; `bf watch`; `bf watch add <glob>`; `bf status`; `bf serve [--port <n>]`.
 - `bf identify <file…>`: gives every typed block with no ID a free random ID. Prints `wrote: file ID` per change.
 - `bf legend` and `bf index`: AI context. `bf diff <file> --from <version>`, where the version must look like `v0001`; `bf export --feature <file>` writes `beautifact/features/<source path without .md, folders joined by a dash>.feature`.
 - `bf hook`: called by the agent hook; reads the tool call from stdin, exits 0 always.
-- Exit codes: 0 for success and for every warning or issue. 1 for a refused path or a bad `--from`. `bf hook` always exits 0.
+- Exit codes: 0 for success and for every warning or issue. 1 for a refused path, a bad `--from`, a usage mistake, or a `bf serve` port that cannot be used. `bf hook` always exits 0.
 - Fixes: one per line, `fixed: ID old→new`. Issues: `E-code ID message` or `W-code ID message`. Only `W-variation` lists candidates: `W-variation ID name (candidates: …)`.
 
 ### 🪝 Hooks (this phase)

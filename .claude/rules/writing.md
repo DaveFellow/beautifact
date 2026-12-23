@@ -40,6 +40,13 @@ A file the user reads and approves also follows these rules:
     - A nested point of an item uses that item's ID plus a number (`TP-1.1`).
     - Do not reuse a retired ID.
 
+11. **Write for the built page** (files that `bf` turns into HTML):
+    - Before you write, list the types and variations: `node dist/bin.js legend`.
+    - Pick a variation for each part by its description, not the default out of habit.
+    - Keep the entry shapes of rule 2, and add the hint around them.
+    - Draw a `mermaid` diagram when a picture says it faster than text.
+    - Never pad or invent content to fill a variation.
+
 ## Notation
 
 - **«Spanish quotes»:** project entities and concepts («Order», «Customer»), UI labels, statuses, requirement and scenario names when referenced, and named values the user should recognize («EUR», «out of stock»).

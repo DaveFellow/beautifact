@@ -63,6 +63,9 @@ A skill generated from the theme SHALL load when the agent writes an SDD artifac
 - It SHALL hold no practice sentence.
 - The skill text outside the legend SHALL be at most 1000 tokens.
 - Text from theme files SHALL be cleaned before it goes into the skill, as report lines are cleaned.
+- It SHALL tell the agent to write for the built page: to pick each variation by its description, to shape the content as the description asks, and never to pad or invent content to fit one.
+- It SHALL tell the agent to warn the user in the chat about a problem that affects the page, with what it did instead and how to fix it.
+- It SHALL tell the agent to write Mermaid only when the legend's diagram type names it, when to draw a Mermaid diagram in a diagram block, and the syntax rules that keep one from failing.
 
 #### Scenario: Skill carries the hint rules and the legend
 - **WHEN** the skill is generated
@@ -80,6 +83,10 @@ A skill generated from the theme SHALL load when the agent writes an SDD artifac
 Init SHALL write a second skill, `beautifact-themes`, that loads when the agent creates or edits a file in the themes folder.
 - It SHALL explain the theme folder layout, the metadata comment, the page shell, the template language, slots, and events.
 - It SHALL tell the agent to write each description as what the variation is for and where it works better than the others.
+- It SHALL tell the agent to give a new theme many variations, each with its own job, and to add the types the content needs.
+- It SHALL tell the agent to say in each description what Markdown the variation needs, and to name Mermaid in the diagram description only when it is loaded.
+- It SHALL tell the agent to warn the user in the chat about a theme problem it could not fix.
+- It SHALL tell the agent to split a theme into modules of at most 200 lines, with a main file that maps them, and SHALL NOT limit how much a theme holds.
 - It SHALL be at most 1500 tokens.
 
 #### Scenario: Themes skill is written

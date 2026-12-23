@@ -36,7 +36,7 @@ npm install --save-dev git+https://github.com/DaveFellow/beautifact.git
 This builds `bf` during the install.
 It creates a `package.json` if the project has none. Make sure `.gitignore` lists `node_modules/`.
 
-Check that it worked:
+Check that `bf` runs. It prints an `E-config` line, because the project is not set up yet. That line means the install worked:
 
 ```sh
 npx --no-install bf legend

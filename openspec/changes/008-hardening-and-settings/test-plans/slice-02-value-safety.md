@@ -53,6 +53,10 @@ Fixture rules:
   - Input: `{{title}}` with the heading `red; x: y`, and `{{item.name}}` in a loop with the item `**a;b** c`, each in a `style` attribute; `{{title}}` also in a `style` element
   - Expect: each value is written as empty; one `W-` line names `title`, and one names `item.name`
 
+- T1.9 [logic] «Value with CSS syntax is dropped»
+  - Input: one block each: `style="width: {{slot.s}}"` with slot text `a;b`; `style="width: {{items.k}}"` with item `- **k** a;b`; inside `{{#each items}}` with item `- **a;b** c;d`: `<i style="width: {{item}}">`, `{{item.label}}`, `{{item.body}}` likewise
+  - Expect: each has `style="width: "`, and exactly one `W-` line for the block, naming `slot.s`, `items.k`, `item`, `item.label`, `item.body`
+
 ## Fixed URL scheme
 
 - T2.1 [e2e] [security] «Scheme from a value is refused»
@@ -83,6 +87,18 @@ Fixture rules:
   - Input: `<img src="data:image/png;base64,{{$x}}">`, `<a href="https://x.example/?q=javascript:{{$x}}">`, `<a title="javascript:{{$x}}">`, and `<a href="javascript:void(0)" data-id="{{$x}}">`
   - Expect: no template error, and each value is written. These pass before green.
 
+- T2.8 [logic] [security] «Value inside a script URL is refused»
+  - Input: `$x:x`, `$p` set, `$t:0`, list item `- **a** b`. `<a>` with href = `javascript:a();f('{{$x}}')`, `java&#10;script:{{$x}}`, `java&#13;script:{{$x}}`, `{{$s = javascript:}}{{$x}}` (no `$s`), `{{#if $p}}javascript:{{:else}}https://x.example/{{/if}}{{$x}}`, `{{#each items}}javascript:{{/each}}{{$x}}`; `<img src="data:im{{$x}}">`; `<a ping="https://x.example/p javascript:{{$x}}">`; `<img srcset="a.png 1x, javascript:{{$x}}">`; `<img srcset="a.png 1x,javascript:{{$x}}">`; `<meta http-equiv="refresh">` with content `0;javascript:{{$x}}`, `0,javascript:{{$x}}`, `0 javascript:{{$x}}`, ` 5.5;url=javascript:{{$x}}`, `0;url='javascript:{{$x}}'`, `0;url="javascript:{{$x}}"` (single-quoted attribute), `{{$t}};url=javascript:{{$x}}`
+  - Expect: each is refused
+
+- T2.9 [logic] [security] «Scheme from a value is refused»
+  - Input: `$s:x`, `$p` set, items `- **a** b`, `- **c** d`. `<a href="{{$s}}{{#if $p}}/{{:else}}x{{/if}}:y">`; `<a href="{{#each items}}{{item.name}}{{/each}}:x">`; `<a href="{{#each items}}{{#if $p}}:{{/if}}{{item.name}}{{/each}}">`; `<a href="{{$s}}{{#each items}}/{{/each}}:x">`
+  - Expect: each is refused
+
+- T2.10 [logic] «Written scheme is allowed»
+  - Input: one item `- **a** b`. `<a href="{{$p}}.html">` with `$p:docs`; `<a href="http{{#if $q}}s{{/if}}://{{$h}}/">` with `$q`, `$h:x.example`; `<a href="#{{#each items}}{{item.name}}{{/each}}:end">`; `<a href="{{$p}}">` with `$p:"/docs/a:b"`; `<x-chart values="{{$v}}">` with `$v:"a:b;c:d"`
+  - Expect: no template error; `docs.html`, `https://x.example/`, `#a:end`, `/docs/a:b`, `a:b;c:d`
+
 ## Values stay values
 
 - T3.1 [logic] [security] «Random templates and values»
@@ -100,6 +116,14 @@ Fixture rules:
 - T3.4 [logic] [security] «Random templates and values»
   - Input: the same generator, with a random child block inside the `{{body}}` of a random parent template. A comment names the known limit, which is left out: a child whose script holds markup and an odd quote, inside a parent's `<svg>`
   - Expect: the same as T3.3
+
+- T3.5 [logic] [security] «Random templates and values»
+  - Input: `$x:"javascript:alert(1)"`: `<object data="{{$x}}">`, `<video poster="{{$x}}">`, `<blockquote cite="{{$x}}">`, `<table background="{{$x}}">`; `<svg><a><set attributeName="href" to="{{$x}}"/></a></svg>`; `<animate attributeName="href">` (in `<svg><a>`) with `from="{{$x}}"`, `by="{{$x}}"`, `values="#;  {{$x}}"` (two spaces); `<a ping="https://x.example/p {{$x}}">`; `<img srcset="a.png, {{$x}}">`; `<link imagesrcset="a.png 1x, {{$x}} 2x">`; `<meta http-equiv="refresh">` content `10;url={{$x}}`, ` 0;url={{$x}}`, `0 url={{$x}}`, `0;url = {{$x}}`, `0;url='{{$x}}'`, `0;url="{{$x}}"`. Also with `$x:"script:alert(1)"`: `<svg><a><animate attributeName="href" values="#;java&#9;{{$x}}"/></a></svg>`
+  - Expect: no template error; the named attribute is exactly empty; no attribute holds `javascript:` after removing tabs and line breaks
+
+- T3.6 [logic] [security] «Random templates and values»
+  - Input: `values` ones on `<svg><a><animate attributeName="href" values="…"/></a></svg>`: `javascript:void(0);{{$x}}` with `$x:"javascript:alert(1)"`, and with `$x:"#b"`; `<a href="mail{{$x}}">` with `$x:"to:a"`; `mailto:a;{{$x}}` with `$x:"tel:1"`; `{{$x}}mailto:a` with `$x:"mailto:b;"`
+  - Expect: no template error; each attribute is exactly empty, except the `#b` one: `javascript:void(0);#b`
 
 ## Assumptions
 

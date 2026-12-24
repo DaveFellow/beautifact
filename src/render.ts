@@ -1,7 +1,7 @@
 // Writes one self-contained HTML page for a parsed source file.
 import { posix } from 'node:path';
 import { headTags, NO_ASSETS, type AssetPlan } from './assets.js';
-import type { Doc } from './document.js';
+import { issueLine, type Doc } from './document.js';
 import { eventScriptTag } from './events.js';
 import type { CitationMark } from './hint.js';
 import { isSvgBlock, renderInline } from './markdown.js';
@@ -31,13 +31,19 @@ export interface PageInput {
   themeName?: string;
   /** The theme's event names, for the event script every page loads. */
   events: readonly string[];
+  /** Collects the report lines the page writer finds, one per block and placeholder. */
+  warnings: Map<string, string>;
 }
 
 const DIAGRAM = 'diagram';
 const MERMAID = 'mermaid';
 
-/** Rendered block HTML for one page, so a nested block is written at most once. */
-type PageRender = Map<Block, string>;
+/** What one page keeps while it is written. */
+interface PageRender {
+  /** Rendered block HTML, so a nested block is written at most once. */
+  blocks: Map<Block, string>;
+  warnings: Map<string, string>;
+}
 
 const attrs = (pairs: [string, string | undefined][]): string =>
   pairs.map(([name, value]) => (value === undefined || value === '' ? '' : ` ${name}="${escapeHtml(value)}"`)).join('');
@@ -312,6 +318,11 @@ function themeScope(block: Block, writes: Writes, heading: HeadingNode | undefin
       return slotMap();
     },
     idPrefix: block.pageId ?? `line-${block.hint.line + 1}`,
+    warn: (placeholder) => {
+      const label = block.id ?? `"${block.title}"`;
+      const message = `${placeholder} is not a plain CSS value, so it is empty`;
+      page.warnings.set(`${block.hint.line} ${placeholder}`, issueLine({ code: 'css-value', label, message, warning: true }));
+    },
   };
 }
 
@@ -349,11 +360,11 @@ function directChildBlocks(block: Block): Block[] {
 }
 
 function renderBlock(block: Block, page: PageRender): string {
-  const cached = page.get(block);
+  const cached = page.blocks.get(block);
   if (cached !== undefined) return cached;
   const html = renderWithTemplate(block, page);
-  page.set(block, html);
-  for (const child of directChildBlocks(block)) page.delete(child);
+  page.blocks.set(block, html);
+  for (const child of directChildBlocks(block)) page.blocks.delete(child);
   return html;
 }
 
@@ -577,7 +588,7 @@ function renderShell(doc: Doc, page: PageInput, shell: string, themeName: string
 
 /** The whole page. The same source and config always give the same bytes. */
 export function renderPage(doc: Doc, page: PageInput): string {
-  const rendered: PageRender = new Map();
+  const rendered: PageRender = { blocks: new Map(), warnings: page.warnings };
   prerender(doc.nodes, rendered);
   if (page.shell !== undefined && page.themeName !== undefined) return renderShell(doc, page, page.shell, page.themeName, rendered);
   const h1 = doc.nodes.find((node) => node.kind === 'heading' && node.level === 1);

@@ -111,4 +111,6 @@ The stack, the layers, and the rules stay as `AGENTS.md` and `.claude/rules/` de
 
 - With `trustedSources` set to `["*"]`, a page has no policy.
 - A script can still send data to a trusted source, or in the address of a page it opens.
+- A `data:image/` SVG in `iframe`, `embed`, or `object` can run script from a value. It runs isolated, so it cannot read the page.
+- `theme.html` only escapes `{{page.title}}`. Use it there only as text or in a plain attribute.
 - On Windows, a network link swapped in between the link check and the open could still be opened. Whoever does that can already write in the project.

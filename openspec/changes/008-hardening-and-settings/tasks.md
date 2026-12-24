@@ -16,7 +16,7 @@
 ## 2. Slice 2 · Value safety
 
 <!-- bf:meta -->
-- **Status:** in progress
+- **Status:** accepted
 - **Delivers:** `themes` › «Values inside CSS»; `themes` › «Fixed URL scheme»; `themes` › «Values stay values»
 - **Depends on:** slice 1
 
@@ -24,7 +24,7 @@
 - [x] 2.1 Check values inside `style` attributes and `style` elements
 - [x] 2.2 Report a literal `:` after a placeholder that starts a URL
 - [x] 2.3 Add the `fast-check` test, and fix what it finds
-- [ ] 2.4 Refuse a placeholder inside a script or data URL that the template writes
+- [x] 2.4 Refuse a placeholder inside a script or data URL that the template writes
 
 ## 3. Slice 3 · Page output
 

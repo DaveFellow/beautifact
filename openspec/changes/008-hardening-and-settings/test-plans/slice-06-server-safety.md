@@ -106,6 +106,32 @@ Fixture rules:
   - Input: a first `bf build docs/new/a.md` in a project with no `beautifact/docs/`, `beautifact/history/`, or `beautifact/ids.json`
   - Expect: exit 0; the page is written; no `W-` line is printed
 
+## Mutation gap tests (new files only)
+
+- T1.9 [logic] «Opening a page still works»
+  - Input: `GET` with dest `document`, then with no `Sec-Fetch-Dest` header, for `/docs/a.html`, `/history/a.md/v0001.html`, `/history/a.md/v0001.md`, `/features/a.feature`, and `/config.json`
+  - Expect: every reply gives 200 with `cross-origin-opener-policy: noopener-allow-popups`; `cache-control` is `no-store` with dest `document`, and `no-cache` without the header
+
+- T1.10 [logic] «Opening a page still works»
+  - Input: `GET /themes/default/req/default.html` with dest `empty`, in a project that holds that file
+  - Expect: status 200 with the exact bytes of the file
+
+- T2.8 [logic] [security] «File swapped after the check»
+  - Input: `HEAD /docs/a.html`; with `swapBeforeRead`, `beautifact/docs/a.html` is deleted and replaced by a folder of the same name just before the open; then `GET /docs/b.html`. Runs on every system
+  - Expect: the swap ran; the first reply gives 404; the second gives 200
+
+- T3.7 [logic] [security] «Link check is denied»
+  - Input: `beautifact/themes/default/theme.html` is a valid shell that holds `SHELL-MARK`, and its check fails with `EIO`; `bf build docs/a.md` in two projects: (a) the theme has no other issue; (b) another template of the theme is a symlink
+  - Expect: both exit 0; in both, exactly one `W-` line names `beautifact/themes/default/theme.html`; its bytes are unchanged; the page is written with the source text and without `SHELL-MARK`
+
+- T3.8 [logic] [security] «Link check is denied»
+  - Input: history limit 2, with `v0001` and `v0002` saved for `docs/login.md`; the source is edited; the check of `beautifact/history/docs/login.md/v0001.md` alone fails with `EACCES`; `bf build docs/login.md`
+  - Expect: exit 0; `v0001.md` and `v0001.html` stay with their bytes; the pairs `v0002` and `v0003` exist; exactly one `W-` line names `v0001.md`; the page shows the edit
+
+- T3.9 [logic] [security] «Link check is denied»
+  - Input: a source is built; the check of that source fails with `EACCES`; `bf status`
+  - Expect: exit 0; one `W-` line names the source; no line reports it as `orphan:`
+
 ## Assumptions
 
 - [serve] «Style, script, image, or font at the top of the tool directory»: sent as before, by its extension — an asset such as `app.css` may sit there, and the spec keeps styles and scripts working. Change it in the closed file check in `src/serve.ts`. Other options: close it too (breaks a page's own assets).

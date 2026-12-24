@@ -56,7 +56,7 @@ The stack, the layers, and the rules stay as `AGENTS.md` and `.claude/rules/` de
 ### D8 «Closed pages»
 <!-- bf:decision/card -->
 
-- 📌 **Decision:** the server reads `Sec-Fetch-Dest`, which a script cannot set, and sends `Cross-Origin-Opener-Policy: noopener-allow-popups` with each page.
+- 📌 **Decision:** the server reads `Sec-Fetch-Dest`, which a script cannot set, and sends `Cross-Origin-Opener-Policy: noopener-allow-popups` with each page and each closed file. A closed file that a browser opens also gets `Cache-Control: no-store`.
 - ❌ **Rejected:** a `sandbox` policy, because it breaks module scripts.
 - 💡 **Why:** it stops the easy ways to read another page, and changes nothing for a person.
 

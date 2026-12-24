@@ -16,6 +16,7 @@ import {
   writtenUrls,
   type UrlShape,
 } from './template-values.js';
+import { concat, joined, textOf, type Html } from './page-parts.js';
 import { escapeHtml } from './text.js';
 
 /** Where a placeholder is written. Attribute values are escaped. Text content keeps HTML for `title`, `body`, and `rest`. */
@@ -90,9 +91,9 @@ export interface TemplateItem {
   labelHtml: string;
   labelText: string;
   name: string;
-  bodyHtml: string;
+  bodyHtml: Html;
   bodyText: string;
-  wholeHtml: string;
+  wholeHtml: Html;
   wholeText: string;
 }
 
@@ -146,7 +147,7 @@ export interface Compiled {
 
 /** Rendered slot content a template can write. */
 export interface SlotValue {
-  html: string;
+  html: Html;
   text: string;
 }
 
@@ -154,10 +155,10 @@ export interface Scope {
   vars: Readonly<Record<string, string>>;
   titleHtml: string;
   titleText: string;
-  bodyHtml: string;
+  bodyHtml: Html;
   bodyText: string;
   /** The body without what the template writes itself. */
-  restHtml: string;
+  restHtml: Html;
   restText: string;
   items: readonly TemplateItem[];
   /** Named slots. A `Map` so names such as `constructor` never read `Object.prototype`. */
@@ -1230,7 +1231,7 @@ function placeholderName(part: ValuePart): string {
  * Writes one value from the hint or the content. A text position keeps `html`, unless it is CSS.
  * With `stand`, each value that is not empty is written as `stand`, to learn what the template writes around it.
  */
-function writeValue(part: ValuePart, scope: Scope, stand: string | undefined, text: () => string, html?: () => string): string {
+function writeValue(part: ValuePart, scope: Scope, stand: string | undefined, text: () => string, html?: () => Html): Html {
   if (html !== undefined && part.where === 'text' && part.css !== true) return html();
   const raw = text();
   if (stand !== undefined) return raw === '' ? '' : stand;
@@ -1246,8 +1247,8 @@ function lookupItem(scope: Scope, name: string): TemplateItem | undefined {
 }
 
 /** Each branch reads only its own value, so an unwritten one stays uncomputed. */
-function renderValue(part: ValuePart, scope: Scope, stand: string | undefined): string {
-  const write = (text: () => string, html?: () => string): string => writeValue(part, scope, stand, text, html);
+function renderValue(part: ValuePart, scope: Scope, stand: string | undefined): Html {
+  const write = (text: () => string, html?: () => Html): Html => writeValue(part, scope, stand, text, html);
   if (part.kind === 'var') {
     // The default is the template's own text, so it is not checked as a value.
     if (!Object.hasOwn(scope.vars, part.name)) return attrValue(part.fallback ?? '', part);
@@ -1283,15 +1284,15 @@ function renderValue(part: ValuePart, scope: Scope, stand: string | undefined): 
  * The template's own schemes are those it writes both with every value left out and with a harmless one.
  */
 function renderAddress(part: AddressPart, scope: Scope): string {
-  const written = renderParts(part.parts, scope);
+  const written = textOf(renderParts(part.parts, scope));
   const urls = writtenUrls(written, part.shape);
   const found = otherSchemes(urls);
   if (found.length === 0) return written;
-  const bare = writtenUrls(renderParts(part.parts, scope, ''), part.shape);
+  const bare = writtenUrls(textOf(renderParts(part.parts, scope, '')), part.shape);
   // A URL that can hold code must be one the template writes by itself, character for character.
   if (!codeUrls(urls).every((url) => bare.includes(url))) return '';
   const without = otherSchemes(bare);
-  const harmless = otherSchemes(writtenUrls(renderParts(part.parts, scope, 'x1'), part.shape));
+  const harmless = otherSchemes(writtenUrls(textOf(renderParts(part.parts, scope, 'x1')), part.shape));
   return [...found, ...harmless].every((scheme) => without.includes(scheme) && harmless.includes(scheme)) ? written : '';
 }
 
@@ -1326,28 +1327,28 @@ function loopScope(scope: Scope, item: TemplateItem, index: number): Scope {
   };
 }
 
-function renderPart(part: Part, scope: Scope, stand: string | undefined): string {
+function renderPart(part: Part, scope: Scope, stand: string | undefined): Html {
   if (part.kind === 'text') return part.text;
   if (part.kind === 'if') return renderParts(truthy(part.test, scope) ? part.yes : part.no, scope, stand);
   if (part.kind === 'each') {
-    return scope.items.map((item, at) => renderParts(part.body, loopScope(scope, item, at + 1), stand)).join('');
+    return joined(scope.items, (item, at) => renderParts(part.body, loopScope(scope, item, at + 1), stand));
   }
   if (part.kind === 'address') return renderAddress(part, scope);
   if (part.kind !== 'element') return renderValue(part, scope, stand);
   const open = renderParts(part.open, scope, stand);
-  if (VOID_TAGS.has(part.tag.toLowerCase())) return `<${part.tag}${open}>`;
-  return `<${part.tag}${open}>${renderParts(part.children, scope, stand)}</${part.tag}>`;
+  if (VOID_TAGS.has(part.tag.toLowerCase())) return concat(`<${part.tag}`, open, '>');
+  return concat(`<${part.tag}`, open, '>', renderParts(part.children, scope, stand), `</${part.tag}>`);
 }
 
-function renderParts(parts: Part[], scope: Scope, stand?: string): string {
-  return parts.map((part) => renderPart(part, scope, stand)).join('');
+function renderParts(parts: Part[], scope: Scope, stand?: string): Html {
+  return joined(parts, (part) => renderPart(part, scope, stand));
 }
 
 /** Fills `compiled` and writes `attrs` on its root element. `attrs` already starts with a space when it is not empty. */
-export function renderCompiled(compiled: Compiled, scope: Scope, attrs: string): string {
+export function renderCompiled(compiled: Compiled, scope: Scope, attrs: string): Html {
   const root = compiled.root;
   const open = renderParts(root.open, scope);
   const children = renderParts(root.children, scope);
-  if (VOID_TAGS.has(root.tag.toLowerCase())) return `<${root.tag}${open}${attrs}>`;
-  return `<${root.tag}${open}${attrs}>${children}</${root.tag}>`;
+  if (VOID_TAGS.has(root.tag.toLowerCase())) return concat(`<${root.tag}`, open, attrs, '>');
+  return concat(`<${root.tag}`, open, attrs, '>', children, `</${root.tag}>`);
 }

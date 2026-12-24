@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { readCheckedConfig } from './config.js';
 import { gherkinSteps, ownText, parseDocument, type Doc } from './document.js';
 import { openTheme, type ActiveTheme } from './theme.js';
-import { insideRoot, LINK_WORDS, linkedPart, MAX_BYTES, outsideLine, pushOnce, readSource, symlinkLine, writeGuarded } from './files.js';
+import { insideRoot, isMissing, LINK_WORDS, linkedPart, MAX_BYTES, outsideLine, pushOnce, readSource, symlinkLine, writeGuarded } from './files.js';
 import { listVersions, readVersion, VERSION_NAME, versionPath } from './history.js';
 import { freshId } from './ids.js';
 import { withLock } from './lock.js';
@@ -153,7 +153,7 @@ async function pageStatus(root: string, page: string, { stale, warnings, orphans
     warnings.push(symlinkLine(page, 'has no source hash, so it is skipped'));
     return;
   }
-  if ((await lstat(join(root, source)).catch(() => undefined)) === undefined) {
+  if (await lstat(join(root, source)).then(() => false, isMissing)) {
     orphans.push(page);
     return;
   }

@@ -29,15 +29,15 @@
 ## 3. Slice 3 · Page output
 
 <!-- bf:meta -->
-- **Status:** pending
+- **Status:** accepted
 - **Delivers:** `parser` › «Page size limit»; `parser` › «Deep nesting builds in time»; `themes` › «Page shell»
 - **Depends on:** slice 1
 - **Rewrites in red:** the page shell tests that accept a shell script before the head items of the build
 
 <!-- bf:steps -->
-- [ ] 3.1 Collect the page in one array with a running size
-- [ ] 3.2 Stop at the page size limit
-- [ ] 3.3 Put the head items of the build before an early shell script
+- [x] 3.1 Collect the page in one array with a running size
+- [x] 3.2 Stop at the page size limit
+- [x] 3.3 Put the head items of the build before an early shell script
 
 ## 4. Slice 4 · Asset policy
 
@@ -67,15 +67,15 @@
 ## 6. Slice 6 · Server safety
 
 <!-- bf:meta -->
-- **Status:** pending
+- **Status:** accepted
 - **Delivers:** `serve` › «Pages closed to scripts»; `serve` › «Safe file reads»; `parser` › «Failed link check»
 - **Depends on:** nothing
 
 <!-- bf:steps -->
-- [ ] 6.1 Refuse pages and tool files that a script or a frame asks for
-- [ ] 6.2 Check each file again after opening it
-- [ ] 6.3 Send the two headers on every response
-- [ ] 6.4 Treat a failed link check as blocked
+- [x] 6.1 Refuse pages and tool files that a script or a frame asks for
+- [x] 6.2 Check each file again after opening it
+- [x] 6.3 Send the two headers on every response
+- [x] 6.4 Treat a failed link check as blocked
 
 ## 7. Slice 7 · Clean addresses
 
@@ -93,16 +93,16 @@
 ## 8. Slice 8 · Safe install
 
 <!-- bf:meta -->
-- **Status:** pending
+- **Status:** accepted
 - **Delivers:** `wizard` › «Safe init writes»; `wizard` › «Limits on piped answers»; `agent` › «Unreadable lock»
 - **Depends on:** nothing
 
 <!-- bf:steps -->
-- [ ] 8.1 Check the real path after opening and before deleting
-- [ ] 8.2 Parse an edited settings file before writing it
-- [ ] 8.3 Add the junction test
-- [ ] 8.4 Read piped answers line by line, with both limits
-- [ ] 8.5 Run without a lock that cannot be read
+- [x] 8.1 Check the real path after opening and before deleting
+- [x] 8.2 Parse an edited settings file before writing it
+- [x] 8.3 Add the junction test
+- [x] 8.4 Read piped answers line by line, with both limits
+- [x] 8.5 Run without a lock that cannot be read
 
 ## 9. Slice 9 · Show and patch
 

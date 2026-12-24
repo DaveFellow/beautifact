@@ -5,7 +5,7 @@
 - `bf init` now stops and writes nothing when piped answers are silent for 30 seconds or larger than 64 KB.
 - A command now runs with a warning when it cannot read `beautifact/.lock`.
 - A process that keeps swapping links can still win a race against `bf init`. It is recorded in `decisions/wizard.md`.
-- No test covers a lock that Windows reports as busy. The fix was checked by reading the code only.
+- No test covers one case: a pipe that closes after `bf init` starts waiting for the next answer. A manual run of the built tool handled it.
 - You pre-approved this slice, so there is no manual walk for you to do.
 
 ## Start
@@ -78,17 +78,17 @@ E-missing-hint "Login" heading has no bf hint, so it stays untyped
 
 ## Proven by locked tests
 
-- **Target swapped before a write:** T1.1 to T1.5.
+- **Target swapped before a write:** T1.1 to T1.6.
 - **Folder swapped before a delete:** T2.1 to T2.3.
 - **Tool folder is a junction:** T3.1.
 - **Edited settings stay valid:** T4.1 and T4.2.
-- **Limits on piped answers:** T5.1 to T5.9.
-- **Unreadable lock:** T6.1 to T6.3.
+- **Limits on piped answers:** T5.1 to T5.10.
+- **Unreadable lock:** T6.1 to T6.6.
 
 All IDs start with `008-S08-`.
 
 ```powershell
-npx.cmd vitest run tests/wizard/swapped-install-targets.test.ts tests/wizard/edited-settings-stay-valid.test.ts tests/wizard/piped-answer-limits.test.ts tests/e2e/piped-init-limits.test.ts tests/agent/unreadable-lock.test.ts tests/e2e/unreadable-lock.test.ts
+npx.cmd vitest run tests/wizard/swapped-install-targets.test.ts tests/wizard/edited-settings-stay-valid.test.ts tests/wizard/piped-answer-limits.test.ts tests/e2e/piped-init-limits.test.ts tests/agent/unreadable-lock.test.ts tests/e2e/unreadable-lock.test.ts tests/wizard/safe-install-mutation-gaps.test.ts
 ```
 
 ## Summary

@@ -1,4 +1,5 @@
 // The `bf` command.
+import type { Readable } from 'node:stream';
 import { AGENTS, parseAgents } from './agents.js';
 import { build, diff, exportFeature, identify, index, init, legend, startWatcher, status, watchAdd } from './index.js';
 import type { CommandOutput, InitOptions } from './types.js';
@@ -16,6 +17,8 @@ export interface CliIo {
   err: (line: string) => void;
   /** Reads the whole standard input. Only `bf hook`, `bf guard`, and the questions of `bf init` call it, so other commands never wait on it. */
   stdin?: () => Promise<string>;
+  /** The standard input as a stream, for the piped answers of `bf init`. */
+  input?: Readable & { isTTY?: boolean };
   /** Asks a person at a terminal one question. Without it, `bf init` takes its answers from `stdin`, one per line. */
   ask?: NonNullable<InitOptions['ask']>;
 }

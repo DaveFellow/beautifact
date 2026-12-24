@@ -196,7 +196,7 @@ AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML c
 ### 🧙 Wizard
 - RF-32 `bf init` detects frameworks by folder (`openspec/`, `.specify/`), asks to confirm the framework (or none), the mode, and the agents, then writes the config, the default theme, `beautifact/package.json`, and each chosen agent's skills, always-on line, hooks, and read guard. A theme file or a `package.json` that already exists is kept unchanged. [M]
 - RF-33 Two modes: Auto (watched artifacts rebuild on every write) and Manual (pages build only on request; stale pages flagged). [M]
-- RF-34 When a framework is found, the wizard states that bf never changes its files, so its commands and validation keep working. [M]
+- RF-34 When a framework is found, the wizard states that builds never change its files, so its commands and validation keep working, and that `bf patch` changes one block only when you run it. [M]
 - RF-35 `--framework`, `--mode`, `--agents` and `--yes` for non-interactive use; re-running re-syncs the skills and the modules with the theme. [S]
 - RF-64 `bf init` installs only for the chosen agents: `claude`, `cursor`, `codex`, `gemini`, `copilot`, `opencode`, `antigravity`. With no saved choice it asks which agent you use, suggesting the one it finds in the project, and then which others you want. It saves the choice as `agents` in `beautifact/config.json`, changes only that value in an existing config, and does not ask again. `--agents <names>` sets the list without the agent questions. An unknown name writes nothing, prints one line that names it, and exits with code 1. With `--yes`, no `--agents`, and no saved choice, it installs for Claude Code and Cursor. A saved `agents` value that is not a list of agent names prints one `E-config` line, and nothing is written. In an existing config, a `--framework` or `--mode` that differs changes nothing, and one `kept:` line says so. When `--agents` is also passed, that line names only the ignored flags. [M]
 - RF-65 When an agent is dropped, `bf init` deletes the skill files and the modules it generated that no chosen agent reads, and prints each as `deleted: <path>`. A drop deletes no other file, so your own files under `types/` stay, and it leaves a skill or a module that is a symlink, has a second hard link, or is larger than 5 MB, with one warning line. It leaves the settings and instruction files of a dropped agent unchanged, and prints which of them still hold what it added. When the new choice cannot be saved to the config, it deletes nothing, not even an old module (RF-66), and prints none of those lines. The paths `beautifact/SKILL.md` and `beautifact-themes/SKILL.md` in a skills folder belong to beautifact whatever they hold, so hand edits there are lost on a re-run or a drop. [M]
@@ -405,9 +405,9 @@ Deferred items are not tracked in this repository.
 - [ ] CA-10 · Manual stale page (RF-23, RF-33)
   GIVEN Manual mode and a built page · WHEN its source is edited · THEN `bf status` lists the page as stale
 - [ ] CA-11 · Wizard detection (RF-32, RF-34)
-  GIVEN a project with `openspec/` · WHEN `bf init` runs · THEN it proposes OpenSpec, states its files won't change, and writes the adapter's watch patterns
+  GIVEN a project with `openspec/` · WHEN `bf init` runs · THEN it proposes OpenSpec, states that builds won't change its files and that `bf patch` changes one block only when you run it, and writes the adapter's watch patterns
 - [ ] CA-12 · Framework untouched (RF-34, RNF-05)
-  GIVEN an OpenSpec project in Auto mode · WHEN a change is written and built · THEN `openspec validate` gives the same result as without bf
+  GIVEN an OpenSpec project in Auto mode · WHEN a change is written and built, with no `bf patch` run · THEN `openspec validate` gives the same result as without bf
 - [ ] CA-13 · UI hooks (RF-21, RF-22)
   WHEN a spec with nested sections and references is built · THEN every block that has an ID has an `id`, every block that cites a `data-depends`, `data-mentions`, or `data-builds`, every top-level block a `data-route`, and the JSON index is embedded
 - [ ] CA-14 · Read guard (RF-29)

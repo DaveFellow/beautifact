@@ -109,7 +109,7 @@ AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML c
 - RF-12 Each adapter lists the framework files that need human approval, used as the default watch patterns. OpenSpec: the proposal, design, tasks, and spec deltas of a change. Spec Kit: `specs/*/{spec,plan,tasks}.md`. [M]
 
 ### ⚙️ Config and legend
-- RF-13 One JSON config (`beautifact/config.json`) defines the mode, the framework, the watch patterns, the page assets, the trusted sources, and the theme. `framework` is absent when none is chosen. Any other key, such as `types` or `practice`, is ignored with no warning. [M]
+- RF-13 One JSON config (`beautifact/config.json`) defines the mode, the framework, the watch patterns, the page assets, the trusted sources, the theme, and `history`. `framework` is absent when none is chosen. Any other key, such as `types` or `practice`, is ignored with no warning. [M]
 - RF-14 The parser generates a compact AI legend from the theme, so the AI puts a type hint on every block, and an ID only on a block it cites. The legend lists each type once, with the description of its `default.html`, and under it each other variation with its description. A type or variation with no description is listed by name only. [M]
 - RF-48 `bf watch add <glob>` adds a pattern to `watch` in `beautifact/config.json`. It is idempotent, prints one line, and works with or without a framework. The generated skill tells the agent to run it for an approval file that no pattern matches. [M]
 
@@ -132,7 +132,7 @@ AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML c
 - RF-16 The block ID is the one in the hint, when the hint has one. The parser reads it and records it in `beautifact/ids.json`. It does not match a block by title or content. The first block with an ID keeps it. Each later duplicate, including a retired ID, is replaced on the page only with a free random ID, checked again until it is neither active nor retired. `ids.json` stores the replacement, and the next build reuses it for the same duplicate. `bf build` and lint never edit the source. A block with no ID is not an error and gets no `id` attribute on the page. An ID is retired only when it is the own ID of no block in any watched file; a citation never keeps an ID alive. A retired ID is never issued again. [M]
 - RF-17 Lint checks a missing hint, unknown types and variations, dangling hints, and broken references (a citation to an unknown ID). A typed block with no ID is not checked. An `ac` block is not checked for its Gherkin shape. Unambiguous issues are fixed in the output, reported as `fixed:` lines, and the source is left untouched. A duplicate ID is one of those fixes: `fixed: k7m2 ──▶ a9qx`. A missing hint is not guessed. [M]
 - RF-18 A variation with several equally close candidates uses the default variation, with one `W-` line that lists them. The page still builds. A build that reports warnings or issues exits with code 0. [M]
-- RF-19 Before every rebuild, the previous source and page are saved in `beautifact/history/`. [M]
+- RF-19 Before every rebuild, the previous source and page are saved in `beautifact/history/`. `history` in the config is the number of versions kept for each source. After a build saves a version, the oldest versions above that number are deleted, the `.md` and the `.html` of each. Version numbers keep counting up, and a number is never used again. With no `history`, every version is kept. A `history` that is not a whole number of 1 or more prints one `W-` line that names its config line, and every version is kept. A version that is, or sits under, a symlink is not deleted. `bf init` writes `"history": 15` in a new config, and does not add it to a config that already exists. [M]
 - RF-20 Diffs two versions by ID: added, changed, removed, style-only. [M]
 - RF-21 Each page embeds a JSON index (ID ──▶ title, file, status) covering other artifacts and removed IDs. [M]
 - RF-22 HTML carries stable, non-visual UI hooks: `data-route` on top-level blocks and artifacts, `id` on every block that has an ID, `data-type` and `data-variant` on the block's root, and `data-depends`, `data-mentions`, and `data-builds` on the root of a block that cites. A page has no hidden citation link. [M]
@@ -243,7 +243,8 @@ WHEN 5 failed attempts THE SYSTEM SHALL lock for 15 min
   "watch": ["openspec/changes/*/{proposal,design,tasks}.md",
             "openspec/changes/*/specs/**/spec.md"],
   "agents": ["claude", "cursor"],
-  "theme": "default"
+  "theme": "default",
+  "history": 15
 }
 ```
 
@@ -259,7 +260,7 @@ beautifact/themes/default/
 ### 💻 CLI (names are proposals)
 - `bf init [--framework openspec|speckit|none] [--mode auto|manual] [--agents <names>] [--yes]`: wizard; `bf build <file…>` or `--all`; `bf watch`; `bf watch add <glob>`; `bf status`; `bf serve [--port <n>]`.
 - `bf identify <file…>`: gives every typed block with no ID a free random ID. Prints `wrote: file ID` per change.
-- `bf legend` and `bf index`: AI context. `bf diff <file> --from <version>`, where the version must look like `v0001`; `bf export --feature <file>` writes `beautifact/features/<source path without .md, folders joined by a dash>.feature`.
+- `bf legend` and `bf index`: AI context. `bf diff <file> --from <version>`, where the version must look like `v0001`, or `v10000` past `v9999`; `bf export --feature <file>` writes `beautifact/features/<source path without .md, folders joined by a dash>.feature`.
 - `bf hook`: called by the agent hook; reads the tool call from stdin, exits 0 always.
 - `bf guard`: called by Antigravity's read hook; reads the tool call from stdin, prints allow or deny, exits 0 always (RF-67).
 - Exit codes: 0 for success and for every warning or issue. 1 for a refused path, a bad `--from`, a usage mistake, or a `bf serve` port that cannot be used. `bf hook` and `bf guard` always exit 0.

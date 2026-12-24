@@ -101,6 +101,10 @@ A change with several slices is planned ahead, and each slice runs in its own ch
 5. **One chat per slice.** After a slice is accepted and committed, open a new top-level chat with `t3_thread_launch` (the orchestrator model, this project root, no worktree) and the message `/tdd`. Put anything the next chat needs in `state.json` first: pre-approval, handoff notes, and red branches. Give the user the new chat's link.
 6. **Pre-approval.** Acceptance still stops for the user unless they pre-approve slices. When they do, every slice's final reply lists its Tier-2 decisions. Tier-3 choices and unfixed security exploits still stop.
 
+7. **Early audits.** `test-auditor` may audit a red branch before its slice starts. The Red-Gate still runs on the main branch, and only tests changed after that audit are audited again.
+8. **Parallel green, at most 3 slices**, each in its own chat and worktree. Every chat follows the `rules` list in `.claude/tdd/claims.json`: claim files before green, wait for a claimed file, merge one branch at a time by fast-forward, and give decisions their final number after the last sync.
+9. **One limited Stryker runs in the background** beside other work. Set `stryker_running` in `claims.json` first, and clear it after. Run every test run with `VITEST_MAX_WORKERS=4`. A timeout counts as a kill, so check the `Timeout` mutants.
+
 ## Step-by-step slice flow
 
 ### 0. Resolve or resume
@@ -185,7 +189,7 @@ A change with several slices is planned ahead, and each slice runs in its own ch
 3. Generate exact line-range `--mutate` targets (whole file for newly created `src/*.ts` files, `file:start-end` hunk ranges from `git diff` for modified files) so unchanged legacy lines in shared files are never re-mutated:
    - `python .claude/hooks/tdd_checks.py mutate-ranges <base-ref>` (use Milestone Commit #1 as `<base-ref>`, or `HEAD` before committing)
    - Pass that exact string to Stryker (on Windows PowerShell, invoke `npm.cmd` / `npx.cmd`):
-     `npx stryker run --reporters json,html --mutate "<ranges>"`
+     `npx stryker run --reporters json,html --concurrency 4 --timeoutMS 30000 --timeoutFactor 3 --dryRunTimeoutMinutes 20 --mutate "<ranges>"`
 4. Read `reports/mutation/mutation.json` to confirm `total > 0`.
    - If `total == 0`, delegate a mutation-setup-only fix to `implementer` (e.g. `vitest.stryker.config.mjs`, touching no `src/` or locked file) and re-run once. Never pass a 0-mutant run.
 5. Run `node scripts/show-mutant.mjs --survivors <changed_src>`.

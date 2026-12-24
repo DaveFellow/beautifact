@@ -22,6 +22,7 @@ async function buildFile(
   assets: AssetPlan,
   newId: () => string,
   theme: ActiveTheme,
+  historyLimit: number | undefined,
 ): Promise<BuildResult> {
   const source = await readSource(root, file);
   if ('line' in source) return { ok: true, report: [source.line] };
@@ -45,6 +46,8 @@ async function buildFile(
   const report = [...issues.map(issueLine), ...[...doc.fixes, ...replaced].map(fixLine)];
 
   const events = themeEvents(theme);
+  // The docs page and the history page find the same lines, so each is kept once.
+  const warnings = new Map<string, string>();
   const pageFor = (pagePath: string): string => {
     const input: PageInput = {
       source: file,
@@ -53,6 +56,7 @@ async function buildFile(
       pagePath,
       assets,
       events,
+      warnings,
     };
     if (theme.shell !== undefined && theme.name !== undefined) {
       input.shell = theme.shell;
@@ -60,11 +64,11 @@ async function buildFile(
     }
     return renderPage(doc, input);
   };
-  const skipped = [await writeGuarded(root, pagePathFor(file), pageFor(pagePathFor(file))), ...(await saveVersion(root, file, bytes, pageFor))];
+  const skipped = [await writeGuarded(root, pagePathFor(file), pageFor(pagePathFor(file))), ...(await saveVersion(root, file, bytes, pageFor, historyLimit))];
   registry.ids = draft.ids;
   registry.replacements = draft.replacements;
   skipped.push(await saveRegistry(root, registry));
-  return { ok: true, report: [...report, ...skipped.filter((line) => line !== undefined)] };
+  return { ok: true, report: [...report, ...warnings.values(), ...skipped.filter((line) => line !== undefined)] };
 }
 
 /** `bf build <file…>`: writes `beautifact/docs/<source folders>/<name>.html` for each file. */
@@ -76,7 +80,8 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
   if ('line' in checked) return { ok: true, report: [cleanLine(checked.line)] };
   const theme = await openTheme(options.root, checked.themeName);
   // The registry, the history, and the log are read and written by one command at a time.
-  const locked = (warning?: string): Promise<BuildResult> => buildLocked(options, files as string[], checked.config, checked.issues, checked.assets, warning, theme);
+  const locked = (warning?: string): Promise<BuildResult> =>
+    buildLocked(options, files as string[], checked.config, checked.issues, checked.assets, checked.historyLimit, warning, theme);
   return withLock(options.root, locked, options);
 }
 
@@ -86,6 +91,7 @@ async function buildLocked(
   config: Config,
   issues: Issue[],
   assets: AssetPlan,
+  historyLimit: number | undefined,
   lockWarning: string | undefined,
   theme: ActiveTheme,
 ): Promise<BuildResult> {
@@ -98,7 +104,7 @@ async function buildLocked(
   let ok = true;
   for (const file of files) {
     try {
-      const result = await buildFile(options.root, file, config, registry, issues, assets, options.newId ?? randomId, theme);
+      const result = await buildFile(options.root, file, config, registry, issues, assets, options.newId ?? randomId, theme, historyLimit);
       for (const line of result.report) {
         if (line.startsWith('W-symlink ')) pushOnce(report, line, seen);
         else report.push(line);

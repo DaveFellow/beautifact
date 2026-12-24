@@ -301,3 +301,21 @@ Assumptions:
 - [agent] «Unusable installDir line»: `W-installDir beautifact/config.json:<line> <value> is not a folder path that init can use, so the project root is used`, from `bf init` only — it has the shape of `W-history` and `W-route`. Change it in the `installDir` reader in `src/config.ts`.
 - [agent] «Letters in installDir»: any Unicode letter, so a folder such as `José` works. T4.13 uses `José` in its path instead of `none`. Change it in the `installDir` reader in `src/config.ts`. Other options: `a` to `z` only (breaks such user names).
 - [agent] «Missing copy in a configured folder»: the `W-hook` line keeps its text — one line covers both cases. Change it in `src/init.ts`.
+
+Audit fixes (task 10.8). Every new entry must fail on the code before 10.8 or on the current 10.8 code:
+
+- T4.16 [logic] [security] «Network share is refused»
+  - Input: a copy in the root; `--agents claude,cursor,antigravity`; a fresh project for each `installDir`: `//host.invalid/share`, `\\host.invalid\share`, `\/host.invalid/share`, `//./UNC/host.invalid/share`, `//?/C:/tools`
+  - Expect: exactly one `W-` line, which names `installDir`; the three files hold exactly the root commands; exit 0; init opens nothing at that path
+
+- T4.17 [logic] [security] «Unusable configured folder»
+  - Input: as T4.15, for `C:tools`, `toolsǀx` (U+01C0) and `toolsʺx` (U+02BA)
+  - Expect: as T4.15
+
+- T4.18 [logic] «Configured folder»
+  - Input: `installDir` `-tools` with a copy there; `--agents claude,cursor,antigravity`
+  - Expect: Cursor `node ./-tools/node_modules/beautifact/dist/bin.js hook`; Claude arg and Antigravity as for any relative folder; no `W-hook` line
+
+- T5.16 [logic] «Old hook is updated»
+  - Input: a copy in the root; `--agents cursor`. The hook list holds your own `node "tools/node_modules/beautifact/dist/bin.js" hook` (quoted, with no space or bracket)
+  - Expect: your own entry stays unchanged

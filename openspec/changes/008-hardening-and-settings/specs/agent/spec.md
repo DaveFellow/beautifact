@@ -33,7 +33,7 @@ A description from a theme SHALL be cleaned and cut before it goes into a skill,
 The hooks that init writes SHALL run the project's own copy of beautifact, and SHALL NOT run a global `bf`.
 - The config key `installDir` SHALL name the folder whose `node_modules` holds the copy, as a path relative to the project root or an absolute one.
 - With no `installDir`, init SHALL use only the `node_modules` folder of the project root. It SHALL NOT search any other folder.
-- An `installDir` that is not text, or holds a character other than letters, digits, spaces, `.`, `_`, `-`, `(`, `)`, `:`, `/` and `\`, SHALL be ignored with one warning line, and the project root is used.
+- An `installDir` that is empty, is not text, starts with two slashes (a network share), names a drive with no slash after it, or holds a character other than letters, digits, spaces, `.`, `_`, `-`, `(`, `)`, `:`, `/` and `\`, SHALL be ignored with one warning line, and the project root is used.
 - A hook command that a shell reads SHALL put a path with a space or a bracket inside double quotes.
 - Running init again SHALL replace the hook commands that an earlier version wrote, and SHALL keep the rest of the file as it is.
 - When no copy is found, init SHALL still write the hooks, and SHALL print one warning line that says to install beautifact in the project.
@@ -64,6 +64,12 @@ The hooks that init writes SHALL run the project's own copy of beautifact, and S
 
 - **WHEN** beautifact is installed only in the `node_modules` of a parent folder, and the config has no `installDir`
 - **THEN** the hooks name the path in the project root, one warning line says to install beautifact in the project, and the parent's copy does not run
+
+#### Scenario: Network share is refused
+<!-- bf:ac -->
+
+- **WHEN** `installDir` starts with two slashes, such as `//host.example/share`
+- **THEN** one warning line names `installDir`, init opens nothing at that path, and the hooks name the path in the project root
 
 #### Scenario: Unusable configured folder
 <!-- bf:ac -->

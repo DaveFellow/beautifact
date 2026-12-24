@@ -29,7 +29,7 @@
 ## 3. Slice 3 · Page output
 
 <!-- bf:meta -->
-- **Status:** pending
+- **Status:** in progress
 - **Delivers:** `parser` › «Page size limit»; `parser` › «Deep nesting builds in time»; `themes` › «Page shell»
 - **Depends on:** slice 1
 - **Rewrites in red:** the page shell tests that accept a shell script before the head items of the build

@@ -93,3 +93,20 @@ Fixture rules:
 - [parser] «Symlinked version above the limit»: both files of that version stay, it does not take the place of a newer version, and each save prints one `W-` line that names the link — the same line as any other skipped write. Change it in the history cleanup in `src/`. Other options: no warning (hides why an old version stays).
 - [parser] «Other files in a history folder»: a name that is not `v` and at least four digits, with `.md` or `.html`, is never counted or deleted — beautifact did not write it. Change it in the version name check in `src/`.
 - [config] «Unusable `history` line»: one `W-` line that names `beautifact/config.json`, its line, and `history`; `null` counts as unusable — it follows D12 and D19 of `decisions/config.md`. Change it in the config reader in `src/`. Other options: an `E-` line, as for a bad `theme` (D19 keeps `E-` for issue lines).
+
+## Added after the mutation audit
+
+These pin code that exists, so they pass when written.
+
+- T1.8 [logic] «Oldest version is deleted»
+  - Input: `history` is 1, with `v0001` and `v0002`, and the files `draft-v0001.md`, `draft-v0001.html`, `v0001-note.md`, and `v0001-note.html` in the same folder; build an edit
+  - Expect: the only version pair is `v0003`, and the four other files keep their bytes
+- T1.9 [logic] «Oldest version is deleted»
+  - Input: `history` is 2, with `v0001` and `v0002`, and `v0001.html` removed; build an edit
+  - Expect: the folder holds exactly the pairs `v0002` and `v0003`; no `W-` line; exit 0
+- T1.10 [logic] «Oldest version is deleted»
+  - Input: `history` is 1, with `v0001` and `v0002`; `v0001.html` is replaced by a folder of that name that holds one file; build an edit
+  - Expect: exactly one `W-` line, it starts with `W-history` and names `beautifact/history/docs/login.md/v0001.html`; that folder with its file and `v0001.md` keep their bytes; the pair `v0002` is gone; the pair `v0003` holds the edit; the page holds the edit; exit 0
+- T3.3 [logic] «No limit keeps every version»
+  - Input: the config has no `history`; `v0001` and `v0002` exist, and `v0002.md` is removed; build an edit
+  - Expect: the folder holds exactly the pair `v0001`, `v0002.html`, and the pair `v0003`; `v0001` and `v0002.html` keep their bytes; `v0003.md` holds the edit

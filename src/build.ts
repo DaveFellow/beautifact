@@ -22,6 +22,7 @@ async function buildFile(
   assets: AssetPlan,
   newId: () => string,
   theme: ActiveTheme,
+  historyLimit: number | undefined,
 ): Promise<BuildResult> {
   const source = await readSource(root, file);
   if ('line' in source) return { ok: true, report: [source.line] };
@@ -60,7 +61,7 @@ async function buildFile(
     }
     return renderPage(doc, input);
   };
-  const skipped = [await writeGuarded(root, pagePathFor(file), pageFor(pagePathFor(file))), ...(await saveVersion(root, file, bytes, pageFor))];
+  const skipped = [await writeGuarded(root, pagePathFor(file), pageFor(pagePathFor(file))), ...(await saveVersion(root, file, bytes, pageFor, historyLimit))];
   registry.ids = draft.ids;
   registry.replacements = draft.replacements;
   skipped.push(await saveRegistry(root, registry));
@@ -76,7 +77,8 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
   if ('line' in checked) return { ok: true, report: [cleanLine(checked.line)] };
   const theme = await openTheme(options.root, checked.themeName);
   // The registry, the history, and the log are read and written by one command at a time.
-  const locked = (warning?: string): Promise<BuildResult> => buildLocked(options, files as string[], checked.config, checked.issues, checked.assets, warning, theme);
+  const locked = (warning?: string): Promise<BuildResult> =>
+    buildLocked(options, files as string[], checked.config, checked.issues, checked.assets, checked.historyLimit, warning, theme);
   return withLock(options.root, locked, options);
 }
 
@@ -86,6 +88,7 @@ async function buildLocked(
   config: Config,
   issues: Issue[],
   assets: AssetPlan,
+  historyLimit: number | undefined,
   lockWarning: string | undefined,
   theme: ActiveTheme,
 ): Promise<BuildResult> {
@@ -98,7 +101,7 @@ async function buildLocked(
   let ok = true;
   for (const file of files) {
     try {
-      const result = await buildFile(options.root, file, config, registry, issues, assets, options.newId ?? randomId, theme);
+      const result = await buildFile(options.root, file, config, registry, issues, assets, options.newId ?? randomId, theme, historyLimit);
       for (const line of result.report) {
         if (line.startsWith('W-symlink ')) pushOnce(report, line, seen);
         else report.push(line);

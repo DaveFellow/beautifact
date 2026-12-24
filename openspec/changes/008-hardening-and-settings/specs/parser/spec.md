@@ -152,6 +152,7 @@ The build time of nested closed ranges SHALL grow with the size of the source, n
 When the tool cannot tell whether a path is a symlink, it SHALL treat the path as blocked, unless the path does not exist.
 - A build SHALL skip a blocked source or tool file with one warning line, and the other files SHALL still build.
 - The serve command SHALL answer a blocked path with status 404.
+- The history cleanup SHALL keep a version whose path is blocked, with one warning line.
 
 #### Scenario: Link check is denied
 <!-- bf:ac -->

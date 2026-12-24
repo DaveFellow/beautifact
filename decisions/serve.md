@@ -11,7 +11,7 @@ Choices the AI made without asking. To change one, name its id.
 - D5 «Extra arguments»: `bf serve docs` prints the usage line and exits with code 1 — other commands treat an extra word as a usage mistake. Change it in `src/cli.ts`. (change 004, slice 8)
   - Other options: ignore it (looks as if only that folder is served).
 - D6 «Content types»: a small table in the code, and `application/octet-stream` for an unknown extension — it needs no dependency. Change it in the table in `src/serve.ts`. (change 004, slice 8)
-- D7 «Browser cache»: `cache-control: no-cache` on every file — a reload shows the page that was just rebuilt. Change it in `src/serve.ts`. (change 004, slice 8)
+- D7 «Browser cache»: `cache-control: no-cache` on every file — a reload shows the page that was just rebuilt. A closed file requested with `Sec-Fetch-Dest` gets `no-store`, so a script cannot read it from the cache (change 008, slice 6). Change it in `src/serve.ts`. (change 004, slice 8)
   - Other options: no header (the browser decides).
 - D8 «Malformed path»: status 404, as for any other path that names no file — task 8.2 allows only 404 or 405 here. Change it in `src/serve.ts`. (change 004, slice 8)
   - Other options: status 400 (more exact, but a third refusal status).

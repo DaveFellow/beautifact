@@ -71,9 +71,9 @@
 - **Depends on:** nothing
 
 <!-- bf:steps -->
-- [ ] 6.1 Refuse pages and tool files that a script or a frame asks for
-- [ ] 6.2 Check each file again after opening it
-- [ ] 6.3 Send the two headers on every response
+- [x] 6.1 Refuse pages and tool files that a script or a frame asks for
+- [x] 6.2 Check each file again after opening it
+- [x] 6.3 Send the two headers on every response
 - [ ] 6.4 Treat a failed link check as blocked
 
 ## 7. Slice 7 · Clean addresses

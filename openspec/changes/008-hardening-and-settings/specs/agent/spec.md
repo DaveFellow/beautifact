@@ -34,6 +34,9 @@ The hooks that init writes SHALL run the project's own copy of beautifact, and S
 - Init SHALL find the copy in the nearest `node_modules` folder, from the project root upward.
 - Running init again SHALL replace the hook commands that an earlier version wrote, and SHALL keep the rest of the file as it is.
 - When no copy is found, init SHALL still write the hooks, and SHALL print one warning line that says to install beautifact in the project.
+- The Claude Code hook SHALL find the copy from the project root that Claude Code gives it, so it works when the agent's current folder is another one.
+- The Claude Code hook SHALL name the program and its arguments separately, so no shell reads the path.
+- `bf hook` SHALL take `CLAUDE_PROJECT_DIR` as the project root when it holds an absolute path, and the current folder otherwise.
 
 #### Scenario: Global command is not used
 <!-- bf:ac -->
@@ -52,6 +55,24 @@ The hooks that init writes SHALL run the project's own copy of beautifact, and S
 
 - **WHEN** beautifact is installed in the `node_modules` of a parent folder
 - **THEN** the hook runs that copy
+
+#### Scenario: Hook run from a subfolder
+<!-- bf:ac -->
+
+- **WHEN** the agent's current folder is a subfolder of the project, and it writes a watched file
+- **THEN** the Claude Code hook runs the project's copy, and the page of that file is built
+
+#### Scenario: Copy inside a subfolder is not run
+<!-- bf:ac -->
+
+- **WHEN** the current folder holds its own `node_modules/beautifact`
+- **THEN** the Claude Code hook runs the project's copy, not that one
+
+#### Scenario: Relative hook is updated
+<!-- bf:ac -->
+
+- **WHEN** `.claude/settings.json` holds `node node_modules/beautifact/dist/bin.js hook`, and init runs again
+- **THEN** the file holds the new hook once, not the old one, and the other settings are unchanged
 
 ### Requirement: Unreadable lock
 <!-- bf:req $op:added -->

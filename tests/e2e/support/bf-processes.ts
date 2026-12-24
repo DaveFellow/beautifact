@@ -2,9 +2,15 @@
 import { spawn, spawnSync } from 'node:child_process';
 import type { BuiltCommand, CommandRun } from './bf-command.js';
 
-/** Runs `bf <args…>` in `cwd` with `input` on stdin, and waits for it to end. */
-export function runBfWithInput(command: BuiltCommand, cwd: string, args: string[], input: string): CommandRun {
-  const run = spawnSync(process.execPath, [command.bin, ...args], { cwd, input, encoding: 'utf8', timeout: 30_000 });
+/**
+ * Runs `bf <args…>` in `cwd` with `input` on stdin, and waits for it to end. `CLAUDE_PROJECT_DIR` is `projectDir`, and is
+ * removed without one.
+ */
+export function runBfWithInput(command: BuiltCommand, cwd: string, args: string[], input: string, projectDir?: string): CommandRun {
+  const env = { ...process.env };
+  delete env['CLAUDE_PROJECT_DIR'];
+  if (projectDir !== undefined) env['CLAUDE_PROJECT_DIR'] = projectDir;
+  const run = spawnSync(process.execPath, [command.bin, ...args], { cwd, env, input, encoding: 'utf8', timeout: 30_000 });
   return { status: run.status, stdout: run.stdout, stderr: run.stderr };
 }
 

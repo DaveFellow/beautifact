@@ -1,14 +1,13 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, rmSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { freshWith } from '../support/agents.js';
-import { claudeCall } from '../support/hook.js';
-import { at, makeRoot, readJson } from '../support/install.js';
+import { claudeCall, runAsClaudeCode, writtenClaudeHook } from '../support/hook.js';
+import { makeRoot } from '../support/install.js';
 import { pagePathFor, Project, SHARED_CONFIG } from '../support/project.js';
 import { buildBfCommand, runBf, type BuiltCommand, type CommandRun } from './support/bf-command.js';
 
-const CLAUDE_SETTINGS = '.claude/settings.json';
 /** A watched file that init does not see, so only the hook can build its page. */
 const SOURCE = 'openspec/changes/001-demo/design.md';
 const PAGE = pagePathFor(SOURCE);
@@ -20,16 +19,9 @@ function installCopy(command: BuiltCommand, folder: Project): string {
   return folder.path('node_modules/beautifact/dist/bin.js');
 }
 
-/** The command of the first `hooks.PostToolUse` entry in the Claude Code settings. */
-function writtenHook(root: Project): string {
-  const entries = at(readJson(root, CLAUDE_SETTINGS), 'hooks', 'PostToolUse');
-  const hooks: unknown = Array.isArray(entries) ? at(entries[0], 'hooks') : undefined;
-  const command = Array.isArray(hooks) ? at(hooks[0], 'command') : undefined;
-  return typeof command === 'string' ? command : '';
-}
-
 /**
- * The environment of a plain shell: no `npm_` setting of the test run and no `node_modules` folder on `PATH`.
+ * The environment of a plain shell: no `npm_` setting of the test run, no `CLAUDE_PROJECT_DIR`, and no `node_modules`
+ * folder on `PATH`.
  * `first` folders lead `PATH`, before the folder of this `node`.
  */
 function shellEnv(first: string[] = [], extra: Record<string, string> = {}): NodeJS.ProcessEnv {
@@ -37,7 +29,7 @@ function shellEnv(first: string[] = [], extra: Record<string, string> = {}): Nod
   let path = '';
   for (const [name, value] of Object.entries(process.env)) {
     if (name.toLowerCase() === 'path') path = value ?? '';
-    else if (!name.toLowerCase().startsWith('npm_')) env[name] = value;
+    else if (!name.toLowerCase().startsWith('npm_') && name.toUpperCase() !== 'CLAUDE_PROJECT_DIR') env[name] = value;
   }
   const kept = path.split(delimiter).filter((entry) => !entry.includes('node_modules'));
   return { ...env, PATH: [...first, dirname(process.execPath), ...kept].join(delimiter), ...extra };
@@ -76,18 +68,21 @@ describe('Project copy in hooks, built', () => {
   });
 
   it('008-S10-T4.1 «Copy in a parent folder»', () => {
-    // Test 008-S10-T4.1 «Copy in a parent folder»: Init exits 0; the command is `node ../node_modules/beautifact/dist/bin.js hook`; the hook exits 0, prints nothing, and the page is written.
+    // Test 008-S10-T4.1 «Copy in a parent folder»: Init exits 0; the command is `node` with `${CLAUDE_PROJECT_DIR}/../node_modules/beautifact/dist/bin.js` and `hook`; the hook exits 0, prints nothing, and the page is written.
     const { parent, root } = makeRoot();
     const copy = installCopy(command, parent);
 
     const init = runBf({ ...command, bin: copy }, root.root, freshWith('claude'));
-    const hook = writtenHook(root);
+    const hook = writtenClaudeHook(root);
 
     expect(init.status, 'init exit code').toBe(0);
-    expect(hook, 'the written hook command').toBe('node ../node_modules/beautifact/dist/bin.js hook');
+    expect(hook, 'the written hook').toEqual({
+      command: 'node',
+      args: ['${CLAUDE_PROJECT_DIR}/../node_modules/beautifact/dist/bin.js', 'hook'],
+    });
     root.write(SOURCE, DESIGN);
     expect(root.bytes(PAGE), `${PAGE} before the hook`).toBeUndefined();
-    const run = runShell(hook, root.root, claudeCall(root.path(SOURCE)), shellEnv());
+    const run = runAsClaudeCode(hook, root, root.root, claudeCall(root.path(SOURCE)), shellEnv());
     expect(run.status, 'hook exit code').toBe(0);
     expect(run.stdout, 'hook stdout').toBe('');
     expect(run.stderr, 'hook stderr').toBe('');
@@ -106,15 +101,36 @@ describe('Project copy in hooks, built', () => {
     parent.remove('global-bf-ran');
 
     const init = runBf({ ...command, bin: copy }, root.root, freshWith('claude'));
-    const hook = writtenHook(root);
+    const hook = writtenClaudeHook(root);
     rmSync(join(root.root, 'node_modules', 'beautifact'), { recursive: true, force: true });
     root.write(SOURCE, DESIGN);
 
     expect(init.status, 'init exit code').toBe(0);
-    expect(hook, 'the written hook command').not.toBe('');
-    expect(hook, 'the written hook command').not.toContain('npx');
-    runShell(hook, root.root, claudeCall(root.path(SOURCE)), env);
+    expect(hook.command, 'the written hook command').not.toBe('');
+    expect([hook.command, ...hook.args].join(' '), 'the written hook').not.toContain('npx');
+    const run = runAsClaudeCode(hook, root, root.root, claudeCall(root.path(SOURCE)), env);
+    expect(run.status, 'the hook program started').not.toBeNull();
     expect(parent.bytes('global-bf-ran'), 'the marker of the global bf').toBeUndefined();
     expect(root.bytes(PAGE), PAGE).toBeUndefined();
+  }, 60_000);
+
+  it('008-S10-T4.6 «Hook run from a subfolder»', () => {
+    // Test 008-S10-T4.6 «Hook run from a subfolder»: Init and the hook exit 0, the hook prints nothing, the page is in `<root>/beautifact/`, and `<root>/packages/app/beautifact` does not exist.
+    const { root } = makeRoot();
+    const copy = installCopy(command, root);
+    mkdirSync(root.path('packages/app'), { recursive: true });
+
+    const init = runBf({ ...command, bin: copy }, root.root, freshWith('claude'));
+    root.write(SOURCE, DESIGN);
+
+    expect(init.status, 'init exit code').toBe(0);
+    expect(root.bytes(PAGE), `${PAGE} before the hook`).toBeUndefined();
+    const call = claudeCall(root.path(SOURCE));
+    const run = runAsClaudeCode(writtenClaudeHook(root), root, root.path('packages/app'), call, shellEnv());
+    expect(run.status, 'hook exit code').toBe(0);
+    expect(run.stdout, 'hook stdout').toBe('');
+    expect(run.stderr, 'hook stderr').toBe('');
+    expect(root.bytes(PAGE), `${PAGE} after the hook`).toBeDefined();
+    expect(existsSync(root.path('packages/app/beautifact')), '<root>/packages/app/beautifact').toBe(false);
   }, 60_000);
 });

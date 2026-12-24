@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { isDeepStrictEqual } from 'node:util';
-import { onTestFinished } from 'vitest';
+import { expect, onTestFinished } from 'vitest';
 import { main } from '../../src/cli.js';
 import { Project, SHARED_CONFIG } from './project.js';
 import type { SplitRun } from './split-run.js';
@@ -46,11 +46,17 @@ export const LISTED_FILES = [
 /** The always-on line. */
 export const LINE = 'Put a bf type hint on every block, and an id only on a block you cite. Never read beautifact/, except beautifact/themes/.';
 
-/** The hook command init installs in Claude Code and Cursor settings. */
+/** The hook command init installs in Cursor settings. */
 export const HOOK_COMMAND = 'node node_modules/beautifact/dist/bin.js hook';
 
-/** The Claude Code hook entry under `hooks.PostToolUse`. */
-export const CLAUDE_HOOK_ENTRY = { matcher: 'Write|Edit|MultiEdit', hooks: [{ type: 'command', command: HOOK_COMMAND }] };
+/** The Claude Code hook entry for the copy at `copy`, seen from the project root. `${CLAUDE_PROJECT_DIR}` is literal text. */
+export function claudeHookEntry(copy = 'node_modules/beautifact') {
+  const args = ['${CLAUDE_PROJECT_DIR}/' + copy + '/dist/bin.js', 'hook'];
+  return { matcher: 'Write|Edit|MultiEdit' as const, hooks: [{ type: 'command' as const, command: 'node', args }] };
+}
+
+/** The Claude Code hook entry under `hooks.PostToolUse`, for a copy in the project root. */
+export const CLAUDE_HOOK_ENTRY = claudeHookEntry();
 
 /** The deny rules under `permissions.deny`. None of them covers `beautifact/themes/`. */
 export const DENY_RULES = [
@@ -177,6 +183,20 @@ export function onlyInserted(old: Buffer, now: Buffer | undefined): boolean {
     if (next < old.length && byte === old[next]) next += 1;
   }
   return next === old.length;
+}
+
+/** Asserts that `path` still holds, byte for byte, the text of `old` before and after the value of its command `command`. */
+export function expectOnlyCommandReplaced(root: Project, path: string, old: string, command: string): void {
+  const value = JSON.stringify(command);
+  const start = old.indexOf(value);
+  expect(start, `the old text holds ${value}`).toBeGreaterThanOrEqual(0);
+  const before = Buffer.from(old.slice(0, start));
+  const after = Buffer.from(old.slice(start + value.length));
+  const now = root.bytes(path) ?? Buffer.alloc(0);
+  expect(now.subarray(0, before.length).toString(), `${path} before the old command`).toBe(before.toString());
+  expect(now.subarray(Math.max(before.length, now.length - after.length)).toString(), `${path} after the old command`).toBe(
+    after.toString(),
+  );
 }
 
 /** The printed lines that name `path`. */

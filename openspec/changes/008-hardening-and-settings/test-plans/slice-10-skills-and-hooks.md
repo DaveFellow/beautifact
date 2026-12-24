@@ -161,3 +161,68 @@ Rewrites `frameworkMessage` in `tests/support/install.ts` and the tests 001-S04-
 - The first line is `beautifact builds never change <name> files, so its commands and validation keep working.`
 - The line right after it is `bf patch changes one block, only when you run it.`
 - T3.3 and T3.4 assert both lines, whole and in that order, for OpenSpec and for Spec Kit.
+
+## Claude Code hook root (task 10.7)
+
+Replaces what the sections above say about the Claude Code command. Cursor and Antigravity keep their commands.
+
+Fixture rules:
+
+- «The Claude entry» is `{ matcher: 'Write|Edit|MultiEdit', hooks: [{ type: 'command', command: 'node', args: ['${CLAUDE_PROJECT_DIR}/<path>/dist/bin.js', 'hook'] }] }`. `<path>` is `node_modules/beautifact` for a copy in the root. `${CLAUDE_PROJECT_DIR}` is literal text in the file.
+- «Run as Claude Code» means: read `command` and `args` from the file, replace `${CLAUDE_PROJECT_DIR}` in `args` with the absolute root, spawn with `shell: false` from the given current folder, set `CLAUDE_PROJECT_DIR` to the root, and send `claudeCall(<absolute path>)` on stdin.
+- No test inherits `CLAUDE_PROJECT_DIR`: every hook run sets it or removes it. In-process runs restore it when the test ends (`vi.stubEnv`).
+- T4.9 passes before green. Every other new entry must fail in red.
+
+Rewrites in red, with the smallest edit:
+
+- `tests/support/install.ts`: add the args form to `CLAUDE_HOOK_ENTRY`. `HOOK_COMMAND` stays, for Cursor only.
+  - It reaches, with no other edit: `install-without-questions`, `second-install-run`, `settings-object-opening-at-line-start`, `settings-with-a-byte-order-mark`, and `existing-files-are-kept` (001-S04-T5.2 and T5.3), all in `tests/wizard/`.
+- `tests/wizard/agent-choice-gaps.test.ts` line 134 (006-S01-T4.11): assert that the file does not contain `dist/bin.js`. With `HOOK_COMMAND` the check could never fail.
+- `tests/wizard/hook-commands.test.ts`:
+  - T4.3 and T4.4: `expectCommands` takes the Claude entry apart from the Cursor command. T4.3 expects `<path>` = `../node_modules/beautifact`.
+  - T5.3: the entry already there and the expected one are the Claude entry. The `node ../node_modules/…` entry stays as an old one.
+  - T5.1: use the byte check of T5.8 below, because the new hook has one more key.
+- `tests/wizard/skills-hooks-mutation-gaps.test.ts`:
+  - T5.5 and T5.6: the new Claude hook is the Claude entry. The guards do not change.
+  - T5.7: use the byte check of T5.8 below, BOM included.
+- `tests/e2e/project-copy-hooks.test.ts`: `writtenHook` returns `command` and `args`.
+  - T4.1: expect `node` and `['${CLAUDE_PROJECT_DIR}/../node_modules/beautifact/dist/bin.js', 'hook']`, then run as Claude Code from the root.
+  - T4.2: neither `command` nor `args` holds `npx`; run as Claude Code. The check that the fake global `bf` works keeps the shell.
+- `tests/support/hook.ts` `runHook`, and `runBfWithInput` in `tests/e2e/support/bf-command.ts`: remove `CLAUDE_PROJECT_DIR` unless the test passes a value. No test that calls them changes.
+- No edit: T5.2 and T5.4 (Cursor and Antigravity only), `tests/support/read-blocks.ts`, and `dropped-agents.test.ts`.
+
+Entries:
+
+- T4.6 [e2e] «Hook run from a subfolder»
+  - Input: the built package as the copy in `<root>`; built `bf init --agents claude`; a watched file is written; the hook runs as Claude Code from `<root>/packages/app`
+  - Expect: init and the hook exit 0, the hook prints nothing, the page is in `<root>/beautifact/`, and `<root>/packages/app/beautifact` does not exist
+
+- T4.7 [logic] [security] «Copy inside a subfolder is not run»
+  - Input: a fake `dist/bin.js` in the copy of `<root>` and another in `<root>/packages/app/node_modules/beautifact`, each writing its own marker file; in-process init for `claude`; the hook runs as Claude Code from `<root>/packages/app`
+  - Expect: the marker of the root copy exists, and the marker of the subfolder copy does not
+
+- T4.8 [logic] «Hook run from a subfolder»
+  - Input: projects A and B, each with its own config; `bf hook` in-process from B, with `CLAUDE_PROJECT_DIR` = the absolute path of A, for a watched file of A
+  - Expect: the page is written in A, B gets no page, no output, exit 0
+
+- T4.9 [logic] [security] «Hook run from a subfolder»
+  - Input: sibling projects A and B; `bf hook` in-process from B for a watched file of B, once with `CLAUDE_PROJECT_DIR` = `''` and once with the relative path from B to A
+  - Expect: each run writes the page in B, starting with no page there, and A gets no page; exit 0
+
+- T5.8 [logic] «Relative hook is updated»
+  - Input: `.claude/settings.json` with CRLF and tabs, the deny rules, other keys, an `echo done` entry, and the old entry `node node_modules/beautifact/dist/bin.js hook`; a copy in the root; init for `claude` runs twice
+  - Expect: `PostToolUse` equals the `echo done` entry, then the Claude entry; the text before and after the old command value is unchanged, byte for byte; the second run leaves the same bytes
+
+- T5.9 [logic] «Relative hook is updated»
+  - Input: a copy in the root; `PostToolUse` holds, in order, your own `node` hook with `args` `['${CLAUDE_PROJECT_DIR}/tools/fmt.js', 'hook']`, a Claude entry with `<path>` = `../node_modules/beautifact`, and the old relative entry
+  - Expect: your own entry is unchanged, the Claude entry for the root copy is there exactly once, and nothing else is in the list
+
+- T5.10 [logic] «Relative hook is updated»
+  - Input: `claude,cursor` is saved, `.claude/settings.json` holds only the Claude entry (no deny rules), and init runs with `--agents cursor`
+  - Expect: the file keeps its bytes, and one line reads `kept: .claude/settings.json still holds what init added for claude`
+
+Assumptions:
+
+- [agent] «Moved args hook»: a `node` hook whose `args` are exactly a path init could have written, then `hook`, counts as old when the copy has moved — the same rule as D190 for commands. Change it in `src/install-files.ts`.
+- [agent] «Kept line for the args form»: the new Claude Code hook counts as text init added, as in wizard D47. Change it in `src/install-files.ts`.
+- [agent] «Relative or empty CLAUDE_PROJECT_DIR»: it is ignored with no message — the hook stays silent. Change it in the hook entry point in `src/`. Other options: a warning line (it would reach the agent on every write).

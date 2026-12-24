@@ -1,7 +1,16 @@
 import { mkdirSync, symlinkSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { installAgents, skillsIn } from '../support/agents.js';
-import { at, DENY_RULES, isPlainFile, makeRoot, OPENSPEC_PROJECT, readJson } from '../support/install.js';
+import {
+  at,
+  CLAUDE_HOOK_ENTRY,
+  DENY_RULES,
+  expectOnlyCommandReplaced,
+  isPlainFile,
+  makeRoot,
+  OPENSPEC_PROJECT,
+  readJson,
+} from '../support/install.js';
 import { OPENSPEC_WATCH } from '../support/project.js';
 import { CLAUDE_FOLDER, CURSOR_FOLDER, mainSkill, SHARED_FOLDER, written } from '../support/skill-modules.js';
 import type { SplitRun } from '../support/split-run.js';
@@ -13,7 +22,6 @@ const COPY = 'node_modules/beautifact/dist/bin.js';
 
 const OLD_HOOK = 'npx --no-install bf hook';
 const OLD_GUARD = 'npx --no-install bf guard';
-const ROOT_HOOK = 'node node_modules/beautifact/dist/bin.js hook';
 const ROOT_GUARD = 'node ../node_modules/beautifact/dist/bin.js guard';
 const MISSING_COPY_LINE =
   'W-hook beautifact is not in a node_modules folder of this project, so the hooks cannot run; install it in the project';
@@ -69,7 +77,7 @@ describe('Old hooks', () => {
 
     const claude = at(readJson(root, CLAUDE_SETTINGS), 'hooks', 'PostToolUse');
     expect(claude, 'PostToolUse').toHaveLength(2);
-    expect(claude, 'PostToolUse').toEqual(expect.arrayContaining([ownHook, claudeEntry(ROOT_HOOK)]));
+    expect(claude, 'PostToolUse').toEqual(expect.arrayContaining([ownHook, CLAUDE_HOOK_ENTRY]));
     const agy = at(readJson(root, AGY_HOOKS), 'beautifact', 'PreToolUse');
     expect(agy, 'PreToolUse').toHaveLength(3);
     expect(agy, 'PreToolUse').toEqual(expect.arrayContaining([ownBefore, ownAfter, guardEntry(ROOT_GUARD)]));
@@ -82,14 +90,14 @@ describe('Old hooks', () => {
     const { root } = makeRoot({
       ...OPENSPEC_PROJECT,
       [COPY]: '',
-      [CLAUDE_SETTINGS]: claudeHooks(claudeEntry(ROOT_HOOK), movedHook, claudeEntry('echo mine')),
+      [CLAUDE_SETTINGS]: claudeHooks(CLAUDE_HOOK_ENTRY, movedHook, claudeEntry('echo mine')),
       [AGY_HOOKS]: agyHooks(guardEntry(ROOT_GUARD), movedGuard, guardEntry('echo mine')),
     });
 
     const run = await installAgents(root, 'claude,antigravity');
 
     expect(at(readJson(root, CLAUDE_SETTINGS), 'hooks', 'PostToolUse'), 'PostToolUse').toEqual([
-      claudeEntry(ROOT_HOOK),
+      CLAUDE_HOOK_ENTRY,
       claudeEntry('echo mine'),
     ]);
     expect(at(readJson(root, AGY_HOOKS), 'beautifact', 'PreToolUse'), 'PreToolUse').toEqual([
@@ -103,7 +111,7 @@ describe('Old hooks', () => {
   });
 
   it('008-S10-T5.7 «Old hook is updated»', async () => {
-    // Test 008-S10-T5.7 «Old hook is updated»: `.claude/settings.json` equals its old text, BOM included, with only the old command replaced by the hook command, byte for byte.
+    // Test 008-S10-T5.7 «Old hook is updated»: `PostToolUse` equals your own entry, then the Claude entry; the text of `.claude/settings.json` before and after the old command value is unchanged, byte for byte, BOM included.
     const own = claudeEntry('"C:\\Tools\\fmt.exe" --only "[src"');
     const settings = { permissions: { deny: [...DENY_RULES] }, hooks: { PostToolUse: [own, claudeEntry(OLD_HOOK)] } };
     const old = `\uFEFF${json(settings)}`;
@@ -111,7 +119,9 @@ describe('Old hooks', () => {
 
     await installAgents(root, 'claude');
 
-    expect(root.bytes(CLAUDE_SETTINGS)).toEqual(Buffer.from(old.replace(OLD_HOOK, ROOT_HOOK)));
+    const text = (root.text(CLAUDE_SETTINGS) ?? '').replace(/^\uFEFF/, '');
+    expect(at(JSON.parse(text) as unknown, 'hooks', 'PostToolUse'), 'PostToolUse').toEqual([own, CLAUDE_HOOK_ENTRY]);
+    expectOnlyCommandReplaced(root, CLAUDE_SETTINGS, old, OLD_HOOK);
   });
 });
 

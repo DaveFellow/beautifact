@@ -1,7 +1,16 @@
 import { mkdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { installAgents, linesAbout } from '../support/agents.js';
-import { at, DENY_RULES, makeRoot, OPENSPEC_PROJECT, readJson } from '../support/install.js';
+import {
+  at,
+  CLAUDE_HOOK_ENTRY,
+  claudeHookEntry,
+  DENY_RULES,
+  expectOnlyCommandReplaced,
+  makeRoot,
+  OPENSPEC_PROJECT,
+  readJson,
+} from '../support/install.js';
 import { OPENSPEC_WATCH, Project, SHARED_CONFIG } from '../support/project.js';
 import type { SplitRun } from '../support/split-run.js';
 
@@ -25,9 +34,9 @@ const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 
 const hookWarnings = (run: SplitRun): string[] => run.lines.filter((line) => line.startsWith('W-hook'));
 
-/** Asserts the three hook files hold `hook` for Claude Code and Cursor, and `guard` for Antigravity. */
-function expectCommands(root: Project, hook: string, guard: string): void {
-  expect(at(readJson(root, CLAUDE_SETTINGS), 'hooks', 'PostToolUse'), 'Claude hook').toEqual([claudeEntry(hook)]);
+/** Asserts the three hook files hold `claude` for Claude Code, `hook` for Cursor, and `guard` for Antigravity. */
+function expectCommands(root: Project, claude: unknown, hook: string, guard: string): void {
+  expect(at(readJson(root, CLAUDE_SETTINGS), 'hooks', 'PostToolUse'), 'Claude hook').toEqual([claude]);
   expect(at(readJson(root, CURSOR_HOOKS), 'hooks'), 'Cursor hooks').toEqual({
     postToolUse: [cursorToolEntry(hook)],
     afterFileEdit: [{ command: hook }],
@@ -37,7 +46,7 @@ function expectCommands(root: Project, hook: string, guard: string): void {
 
 describe('Project copy in hooks', () => {
   it('008-S10-T4.3 «Copy in a parent folder»', async () => {
-    // Test 008-S10-T4.3 «Copy in a parent folder»: The Claude hook and both Cursor hooks run `node ../node_modules/beautifact/dist/bin.js hook`; the Antigravity hook runs `node ../../node_modules/beautifact/dist/bin.js guard`; no `W-hook` line.
+    // Test 008-S10-T4.3 «Copy in a parent folder»: The Claude hook runs `node` with `${CLAUDE_PROJECT_DIR}/../node_modules/beautifact/dist/bin.js` and `hook`; both Cursor hooks run `node ../node_modules/beautifact/dist/bin.js hook`; the Antigravity hook runs `node ../../node_modules/beautifact/dist/bin.js guard`; no `W-hook` line.
     const { parent, root } = makeRoot();
     parent.write(COPY, '');
     root.write(COPY, '');
@@ -46,7 +55,12 @@ describe('Project copy in hooks', () => {
 
     const run = await installAgents(app, 'claude,cursor,antigravity');
 
-    expectCommands(app, 'node ../node_modules/beautifact/dist/bin.js hook', 'node ../../node_modules/beautifact/dist/bin.js guard');
+    expectCommands(
+      app,
+      claudeHookEntry('../node_modules/beautifact'),
+      'node ../node_modules/beautifact/dist/bin.js hook',
+      'node ../../node_modules/beautifact/dist/bin.js guard',
+    );
     expect(hookWarnings(run), 'W-hook lines').toEqual([]);
   });
 
@@ -56,7 +70,7 @@ describe('Project copy in hooks', () => {
 
     const run = await installAgents(root, 'claude,cursor,antigravity');
 
-    expectCommands(root, ROOT_HOOK, ROOT_GUARD);
+    expectCommands(root, CLAUDE_HOOK_ENTRY, ROOT_HOOK, ROOT_GUARD);
     expect(hookWarnings(run), 'W-hook lines').toEqual([MISSING_COPY_LINE]);
 
     const codex = await installAgents(makeRoot().root, 'codex');
@@ -67,12 +81,13 @@ describe('Project copy in hooks', () => {
 
 describe('Old hooks', () => {
   it('008-S10-T5.1 «Old hook is updated»', async () => {
-    // Test 008-S10-T5.1 «Old hook is updated»: `.claude/settings.json` equals its old text with only the old command replaced by the hook command, byte for byte.
+    // Test 008-S10-T5.1 «Old hook is updated»: `PostToolUse` equals the `echo done` entry, then the Claude entry; the text of `.claude/settings.json` before and after the old command value is unchanged, byte for byte.
+    const done = { matcher: 'Bash', hooks: [{ type: 'command', command: 'echo done' }] };
     const settings = {
       model: 'opus',
       permissions: { allow: ['Bash(npm test)'], deny: [...DENY_RULES] },
       hooks: {
-        PostToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'echo done' }] }, claudeEntry(OLD_HOOK)],
+        PostToolUse: [done, claudeEntry(OLD_HOOK)],
         Stop: [{ hooks: [{ type: 'command', command: 'echo stop' }] }],
       },
       env: { DEMO: '1' },
@@ -82,7 +97,8 @@ describe('Old hooks', () => {
 
     await installAgents(root, 'claude');
 
-    expect(root.text(CLAUDE_SETTINGS)).toBe(old.replace(OLD_HOOK, ROOT_HOOK));
+    expect(at(readJson(root, CLAUDE_SETTINGS), 'hooks', 'PostToolUse'), 'PostToolUse').toEqual([done, CLAUDE_HOOK_ENTRY]);
+    expectOnlyCommandReplaced(root, CLAUDE_SETTINGS, old, OLD_HOOK);
   });
 
   it('008-S10-T5.2 «Old hook is updated»', async () => {
@@ -123,14 +139,14 @@ describe('Old hooks', () => {
     const mine = claudeEntry('echo mine');
     const old = claudeEntry(OLD_HOOK);
     const shared = { ...old, hooks: [...old.hooks, ...mine.hooks] };
-    const settings = { hooks: { PostToolUse: [shared, claudeEntry(ROOT_HOOK), own, moved] } };
+    const settings = { hooks: { PostToolUse: [shared, CLAUDE_HOOK_ENTRY, own, moved] } };
     const { root } = makeRoot({ ...OPENSPEC_PROJECT, [CLAUDE_SETTINGS]: json(settings), [COPY]: '' });
 
     await installAgents(root, 'claude');
 
     const entries = at(readJson(root, CLAUDE_SETTINGS), 'hooks', 'PostToolUse');
     expect(entries, 'PostToolUse').toHaveLength(3);
-    expect(entries, 'PostToolUse').toEqual(expect.arrayContaining([claudeEntry(ROOT_HOOK), own, mine]));
+    expect(entries, 'PostToolUse').toEqual(expect.arrayContaining([CLAUDE_HOOK_ENTRY, own, mine]));
   });
 
   it('008-S10-T5.4 «Old hook is updated»', async () => {

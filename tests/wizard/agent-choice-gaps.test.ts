@@ -9,7 +9,7 @@ import {
   rootTree,
   skillsIn,
 } from '../support/agents.js';
-import { at, CURSOR_SKILL, CURSOR_THEMES_SKILL, DENY_RULES, HOOK_COMMAND, makeRoot, readJson, runBfIn } from '../support/install.js';
+import { at, CURSOR_SKILL, CURSOR_THEMES_SKILL, DENY_RULES, makeRoot, readJson, runBfIn } from '../support/install.js';
 import type { Project } from '../support/project.js';
 import type { SplitRun } from '../support/split-run.js';
 
@@ -131,7 +131,7 @@ describe('Agent choice, pinned after mutation testing', () => {
     delete settings['hooks'];
     a.write('.claude/settings.json', `${JSON.stringify(settings, null, 2)}\n`);
     expect(at(readJson(a, '.claude/settings.json'), 'permissions', 'deny'), 'deny rules stay').toEqual(DENY_RULES);
-    expect(a.text('.claude/settings.json'), 'the hook is gone').not.toContain(HOOK_COMMAND);
+    expect(a.text('.claude/settings.json'), 'the hook is gone').not.toContain('dist/bin.js');
     a.remove('.cursorignore');
 
     await expectKept(

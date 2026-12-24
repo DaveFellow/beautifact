@@ -3,7 +3,7 @@ import { lstat, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { DEFAULT_AGENTS, isAgent, isAgentList, parseAgents, suggestedAgent } from './agents.js';
-import { CONFIG_PATH, createConfig, readCheckedConfig, typeEntries } from './config.js';
+import { CONFIG_PATH, createConfig, readCheckedConfig, readInstallDir, typeEntries } from './config.js';
 import { linkedPart } from './files.js';
 import {
   agentFiles,
@@ -219,7 +219,9 @@ export async function init(options: InitOptions): Promise<CommandOutput> {
   const theme = await openTheme(options.root, themeName);
   lines.push(...(theme.cutDescriptions ?? []).map(longDescriptionLine));
   const { map, modules } = mapAndModules(typeEntries(theme));
-  const commands = await hookCommands(options.root);
+  const { installDir, warning } = await readInstallDir(options.root);
+  if (warning !== undefined) lines.push(warning);
+  const commands = await hookCommands(options.root, installDir);
   await apply(agentFiles(map, modules, agents, commands));
   if (!commands.found && writesHooks(agents)) lines.push(MISSING_COPY_LINE);
   // A choice that cannot be saved deletes nothing.

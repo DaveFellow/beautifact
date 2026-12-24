@@ -2,11 +2,11 @@
 
 ## What to check
 
-- *«Project copy in hooks»*: the Claude Code hook now finds your project copy from any folder (S1).
+- *«Project copy in hooks»*: `bf init` uses your project's copy, or the folder `installDir` names (S1, S3).
+- A network path in `installDir` is refused (S4).
 - Cursor and Antigravity keep their `node` commands.
 - *«Framework message»*: init says that *«builds»* never change your framework files (S1).
 - *«Leftover skills»*: init names old skill folders and deletes nothing (S2).
-- One open question: D189 lets `bf init` point a hook at a copy above your project, with no warning.
 - There is no manual walk, because every scenario has locked tests.
 
 ## Start
@@ -52,17 +52,39 @@ This slice writes no HTML, so there is no page snippet.
 
 🔁 **Rerun it yourself:** run the commands above in an empty folder, with the full path to `dist/bin.js`.
 
+### S3 «Configured folder»
+
+👉 **Ran:** `node dist/bin.js init --agents claude,cursor --yes`, with `"installDir": "../shared tools"`.
+
+📄 **The written hooks:**
+
+```text
+claude  "command":"node","args":["${CLAUDE_PROJECT_DIR}/../shared tools/node_modules/beautifact/dist/bin.js","hook"]
+cursor  node "../shared tools/node_modules/beautifact/dist/bin.js" hook
+```
+
+### S4 «Network share is refused»
+
+👉 **Ran:** the same command, with `"installDir": "//host.invalid/share"`.
+
+📄 **CLI output** (shortened):
+
+```text
+W-installDir beautifact/config.json:4 "//host.invalid/share" is not a folder path that init can use, so the project root is used
+W-hook beautifact is not in a node_modules folder of this project, so the hooks cannot run; install it in the project
+```
+
 ## Proven by locked tests
 
 - Main skill: 008-S10-T1.1 to T1.5.
 - Themes skill: T2.1 and T2.2.
 - Theme descriptions: T3.1 to T3.5.
-- Project copy in hooks: T4.1 to T4.9 and T5.1 to T5.12.
+- Project copy in hooks: T4.2, T4.4 to T4.19, T5.1 to T5.10 and T5.12 to T5.16.
 - Leftover skills: T6.1 to T6.3.
 - Framework message: 001-S04-T3.3 and T3.4.
 
 ```powershell
-npx.cmd vitest run tests/e2e/project-copy-hooks.test.ts tests/agent/hook-project-root.test.ts tests/wizard/claude-hook-root.test.ts tests/wizard/claude-hook-root-mutation-gaps.test.ts tests/wizard/hook-commands.test.ts tests/wizard/leftover-skills.test.ts tests/wizard/skill-shapes.test.ts tests/wizard/theme-descriptions.test.ts tests/wizard/skills-hooks-mutation-gaps.test.ts tests/wizard/framework-detection.test.ts
+npx.cmd vitest run tests/e2e/project-copy-hooks.test.ts tests/agent/hook-project-root.test.ts tests/wizard/claude-hook-root.test.ts tests/wizard/claude-hook-root-mutation-gaps.test.ts tests/wizard/install-dir-limits.test.ts tests/wizard/absolute-install-dir.test.ts tests/wizard/hook-commands.test.ts tests/wizard/leftover-skills.test.ts tests/wizard/skill-shapes.test.ts tests/wizard/theme-descriptions.test.ts tests/wizard/skills-hooks-mutation-gaps.test.ts tests/wizard/framework-detection.test.ts
 ```
 
 ## Summary

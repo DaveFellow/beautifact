@@ -209,15 +209,43 @@ function keyLines(text: string): Map<string, number> {
 /** `/`, or `/` and one name. */
 const ROUTE = /^\/(?:[a-z0-9][a-z0-9-]*)?$/;
 
-/** The `route` under which `bf serve` gives pages clean addresses. An unusable one gives only the line that says so. */
-export async function readRoute(root: string): Promise<{ route?: string; warning?: string }> {
+/**
+ * An `installDir` init can use. The path lands in a shell command, so its characters are an allowlist. The letters leave
+ * out modifier letters and U+01C0 to U+01C3, which look like punctuation. It does not start with two slashes, which name
+ * a network share or a device, and a slash follows a drive letter.
+ */
+const INSTALL_DIR = /^(?![/\\]{2}|[A-Za-z]:(?![/\\]))(?:(?![\u01C0-\u01C3])[\p{Lu}\p{Ll}\p{Lt}\p{Lo}\p{Nd} ._():/\\-])+$/u;
+
+/**
+ * A text key that one command reads. A value that does not match `pattern` gives only a warning line: `code`, the line of
+ * the key, the value, and `problem`. A project with no usable config has no such key.
+ */
+async function readTextKey(
+  root: string,
+  key: string,
+  pattern: RegExp,
+  code: string,
+  problem: string,
+): Promise<{ value?: string; warning?: string }> {
   const loaded = await loadConfig(root);
-  // A project with no usable config is served as before.
-  if ('line' in loaded || !Object.hasOwn(loaded.config, 'route')) return {};
-  const { route } = loaded.config as { route?: unknown };
-  if (typeof route === 'string' && ROUTE.test(route)) return { route };
-  const where = `${CONFIG_PATH}:${keyLines(loaded.text).get('route') ?? 1}`;
-  return { warning: `W-route ${where} ${JSON.stringify(route)} is not "/" or "/" and one name, so there is no route` };
+  if ('line' in loaded || !Object.hasOwn(loaded.config, key)) return {};
+  const value = (loaded.config as unknown as Record<string, unknown>)[key];
+  if (typeof value === 'string' && pattern.test(value)) return { value };
+  const where = `${CONFIG_PATH}:${keyLines(loaded.text).get(key) ?? 1}`;
+  return { warning: `${code} ${where} ${JSON.stringify(value)} ${problem}` };
+}
+
+/** The `route` under which `bf serve` gives pages clean addresses. An unusable one gives only the line that says so. */
+export async function readRoute(root: string): Promise<{ route?: string | undefined; warning?: string | undefined }> {
+  const { value, warning } = await readTextKey(root, 'route', ROUTE, 'W-route', 'is not "/" or "/" and one name, so there is no route');
+  return { route: value, warning };
+}
+
+/** The `installDir` whose `node_modules` holds the copy the hooks run. An unusable one gives only the line that says so. */
+export async function readInstallDir(root: string): Promise<{ installDir?: string | undefined; warning?: string | undefined }> {
+  const problem = 'is not a folder path that init can use, so the project root is used';
+  const { value, warning } = await readTextKey(root, 'installDir', INSTALL_DIR, 'W-installDir', problem);
+  return { installDir: value, warning };
 }
 
 interface CheckedConfig {

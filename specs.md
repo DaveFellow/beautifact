@@ -110,7 +110,7 @@ AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML c
 - RF-12 Each adapter lists the framework files that need human approval, used as the default watch patterns. OpenSpec: the proposal, design, tasks, and spec deltas of a change. Spec Kit: `specs/*/{spec,plan,tasks}.md`. [M]
 
 ### ⚙️ Config and legend
-- RF-13 One JSON config (`beautifact/config.json`) defines the mode, the framework, the watch patterns, the page assets, the trusted sources, the theme, `history` (RF-19), and `route` (RF-72). `framework` is absent when none is chosen. Any other key, such as `types` or `practice`, is ignored with no warning. [M]
+- RF-13 One JSON config (`beautifact/config.json`) defines the mode, the framework, the watch patterns, the page assets, the trusted sources, the theme, `history` (RF-19), `route` (RF-72), and `installDir` (RF-30). `framework` is absent when none is chosen. Any other key, such as `types` or `practice`, is ignored with no warning. [M]
 - RF-14 The parser generates a compact AI legend from the theme, so the AI puts a type hint on every block, and an ID only on a block it cites. The legend lists each type once, with the description of its `default.html`, and under it each other variation with its description. A type or variation with no description is listed by name only. [M]
 - RF-48 `bf watch add <glob>` adds a pattern to `watch` in `beautifact/config.json`. It is idempotent, prints one line, and works with or without a framework. The generated skill tells the agent to run it for an approval file that no pattern matches. [M]
 
@@ -176,7 +176,9 @@ AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML c
   - Claude Code runs a hook in its current folder, so its hook is `"command": "node"` with `"args": ["${CLAUDE_PROJECT_DIR}/<path>/node_modules/beautifact/dist/bin.js", "hook"]`. No shell reads the path.
   - `bf hook` takes `CLAUDE_PROJECT_DIR` as the project root when it is an absolute path, and its own working folder otherwise.
   - Known limit: an agent that reads `.claude/settings.json` and ignores `args` starts plain `node` with the tool call as its program. That fails with a syntax error and rebuilds nothing.
-  - Init takes the copy in the nearest `node_modules`, from the project root upward, and writes its path from the folder each agent starts its hook in. The Claude Code path starts at `${CLAUDE_PROJECT_DIR}`.
+  - The config may set `installDir`, the folder whose `node_modules` holds the copy, as a path relative to the project root or an absolute one. With no `installDir`, init uses only the `node_modules` of the project root. It searches no other folder.
+  - An `installDir` that is empty, is not text, starts with two slashes (a network share or a device path), names a drive with no slash after it (`C:tools`), or holds a character other than letters, digits, spaces, `.`, `_`, `-`, `(`, `)`, `:`, `/`, and `\`, is ignored with one `W-installDir` line that names its config line, and the project root is used.
+  - A relative path is written from the folder each agent starts its hook in, and the Claude Code path starts at `${CLAUDE_PROJECT_DIR}`. An absolute path stays absolute, written with `/`. A command that a shell reads puts a path with a space or a bracket inside double quotes.
   - Running init again replaces the hooks that an earlier version wrote, a relative `node` command included, and keeps the rest of the file.
   - With no copy, init still writes the hooks, and prints one warning line that says to install beautifact in the project.
 - RF-31 `bf watch` file watcher as an agent-agnostic fallback; it also catches shell writes such as `openspec archive`. [S]

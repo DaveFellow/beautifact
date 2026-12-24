@@ -319,3 +319,9 @@ Audit fixes (task 10.8). Every new entry must fail on the code before 10.8 or on
 - T5.16 [logic] «Old hook is updated»
   - Input: a copy in the root; `--agents cursor`. The hook list holds your own `node "tools/node_modules/beautifact/dist/bin.js" hook` (quoted, with no space or bracket)
   - Expect: your own entry stays unchanged
+
+Mutation gap (passes on the current code):
+
+- T4.19 [logic] «Configured folder»
+  - Input: `installDir` `/bf-no-such-folder/tools` on every platform, with no copy there; a copy in the root; `--agents claude,cursor,antigravity`
+  - Expect: Claude arg `/bf-no-such-folder/tools/node_modules/beautifact/dist/bin.js`; Cursor `node /bf-no-such-folder/tools/node_modules/beautifact/dist/bin.js hook`; Antigravity the same with `guard`; the only `W-` line is the missing-copy `W-hook` line; exit 0

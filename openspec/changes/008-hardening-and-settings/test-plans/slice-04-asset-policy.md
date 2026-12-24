@@ -9,7 +9,7 @@ Fixture rules:
 - «The list» is `trustedSources: ["https://cdn.jsdelivr.net"]`.
 - «Skipped, naming U» means: no tag for that asset; the run prints exactly one line more than the same project without the entry; that line starts with `W-` and holds U; the page is written; exit 0.
 - «Written» means: one `link` with `imagesrcset` equal to the config value, and no line more than the project without the entry.
-- These may pass before green, because they pin what must keep working: T1.4, T1.7, T1.8, T1.9, T2.3. Every other entry must fail in red.
+- These may pass before green, because they pin what must keep working: T1.4, T1.7, T1.8, T1.9, T2.3, and the gap tests T1.11 and T1.12. Every other entry must fail in red.
 
 Rewrites in red, all caused by the helpers that expect one directive:
 
@@ -61,6 +61,14 @@ Rewrites in red, all caused by the helpers that expect one directive:
 - T1.10 [logic] «Untrusted URL in imagesrcset»
   - Input: the list; Preload(`https://one.example/a.png 1x, https://two.example/b.png 2x`), then `assets/start.js` as the next asset
   - Expect: skipped, in one line that names `https://one.example/a.png`; the script for `../../assets/start.js` is still written
+
+- T1.11 [logic] [security] «Untrusted URL in imagesrcset»
+  - Input: the list; one Preload each of: U+0001 twice before `https://evil.example/b.png 1x`, and `file://evil.example/b.png 1x`
+  - Expect: each is skipped, with exactly one more line, which starts with `W-` and holds `evil.example`; the page does not hold `evil.example`; the page is written; exit 0
+
+- T1.12 [logic] «Untrusted URL in imagesrcset»
+  - Input: the list; first Preload(`/images/b.png 1x`); then `{ "src": "https://cdn.jsdelivr.net/x.js", "data-home": "https://tracker.example/" }`
+  - Expect: the first is written, with one `link` whose `imagesrcset` is `/images/b.png 1x`; the second is written, with one `script` that keeps its `src` and `data-home`; neither run prints a line more than the project without the entry; exit 0
 
 ## Policy
 

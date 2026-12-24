@@ -10,3 +10,46 @@ Choices the AI made without asking. To change one, name its id.
 - D4 T39.1 in dot-segments-in-paths: its no-page check now looks under beautifact/docs/ only, because the seeded default theme adds .html templates under beautifact/themes/ (task 7.7) (change 004, slice 7)
 - D5 «Style-only change»: a slot change with the same text also counts, with variation and variable changes. Change it in snapshotOf in src/commands.ts. (change 004, slice 7)
   - Other options: ignore slots.
+
+- D104 «Version numbers past v9999»: `v10000` is a version and `--from` accepts it; `v00012` is refused; numbers stop at 15 digits — numbers must keep counting up, and a saved version should stay comparable. Change it in `VERSION_NAME` in `src/history.ts`. (change 008, slice 5)
+  - Other options: four digits only (newer versions could not be compared).
+- D105 «Symlinked version above the limit»: both files stay, it takes no place from a newer version, and each save prints one `W-symlink` line that names the link — the same line as other skipped writes. Change it in `deleteVersion` in `src/history.ts`. (change 008, slice 5)
+  - Other options: no warning (hides why an old version stays).
+- D106 «Version that cannot be deleted»: one `W-history` line, and the build goes on — a locked file must not fail the build. Change it in `deleteVersion` in `src/history.ts`. (change 008, slice 5)
+  - Other options: fail the file with `E-build` (the ids would not be saved).
+- D107 «Page left without its source»: a `vNNNN.html` with no `.md` still counts for the next number — a number is never used again. Change it in `saveVersion` in `src/history.ts`. (change 008, slice 5)
+  - Other options: count `.md` only (could overwrite that page).
+- D108 «Other files in a history folder»: a name that is not a version name with `.md` or `.html` is never counted or deleted — beautifact did not write it. Change it in `versionsIn` in `src/history.ts`. (change 008, slice 5)
+- D109 «Output when an old version is deleted»: no line names the history — the limit is routine cleanup that you configured. Change it in the history cleanup in `src/history.ts`. (change 008, slice 5)
+  - Other options: one line per deleted version (noise on every build).
+- D110 «Link swapped before a delete»: a history delete checks for symlinks first, and a swap between that check and the delete is an accepted limit — whoever can do that can already write in the project, and the delete reaches only version file names. Change it in `deleteVersion` in `src/history.ts`. (change 008, slice 5)
+- D116 «Page size line»: `E-page-size` names the source and says its page would be larger than `50,000,000 bytes`, so it is not written — it gives the reason and the number. Change it in `tooLargeLine` in `src/build.ts`. (change 008, slice 3)
+- D117 «What the page size counts»: the UTF-8 bytes of the whole page, with the shell, the scripts, and the JSON index; exactly 50,000,000 is allowed — the spec says «at most» and «bytes». Change it in `MAX_PAGE_BYTES` in `src/page-parts.ts`. (change 008, slice 3)
+  - Other options: count the blocks only (a shell could still pass the limit).
+- D118 «History page over the limit»: when the docs page or its history page is over the limit, neither is written — a version always has both files. Change it in `buildFile` in `src/build.ts`. (change 008, slice 3)
+  - Other options: check the docs page only (a history page could pass the limit).
+- D119 «Refused page and ids»: a refused source saves no ids and reports no `fixed:` lines — the registry then still matches the page that stayed. Change it in `buildFile` in `src/build.ts`. (change 008, slice 3)
+  - Other options: save the registry anyway (ids of a page that was not written).
+- D120 «History page check»: the history page is rendered and checked on every build, also when no version is saved — both pages are known before the first write. Change it in `buildFile` in `src/build.ts`. (change 008, slice 3)
+  - Other options: check it only when a version is saved (the check moves into `saveVersion`).
+- D121 «Unwritten nested blocks count too»: nested blocks over 50,000,000 bytes are refused even when their parent template writes no body — the build must stop before memory runs out. Change the running total `PageRender.held` in `src/render.ts`. (change 008, slice 3)
+- D143 «Warning for a source whose link check fails»: the line must not say «does not exist» — the file is there, and only a missing path counts as missing. Change it in `readSource` in `src/files.ts`. (change 008, slice 6)
+- D144 «Warning for a failed link check»: one `W-` line that names the path part whose check failed, or the file under it. Change it where `src/files.ts` checks links. (change 008, slice 6)
+- D145 «Warning words for a failed link check on a source or a write»: «cannot be checked for a symlink, so it is skipped» or «…so it is not written» — the symlink wording would be wrong there. Change it in `readSource` and `blockedWrite` in `src/files.ts`. (change 008, slice 6)
+- D146 «Folder that cannot be listed»: known limit — `walk` in `src/files.ts` leaves out its sources with no warning, and a theme folder that cannot be listed stops the build. Change it in `walk` and in `readType` and `readTheme` in `src/theme.ts`. (change 008, slice 6)
+- D153 «End of a block»: a block ends with its last line that is not blank; blank lines after it are outside — a patch cannot remove the space before the next block. Change it in the block range code in `src/`. (change 008, slice 9)
+- D154 «End of the new text»: its final blank lines are dropped, and its last line gets the ending that the old block had, or none — agents often leave out the final line ending. Change it in `src/patch.ts`. (change 008, slice 9)
+- D155 «Same blocks»: every other block keeps its id, type, text, and parent, and the patched block ends where the new text ends — a changed heading level could swallow a sibling. Change it in the patch check in `src/patch.ts`. (change 008, slice 9)
+- D156 «New child blocks»: the new text may add blocks with other ids inside the patched block — the spec limits only the patched id. Change it in the patch check in `src/patch.ts`. (change 008, slice 9)
+- D157 «New sibling blocks in the new text»: refused — the patched block ends where the new text ends. Change it in `problem` in `src/patch.ts`. (change 008, slice 9)
+- D158 «Id not in the registry»: unknown until a build registers it, and the error line says to run `bf build` — the spec looks an id up in the registry first. Change it in the lookup in `src/show.ts`. (change 008, slice 9)
+- D159 «Block moved to another source since the last build»: refused with a line that says to run `bf build` — the source that the registry names must confirm the id. Change it in `findBlock` in `src/show.ts`. (change 008, slice 9)
+- D160 «Source that is a symlink to the outside»: show and patch print one error line and exit with code 1 — the block was not printed or changed. Change it in `src/show.ts` and `src/patch.ts`. (change 008, slice 9)
+- D161 «Unusable config, or a source that cannot be written»: show and patch print an error line and exit 1 — a failure must not look like success. Change it in `noProject` in `src/show.ts` and `replace` in `src/patch.ts`. (change 008, slice 9)
+- D162 «Show and patch with a symlinked config or id registry»: one `W-` line names the linked file, then one `E-` line names the id, exit code 1 — no watched source owns the id. Change it in the lookup in `src/show.ts`. (change 008, slice 9)
+- D163 «Raw output of show»: control characters are printed as they are — the spec says byte for byte. Change it in the show command in `src/`. (change 008, slice 9)
+- D164 «Mixed line endings»: the new text gets the first line ending of the source — it is predictable. Change it in `src/patch.ts`. (change 008, slice 9)
+- D165 «Output of a successful patch»: `wrote: <file> <id>`, then the build's report lines — it matches identify. Change it in `replace` in `src/patch.ts`. (change 008, slice 9)
+- D166 «Silent pipe»: `SILENCE_MS = 30_000`, then one error line and exit 1 — an unclosed pipe cannot hang the command. Change it in `src/patch.ts`. (change 008, slice 9)
+- D167 «New child id that another block owns»: known limit — the patch is written, and the next build gives one of the two a replacement id — only the patched id is checked. Change it in `problem` in `src/patch.ts`. (change 008, slice 9)
+- D168 «Source write of patch»: known limit — like identify, it writes in place, with no atomic replace and no check for an editor save in between — both commands share this way of writing. Change it in `src/patch.ts` and identify. (change 008, slice 9)

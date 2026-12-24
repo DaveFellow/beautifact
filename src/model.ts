@@ -5,6 +5,8 @@ import type { ThemeView } from './theme.js';
 interface NodeBase {
   /** Index of the first source line, counted from 0. */
   line: number;
+  /** Index of the last source line that is not blank, on a node that can span several lines. */
+  end?: number;
 }
 
 export interface HeadingNode extends NodeBase {
@@ -76,4 +78,8 @@ export interface Block {
   topLevel: boolean;
   /** The variation that renders the block. */
   themeView: ThemeView;
+  /** The first source line of the block, counted from 0: its heading for a section, else its hint. */
+  start: number;
+  /** The last source line of the block: its last content line, or its closing hint. */
+  end: number;
 }

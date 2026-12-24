@@ -1,7 +1,22 @@
 // Theme templates: `{{ }}` placeholders, conditions, loops, and one root element. The build reads them as text.
 // parse5 says where the tags are. This file reads the `{{ }}` parts and writes the page.
 import { html, type Token } from 'parse5';
-import { contentNamespace, hasRawContent, leavesForeignContent, rawContentEnd, readStartTag } from './template-html.js';
+import { contentNamespace, decodeAttribute, hasRawContent, leavesForeignContent, rawContentEnd, readStartTag } from './template-html.js';
+import {
+  codeUrls,
+  CSS_VALUE,
+  inCodeUrl,
+  otherSchemes,
+  readDecoded,
+  readText,
+  readValue,
+  startStates,
+  URL_ATTRS,
+  urlShape,
+  writtenUrls,
+  type UrlShape,
+} from './template-values.js';
+import { concat, joined, textOf, type Html } from './page-parts.js';
 import { escapeHtml } from './text.js';
 
 /** Where a placeholder is written. Attribute values are escaped. Text content keeps HTML for `title`, `body`, and `rest`. */
@@ -13,59 +28,55 @@ interface TextPart {
   line: number;
 }
 
-interface VarPart {
-  kind: 'var';
-  name: string;
-  fallback?: string;
+/** What every placeholder that writes a value holds. */
+interface Placed {
   where: Where;
   /** True when the placeholder starts a URL attribute, so an unsafe scheme renders empty. */
   url?: boolean;
+  /** True inside a `style` attribute or element, so a value with CSS syntax renders empty. */
+  css?: boolean;
   line: number;
 }
 
-interface HtmlPart {
+interface VarPart extends Placed {
+  kind: 'var';
+  name: string;
+  fallback?: string;
+}
+
+interface HtmlPart extends Placed {
   kind: 'html';
   key: 'title' | 'body' | 'rest';
-  where: Where;
-  url?: boolean;
-  line: number;
 }
 
-interface SlotPart {
+interface SlotPart extends Placed {
   kind: 'slot';
   name: string;
-  where: Where;
-  url?: boolean;
-  line: number;
 }
 
-interface ItemPart {
+interface ItemPart extends Placed {
   kind: 'item';
   key: 'whole' | 'label' | 'name' | 'body';
-  where: Where;
-  url?: boolean;
-  line: number;
 }
 
-interface LookupPart {
+interface LookupPart extends Placed {
   kind: 'lookup';
   name: string;
-  where: Where;
-  url?: boolean;
-  line: number;
 }
 
-interface IndexPart {
+interface IndexPart extends Placed {
   kind: 'index';
-  where: Where;
-  url?: boolean;
-  line: number;
 }
 
-interface IdPart {
+interface IdPart extends Placed {
   kind: 'id';
-  where: Where;
-  url?: boolean;
+}
+
+/** The value of an attribute that holds URLs, when a placeholder writes into it. It is checked as a whole. */
+interface AddressPart {
+  kind: 'address';
+  shape: UrlShape;
+  parts: Part[];
   line: number;
 }
 
@@ -80,9 +91,9 @@ export interface TemplateItem {
   labelHtml: string;
   labelText: string;
   name: string;
-  bodyHtml: string;
+  bodyHtml: Html;
   bodyText: string;
-  wholeHtml: string;
+  wholeHtml: Html;
   wholeText: string;
 }
 
@@ -108,7 +119,7 @@ interface ElPart {
   line: number;
 }
 
-type Part = TextPart | VarPart | HtmlPart | SlotPart | ItemPart | LookupPart | IndexPart | IdPart | IfPart | EachPart | ElPart;
+type Part = TextPart | ValuePart | AddressPart | IfPart | EachPart | ElPart;
 
 type ValuePart = VarPart | HtmlPart | SlotPart | ItemPart | LookupPart | IndexPart | IdPart;
 
@@ -136,7 +147,7 @@ export interface Compiled {
 
 /** Rendered slot content a template can write. */
 export interface SlotValue {
-  html: string;
+  html: Html;
   text: string;
 }
 
@@ -144,10 +155,10 @@ export interface Scope {
   vars: Readonly<Record<string, string>>;
   titleHtml: string;
   titleText: string;
-  bodyHtml: string;
+  bodyHtml: Html;
   bodyText: string;
   /** The body without what the template writes itself. */
-  restHtml: string;
+  restHtml: Html;
   restText: string;
   items: readonly TemplateItem[];
   /** Named slots. A `Map` so names such as `constructor` never read `Object.prototype`. */
@@ -156,6 +167,8 @@ export interface Scope {
   idPrefix: string;
   item?: TemplateItem;
   index?: number;
+  /** Reports a value that is not written because it is not plain CSS. */
+  warn: (placeholder: string) => void;
 }
 
 export interface TemplateNote {
@@ -171,7 +184,6 @@ const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'i
 const KNOWN_META = new Set(['description']);
 const BUILD_ATTRS = new Set(['id', 'data-type', 'data-variant', 'data-route', 'data-depends', 'data-mentions', 'data-builds']);
 const INLINE_EVENT = /^on[a-z]+$/i;
-const URL_ATTRS = new Set(['href', 'src', 'action', 'formaction', 'xlink:href', 'data', 'poster']);
 const HTML_SPACE = /[ \t\n\f\r]/;
 const TAG_NAME = /^<([A-Za-z][A-Za-z0-9-]*)/;
 const ATTR_NAME = /^[A-Za-z_:][A-Za-z0-9_.:-]*/;
@@ -234,6 +246,8 @@ interface State {
   passed?: { line: number; message: string };
   /** The attribute names of the tag being read, as `start → end`. */
   attributeEnds: ReadonlyMap<number, number>;
+  /** The name of the tag being read, in lower case. */
+  tag: string;
 }
 
 function note(file: string, line: number, message: string): TemplateNote {
@@ -409,6 +423,7 @@ function readMustache(state: State, where: Where): Mustache | undefined {
 
 function applyMustache(state: State, mustache: Mustache): void {
   if (mustache.kind === 'part') {
+    if (state.els.some((frame) => frame.tag.toLowerCase() === 'style')) mustache.part.css = true;
     add(state, mustache.part);
     return;
   }
@@ -528,7 +543,74 @@ function guardAttribute(state: State, part: ValuePart, attribute: string, valueS
     fail(state, line, `placeholder in the ${attribute} attribute`);
     return;
   }
+  if (attribute === 'style') part.css = true;
   if (valueStart && URL_ATTRS.has(attribute)) part.url = true;
+}
+
+/** True when a literal `:` can follow a placeholder that starts the URL, with no literal `/`, `?`, or `#` between them. */
+function valueStartsScheme(value: Part[]): boolean {
+  let found = false;
+  // `open` is true while such a placeholder is written and nothing has ended the place of the scheme.
+  const walk = (parts: Part[], open: boolean): boolean => {
+    let now = open;
+    for (const part of parts) {
+      if (part.kind === 'text') {
+        for (const char of decodeAttribute(part.text)) {
+          if (char === '/' || char === '?' || char === '#') now = false;
+          else if (char === ':' && now) found = true;
+        }
+      } else if (part.kind === 'if') {
+        const yes = walk(part.yes, now);
+        const no = walk(part.no, now);
+        now = yes || no;
+      } else if (part.kind === 'each') {
+        // A second pass, because one item can follow another.
+        const once = walk(part.body, now) || now;
+        now = walk(part.body, once) || once;
+      } else if ('url' in part && part.url === true) now = true;
+    }
+    return now;
+  };
+  walk(value, false);
+  return found;
+}
+
+/** True when a placeholder can be inside a `javascript:`, `vbscript:`, or `data:` URL that the template writes. */
+function valueInCodeUrl(value: Part[], shape: UrlShape): boolean {
+  let found = false;
+  const walk = (parts: Part[], states: Set<string>): Set<string> => {
+    let now = states;
+    for (const part of parts) {
+      if (part.kind === 'text') now = readText(now, part.text, shape);
+      else if (part.kind === 'if') now = new Set([...walk(part.yes, now), ...walk(part.no, now)]);
+      else if (part.kind === 'each') {
+        const once = new Set([...now, ...walk(part.body, now)]);
+        now = new Set([...once, ...walk(part.body, once)]);
+      } else {
+        if (inCodeUrl(now)) found = true;
+        const valued = readValue(now, shape);
+        // A default is the template's own text. It is written escaped, so it holds no character reference.
+        const fallback = part.kind === 'var' ? part.fallback : undefined;
+        now = fallback === undefined ? valued : new Set([...valued, ...readDecoded(now, fallback, shape)]);
+      }
+    }
+    return now;
+  };
+  walk(value, startStates(shape));
+  return found;
+}
+
+/** Ends the value of an attribute that holds URLs, which `state` collected in its own list. */
+function endAddress(state: State, attribute: string, shape: UrlShape, line: number): void {
+  flush(state);
+  const parts = state.lists.pop() ?? [];
+  if (parts.every((part) => part.kind === 'text')) {
+    for (const part of parts) add(state, part);
+  } else if (URL_ATTRS.has(attribute) && valueStartsScheme(parts)) {
+    stopTag(state, line, `a value can start the URL scheme before a : in ${attribute}`);
+  } else if (valueInCodeUrl(parts, shape)) {
+    stopTag(state, line, `placeholder inside a script or data URL in ${attribute}`);
+  } else add(state, { kind: 'address', shape, parts, line });
 }
 
 interface BranchFrame {
@@ -677,8 +759,14 @@ function readUnquotedValue(state: State): void {
 
 function readQuotedValue(state: State, attribute: string): void {
   const quote = state.source.charAt(state.i);
+  const line = state.line;
   appendTag(state, quote);
   take(state, 1);
+  const shape = urlShape(state.tag, attribute);
+  if (shape !== undefined) {
+    flush(state);
+    state.lists.push([]);
+  }
   let valueStart = true;
   const quoteIfs = state.ifs.length;
   const quoteEachs = state.eachs.length;
@@ -712,10 +800,11 @@ function readQuotedValue(state: State, attribute: string): void {
     }
     const char = state.source.charAt(state.i);
     if (char === quote) {
-      appendTag(state, char);
-      take(state, 1);
       if (state.eachs.length > quoteEachs) fail(state, state.line, 'unclosed each in a tag');
       else if (state.ifs.length > quoteIfs) fail(state, state.line, 'unclosed if in a tag');
+      else if (shape !== undefined) endAddress(state, attribute, shape, line);
+      appendTag(state, char);
+      take(state, 1);
       return;
     }
     if (char === '<' && splicesClosingTag(state)) {
@@ -981,6 +1070,7 @@ function readTag(state: State): void {
   // A tag that never closes reaches the end of the file.
   if (readPassingTag(state, end === undefined ? state.source.length : state.i + end)) return;
   state.attributeEnds = attributeEnds;
+  state.tag = tag.toLowerCase();
   take(state, opened[0].length);
   const open: Part[] = [];
   state.lists.push(open);
@@ -1018,6 +1108,8 @@ function collect(parts: Part[], found: Collected): void {
     } else if (part.kind === 'each') {
       found.writes.items = true;
       collect(part.body, found);
+    } else if (part.kind === 'address') {
+      collect(part.parts, found);
     } else if (part.kind === 'element') {
       collect(part.open, found);
       collect(part.children, found);
@@ -1044,6 +1136,7 @@ export function parseTemplate(source: string, file: string): { compiled?: Compil
     events: new Set(),
     leftForeign: false,
     attributeEnds: new Map(),
+    tag: '',
   };
   const description = readMeta(state);
   const meta = description === undefined ? {} : { description };
@@ -1125,12 +1218,82 @@ function attrValue(raw: string, part: ValuePart): string {
   return part.url === true && !safeUrl(raw) ? '' : escapeHtml(raw);
 }
 
-function htmlOrAttr(html: string, text: string, part: ValuePart): string {
-  return part.where === 'attr' ? attrValue(text, part) : html;
+/** The placeholder as the template writes it, for a report line. */
+function placeholderName(part: ValuePart): string {
+  if (part.kind === 'var') return `$${part.name}`;
+  if (part.kind === 'html') return part.key;
+  if (part.kind === 'slot') return `slot.${part.name}`;
+  if (part.kind === 'item') return part.key === 'whole' ? 'item' : `item.${part.key}`;
+  return part.kind === 'lookup' ? `items.${part.name}` : part.kind;
+}
+
+/**
+ * Writes one value from the hint or the content. A text position keeps `html`, unless it is CSS.
+ * With `stand`, each value that is not empty is written as `stand`, to learn what the template writes around it.
+ */
+function writeValue(part: ValuePart, scope: Scope, stand: string | undefined, text: () => string, html?: () => Html): Html {
+  if (html !== undefined && part.where === 'text' && part.css !== true) return html();
+  const raw = text();
+  if (stand !== undefined) return raw === '' ? '' : stand;
+  if (part.css === true && !CSS_VALUE.test(raw)) {
+    scope.warn(placeholderName(part));
+    return '';
+  }
+  return attrValue(raw, part);
 }
 
 function lookupItem(scope: Scope, name: string): TemplateItem | undefined {
   return scope.items.find((item) => item.name === name);
+}
+
+/** Each branch reads only its own value, so an unwritten one stays uncomputed. */
+function renderValue(part: ValuePart, scope: Scope, stand: string | undefined): Html {
+  const write = (text: () => string, html?: () => Html): Html => writeValue(part, scope, stand, text, html);
+  if (part.kind === 'var') {
+    // The default is the template's own text, so it is not checked as a value.
+    if (!Object.hasOwn(scope.vars, part.name)) return attrValue(part.fallback ?? '', part);
+    return write(() => scope.vars[part.name] ?? '');
+  }
+  if (part.kind === 'html') {
+    if (part.key === 'title') return write(() => scope.titleText, () => scope.titleHtml);
+    if (part.key === 'body') return write(() => scope.bodyText, () => scope.bodyHtml);
+    return write(() => scope.restText, () => scope.restHtml);
+  }
+  if (part.kind === 'slot') {
+    const stored = scope.slots.get(part.name);
+    return stored === undefined ? '' : write(() => stored.text, () => stored.html);
+  }
+  if (part.kind === 'item') {
+    const item = scope.item;
+    if (item === undefined) return '';
+    if (part.key === 'name') return write(() => item.name);
+    if (part.key === 'label') return write(() => item.labelText, () => item.labelHtml);
+    if (part.key === 'body') return write(() => item.bodyText, () => item.bodyHtml);
+    return write(() => item.wholeText, () => item.wholeHtml);
+  }
+  if (part.kind === 'lookup') {
+    const item = lookupItem(scope, part.name);
+    return item === undefined ? '' : write(() => item.bodyText, () => item.bodyHtml);
+  }
+  if (part.kind === 'index') return write(() => String(scope.index ?? ''));
+  return write(() => `${scope.idPrefix}-${String(scope.index ?? '')}`);
+}
+
+/**
+ * An attribute value that holds URLs. It is empty when a value would give it a scheme the template does not write.
+ * The template's own schemes are those it writes both with every value left out and with a harmless one.
+ */
+function renderAddress(part: AddressPart, scope: Scope): string {
+  const written = textOf(renderParts(part.parts, scope));
+  const urls = writtenUrls(written, part.shape);
+  const found = otherSchemes(urls);
+  if (found.length === 0) return written;
+  const bare = writtenUrls(textOf(renderParts(part.parts, scope, '')), part.shape);
+  // A URL that can hold code must be one the template writes by itself, character for character.
+  if (!codeUrls(urls).every((url) => bare.includes(url))) return '';
+  const without = otherSchemes(bare);
+  const harmless = otherSchemes(writtenUrls(textOf(renderParts(part.parts, scope, 'x1')), part.shape));
+  return [...found, ...harmless].every((scheme) => without.includes(scheme) && harmless.includes(scheme)) ? written : '';
 }
 
 /** A loop iteration keeps the parent scope lazy, so unread `body` and `items` stay uncomputed. */
@@ -1160,59 +1323,32 @@ function loopScope(scope: Scope, item: TemplateItem, index: number): Scope {
     idPrefix: scope.idPrefix,
     item,
     index,
+    warn: scope.warn,
   };
 }
 
-function renderPart(part: Part, scope: Scope): string {
+function renderPart(part: Part, scope: Scope, stand: string | undefined): Html {
   if (part.kind === 'text') return part.text;
-  if (part.kind === 'var') {
-    const stored = Object.hasOwn(scope.vars, part.name) ? scope.vars[part.name] : part.fallback;
-    return attrValue(stored ?? '', part);
-  }
-  if (part.kind === 'html') {
-    if (part.key === 'title') return htmlOrAttr(scope.titleHtml, scope.titleText, part);
-    // Each branch reads only its own value, so an unwritten one stays uncomputed.
-    if (part.key === 'body') return part.where === 'attr' ? attrValue(scope.bodyText, part) : scope.bodyHtml;
-    return part.where === 'attr' ? attrValue(scope.restText, part) : scope.restHtml;
-  }
-  if (part.kind === 'slot') {
-    const stored = scope.slots.get(part.name);
-    if (stored === undefined) return '';
-    return htmlOrAttr(stored.html, stored.text, part);
-  }
-  if (part.kind === 'item') {
-    const item = scope.item;
-    if (item === undefined) return '';
-    if (part.key === 'name') return attrValue(item.name, part);
-    if (part.key === 'label') return htmlOrAttr(item.labelHtml, item.labelText, part);
-    if (part.key === 'body') return htmlOrAttr(item.bodyHtml, item.bodyText, part);
-    return htmlOrAttr(item.wholeHtml, item.wholeText, part);
-  }
-  if (part.kind === 'lookup') {
-    const item = lookupItem(scope, part.name);
-    if (item === undefined) return '';
-    return htmlOrAttr(item.bodyHtml, item.bodyText, part);
-  }
-  if (part.kind === 'index') return attrValue(String(scope.index ?? ''), part);
-  if (part.kind === 'id') return attrValue(`${scope.idPrefix}-${String(scope.index ?? '')}`, part);
-  if (part.kind === 'if') return renderParts(truthy(part.test, scope) ? part.yes : part.no, scope);
+  if (part.kind === 'if') return renderParts(truthy(part.test, scope) ? part.yes : part.no, scope, stand);
   if (part.kind === 'each') {
-    return scope.items.map((item, at) => renderParts(part.body, loopScope(scope, item, at + 1))).join('');
+    return joined(scope.items, (item, at) => renderParts(part.body, loopScope(scope, item, at + 1), stand));
   }
-  const open = renderParts(part.open, scope);
-  if (VOID_TAGS.has(part.tag.toLowerCase())) return `<${part.tag}${open}>`;
-  return `<${part.tag}${open}>${renderParts(part.children, scope)}</${part.tag}>`;
+  if (part.kind === 'address') return renderAddress(part, scope);
+  if (part.kind !== 'element') return renderValue(part, scope, stand);
+  const open = renderParts(part.open, scope, stand);
+  if (VOID_TAGS.has(part.tag.toLowerCase())) return concat(`<${part.tag}`, open, '>');
+  return concat(`<${part.tag}`, open, '>', renderParts(part.children, scope, stand), `</${part.tag}>`);
 }
 
-function renderParts(parts: Part[], scope: Scope): string {
-  return parts.map((part) => renderPart(part, scope)).join('');
+function renderParts(parts: Part[], scope: Scope, stand?: string): Html {
+  return joined(parts, (part) => renderPart(part, scope, stand));
 }
 
 /** Fills `compiled` and writes `attrs` on its root element. `attrs` already starts with a space when it is not empty. */
-export function renderCompiled(compiled: Compiled, scope: Scope, attrs: string): string {
+export function renderCompiled(compiled: Compiled, scope: Scope, attrs: string): Html {
   const root = compiled.root;
   const open = renderParts(root.open, scope);
   const children = renderParts(root.children, scope);
-  if (VOID_TAGS.has(root.tag.toLowerCase())) return `<${root.tag}${open}${attrs}>`;
-  return `<${root.tag}${open}${attrs}>${children}</${root.tag}>`;
+  if (VOID_TAGS.has(root.tag.toLowerCase())) return concat(`<${root.tag}`, open, attrs, '>');
+  return concat(`<${root.tag}`, open, attrs, '>', children, `</${root.tag}>`);
 }

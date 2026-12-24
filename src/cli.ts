@@ -1,12 +1,16 @@
 // The `bf` command.
+import type { Readable } from 'node:stream';
 import { AGENTS, parseAgents } from './agents.js';
 import { build, diff, exportFeature, identify, index, init, legend, startWatcher, status, watchAdd } from './index.js';
+import { AnswerLimitError, pipedAnswers } from './init.js';
 import type { CommandOutput, InitOptions } from './types.js';
 import { loadConfig } from './config.js';
 import { insideRoot, refusedWatchedLine, watchedFiles } from './files.js';
 import { guardAnswer } from './guard.js';
 import { runHook } from './hook.js';
+import { patchBlock } from './patch.js';
 import { startServer } from './serve.js';
+import { showBlock } from './show.js';
 import { cleanLine, errorMessage } from './text.js';
 
 export interface CliIo {
@@ -14,14 +18,18 @@ export interface CliIo {
   cwd: string;
   out: (line: string) => void;
   err: (line: string) => void;
-  /** Reads the whole standard input. Only `bf hook`, `bf guard`, and the questions of `bf init` call it, so other commands never wait on it. */
+  /** Writes bytes to the standard output as they are, for `bf show`. Without it, their text goes to `out`. */
+  raw?: (bytes: Uint8Array) => void;
+  /** Reads the whole standard input. Only `bf hook` and `bf guard` call it, so other commands never wait on it. */
   stdin?: () => Promise<string>;
-  /** Asks a person at a terminal one question. Without it, `bf init` takes its answers from `stdin`, one per line. */
+  /** The standard input as a stream, for the piped answers of `bf init` and the new text of `bf patch`. */
+  input?: Readable & { isTTY?: boolean };
+  /** Asks a person at a terminal one question. Without it, `bf init` takes its answers from `input`, one per line. */
   ask?: NonNullable<InitOptions['ask']>;
 }
 
 const USAGE =
-  'usage: bf init [--framework openspec|speckit|none] [--mode auto|manual] [--agents <names>] [--yes] | build [--all | <file…>] | identify <file…> | legend | index | status | diff <file> [--from <version>] | export --feature <file> | watch add <glob> | watch | serve [--port <n>] | hook | guard';
+  'usage: bf init [--framework openspec|speckit|none] [--mode auto|manual] [--agents <names>] [--yes] | build [--all | <file…>] | identify <file…> | show <id> | patch <id> | legend | index | status | diff <file> [--from <version>] | export --feature <file> | watch add <glob> | watch | serve [--port <n>] | hook | guard';
 
 type InitFlags = Pick<InitOptions, 'framework' | 'mode' | 'agents' | 'yes'>;
 
@@ -46,20 +54,6 @@ function initFlags(args: readonly string[]): InitFlags | { unknownAgent: string 
     } else return undefined;
   }
   return flags;
-}
-
-/** Answers questions from piped input, one line each; a question past the last line has no answer. */
-function pipedAnswers(stdin: CliIo['stdin'], out: (line: string) => void): NonNullable<InitOptions['ask']> {
-  let answers: Promise<string[]> | undefined;
-  return async (question) => {
-    out(question);
-    answers ??= (stdin?.() ?? Promise.resolve('')).then((text) => {
-      const lines = text.split('\n').map((line) => line.replace(/\r$/, ''));
-      if (lines.at(-1) === '') lines.pop();
-      return lines;
-    });
-    return (await answers).shift();
-  };
 }
 
 async function statusLines(root: string): Promise<string[]> {
@@ -99,7 +93,14 @@ export async function main(argv: readonly string[], io: CliIo): Promise<number> 
         err(`E-agents ${JSON.stringify(flags.unknownAgent)} is not an agent, so nothing is written; use ${AGENTS.join(', ')}`);
         return 1;
       }
-      (await init({ root, ...flags, ask: io.ask ?? pipedAnswers(io.stdin, out) })).lines.forEach(out);
+      const piped = pipedAnswers(io.input);
+      const ask =
+        io.ask ??
+        ((question: string) => {
+          out(question);
+          return piped(question);
+        });
+      (await init({ root, ...flags, ask })).lines.forEach(out);
       return 0;
     }
     if (command === 'watch' && args.length === 0) {
@@ -115,6 +116,27 @@ export async function main(argv: readonly string[], io: CliIo): Promise<number> 
       const started = await startServer(root, args.length === 0 ? undefined : (args[1] ?? ''));
       (started.ok ? out : err)(started.line);
       return started.ok ? 0 : 1;
+    }
+    if (command === 'show' || command === 'patch') {
+      const [id] = args;
+      if (id === undefined || args.length > 1) throw new Error(USAGE);
+      if (command === 'patch') {
+        const patched = await patchBlock(root, id, io.input);
+        patched.lines.forEach(out);
+        if (patched.error === undefined) return 0;
+        err(patched.error);
+        return 1;
+      }
+      const shown = await showBlock(root, id);
+      shown.warnings.forEach(out);
+      if ('error' in shown) {
+        err(shown.error);
+        return 1;
+      }
+      // The block is printed byte for byte, so it is not cleaned as a report line is.
+      if (io.raw === undefined) io.out(shown.bytes.toString('utf8'));
+      else io.raw(shown.bytes);
+      return 0;
     }
     if (command === 'build') {
       let named = files;
@@ -164,8 +186,8 @@ export async function main(argv: readonly string[], io: CliIo): Promise<number> 
     return 0;
   } catch (error) {
     const message = errorMessage(error);
-    // A usage mistake exits 1; a command that fails on file content reports one line and exits 0.
-    if (message === USAGE) {
+    // A usage mistake, or piped input past a limit, exits 1; a command that fails on file content reports one line and exits 0.
+    if (message === USAGE || error instanceof AnswerLimitError) {
       err(message);
       return 1;
     }

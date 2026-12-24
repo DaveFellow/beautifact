@@ -90,7 +90,7 @@ Fixture rules:
   - Expect: exit 0 both times; config `agents` is `["codex","gemini"]`
 
 - T5.5 [logic] [security] «Endless input»
-  - Input: on a pipe that stays open, with the clock not moved: 70,000 `y` with no line end; and 40,000 `é` (80,000 bytes)
+  - Input: on a pipe that stays open, with the clock not moved, each write read before the next: 70,000 `y` with no line end, as 7 writes of 10,000; and 40,000 `é` (80,000 bytes), as 8 writes of 5,000
   - Expect: each exits 1 with nothing written and exactly one error line that names the four flags
 
 - T5.6 [logic] «Endless input»
@@ -122,6 +122,30 @@ Fixture rules:
 - T6.3 [logic] «Lock that is briefly denied»
   - Input: a new `beautifact/.lock` with the id of a live process; every `node:fs` read or open of it fails with `EPERM` for 200 ms, then the test deletes it and restores the calls
   - Expect: exit 0 within 5 s; the page is written, and `.lock` exists at the moment it is; no output line names `.lock`; the lock is gone at the end
+
+## Added after mutation
+
+New file `tests/wizard/safe-install-mutation-gaps.test.ts`. These may pass before any code change, because they pin what green already does.
+
+- T1.6 [logic] [security] «Target swapped after the check»
+  - Input: `.claude/settings.json` holds `{}` and is swapped before the write (`swapBeforeWrite`) for a hard link (`linkSync`) to `<root>/../outside.json`, which holds `{"mine":1}`; fresh install
+  - Expect: the swap ran; `outside.json` keeps its bytes; exactly one `W-init` line and no `wrote:` line names `.claude/settings.json`; the other listed files are written; exit 0
+
+- T5.10 [logic] «Pipe that stays open»
+  - Input: `\n\n\n\n` in one chunk on a pipe that stays open, with the clock not moved, in an OpenSpec project with no agent marker
+  - Expect: exit 0; config has `framework` `openspec`, `mode` `auto`, and `agents` `["claude"]`; no error line
+
+- T6.4 [logic] «Lock that is briefly denied»
+  - Input: a new `beautifact/.lock` with the id of a live process; the first `node:fs` open or read of it deletes the lock and then calls through, so it fails with a real `ENOENT`; `build docs/login.md`
+  - Expect: the deletion ran; exit 0 within 5 s; the page is written; no output line names `.lock`; the lock is gone at the end
+
+- T6.5 [logic] «Lock with no read permission»
+  - Input: a new `beautifact/.lock` with the id of a live process; every `node:fs` open or read of it fails with `EBUSY` for the whole run; `build docs/login.md`
+  - Expect: exit 0 within 5 s; the page is written; exactly one output line names `.lock`, and it is a warning; the lock is still there
+
+- T6.6 [logic] «Lock with no read permission»
+  - Input: a readable `beautifact/.lock` with the id of an ended process and a modified time one hour ago, beside a new `beautifact/.lock.break` made unreadable with `denyRead`; skip as root; `build docs/login.md`
+  - Expect: exit 0 within 5 s; the page is written; exactly one warning line names `beautifact/.lock.break`; both files are still there
 
 ## Assumptions
 

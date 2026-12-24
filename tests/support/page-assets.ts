@@ -184,18 +184,20 @@ export function directivesOf(policy: HtmlElement): string[] {
 }
 
 /**
- * Asserts the page has exactly one policy, inside the `head`, with one `default-src` directive, and returns that
- * directive's sources (the words after `default-src`), sorted.
+ * Asserts the page has exactly one policy, inside the `head`, with exactly three directives: one `default-src`,
+ * `form-action 'none'`, and `base-uri 'self'`. Returns the `default-src` sources (the words after `default-src`), sorted.
  */
 export function defaultSrcSources(page: Page): string[] {
   const policies = policiesIn(page.doc);
   expect(policies, 'policies on the page').toHaveLength(1);
   expect(policiesIn(headOf(page)), 'policies in the head').toHaveLength(1);
   const directives = directivesOf(policies[0] as HtmlElement);
-  expect(directives, 'policy directives').toHaveLength(1);
-  const words = (directives[0] ?? '').split(/\s+/).filter((word) => word !== '');
-  expect(words[0], 'the first word of the directive').toBe('default-src');
-  return [...new Set(words.slice(1))].sort();
+  expect(directives, 'policy directives').toHaveLength(3);
+  expect(directives, 'the form-action directive').toContain("form-action 'none'");
+  expect(directives, 'the base-uri directive').toContain("base-uri 'self'");
+  const defaults = directives.map((directive) => directive.split(/\s+/)).filter((words) => words[0] === 'default-src');
+  expect(defaults, 'default-src directives').toHaveLength(1);
+  return [...new Set((defaults[0] ?? []).slice(1))].sort();
 }
 
 /** The given sources as a sorted set, to compare with `defaultSrcSources`. */

@@ -2,6 +2,7 @@
 import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
+import { Readable } from 'node:stream';
 import { isDeepStrictEqual } from 'node:util';
 import { onTestFinished } from 'vitest';
 import { main } from '../../src/cli.js';
@@ -111,7 +112,7 @@ export function makeRoot(files: Record<string, string> = OPENSPEC_PROJECT, outsi
   return { parent, root };
 }
 
-/** Runs `bf <argv…>` in-process from `root`. With `input`, stdin holds that text; without it, stdin is not offered. */
+/** Runs `bf <argv…>` in-process from `root`. With `input`, stdin and the input stream hold that text; without it, neither is offered. */
 export async function runBfIn(root: Project, argv: string[], input?: string): Promise<SplitRun> {
   const out: string[] = [];
   const err: string[] = [];
@@ -126,7 +127,7 @@ export async function runBfIn(root: Project, argv: string[], input?: string): Pr
       err.push(line);
       lines.push(line);
     },
-    ...(input === undefined ? {} : { stdin: () => Promise.resolve(input) }),
+    ...(input === undefined ? {} : { stdin: () => Promise.resolve(input), input: Readable.from([input]) }),
   });
   return { code, out, err, lines };
 }

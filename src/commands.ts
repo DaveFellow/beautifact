@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { readCheckedConfig } from './config.js';
 import { gherkinSteps, ownText, parseDocument, type Doc } from './document.js';
 import { openTheme, type ActiveTheme } from './theme.js';
-import { insideRoot, LINK_WORDS, linkedPart, MAX_BYTES, outsideLine, pushOnce, readSource, symlinkLine, writeGuarded } from './files.js';
-import { listVersions, readVersion, versionPath } from './history.js';
+import { insideRoot, isMissing, LINK_WORDS, linkedPart, MAX_BYTES, outsideLine, pushOnce, readSource, symlinkLine, writeGuarded } from './files.js';
+import { listVersions, readVersion, VERSION_NAME, versionPath } from './history.js';
 import { freshId } from './ids.js';
 import { withLock } from './lock.js';
 import { loadRegistry, randomId, saveRegistry } from './registry.js';
@@ -153,7 +153,7 @@ async function pageStatus(root: string, page: string, { stale, warnings, orphans
     warnings.push(symlinkLine(page, 'has no source hash, so it is skipped'));
     return;
   }
-  if ((await lstat(join(root, source)).catch(() => undefined)) === undefined) {
+  if (await lstat(join(root, source)).then(() => false, isMissing)) {
     orphans.push(page);
     return;
   }
@@ -194,7 +194,7 @@ function snapshotOf(doc: Doc): Map<string, Snapshot> {
 export async function diff(options: DiffOptions): Promise<DiffResult> {
   const file = insideRoot(options.root, options.file);
   if (file === undefined) return { ok: false, error: outsideLine(options.file), blocks: {} };
-  if (options.from !== undefined && !/^v\d{4}$/.test(options.from)) {
+  if (options.from !== undefined && !VERSION_NAME.test(options.from)) {
     return { ok: false, error: `E-bad-version ${JSON.stringify(options.from)} is not a version such as v0001`, blocks: {} };
   }
   const source = await readSource(options.root, file);

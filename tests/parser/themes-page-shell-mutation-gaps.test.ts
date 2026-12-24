@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attr, parseHtml, textOf, type HtmlElement } from '../support/html.js';
+import { attr, descendants, parseHtml, textOf, type HtmlElement } from '../support/html.js';
 import {
   SPEC,
   buildSpec,
@@ -10,6 +10,7 @@ import {
   makeThemeProject,
   only,
   pageHtml,
+  rawText,
 } from './themes-fixture.js';
 import {
   elementChildren,
@@ -41,8 +42,7 @@ function sliceBetween(html: string, open: string, close: string): string {
 }
 
 /** Charset, the Content-Security-Policy meta, and the config script, in that order. */
-function expectBuildHead(head: HtmlElement): void {
-  const items = elementChildren(head);
+function expectBuildHead(items: HtmlElement[]): void {
   const charset = indexOfElement(items, isCharset, 'charset meta');
   const policy = indexOfElement(items, isPolicy, 'policy meta');
   const library = indexOfElement(
@@ -127,7 +127,7 @@ Body.
   });
 
   it('004-S02-T3.4 «Build head items come first»', async () => {
-    // Test 004-S02-T3.4 «Build head items come first»: Build exits 0 with no warnings; <meta charset="utf-8">, the Content-Security-Policy <meta>, and the config <script src="https://cdn.example/lib.js"> appear inside the real <head> before the shell's stylesheet <link>, and none of them are injected into the comment, <style>, <script>, <head-bar>, <head_bar>, or data-shell attribute.
+    // Test 004-S02-T3.4 «Build head items come first»: Build exits 0 with no warnings; <meta charset="utf-8">, the Content-Security-Policy <meta>, and the config <script src="https://cdn.example/lib.js"> appear before the shell's <style>, before the decoy <script>, and before the shell's stylesheet <link>, and none of them are injected into the comment, <style>, <script>, <head-bar>, <head_bar>, or data-shell attribute.
     const project = makeThemeProject(shellConfig('default', HEAD_CONFIG), {
       'beautifact/themes/default/theme.html':
         '<!doctype html>\n<!-- <head> -->\n<html data-note="a>b">\n<style>/* <head> */</style>\n<script>const decoy = "<head>";</script>\n<head-bar></head-bar>\n<head_bar></head_bar>\n</head>\n<head\n  data-shell="a>b"><link rel="stylesheet" href="{{theme.path}}/assets/theme.css"></head><body>{{page.content}}</body></html>',
@@ -138,20 +138,18 @@ Body.
     const result = await buildSpec(project);
     const html = pageHtml(project);
     const doc = parseHtml(html);
-    const head = single(doc, 'head');
-    const items = elementChildren(head);
+    const items = descendants(doc);
 
     expectClean(result.report);
     expect(sliceBetween(html, '<!--', '-->')).toBe(' <head> ');
     expect(sliceBetween(html, '<style>', '</style>')).toBe('/* <head> */');
-    expect(sliceBetween(html, '<script>', '</script>')).toBe('const decoy = "<head>";');
+    expect(html).toContain('<script>const decoy = "<head>";</script>');
     expect(sliceBetween(html, '<head-bar>', '</head-bar>')).toBe('');
     expect(sliceBetween(html, '<head_bar>', '</head_bar>')).toBe('');
     expect(html).toContain('data-note="a>b">');
     expect(html).toContain('data-shell="a>b">');
     expect(attr(single(doc, 'html'), 'data-note')).toBe('a>b');
-    expect(attr(head, 'data-shell')).toBe('a>b');
-    expectBuildHead(head);
+    expectBuildHead(items);
     const library = indexOfElement(
       items,
       (element) => element.tag === 'script' && attr(element, 'src') === LIBRARY,
@@ -162,6 +160,14 @@ Body.
       (element) => element.tag === 'link' && attr(element, 'rel') === 'stylesheet' && attr(element, 'href') === THEME_CSS,
       'shell stylesheet',
     );
+    const style = indexOfElement(items, (element) => element.tag === 'style', 'shell style');
+    const decoy = indexOfElement(
+      items,
+      (element) => element.tag === 'script' && rawText(element) === 'const decoy = "<head>";',
+      'decoy script',
+    );
+    expect(library).toBeLessThan(style);
+    expect(library).toBeLessThan(decoy);
     expect(library).toBeLessThan(shell);
   });
 
@@ -191,7 +197,7 @@ Body.
 
       expect(result.ok, `${shell.name}: build exits 0`).toBe(true);
       expectClean(result.report);
-      expectBuildHead(head);
+      expectBuildHead(elementChildren(head));
       if (shell.name === 'before body') {
         expect(html.startsWith('<!doctype html><html><head>'), `${shell.name}: doctype stays first`).toBe(true);
         const htmlEl = single(doc, 'html');

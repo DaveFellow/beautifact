@@ -1,6 +1,7 @@
 // Page assets and trusted sources: reads the two config fields into a plan, and writes the head tags for one page.
 // The parser never reads or fetches an asset. It only writes the tags.
 import { posix } from 'node:path';
+import { writtenUrls } from './template-values.js';
 import { escapeHtml } from './text.js';
 
 /** One report line, shaped like a document issue. */
@@ -40,6 +41,10 @@ const MAX_VALUE = 2048;
 const MAX_KEYS = 64;
 const ANY_SOURCE = '*';
 const POLICY_BASE = ["'self'", 'file:', "'unsafe-inline'", "'unsafe-eval'", 'data:', 'blob:'];
+/** What a restrictive policy blocks next to its sources: every form submission, and a `<base>` of another address. */
+const POLICY_LIMITS = ["form-action 'none'", "base-uri 'self'"];
+/** The schemes of an `imagesrcset` URL that can reach another host. */
+const HOST_SCHEMES = new Set(['http:', 'https:', 'file:']);
 const ASSET_ENDINGS = ['.css', '.js', '.mjs'];
 const STYLESHEET_ENDING = '.css';
 
@@ -88,6 +93,28 @@ function webOrigin(value: string): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+/**
+ * True when the list lets a page load `url`, one candidate of an `imagesrcset`. A URL that names another host is listed
+ * only when it is written as `http://` or `https://` and its origin is listed. Any other spelling of a host is not.
+ */
+function isListed(url: string, allowed: ReadonlySet<string>): boolean {
+  // A browser drops the spaces and control characters in front of a URL.
+  const read = url.replace(/^[^\u0021-\u{10FFFF}]+/u, '');
+  // Two slashes of either kind start the name of a host.
+  if (/^[/\\]{2}/.test(read)) return false;
+  const scheme = SCHEME.exec(read)?.[0].toLowerCase();
+  if (scheme === undefined || !HOST_SCHEMES.has(scheme)) return true;
+  const origin = webOrigin(read);
+  return origin !== undefined && allowed.has(origin);
+}
+
+/** The URLs a browser reads in the `imagesrcset` of a tag, as the page writes it. */
+function srcsetUrls(tag: AssetTag): string[] {
+  return tag.attrs.flatMap(([name, value]) =>
+    name.toLowerCase() === 'imagesrcset' && value !== true ? writtenUrls(escapeHtml(value), 'candidates') : [],
+  );
 }
 
 type PathKind = 'web' | 'relative' | 'wrong';
@@ -220,8 +247,11 @@ export function planAssets(assets: unknown, trustedSources: unknown, where: Wher
     }
     const { tag } = read;
     const named = JSON.stringify(tag.path);
-    if (!trusted.star && read.origin !== undefined && !allowed.has(read.origin)) {
-      issues.push({ code: 'asset-untrusted', label: named, message: `${at} is not in trustedSources, so it is skipped`, warning: true });
+    // One line per entry: it names the `src` or `href` first, then the first URL of `imagesrcset`.
+    const pathListed = read.origin === undefined || allowed.has(read.origin);
+    const unlisted = trusted.star ? undefined : pathListed ? srcsetUrls(tag).find((url) => !isListed(url, allowed)) : tag.path;
+    if (unlisted !== undefined) {
+      issues.push({ code: 'asset-untrusted', label: JSON.stringify(unlisted), message: `${at} is not in trustedSources, so it is skipped`, warning: true });
       return;
     }
     const warn = (message: string): void => {
@@ -238,7 +268,8 @@ export function planAssets(assets: unknown, trustedSources: unknown, where: Wher
     if (tag.relative && leavesRoot(tag.path)) warn('leaves the project root');
     tags.push(tag);
   });
-  const policy = trusted.star ? undefined : `default-src ${[...POLICY_BASE, ...new Set(trusted.origins)].join(' ')}`;
+  const sources = `default-src ${[...POLICY_BASE, ...new Set(trusted.origins)].join(' ')}`;
+  const policy = trusted.star ? undefined : [sources, ...POLICY_LIMITS].join('; ');
   return { plan: { tags, policy }, issues };
 }
 

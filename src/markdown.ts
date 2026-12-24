@@ -50,6 +50,13 @@ export function toLines(source: string): Line[] {
 }
 
 const isBlank = (line: Line): boolean => line.text.trim() === '';
+
+/** The source line of the last line in `lines[at..next)` that is not blank. */
+function lastFilled(lines: readonly Line[], at: number, next: number): number {
+  let i = next - 1;
+  while (i > at && isBlank(lines[i] as Line)) i -= 1;
+  return (lines[i] as Line).no;
+}
 const indentOf = (text: string): number => (/^ */.exec(text) as RegExpExecArray)[0].length;
 
 function dedent(line: Line, width: number): Line {
@@ -240,7 +247,7 @@ export function parseBlocks(lines: Line[], depth = 0): Node[] {
     const fence = FENCE.exec(text);
     if (fence) {
       const [node, next] = readFence(lines, i, fence);
-      nodes.push(node);
+      nodes.push({ ...node, end: lastFilled(lines, i, next) });
       i = next;
       continue;
     }
@@ -265,7 +272,7 @@ export function parseBlocks(lines: Line[], depth = 0): Node[] {
     }
     if (depth < MAX_LIST_DEPTH && itemOf(text)) {
       const [node, next] = readList(lines, i, depth);
-      nodes.push(node);
+      nodes.push({ ...node, end: lastFilled(lines, i, next) });
       i = next;
       continue;
     }
@@ -277,17 +284,18 @@ export function parseBlocks(lines: Line[], depth = 0): Node[] {
     }
     if (HTML_START.test(text)) {
       const [node, next] = readHtml(lines, i, closeAt);
-      nodes.push(node);
+      nodes.push({ ...node, end: lastFilled(lines, i, next) });
       i = next;
       continue;
     }
     const paragraph = [text.trim()];
+    const from = i;
     i += 1;
     while (i < lines.length && !isBlank(lines[i] as Line) && !interrupts((lines[i] as Line).text)) {
       paragraph.push((lines[i] as Line).text.trim());
       i += 1;
     }
-    nodes.push({ kind: 'paragraph', text: paragraph.join('\n'), line: line.no });
+    nodes.push({ kind: 'paragraph', text: paragraph.join('\n'), line: line.no, end: lastFilled(lines, from, i) });
   }
   return nodes;
 }

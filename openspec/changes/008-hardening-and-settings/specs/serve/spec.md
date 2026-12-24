@@ -50,7 +50,8 @@ The serve command SHALL send a page, the history, a feature file, or a file at t
 - When the `Sec-Fetch-Dest` header says that the request comes from anything but opening a page, such a file SHALL get status 404.
 - A request without that header SHALL be answered as before, so tools that are not browsers keep working.
 - Styles, scripts, images, fonts, and themes SHALL be sent as before.
-- Each page SHALL be sent with a header that cuts the link between it and the window that opened it, in browsers that support it.
+- Each page and each of those files SHALL be sent with a header that cuts the link between it and the window that opened it, in browsers that support it.
+- When a browser opens one of those files, the response SHALL tell it to keep no copy, so a script cannot read it from the cache.
 
 #### Scenario: Script cannot read another page
 <!-- bf:ac -->

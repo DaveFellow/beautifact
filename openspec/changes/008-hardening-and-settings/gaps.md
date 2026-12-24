@@ -3,3 +3,4 @@
 The `/tdd` orchestrator keeps this file. Rules: «Working ahead across slices» in `.agents/skills/tdd/SKILL.md`.
 
 - [ ] G1 «Clean address follows the same rule»: owned by slice 7, blocked by slice 6, found by the slice 6 and 7 planners. Where it stands: slice 7's plan covers it in T6.1 and T6.2, and `tasks.md` has the `Carries over` line.
+- [ ] G2 «A failed link check blocks a delete too»: owned by slice 6, blocked by slices 5 and 6 both being merged, found by the slice 5 security audit. Where it stands: `deleteVersion` in `src/history.ts` uses `linkedPart`, which treats a failed `lstat` as not linked. «Failed link check» names only reads and writes. Next step: after the merge, confirm that the slice 6 fix also covers the delete.

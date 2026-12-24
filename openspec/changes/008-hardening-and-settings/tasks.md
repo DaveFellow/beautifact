@@ -16,27 +16,28 @@
 ## 2. Slice 2 · Value safety
 
 <!-- bf:meta -->
-- **Status:** in progress
+- **Status:** accepted
 - **Delivers:** `themes` › «Values inside CSS»; `themes` › «Fixed URL scheme»; `themes` › «Values stay values»
 - **Depends on:** slice 1
 
 <!-- bf:steps -->
-- [ ] 2.1 Check values inside `style` attributes and `style` elements
-- [ ] 2.2 Report a literal `:` after a placeholder that starts a URL
-- [ ] 2.3 Add the `fast-check` test, and fix what it finds
+- [x] 2.1 Check values inside `style` attributes and `style` elements
+- [x] 2.2 Report a literal `:` after a placeholder that starts a URL
+- [x] 2.3 Add the `fast-check` test, and fix what it finds
+- [x] 2.4 Refuse a placeholder inside a script or data URL that the template writes
 
 ## 3. Slice 3 · Page output
 
 <!-- bf:meta -->
-- **Status:** pending
+- **Status:** accepted
 - **Delivers:** `parser` › «Page size limit»; `parser` › «Deep nesting builds in time»; `themes` › «Page shell»
 - **Depends on:** slice 1
 - **Rewrites in red:** the page shell tests that accept a shell script before the head items of the build
 
 <!-- bf:steps -->
-- [ ] 3.1 Collect the page in one array with a running size
-- [ ] 3.2 Stop at the page size limit
-- [ ] 3.3 Put the head items of the build before an early shell script
+- [x] 3.1 Collect the page in one array with a running size
+- [x] 3.2 Stop at the page size limit
+- [x] 3.3 Put the head items of the build before an early shell script
 
 ## 4. Slice 4 · Asset policy
 
@@ -53,15 +54,15 @@
 ## 5. Slice 5 · History limit
 
 <!-- bf:meta -->
-- **Status:** pending
+- **Status:** accepted
 - **Delivers:** `parser` › «History limit»
 - **Depends on:** nothing
 - **Rewrites in red:** the tests that pin the exact text of a new config
 
 <!-- bf:steps -->
-- [ ] 5.1 Read `history` from the config, and write 15 in a new one
-- [ ] 5.2 Delete the versions above the limit after a save
-- [ ] 5.3 Take the next number from the highest version, and sort versions by number
+- [x] 5.1 Read `history` from the config, and write 15 in a new one
+- [x] 5.2 Delete the versions above the limit after a save
+- [x] 5.3 Take the next number from the highest version, and sort versions by number
 
 ## 6. Slice 6 · Server safety
 
@@ -92,16 +93,16 @@
 ## 8. Slice 8 · Safe install
 
 <!-- bf:meta -->
-- **Status:** pending
+- **Status:** accepted
 - **Delivers:** `wizard` › «Safe init writes»; `wizard` › «Limits on piped answers»; `agent` › «Unreadable lock»
 - **Depends on:** nothing
 
 <!-- bf:steps -->
-- [ ] 8.1 Check the real path after opening and before deleting
-- [ ] 8.2 Parse an edited settings file before writing it
-- [ ] 8.3 Add the junction test
-- [ ] 8.4 Read piped answers line by line, with both limits
-- [ ] 8.5 Run without a lock that cannot be read
+- [x] 8.1 Check the real path after opening and before deleting
+- [x] 8.2 Parse an edited settings file before writing it
+- [x] 8.3 Add the junction test
+- [x] 8.4 Read piped answers line by line, with both limits
+- [x] 8.5 Run without a lock that cannot be read
 
 ## 9. Slice 9 · Show and patch
 

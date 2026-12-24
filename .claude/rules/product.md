@@ -25,4 +25,4 @@ paths:
 
 ## «Exit codes»
 
-- There is no strict mode. Every warning and issue exits success; only a refused path, a bad `--from`, a usage mistake, a `bf serve` port that cannot be used, or a `bf show` or `bf patch` that cannot print or change its block exits 1.
+- There is no strict mode. Every warning and issue exits success; only a refused path, a bad `--from`, a usage mistake, piped `bf init` answers past a limit, a `bf serve` port that cannot be used, or a `bf show` or `bf patch` that cannot print or change its block exits 1.

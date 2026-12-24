@@ -1,6 +1,7 @@
-// The hook lists of an agent's settings file. A hook command that init wrote before is replaced or removed where it
-// stands, so every other character of the file stays as it is.
-import { withEntry } from './json-insert.js';
+// The hook lists of an agent's settings file. A hook that init wrote before is updated or removed where it stands, so
+// every other character of the file stays as it is.
+import { isDeepStrictEqual } from 'node:util';
+import { withEntry, withMember } from './json-insert.js';
 
 type Path = readonly (string | number)[];
 
@@ -11,10 +12,17 @@ interface Span {
   members: { key: string | undefined; value: Span }[];
 }
 
-/** One hook of a list: the path of the object that holds its command, and that command. */
+/** What a hook runs: a shell command line, or a program with its arguments. */
+export interface HookRun {
+  command: string;
+  args?: readonly string[];
+}
+
+/** One hook of a list: the path of the object that holds its command, that command, and its `args` value, if any. */
 interface Hook {
   path: Path;
   command: string;
+  args: unknown;
 }
 
 // A string, a bracket, or a literal. Colons and commas only separate these, so they are passed over.
@@ -72,7 +80,7 @@ function hooksAt(text: string, path: readonly string[]): Hook[] {
       : [[[...path, index], entry]];
     return held.flatMap(([hookPath, hook]) => {
       const command = member(hook, 'command');
-      return typeof command === 'string' ? [{ path: hookPath, command }] : [];
+      return typeof command === 'string' ? [{ path: hookPath, command, args: member(hook, 'args') }] : [];
     });
   });
 }
@@ -97,26 +105,41 @@ function withoutHook(text: string, path: readonly string[], hook: Hook): string 
 }
 
 /**
- * The text whose list at `path` runs `command`. A hook that runs an old command gets the new one, or is removed when
- * the list already runs the new one. `entry` is added only when no hook of the list runs it. Undefined when the text is
- * not a JSON object, or a key on the path holds another kind.
+ * The text whose hook `hook` runs `run`. Only the values that differ change, so the rest keeps its layout. An old `args`
+ * list differs only in its path, the first value.
+ */
+function updated(text: string, hook: Hook, run: HookRun): string {
+  const replace = (path: Path, value: string | undefined): string => {
+    const span = spanAt(text, path);
+    return span === undefined ? text : `${text.slice(0, span.start)}${JSON.stringify(value)}${text.slice(span.end)}`;
+  };
+  if (hook.args !== undefined) return replace([...hook.path, 'args', 0], run.args?.[0]);
+  const next = replace([...hook.path, 'command'], run.command);
+  const object = run.args === undefined ? undefined : spanAt(next, hook.path);
+  return object === undefined ? next : withMember(next, object.start, 'args', run.args);
+}
+
+/**
+ * The text whose list at `path` runs `run`. A hook that runs something old is updated to it, or is removed when the list
+ * already runs it. `entry` is added only when no hook of the list runs it. Undefined when the text is not a JSON object,
+ * or a key on the path holds another kind.
  */
 export function withHook(
   text: string,
   path: readonly string[],
   entry: unknown,
-  command: string,
-  isOld: (command: string) => boolean,
+  run: HookRun,
+  isOld: (command: string, args: unknown) => boolean,
 ): string | undefined {
-  const outdated = (hook: Hook): boolean => hook.command !== command && isOld(hook.command);
-  const runs = (content: string): boolean => hooksAt(content, path).some((hook) => hook.command === command);
+  const runs = (hook: Hook): boolean => hook.command === run.command && isDeepStrictEqual(hook.args, run.args);
+  const outdated = (hook: Hook): boolean => !runs(hook) && isOld(hook.command, hook.args);
+  const held = (content: string): boolean => hooksAt(content, path).some(runs);
   let next = text;
   const first = hooksAt(next, path).find(outdated);
-  const value = first === undefined || runs(next) ? undefined : spanAt(next, [...first.path, 'command']);
-  if (value !== undefined) next = `${next.slice(0, value.start)}${JSON.stringify(command)}${next.slice(value.end)}`;
+  if (first !== undefined && !held(next)) next = updated(next, first, run);
   // From the last one back, so the paths of the others stay right.
   for (let hook = hooksAt(next, path).findLast(outdated); hook !== undefined; hook = hooksAt(next, path).findLast(outdated)) {
     next = withoutHook(next, path, hook);
   }
-  return runs(next) ? next : withEntry(next, path, entry);
+  return held(next) ? next : withEntry(next, path, entry);
 }

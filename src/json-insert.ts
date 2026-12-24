@@ -89,6 +89,10 @@ function insert(text: string, { open, close, members }: Container, key: string |
   return `${text.slice(0, at)}${lead}${label}${body}${tail}${text.slice(at)}`;
 }
 
+/** The text with `key` added as the last member of the object that opens at `open`, in text that `JSON.parse` accepts. */
+export const withMember = (text: string, open: number, key: string, value: unknown): string =>
+  insert(text, scan(text, open), key, value);
+
 /** The object a JSON text holds, or undefined when it does not parse or holds something else. A leading BOM is allowed. */
 function parseObject(text: string): Record<string, unknown> | undefined {
   try {

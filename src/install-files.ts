@@ -9,7 +9,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { CONFIG_PATH } from './config.js';
 import { linkedPart, MAX_BYTES, realInsideRoot } from './files.js';
-import { withHook } from './json-hooks.js';
+import { withHook, type HookRun } from './json-hooks.js';
 import { withEntry, withKey, withValue } from './json-insert.js';
 import { BUILD_LINE, MAIN_SKILL, moduleMarker, THEMES_SKILL, type Module } from './skills.js';
 import { errorMessage } from './text.js';
@@ -45,6 +45,10 @@ const TOOL_PACKAGE = '{\n  "private": true\n}\n';
 
 /** A project's own copy of beautifact, from the folder that holds its `node_modules`. */
 const COPY = 'node_modules/beautifact/dist/bin.js';
+/** Claude Code puts the project root in place of this, in the `args` of a hook. */
+const CLAUDE_ROOT = '${CLAUDE_PROJECT_DIR}';
+/** The path a Claude Code hook takes to a project copy. */
+const CLAUDE_HOOK_PATH = /^\$\{CLAUDE_PROJECT_DIR\}\/(?:\.\.\/)*node_modules\/beautifact\/dist\/bin\.js$/;
 /** The commands init could have written: the `npx` one of an earlier version, or a path to a project copy. */
 const OLD_HOOK_COMMAND = /^(?:npx --no-install bf|node (?:\.\.\/)*node_modules\/beautifact\/dist\/bin\.js) hook$/;
 const OLD_GUARD_COMMAND = /^(?:npx --no-install bf|node (?:\.\.\/)*node_modules\/beautifact\/dist\/bin\.js) guard$/;
@@ -54,8 +58,9 @@ const CURSOR_HOOKS_VERSION = 1;
 const OPENCODE_DENY = { action: 'read', resource: 'beautifact/*', effect: 'deny' };
 const OPENCODE_ALLOW = { action: 'read', resource: 'beautifact/themes/*', effect: 'allow' };
 
-/** The commands the hooks run, and whether a copy of beautifact is there to run them. */
+/** What the hooks run, and whether a copy of beautifact is there to run it. */
 export interface HookCommands {
+  claude: Required<HookRun>;
   hook: string;
   guard: string;
   found: boolean;
@@ -70,14 +75,17 @@ async function copyFolder(root: string): Promise<string | undefined> {
 }
 
 /**
- * The hook commands of the project at `root`, each written from the folder its agent starts it in. With no copy in
- * `folder`, they name the one an install in the project root would add, so they work from then on.
+ * The hook commands of the project at `root`, each written from the folder its agent starts it in. Claude Code starts a
+ * hook in its current folder, so its path starts at the root it names. With no copy in `folder`, they name the one an
+ * install in the project root would add, so they work from then on.
  */
 function commandsFor(root: string, folder: string | undefined): HookCommands {
   const copy = join(resolve(folder ?? root), COPY);
-  const run = (start: string, name: string): string => `node ${relative(start, copy).split(sep).join('/')} ${name}`;
-  // Antigravity starts its hooks in `.agents/`; the others start theirs in the project root.
-  return { hook: run(root, 'hook'), guard: run(join(root, '.agents'), 'guard'), found: folder !== undefined };
+  const from = (start: string): string => relative(start, copy).split(sep).join('/');
+  const run = (start: string, name: string): string => `node ${from(start)} ${name}`;
+  const claude = { command: 'node', args: [`${CLAUDE_ROOT}/${from(root)}`, 'hook'] };
+  // Antigravity starts its hooks in `.agents/`; Cursor starts its own in the project root.
+  return { claude, hook: run(root, 'hook'), guard: run(join(root, '.agents'), 'guard'), found: folder !== undefined };
 }
 
 export const hookCommands = async (root: string): Promise<HookCommands> => commandsFor(root, await copyFolder(root));
@@ -213,17 +221,28 @@ export function configFile(config: Config, agents: Agent[], saved: Agent[] | und
 /** An instruction or settings file, and the texts that show it holds something init added. */
 type SettingsFile = InstallFile & { marks: string[] };
 
-function settingsFiles({ hook, guard }: HookCommands): SettingsFile[] {
-  const claudeHook = { matcher: 'Write|Edit|MultiEdit', hooks: [{ type: 'command', command: hook }] };
+function settingsFiles({ claude, hook, guard }: HookCommands): SettingsFile[] {
+  const claudeHook = { matcher: 'Write|Edit|MultiEdit', hooks: [{ type: 'command', ...claude }] };
   const cursorToolHook = { matcher: 'Write|StrReplace|Edit', command: hook };
   const cursorEditHook = { command: hook };
   /** Antigravity's hook before a read. */
   const guardHook = { matcher: 'read_file', hooks: [{ type: 'command', command: guard, timeout: 10 }] };
-  const runsHook = (path: string[], entry: unknown) => (text: string) =>
-    withHook(text, path, entry, hook, (command) => OLD_HOOK_COMMAND.test(command));
+  const isOldCommand = (command: string, args: unknown): boolean => args === undefined && OLD_HOOK_COMMAND.test(command);
+  // A moved copy leaves an `args` hook with another path to it.
+  const isOldClaude = (command: string, args: unknown): boolean =>
+    isOldCommand(command, args) ||
+    (command === 'node' &&
+      Array.isArray(args) &&
+      args.length === 2 &&
+      typeof args[0] === 'string' &&
+      CLAUDE_HOOK_PATH.test(args[0]) &&
+      args[1] === 'hook');
+  const isOldGuard = (command: string, args: unknown): boolean => args === undefined && OLD_GUARD_COMMAND.test(command);
+  const runsHook = (path: string[], entry: unknown, run: HookRun = { command: hook }, isOld = isOldCommand) => (text: string) =>
+    withHook(text, path, entry, run, isOld);
   const claudeSettings = addJson({ permissions: { deny: DENY_RULES }, hooks: { PostToolUse: [claudeHook] } }, [
     ...DENY_RULES.map((rule) => (text: string) => withEntry(text, ['permissions', 'deny'], rule)),
-    runsHook(['hooks', 'PostToolUse'], claudeHook),
+    runsHook(['hooks', 'PostToolUse'], claudeHook, claude, isOldClaude),
   ]);
   const cursorHooks = addJson({ version: CURSOR_HOOKS_VERSION, hooks: { postToolUse: [cursorToolHook], afterFileEdit: [cursorEditHook] } }, [
     (text) => withKey(text, 'version', CURSOR_HOOKS_VERSION),
@@ -235,16 +254,18 @@ function settingsFiles({ hook, guard }: HookCommands): SettingsFile[] {
     (text) => withEntry(text, ['permissions'], OPENCODE_ALLOW, OPENCODE_DENY),
   ]);
   const antigravityHooks = addJson({ beautifact: { PreToolUse: [guardHook] } }, [
-    (text) => withHook(text, ['beautifact', 'PreToolUse'], guardHook, guard, (command) => OLD_GUARD_COMMAND.test(command)),
+    (text) => withHook(text, ['beautifact', 'PreToolUse'], guardHook, { command: guard }, isOldGuard),
   ]);
   // Both the command of an earlier version and a path to a copy show that init added the hook.
   const hookMarks = (name: string): string[] => [`npx --no-install bf ${name}`, `${COPY} ${name}`];
+  // The Claude Code hook holds the path to the copy as one whole value of its `args`.
+  const claudeMarks = [...hookMarks('hook'), `${COPY}"`, 'Read(./beautifact/'];
   const line = addLine(ALWAYS_ON_LINE);
   return [
     { path: 'CLAUDE.md', change: line, marks: [ALWAYS_ON_LINE] },
     { path: 'AGENTS.md', change: line, marks: [ALWAYS_ON_LINE] },
     { path: 'GEMINI.md', change: line, marks: [ALWAYS_ON_LINE] },
-    { path: '.claude/settings.json', change: claudeSettings, oldRule: oldDenyRule, marks: [...hookMarks('hook'), 'Read(./beautifact/'] },
+    { path: '.claude/settings.json', change: claudeSettings, oldRule: oldDenyRule, marks: claudeMarks },
     { path: '.cursor/hooks.json', change: cursorHooks, marks: hookMarks('hook') },
     { path: '.cursorignore', change: ignoreChange, oldRule: oldIgnoreLine, marks: [IGNORE_LINE, THEMES_LINE] },
     { path: '.geminiignore', change: ignoreChange, oldRule: oldIgnoreLine, marks: [IGNORE_LINE, THEMES_LINE] },

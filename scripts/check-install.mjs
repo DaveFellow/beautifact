@@ -57,6 +57,19 @@ function must(command, input) {
   return result.output;
 }
 
+/**
+ * Runs a Claude Code hook as Claude Code does: without a shell, in its current folder `cwd`, with the project root in
+ * its `args` and environment.
+ */
+function mustRunHook({ command, args }, cwd, input) {
+  const filled = args.map((arg) => arg.replaceAll('${CLAUDE_PROJECT_DIR}', project));
+  console.log(`\n$ ${[command, ...filled].join(' ')}`);
+  const env = { ...process.env, CLAUDE_PROJECT_DIR: project };
+  const result = spawnSync(command, filled, { cwd, env, encoding: 'utf8', input, timeout: 600_000 });
+  console.log(`${result.stdout}${result.stderr}`.trim());
+  if (result.status !== 0) throw new Error(`The hook failed with ${result.status}.`);
+}
+
 function expect(condition, message) {
   if (!condition) throw new Error(message);
   console.log(`ok: ${message}`);
@@ -81,8 +94,10 @@ mkdirSync(join(project, 'specs'));
 const file = join(project, 'specs', 'login.md');
 writeFileSync(file, '# Login\n<!-- bf:sec -->\n\n## Lockout\n<!-- bf:req $priority:must -->\n\nFive failed sign-ins lock the account.\n');
 const settings = JSON.parse(readFileSync(join(project, '.claude', 'settings.json'), 'utf8'));
-const hook = settings.hooks.PostToolUse[0].hooks[0].command;
-must(hook, JSON.stringify({ hook_event_name: 'PostToolUse', tool_name: 'Write', cwd: project, tool_input: { file_path: file } }));
+const hook = settings.hooks.PostToolUse[0].hooks[0];
+// From a subfolder, so only the project root that the hook is given leads to the config and the pages.
+const subfolder = join(project, 'specs');
+mustRunHook(hook, subfolder, JSON.stringify({ hook_event_name: 'PostToolUse', tool_name: 'Write', cwd: subfolder, tool_input: { file_path: file } }));
 const page = join(project, 'beautifact', 'docs', 'specs', 'login.html');
 expect(existsSync(page) && readFileSync(page, 'utf8').includes('Five failed sign-ins'), 'the hook builds the page');
 

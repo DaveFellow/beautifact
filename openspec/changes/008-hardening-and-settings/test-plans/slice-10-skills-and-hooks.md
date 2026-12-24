@@ -226,3 +226,13 @@ Assumptions:
 - [agent] «Moved args hook»: a `node` hook whose `args` are exactly a path init could have written, then `hook`, counts as old when the copy has moved — the same rule as D190 for commands. Change it in `src/install-files.ts`.
 - [agent] «Kept line for the args form»: the new Claude Code hook counts as text init added, as in wizard D47. Change it in `src/install-files.ts`.
 - [agent] «Relative or empty CLAUDE_PROJECT_DIR»: it is ignored with no message — the hook stays silent. Change it in the hook entry point in `src/`. Other options: a warning line (it would reach the agent on every write).
+
+Mutation gaps (both pass on the current code):
+
+- T5.11 [logic] «Relative hook is updated»
+  - Input: a copy only in `<parent>/node_modules`; `.claude/settings.json` with CRLF and tabs, the five deny rules, other keys, and `PostToolUse` holding an `echo done` entry, then the Claude entry for a root copy, then an `echo mine` entry; init runs with `--agents claude`
+  - Expect: the file equals its old text, byte for byte, with only that path value replaced by `${CLAUDE_PROJECT_DIR}/../node_modules/beautifact/dist/bin.js`
+
+- T5.12 [logic] «Relative hook is updated»
+  - Input: a copy in the root and `--agents claude,antigravity`. `<path>` is `${CLAUDE_PROJECT_DIR}/node_modules/beautifact/dist/bin.js`. `PostToolUse` holds one entry for each of these hooks of your own: `bun` with `[<path>, 'hook']`; `node` with `[<path>, 'hook', '--verbose']`; `node` with `[<path>, 'guard']`; `node` with `['./' + <path>, 'hook']`; `node` with `[<path> + '.bak', 'hook']`; `npx --no-install bf hook` with `['--mine']`. `.agents/hooks.json` `beautifact.PreToolUse` holds `npx --no-install bf guard` with `args` `['--mine']`
+  - Expect: all six `PostToolUse` entries and the `PreToolUse` entry are unchanged; the Claude entry and the new guard are each there exactly once; `PostToolUse` has 7 entries and `PreToolUse` has 2

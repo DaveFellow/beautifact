@@ -1,4 +1,5 @@
 // `bf hook`: rebuilds the watched file an agent's tool call wrote. Its input is untrusted.
+import { isAbsolute } from 'node:path';
 import { build } from './build.js';
 import { loadConfig } from './config.js';
 import { insideRoot, isWatched } from './files.js';
@@ -31,10 +32,19 @@ async function rebuild(root: string, input: string): Promise<void> {
   await build({ root, files: [file] });
 }
 
+/**
+ * Claude Code starts a hook in its current folder and names the project root in `CLAUDE_PROJECT_DIR`. An empty or
+ * relative value is ignored.
+ */
+function projectRoot(cwd: string): string {
+  const named = process.env['CLAUDE_PROJECT_DIR'];
+  return named !== undefined && isAbsolute(named) ? named : cwd;
+}
+
 /** `bf hook`: rebuilds the written file and prints nothing, so the agent's context gains no text. It never throws. */
-export async function runHook(root: string, input: string): Promise<void> {
+export async function runHook(cwd: string, input: string): Promise<void> {
   try {
-    await rebuild(root, input);
+    await rebuild(projectRoot(cwd), input);
   } catch {
     // The agent gets no error from the hook; `bf status` still shows a page that stayed stale.
   }

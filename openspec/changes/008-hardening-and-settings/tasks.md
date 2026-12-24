@@ -121,7 +121,7 @@
 ## 10. Slice 10 · Skills and hooks
 
 <!-- bf:meta -->
-- **Status:** in progress
+- **Status:** accepted
 - **Delivers:** `agent` › «Main skill»; `agent` › «Themes skill»; `agent` › «Theme descriptions»; `agent` › «Project copy in hooks»; `wizard` › «Leftover skills»
 - **Depends on:** slices 8 and 9
 - **Rewrites in red:** the skill cap tests 006-S02 T1.5 and 004-S07 T5.6, the tests that pin `npx --no-install bf`, and the tests that pin the relative Claude Code hook command
@@ -133,4 +133,4 @@
 - [x] 10.4 Write the hook command with the path of the project copy, and update old hooks
 - [x] 10.5 Name the leftover skills
 - [x] 10.6 Update `specs.md` for the whole change, and remove its items from `backlog/BACKLOG.md`
-- [ ] 10.7 Anchor the Claude Code hook to `CLAUDE_PROJECT_DIR`, make `bf hook` use it as the root, update the relative hooks, and update `specs.md`
+- [x] 10.7 Anchor the Claude Code hook to `CLAUDE_PROJECT_DIR`, make `bf hook` use it as the root, update the relative hooks, and update `specs.md`

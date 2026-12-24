@@ -79,7 +79,8 @@ The stack, the layers, and the rules stay as `AGENTS.md` and `.claude/rules/` de
 
 - 📌 **Decision:** `node <path to the project copy>/dist/bin.js hook`, with the path found when init runs and written from the folder each agent starts its hook in.
 - 📌 **Claude Code:** it runs hooks in the current folder, so its hook is `"command": "node"` with `"args": ["${CLAUDE_PROJECT_DIR}/<path to the copy>/dist/bin.js", "hook"]`, and `bf hook` takes `CLAUDE_PROJECT_DIR` as the project root. No shell reads the path.
-- 📌 **Known limit:** another agent that reads `.claude/settings.json` and ignores `args` does not rebuild through that hook.
+- 📌 **Known limit:** another agent that reads `.claude/settings.json` and ignores `args` starts plain `node` with the tool call as its program. It fails with a syntax error, runs nothing, and rebuilds nothing through that hook.
+- 📌 **Trust:** `CLAUDE_PROJECT_DIR` is trusted, because the agent's process sets it. A field of the tool call never sets the root.
 - ❌ **Rejected:** `npx --no-install bf`, because it falls back to a global `bf`.
 - 💡 **Why:** only the version the project installed runs.
 

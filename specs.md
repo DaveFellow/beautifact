@@ -173,8 +173,11 @@ AI agents keep writing SDD artifacts in plain Markdown, with small hints (HTML c
 - RF-67 `bf guard` reads Antigravity's tool call from stdin and prints one line of JSON, `allow` or `deny` with a short reason, and exits with code 0. It refuses a `read_file` of a path inside `beautifact/` outside `themes/`, and allows every other call, including input it cannot understand. It takes the project root from its working folder, or the parent when that folder is `.agents`, and never from the input. A relative path starts at that root. Letter case is ignored on Windows. It only compares the path, and opens and runs nothing the input names. [S]
 - RF-30 Auto hook: after an AI write to a watched path, runs `bf build` on that file silently. The hook prints nothing. Issues go to `beautifact/build.log`, never back to the AI. This phase hooks Claude Code (`PostToolUse` on `Write|Edit|MultiEdit`) and Cursor (`postToolUse` on `Write|StrReplace|Edit`, and `afterFileEdit`). [M]
   - Every hook that `bf init` writes, the read guard (RF-67) included, runs the project's own copy of beautifact, as `node <path>/node_modules/beautifact/dist/bin.js hook` or `guard`. A global `bf` never runs.
-  - Init takes the copy in the nearest `node_modules`, from the project root upward, and writes its path from the folder each agent starts its hook in.
-  - Running init again replaces the hook commands that an earlier version wrote, and keeps the rest of the file.
+  - Claude Code runs a hook in its current folder, so its hook is `"command": "node"` with `"args": ["${CLAUDE_PROJECT_DIR}/<path>/node_modules/beautifact/dist/bin.js", "hook"]`. No shell reads the path.
+  - `bf hook` takes `CLAUDE_PROJECT_DIR` as the project root when it is an absolute path, and its own working folder otherwise.
+  - Known limit: an agent that reads `.claude/settings.json` and ignores `args` starts plain `node` with the tool call as its program. That fails with a syntax error and rebuilds nothing.
+  - Init takes the copy in the nearest `node_modules`, from the project root upward, and writes its path from the folder each agent starts its hook in. The Claude Code path starts at `${CLAUDE_PROJECT_DIR}`.
+  - Running init again replaces the hooks that an earlier version wrote, a relative `node` command included, and keeps the rest of the file.
   - With no copy, init still writes the hooks, and prints one warning line that says to install beautifact in the project.
 - RF-31 `bf watch` file watcher as an agent-agnostic fallback; it also catches shell writes such as `openspec archive`. [S]
 
@@ -308,7 +311,7 @@ beautifact/themes/default/
 - `bf identify <file…>`: gives every typed block with no ID a free random ID. Prints `wrote: file ID` per change.
 - `bf show <id>`: prints one block (RF-70). `bf patch <id>`: replaces it with the Markdown from a pipe, and builds the page (RF-71).
 - `bf legend` and `bf index`: AI context. `bf diff <file> --from <version>`, where the version must look like `v0001`, or `v10000` past `v9999`; `bf export --feature <file>` writes `beautifact/features/<source path without .md, folders joined by a dash>.feature`.
-- `bf hook`: called by the agent hook; reads the tool call from stdin, exits 0 always.
+- `bf hook`: called by the agent hook; reads the tool call from stdin, exits 0 always. The project root is `CLAUDE_PROJECT_DIR` when it is an absolute path, else the working folder (RF-30).
 - `bf guard`: called by Antigravity's read hook; reads the tool call from stdin, prints allow or deny, exits 0 always (RF-67).
 - Exit codes: 0 for success and for every warning or issue. 1 for a refused path, a bad `--from`, a usage mistake, a `bf serve` port that cannot be used, a `bf show` or `bf patch` that cannot print or replace the block, or an unknown agent name or a piped answer limit in `bf init`. `bf hook` and `bf guard` always exit 0.
 - Fixes: one per line, `fixed: ID old→new`. Issues: `E-code ID message` or `W-code ID message`. Only `W-variation` lists candidates: `W-variation ID name (candidates: …)`.
@@ -320,7 +323,8 @@ Claude Code:
 ```json
 {
   "hooks": { "PostToolUse": [{ "matcher": "Write|Edit|MultiEdit",
-    "hooks": [{ "type": "command", "command": "node node_modules/beautifact/dist/bin.js hook" }] }] },
+    "hooks": [{ "type": "command", "command": "node",
+      "args": ["${CLAUDE_PROJECT_DIR}/node_modules/beautifact/dist/bin.js", "hook"] }] }] },
   "permissions": { "deny": ["Read(./beautifact/*.*)",
     "Read(./beautifact/docs/**)", "Read(./beautifact/history/**)",
     "Read(./beautifact/features/**)", "Read(./beautifact/node_modules/**)"] }

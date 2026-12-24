@@ -80,7 +80,7 @@
 ## 7. Slice 7 · Clean addresses
 
 <!-- bf:meta -->
-- **Status:** pending
+- **Status:** in progress
 - **Delivers:** `serve` › «Clean addresses»; `themes` › «Distinct file names in the side menu»
 - **Depends on:** slice 6
 - **Carries over:** from slice 6, «Clean address follows the same rule», which needs `route` (plan T6.1 and T6.2 of slice 7)

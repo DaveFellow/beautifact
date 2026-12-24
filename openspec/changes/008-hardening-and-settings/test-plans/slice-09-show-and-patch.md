@@ -89,8 +89,8 @@ Fixture rules:
   - Expect: each is refused
 
 - T2.9 [logic] [security] «Unknown or repeated id is refused»
-  - Input: `beautifact/ids.json` edited so that `k7m2` names `../outside.md`, an absolute path outside the root, and an unwatched `notes/a.md`; each file holds a block `k7m2`, and no watched source does
-  - Expect: each is refused, and the named file keeps its bytes
+  - Input: `beautifact/ids.json` edited so that `k7m2` names `../outside.md`, an absolute path outside the root, and an unwatched `notes/a.md`; each file holds a block `k7m2`, and no watched source does; for each, `bf patch k7m2` and then `bf show k7m2`
+  - Expect: each is refused, the named file keeps its bytes, and no output line holds its text
 
 - T2.10 [logic] «Unknown or repeated id is refused»
   - Input: `bf patch k7m2` in-process with no `input`, which is how a terminal with no pipe looks
@@ -115,6 +115,10 @@ Fixture rules:
 - T2.15 [logic] [security] «Line endings are kept»
   - Input: a CRLF source and LF text that make a source of exactly 5,000,000 bytes after the change to CRLF; then text that makes 5,000,001 bytes there, but fewer with LF
   - Expect: the first is written with exit 0; the second is refused
+
+- T2.16 [e2e] «Unknown or repeated id is refused»
+  - Input: `node --import "data:text/javascript,process.stdin.isTTY=true" dist/bin.js patch k7m2`, with stdin piped and left open, and a kill timeout
+  - Expect: exit 1 before the timeout; empty stdout; exactly one `E-` line on stderr that names `k7m2` and says to pipe the text; the source keeps its bytes
 
 ## Paths stay in the project
 
@@ -153,6 +157,30 @@ Fixture rules:
 - T3.9 [logic] [security] «Path outside the root is refused»
   - Input: `bf show ../outside.md` and `bf patch ../outside.md`, where that file exists and holds a block
   - Expect: both are refused, because the argument is an id and never a path; no text of the file is printed
+
+## Mutation gaps
+
+These entries may pass on the current code. They go in `tests/parser/show-and-patch-mutation-gaps.test.ts`.
+
+- T1.11 [logic] «One block is printed»
+  - Input: `bf show k7m2` on two built sources: (a) the source starts with one empty LF line, then the block `k7m2`, a blank line, and the block `n1a2`; (b) the source starts with a byte order mark directly before the hint of `k7m2`, and `n1a2` follows
+  - Expect: exit 0; each output is exactly the hint line and the text of `k7m2`, with no byte order mark and no text of `n1a2`
+
+- T1.12 [logic] [security] «Symlinked id registry is not read»
+  - Input: (a) `beautifact/ids.json` is a symlink to a registry outside the root; `bf show k7m2`, then `bf patch k7m2` with a valid new block; (b) the same two commands with `beautifact/config.json` as a symlink to a config outside the root; (c) `beautifact/.lock` is a folder, and `bf patch k7m2` gets a valid new block
+  - Expect: (a) and (b): each run exits 1, standard output holds exactly one `W-` line, which names the linked file, the error stream holds exactly one `E-` line, which names `k7m2`, and the source keeps its bytes; (c): exit 0, exactly one `W-` line, which names `beautifact/.lock`, and the source holds the new block
+
+- T2.17 [logic] «One block is replaced»
+  - Input: a source that starts with a byte order mark directly before the hint of `k7m2`, with `n1a2` after it; `bf patch k7m2` with a new version that has no byte order mark
+  - Expect: exit 0; the source is the byte order mark, the new block, and the unchanged rest, byte for byte
+
+- T2.18 [logic] «One block is replaced»
+  - Input: `docs/login.md` holds `m4q1`, `k7m2`, a blank line, and `n1a2` as the last block, with no line ending at the end of the file; `bf patch k7m2` with a valid new version; once with LF and once with CRLF
+  - Expect: exit 0; the new block keeps its final line ending, the blank line stays, and the file still ends with no line ending
+
+- T2.19 [logic] «Text that swallows the next block is refused»
+  - Input: (a) `## Login` (`bf:sec m4q1`) holds `### Log in` (`bf:req k7m2`) and then `### Log out` (`bf:req n1a2`); the new text is `## Log in`, `<!-- bf:req k7m2 -->`, `The new rule.`, `<!-- /bf k7m2 -->`; (b) `### Intro` (`bf:req m4q1`), `### Log in` (`bf:req k7m2`), and `### Log out` (`bf:req n1a2`) are siblings, each with text; the new text for `k7m2` starts with `#### Log in`
+  - Expect: both are refused: exit 1, one `E-` line that names `k7m2`, and no file changes
 
 ## Assumptions
 

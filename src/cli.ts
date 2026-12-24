@@ -8,7 +8,9 @@ import { loadConfig } from './config.js';
 import { insideRoot, refusedWatchedLine, watchedFiles } from './files.js';
 import { guardAnswer } from './guard.js';
 import { runHook } from './hook.js';
+import { patchBlock } from './patch.js';
 import { startServer } from './serve.js';
+import { showBlock } from './show.js';
 import { cleanLine, errorMessage } from './text.js';
 
 export interface CliIo {
@@ -16,16 +18,18 @@ export interface CliIo {
   cwd: string;
   out: (line: string) => void;
   err: (line: string) => void;
+  /** Writes bytes to the standard output as they are, for `bf show`. Without it, their text goes to `out`. */
+  raw?: (bytes: Uint8Array) => void;
   /** Reads the whole standard input. Only `bf hook` and `bf guard` call it, so other commands never wait on it. */
   stdin?: () => Promise<string>;
-  /** The standard input as a stream, for the piped answers of `bf init`. */
+  /** The standard input as a stream, for the piped answers of `bf init` and the new text of `bf patch`. */
   input?: Readable & { isTTY?: boolean };
   /** Asks a person at a terminal one question. Without it, `bf init` takes its answers from `input`, one per line. */
   ask?: NonNullable<InitOptions['ask']>;
 }
 
 const USAGE =
-  'usage: bf init [--framework openspec|speckit|none] [--mode auto|manual] [--agents <names>] [--yes] | build [--all | <file…>] | identify <file…> | legend | index | status | diff <file> [--from <version>] | export --feature <file> | watch add <glob> | watch | serve [--port <n>] | hook | guard';
+  'usage: bf init [--framework openspec|speckit|none] [--mode auto|manual] [--agents <names>] [--yes] | build [--all | <file…>] | identify <file…> | show <id> | patch <id> | legend | index | status | diff <file> [--from <version>] | export --feature <file> | watch add <glob> | watch | serve [--port <n>] | hook | guard';
 
 type InitFlags = Pick<InitOptions, 'framework' | 'mode' | 'agents' | 'yes'>;
 
@@ -113,6 +117,27 @@ export async function main(argv: readonly string[], io: CliIo): Promise<number> 
       (started.ok ? out : err)(started.line);
       if (started.warning !== undefined) out(started.warning);
       return started.ok ? 0 : 1;
+    }
+    if (command === 'show' || command === 'patch') {
+      const [id] = args;
+      if (id === undefined || args.length > 1) throw new Error(USAGE);
+      if (command === 'patch') {
+        const patched = await patchBlock(root, id, io.input);
+        patched.lines.forEach(out);
+        if (patched.error === undefined) return 0;
+        err(patched.error);
+        return 1;
+      }
+      const shown = await showBlock(root, id);
+      shown.warnings.forEach(out);
+      if ('error' in shown) {
+        err(shown.error);
+        return 1;
+      }
+      // The block is printed byte for byte, so it is not cleaned as a report line is.
+      if (io.raw === undefined) io.out(shown.bytes.toString('utf8'));
+      else io.raw(shown.bytes);
+      return 0;
     }
     if (command === 'build') {
       let named = files;

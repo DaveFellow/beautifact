@@ -194,7 +194,9 @@ npx bf init --agents claude,codex
 | --- | --- |
 | `bf init` | Sets up the project. Run it again after you change the theme. |
 | `bf build <file>` or `bf build --all` | Builds pages. |
-| `bf identify <file>` | Gives each typed block an ID. This is the only command that edits your Markdown, and only its hints. |
+| `bf identify <file>` | Gives each typed block an ID. It edits only your hints. |
+| `bf show <id>` | Prints the Markdown of one block. |
+| `bf patch <id>` | Replaces one block with the Markdown you pipe in, then builds the page. |
 | `bf watch` | Rebuilds pages as files change. |
 | `bf watch add <glob>` | Adds files to the watched list. |
 | `bf status` | Lists pages that are older than their source. |
@@ -207,6 +209,24 @@ npx bf init --agents claude,codex
 `bf hook` and `bf guard` also exist. Your agent's hooks call them, so you do not.
 
 Run each command with `npx` in your project, such as `npx bf status`.
+
+### Read or change one block
+
+`bf show` and `bf patch` let an agent work on one block without reading the whole file.
+The ID must be in a page you built, so run `bf build` first.
+
+- `bf show <id>` prints the block exactly as your file has it: its hint and its content. A section starts at its heading.
+- `bf patch <id>` reads the new block from standard input. Pipe it in, such as `npx bf patch k7m2 < block.md`.
+
+`bf identify` and `bf patch` are the only commands that edit your Markdown.
+`bf patch` changes nothing outside the block, and it gives the new text your file's line endings.
+It writes nothing, and exits with code 1, when:
+
+- the ID is unknown, or two blocks have it;
+- the new text is empty, or does not keep the same ID on its first block;
+- the new text would change how the rest of the file reads, such as a code fence that never closes;
+- the file would grow past 5 MB;
+- no text is piped in.
 
 ## Themes
 

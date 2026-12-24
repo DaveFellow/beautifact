@@ -7,6 +7,8 @@ import type { CitationMark } from './hint.js';
 import { isSvgBlock, renderInline } from './markdown.js';
 import type { Block, BlockNode, CodeNode, HeadingNode, ListNode, Node } from './model.js';
 import { itemsOf, splitItem } from './items.js';
+import { rawContentEnd, readStartTag } from './template-html.js';
+import { byteSize, concat, joined, MAX_PAGE_BYTES, PageTooLarge, textOf, type Html } from './page-parts.js';
 import { renderCompiled, type Scope, type SlotValue, type TemplateItem, type Writes } from './template.js';
 import { escapeHtml, plainText } from './text.js';
 
@@ -41,24 +43,26 @@ const MERMAID = 'mermaid';
 /** What one page keeps while it is written. */
 interface PageRender {
   /** Rendered block HTML, so a nested block is written at most once. */
-  blocks: Map<Block, string>;
+  blocks: Map<Block, Html>;
+  /** The bytes `blocks` holds, so many sibling blocks stop at the page limit too. */
+  held: number;
   warnings: Map<string, string>;
 }
 
 const attrs = (pairs: [string, string | undefined][]): string =>
   pairs.map(([name, value]) => (value === undefined || value === '' ? '' : ` ${name}="${escapeHtml(value)}"`)).join('');
 
-function renderItem(item: Node[], inDiagram: boolean, page: PageRender): string {
-  return item.map((node, index) => (index === 0 && node.kind === 'paragraph' ? renderInline(node.text) : renderNode(node, inDiagram, page))).join('');
+function renderItem(item: Node[], inDiagram: boolean, page: PageRender): Html {
+  return joined(item, (node, index) => (index === 0 && node.kind === 'paragraph' ? renderInline(node.text) : renderNode(node, inDiagram, page)));
 }
 
-function renderNodes(nodes: Node[], inDiagram: boolean, page: PageRender): string {
-  type Frame = { nodes: Node[]; i: number; parts: string[] };
+function renderNodes(nodes: Node[], inDiagram: boolean, page: PageRender): Html {
+  type Frame = { nodes: Node[]; i: number; parts: Html[] };
   const stack: Frame[] = [{ nodes, i: 0, parts: [] }];
   while (stack.length > 0) {
     const frame = stack[stack.length - 1] as Frame;
     if (frame.i >= frame.nodes.length) {
-      const html = frame.parts.join('\n');
+      const html = joined(frame.parts, (part) => part, '\n');
       stack.pop();
       if (stack.length === 0) return html;
       (stack[stack.length - 1] as Frame).parts.push(html);
@@ -82,7 +86,7 @@ function renderCode(node: CodeNode): string {
   return `<pre><code${lang}>${escapeHtml(node.text)}</code></pre>`;
 }
 
-function renderNode(node: Node, inDiagram: boolean, page: PageRender): string {
+function renderNode(node: Node, inDiagram: boolean, page: PageRender): Html {
   switch (node.kind) {
     case 'heading':
       return `<h${node.level}>${renderInline(node.text)}</h${node.level}>`;
@@ -90,7 +94,7 @@ function renderNode(node: Node, inDiagram: boolean, page: PageRender): string {
       return `<p>${renderInline(node.text)}</p>`;
     case 'list': {
       const tag = node.ordered ? 'ol' : 'ul';
-      return `<${tag}>${node.items.map((item) => `<li>${renderItem(item, inDiagram, page)}</li>`).join('')}</${tag}>`;
+      return concat(`<${tag}>`, joined(node.items, (item) => concat('<li>', renderItem(item, inDiagram, page), '</li>')), `</${tag}>`);
     }
     case 'code':
       return inDiagram && node.lang === MERMAID ? renderMermaid(node) : renderCode(node);
@@ -149,13 +153,13 @@ function themeAttrs(block: Block, variant: string): string {
   ]);
 }
 
-function renderItemBody(item: ReturnType<typeof splitItem>, inDiagram: boolean, page: PageRender): string {
+function renderItemBody(item: ReturnType<typeof splitItem>, inDiagram: boolean, page: PageRender): Html {
   if (item.labelMd === '' && !item.bold) return renderItem(item.item, inDiagram, page);
   const lead = item.bodyLead === undefined || item.bodyLead === '' ? '' : renderInline(item.bodyLead);
   const rest = renderNodes(item.bodyRest, inDiagram, page);
   if (lead === '') return rest;
   if (rest === '') return lead;
-  return `${lead}\n${rest}`;
+  return concat(lead, '\n', rest);
 }
 
 function themeItems(nodes: Node[], block: Block, page: PageRender): TemplateItem[] {
@@ -163,12 +167,12 @@ function themeItems(nodes: Node[], block: Block, page: PageRender): TemplateItem
   return itemsOf(nodes).map((itemNodes) => {
     const split = splitItem(itemNodes);
     const labelHtml = split.labelMd === '' ? '' : renderInline(split.labelMd);
-    let wholeHtml: string | undefined;
-    let bodyHtml: string | undefined;
+    let wholeHtml: Html | undefined;
+    let bodyHtml: Html | undefined;
     let wholeText: string | undefined;
     let bodyText: string | undefined;
-    const whole = (): string => (wholeHtml ??= renderItem(itemNodes, inDiagram, page));
-    const body = (): string => (bodyHtml ??= renderItemBody(split, inDiagram, page));
+    const whole = (): Html => (wholeHtml ??= renderItem(itemNodes, inDiagram, page));
+    const body = (): Html => (bodyHtml ??= renderItemBody(split, inDiagram, page));
     return {
       labelHtml,
       labelText: plainText(split.labelMd),
@@ -177,13 +181,13 @@ function themeItems(nodes: Node[], block: Block, page: PageRender): TemplateItem
         return body();
       },
       get bodyText() {
-        return (bodyText ??= plainFromHtml(body()));
+        return (bodyText ??= plainFromHtml(textOf(body())));
       },
       get wholeHtml() {
         return whole();
       },
       get wholeText() {
-        return (wholeText ??= plainFromHtml(whole()));
+        return (wholeText ??= plainFromHtml(textOf(whole())));
       },
     };
   });
@@ -269,27 +273,27 @@ function restNodes(writes: Writes, heading: HeadingNode | undefined, body: Node[
 }
 
 function themeScope(block: Block, writes: Writes, heading: HeadingNode | undefined, bodyNodes: Node[], slotParts: Map<string, Node[]>, page: PageRender): Scope {
-  let bodyHtml: string | undefined;
+  let bodyHtml: Html | undefined;
   let bodyText: string | undefined;
-  let restHtml: string | undefined;
+  let restHtml: Html | undefined;
   let restText: string | undefined;
   let items: TemplateItem[] | undefined;
   let slots: Map<string, SlotValue> | undefined;
-  const html = (): string => (bodyHtml ??= renderNodes(bodyNodes, block.type === DIAGRAM, page));
-  const rest = (): string => (restHtml ??= renderNodes(restNodes(writes, heading, bodyNodes), block.type === DIAGRAM, page));
+  const html = (): Html => (bodyHtml ??= renderNodes(bodyNodes, block.type === DIAGRAM, page));
+  const rest = (): Html => (restHtml ??= renderNodes(restNodes(writes, heading, bodyNodes), block.type === DIAGRAM, page));
   const slotMap = (): Map<string, SlotValue> => {
     if (slots !== undefined) return slots;
     slots = new Map();
     for (const [name, nodes] of slotParts) {
-      let slotHtml: string | undefined;
+      let slotHtml: Html | undefined;
       let slotText: string | undefined;
-      const htmlOf = (): string => (slotHtml ??= renderNodes(nodes, block.type === DIAGRAM, page));
+      const htmlOf = (): Html => (slotHtml ??= renderNodes(nodes, block.type === DIAGRAM, page));
       slots.set(name, {
         get html() {
           return htmlOf();
         },
         get text() {
-          return (slotText ??= plainFromHtml(htmlOf()));
+          return (slotText ??= plainFromHtml(textOf(htmlOf())));
         },
       });
     }
@@ -303,13 +307,13 @@ function themeScope(block: Block, writes: Writes, heading: HeadingNode | undefin
       return html();
     },
     get bodyText() {
-      return (bodyText ??= plainFromHtml(html()));
+      return (bodyText ??= plainFromHtml(textOf(html())));
     },
     get restHtml() {
       return rest();
     },
     get restText() {
-      return (restText ??= plainFromHtml(rest()));
+      return (restText ??= plainFromHtml(textOf(rest())));
     },
     get items() {
       return (items ??= themeItems(bodyNodes, block, page));
@@ -327,7 +331,7 @@ function themeScope(block: Block, writes: Writes, heading: HeadingNode | undefin
 }
 
 /** A block through its template, or a plain div when the template cannot be used. */
-function renderWithTemplate(block: Block, page: PageRender): string {
+function renderWithTemplate(block: Block, page: PageRender): Html {
   const view = block.themeView;
   const heading = block.children[0]?.kind === 'heading' ? block.children[0] : undefined;
   const rawBody = heading === undefined ? block.children : block.children.slice(1);
@@ -335,8 +339,8 @@ function renderWithTemplate(block: Block, page: PageRender): string {
   if (view.template === undefined) {
     const bodyHtml = renderNodes(rawBody, block.type === DIAGRAM, page);
     const head = heading === undefined ? '' : renderNode(heading, block.type === DIAGRAM, page);
-    const inner = head === '' ? bodyHtml : bodyHtml === '' ? head : `${head}\n${bodyHtml}`;
-    return `<div${attributes}>${inner}</div>`;
+    const inner = head === '' ? bodyHtml : bodyHtml === '' ? head : concat(head, '\n', bodyHtml);
+    return concat(`<div${attributes}>`, inner, '</div>');
   }
   const split = splitSlots(block, rawBody);
   return renderCompiled(view.template, themeScope(block, view.template.writes, heading, split.body, split.parts, page), attributes);
@@ -359,12 +363,18 @@ function directChildBlocks(block: Block): Block[] {
   return found;
 }
 
-function renderBlock(block: Block, page: PageRender): string {
+function renderBlock(block: Block, page: PageRender): Html {
   const cached = page.blocks.get(block);
   if (cached !== undefined) return cached;
   const html = renderWithTemplate(block, page);
+  // The children go first, so their bytes are not counted a second time inside this block.
+  for (const child of directChildBlocks(block)) {
+    page.held -= byteSize(page.blocks.get(child) ?? '');
+    page.blocks.delete(child);
+  }
   page.blocks.set(block, html);
-  for (const child of directChildBlocks(block)) page.blocks.delete(child);
+  page.held += byteSize(html);
+  if (page.held > MAX_PAGE_BYTES) throw new PageTooLarge();
   return html;
 }
 
@@ -406,74 +416,32 @@ function isHtmlSpace(char: string): boolean {
   return char === ' ' || char === '\t' || char === '\n' || char === '\r' || char === '\f';
 }
 
-function isTagBoundary(char: string): boolean {
-  return char === '>' || char === '/' || isHtmlSpace(char);
-}
-
-function isNameStart(char: string): boolean {
+function isLetter(char: string): boolean {
   return /^[A-Za-z]$/.test(char);
 }
 
-function isNameChar(char: string): boolean {
-  return /^[A-Za-z0-9-]$/.test(char);
+/** The index just after the next `>`, or the end of the text. */
+function afterClose(html: string, from: number): number {
+  const at = html.indexOf('>', from);
+  return at < 0 ? html.length : at + 1;
 }
 
-interface ShellTag {
-  name: string;
-  closing: boolean;
+/** The index just after the comment at `from`. A browser also ends one at `<!-->`, `<!--->`, and `--!>`. */
+function commentEnd(html: string, from: number): number {
+  // The two short forms. Anywhere later, `<!` and `-` before a `>` do not end a comment.
+  if (html.startsWith('>', from + 4)) return from + 5;
+  if (html.startsWith('->', from + 4)) return from + 6;
+  const closer = /--!?>/g;
+  closer.lastIndex = from + 4;
+  return closer.exec(html) === null ? html.length : closer.lastIndex;
 }
 
-/** The tag at `<` when its name ends on whitespace, `/`, or `>`. `<head-bar>` is not `<head>`. */
-function shellTag(html: string, index: number): ShellTag | undefined {
-  let i = index + 1;
-  let closing = false;
-  if (html.charAt(i) === '/') {
-    closing = true;
-    i += 1;
-  }
-  if (!isNameStart(html.charAt(i))) return undefined;
-  const start = i;
-  i += 1;
-  while (isNameChar(html.charAt(i))) i += 1;
-  if (!isTagBoundary(html.charAt(i))) return undefined;
-  return { name: html.slice(start, i).toLowerCase(), closing };
-}
-
-/** The index just after this tag's `>`. A `>` inside a quoted attribute does not end the tag. */
-function shellTagEnd(html: string, index: number): number | undefined {
-  let quote = '';
-  for (let i = index + 1; i < html.length; i += 1) {
-    const char = html.charAt(i);
-    if (quote !== '') {
-      if (char === quote) quote = '';
-      continue;
-    }
-    if (char === '"' || char === "'") {
-      quote = char;
-      continue;
-    }
-    if (char === '>') return i + 1;
-  }
-  return undefined;
-}
-
-/** The index just after the end tag that closes a raw `script` or `style` body. */
-function rawEnd(html: string, from: number, name: string): number {
-  const closer = `</${name}`;
-  for (let i = from; i < html.length; i += 1) {
-    if (html.charAt(i) !== '<') continue;
-    if (html.slice(i, i + closer.length).toLowerCase() !== closer) continue;
-    if (!isTagBoundary(html.charAt(i + closer.length))) continue;
-    return shellTagEnd(html, i) ?? html.length;
-  }
-  return html.length;
-}
-
-function isDoctype(html: string, index: number): boolean {
-  const word = '<!doctype';
-  if (html.slice(index, index + word.length).toLowerCase() !== word) return false;
-  return isTagBoundary(html.charAt(index + word.length));
-}
+/** The elements a browser keeps in the head that load nothing. A `link` can load, so it is not one of them. */
+const QUIET_HEAD_TAGS = new Set(['html', 'base', 'basefont', 'bgsound', 'meta', 'title', 'noframes']);
+/** Those of them whose content is text. */
+const TEXT_HEAD_TAGS = new Set(['title', 'noframes']);
+/** The end tags that make a browser leave the place where the head is. */
+const HEAD_ENDERS = /^<\/(?:head|body|html|br)(?=[ \t\n\f\r/>])/i;
 
 interface ShellInsert {
   at: number;
@@ -483,44 +451,46 @@ interface ShellInsert {
 
 /**
  * Where the build's head items go, found before any placeholder is filled.
- * Comments, declarations, quoted attributes, and raw `script` and `style` text are not tags.
+ * That is just after `<head>`, or earlier: before the first script, style, or `link`, the first element or text that ends
+ * the head in a browser, or `<body>`. A shell with none of these gets them after its doctype.
  */
 function shellInsert(html: string): ShellInsert {
+  const before = (at: number): ShellInsert => ({ at, insideHead: false });
   let doctypeAt: number | undefined;
-  let i = 0;
+  // A byte order mark is not text to a browser.
+  let i = html.startsWith('\uFEFF') ? 1 : 0;
   while (i < html.length) {
-    if (html.charAt(i) !== '<') {
+    const char = html.charAt(i);
+    const next = html.charAt(i + 1);
+    if (char !== '<') {
+      if (!isHtmlSpace(char)) return before(i);
       i += 1;
-      continue;
+    } else if (html.startsWith('<!--', i)) {
+      i = commentEnd(html, i);
+    } else if (next === '!' || next === '?') {
+      const end = afterClose(html, i + 2);
+      if (doctypeAt === undefined && /^<!doctype[ \t\n\f\r/>]/i.test(html.slice(i, i + 10))) doctypeAt = end;
+      i = end;
+    } else if (next === '/' && !isLetter(html.charAt(i + 2))) {
+      // `</>`, or a comment such as `</ p>`.
+      i = afterClose(html, i + 2);
+    } else if (next !== '/' && !isLetter(next)) {
+      return before(i);
+    } else {
+      const closing = next === '/';
+      if (closing && HEAD_ENDERS.test(html.slice(i, i + 7))) return before(i);
+      // It reads an end tag too, so a `>` inside a quoted attribute does not end either kind.
+      const { token } = readStartTag(html, i);
+      const length = token?.location?.endOffset;
+      if (token === undefined || length === undefined) break;
+      const name = token.tagName;
+      if (!closing && name === 'head') return { at: i + length, insideHead: true };
+      if (!closing && !QUIET_HEAD_TAGS.has(name)) return before(i);
+      i += length;
+      if (!closing && TEXT_HEAD_TAGS.has(name)) i = rawContentEnd(html, i, name) ?? html.length;
     }
-    if (html.startsWith('<!--', i)) {
-      const end = html.indexOf('-->', i + 4);
-      i = end < 0 ? html.length : end + 3;
-      continue;
-    }
-    if (html.startsWith('<!', i)) {
-      const doctype = isDoctype(html, i);
-      const end = html.indexOf('>', i + 2);
-      if (doctype && doctypeAt === undefined && end >= 0) doctypeAt = end + 1;
-      i = end < 0 ? html.length : end + 1;
-      continue;
-    }
-    const tag = shellTag(html, i);
-    if (tag === undefined) {
-      i += 1;
-      continue;
-    }
-    const end = shellTagEnd(html, i);
-    if (end === undefined) return { at: doctypeAt ?? 0, insideHead: false };
-    if (!tag.closing && tag.name === 'head') return { at: end, insideHead: true };
-    if (!tag.closing && tag.name === 'body') return { at: i, insideHead: false };
-    if (!tag.closing && (tag.name === 'script' || tag.name === 'style')) {
-      i = rawEnd(html, end, tag.name);
-      continue;
-    }
-    i = end;
   }
-  return { at: doctypeAt ?? 0, insideHead: false };
+  return before(doctypeAt ?? 0);
 }
 
 /** The relative path from the folder of `fromFile` to `toDir`, with `/` and no trailing slash. */
@@ -538,9 +508,13 @@ function artifactTitle(doc: Doc, source: string): string {
 }
 
 /** The blocks of one page, inside `main`, plus the JSON index the page embeds. */
-function pageContent(doc: Doc, page: PageInput, rendered: PageRender): string {
+function pageContent(doc: Doc, page: PageInput, rendered: PageRender): Html {
   const index = JSON.stringify(page.index).replace(/</g, '\\u003c');
-  return `<main data-route="${escapeHtml(page.source)}">\n${renderNodes(doc.nodes, false, rendered)}\n</main>\n<script type="application/json" id="bf-index">${index}</script>\n`;
+  return concat(
+    `<main data-route="${escapeHtml(page.source)}">\n`,
+    renderNodes(doc.nodes, false, rendered),
+    `\n</main>\n<script type="application/json" id="bf-index">${index}</script>\n`,
+  );
 }
 
 /** The policy, the event script, and the asset tags. */
@@ -558,7 +532,7 @@ function shellHead(page: PageInput): string {
   return `<meta charset="utf-8">\n${assets}${source}`;
 }
 
-function shellToken(key: string, doc: Doc, page: PageInput, themeName: string, rendered: PageRender): string {
+function shellToken(key: string, doc: Doc, page: PageInput, themeName: string, rendered: PageRender): Html {
   if (key === 'page.content') return pageContent(doc, page, rendered);
   if (key === 'page.title') return escapeHtml(artifactTitle(doc, page.source));
   const pagePath = page.pagePath ?? '';
@@ -568,8 +542,9 @@ function shellToken(key: string, doc: Doc, page: PageInput, themeName: string, r
 }
 
 /** Fills shell placeholders in one pass, so a value is not read again. */
-function fillShell(html: string, doc: Doc, page: PageInput, themeName: string, rendered: PageRender): string {
-  return html.replace(SHELL_TOKEN, (_whole, key: string) => shellToken(key, doc, page, themeName, rendered));
+function fillShell(html: string, doc: Doc, page: PageInput, themeName: string, rendered: PageRender): Html {
+  // `split` puts each captured name at an odd place.
+  return joined(html.split(SHELL_TOKEN), (piece, at) => (at % 2 === 0 ? piece : shellToken(piece, doc, page, themeName, rendered)));
 }
 
 /**
@@ -577,24 +552,24 @@ function fillShell(html: string, doc: Doc, page: PageInput, themeName: string, r
  * Placeholders are filled only in the shell text around the insertion point.
  * The build's head items are spliced in as written, so a source path cannot expand one.
  */
-function renderShell(doc: Doc, page: PageInput, shell: string, themeName: string, rendered: PageRender): string {
+function renderShell(doc: Doc, page: PageInput, shell: string, themeName: string, rendered: PageRender): Html {
   const insert = shellInsert(shell);
   const items = shellHead(page);
   const middle = insert.insideHead ? items : `<head>${items}</head>`;
   const before = fillShell(shell.slice(0, insert.at), doc, page, themeName, rendered);
   const after = fillShell(shell.slice(insert.at), doc, page, themeName, rendered);
-  return `${before}${middle}${after}`;
+  return concat(before, middle, after);
 }
 
-/** The whole page. The same source and config always give the same bytes. */
+/** The whole page. The same source and config always give the same bytes. It throws `PageTooLarge` past the limit. */
 export function renderPage(doc: Doc, page: PageInput): string {
-  const rendered: PageRender = { blocks: new Map(), warnings: page.warnings };
+  const rendered: PageRender = { blocks: new Map(), held: 0, warnings: page.warnings };
   prerender(doc.nodes, rendered);
-  if (page.shell !== undefined && page.themeName !== undefined) return renderShell(doc, page, page.shell, page.themeName, rendered);
+  if (page.shell !== undefined && page.themeName !== undefined) return textOf(renderShell(doc, page, page.shell, page.themeName, rendered));
   const h1 = doc.nodes.find((node) => node.kind === 'heading' && node.level === 1);
   const title = h1?.kind === 'heading' ? h1.text.replace(/[`*]/g, '') : page.source;
   const index = JSON.stringify(page.index).replace(/</g, '\\u003c');
-  return `<!doctype html>
+  const head = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -605,10 +580,12 @@ export function renderPage(doc: Doc, page: PageInput): string {
 ${assetHead(page)}</head>
 <body>
 <main data-route="${escapeHtml(page.source)}">
-${renderNodes(doc.nodes, false, rendered)}
+`;
+  const tail = `
 </main>
 <script type="application/json" id="bf-index">${index}</script>
 </body>
 </html>
 `;
+  return textOf(concat(head, renderNodes(doc.nodes, false, rendered), tail));
 }

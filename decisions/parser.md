@@ -23,3 +23,13 @@ Choices the AI made without asking. To change one, name its id.
 - D109 «Output when an old version is deleted»: no line names the history — the limit is routine cleanup that you configured. Change it in the history cleanup in `src/history.ts`. (change 008, slice 5)
   - Other options: one line per deleted version (noise on every build).
 - D110 «Link swapped before a delete»: a history delete checks for symlinks first, and a swap between that check and the delete is an accepted limit — whoever can do that can already write in the project, and the delete reaches only version file names. Change it in `deleteVersion` in `src/history.ts`. (change 008, slice 5)
+- D116 «Page size line»: `E-page-size` names the source and says its page would be larger than `50,000,000 bytes`, so it is not written — it gives the reason and the number. Change it in `tooLargeLine` in `src/build.ts`. (change 008, slice 3)
+- D117 «What the page size counts»: the UTF-8 bytes of the whole page, with the shell, the scripts, and the JSON index; exactly 50,000,000 is allowed — the spec says «at most» and «bytes». Change it in `MAX_PAGE_BYTES` in `src/page-parts.ts`. (change 008, slice 3)
+  - Other options: count the blocks only (a shell could still pass the limit).
+- D118 «History page over the limit»: when the docs page or its history page is over the limit, neither is written — a version always has both files. Change it in `buildFile` in `src/build.ts`. (change 008, slice 3)
+  - Other options: check the docs page only (a history page could pass the limit).
+- D119 «Refused page and ids»: a refused source saves no ids and reports no `fixed:` lines — the registry then still matches the page that stayed. Change it in `buildFile` in `src/build.ts`. (change 008, slice 3)
+  - Other options: save the registry anyway (ids of a page that was not written).
+- D120 «History page check»: the history page is rendered and checked on every build, also when no version is saved — both pages are known before the first write. Change it in `buildFile` in `src/build.ts`. (change 008, slice 3)
+  - Other options: check it only when a version is saved (the check moves into `saveVersion`).
+- D121 «Unwritten nested blocks count too»: nested blocks over 50,000,000 bytes are refused even when their parent template writes no body — the build must stop before memory runs out. Change the running total `PageRender.held` in `src/render.ts`. (change 008, slice 3)

@@ -29,15 +29,15 @@
 ## 3. Slice 3 · Page output
 
 <!-- bf:meta -->
-- **Status:** in progress
+- **Status:** accepted
 - **Delivers:** `parser` › «Page size limit»; `parser` › «Deep nesting builds in time»; `themes` › «Page shell»
 - **Depends on:** slice 1
 - **Rewrites in red:** the page shell tests that accept a shell script before the head items of the build
 
 <!-- bf:steps -->
-- [ ] 3.1 Collect the page in one array with a running size
-- [ ] 3.2 Stop at the page size limit
-- [ ] 3.3 Put the head items of the build before an early shell script
+- [x] 3.1 Collect the page in one array with a running size
+- [x] 3.2 Stop at the page size limit
+- [x] 3.3 Put the head items of the build before an early shell script
 
 ## 4. Slice 4 · Asset policy
 

@@ -5,6 +5,7 @@ import { insideRoot, outsideLine, pagePathFor, pushOnce, readSource, writeGuarde
 import { saveVersion } from './history.js';
 import { assignIds } from './ids.js';
 import { withLock } from './lock.js';
+import { MAX_PAGE_BYTES, PageTooLarge } from './page-parts.js';
 import { readCheckedConfig } from './config.js';
 import { renderPage, type PageInput } from './render.js';
 import { openTheme, themeEvents, type ActiveTheme } from './theme.js';
@@ -12,6 +13,11 @@ import { cloneRegistry, loadRegistry, randomId, saveRegistry, type Registry } fr
 import { scanWatched } from './scan.js';
 import { cleanLine, errorMessage, sha256 } from './text.js';
 import type { BuildOptions, BuildResult, Config } from './types.js';
+
+function tooLargeLine(file: string): string {
+  const message = `its page would be larger than ${MAX_PAGE_BYTES.toLocaleString('en-US')} bytes, so it is not written`;
+  return issueLine({ code: 'page-size', label: JSON.stringify(file), message, warning: false });
+}
 
 async function buildFile(
   root: string,
@@ -64,7 +70,17 @@ async function buildFile(
     }
     return renderPage(doc, input);
   };
-  const skipped = [await writeGuarded(root, pagePathFor(file), pageFor(pagePathFor(file))), ...(await saveVersion(root, file, bytes, pageFor, historyLimit))];
+  let page: string;
+  let historyPage: string;
+  try {
+    page = pageFor(pagePathFor(file));
+    // Rendered before any write. It differs from the docs page only in relative paths, which every version shares.
+    historyPage = pageFor(`beautifact/history/${file}/v0001.html`);
+  } catch (error) {
+    if (!(error instanceof PageTooLarge)) throw error;
+    return { ok: true, report: [...issues.map(issueLine), ...warnings.values(), tooLargeLine(file)] };
+  }
+  const skipped = [await writeGuarded(root, pagePathFor(file), page), ...(await saveVersion(root, file, bytes, () => historyPage, historyLimit))];
   registry.ids = draft.ids;
   registry.replacements = draft.replacements;
   skipped.push(await saveRegistry(root, registry));

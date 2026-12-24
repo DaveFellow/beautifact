@@ -90,7 +90,7 @@ Fixture rules:
   - Expect: exit 0 both times; config `agents` is `["codex","gemini"]`
 
 - T5.5 [logic] [security] «Endless input»
-  - Input: on a pipe that stays open, with the clock not moved: 70,000 `y` with no line end; and 40,000 `é` (80,000 bytes)
+  - Input: on a pipe that stays open, with the clock not moved, each write read before the next: 70,000 `y` with no line end, as 7 writes of 10,000; and 40,000 `é` (80,000 bytes), as 8 writes of 5,000
   - Expect: each exits 1 with nothing written and exactly one error line that names the four flags
 
 - T5.6 [logic] «Endless input»

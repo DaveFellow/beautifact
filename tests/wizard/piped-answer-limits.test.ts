@@ -117,16 +117,21 @@ describe('Limits on piped answers', () => {
 
   it('008-S08-T5.5 «Endless input»', async () => {
     // Test 008-S08-T5.5 «Endless input»: each exits 1 with nothing written and exactly one error line that names the four flags
-    for (const [label, text] of [
-      ['70,000 y', 'y'.repeat(70_000)],
-      ['40,000 é', 'é'.repeat(40_000)],
+    // Each write is well under the limit, so only a reader that adds the chunks up refuses the input.
+    for (const [label, chunk, writes] of [
+      ['70,000 y', 'y'.repeat(10_000), 7],
+      ['40,000 é', 'é'.repeat(5_000), 8],
     ] as const) {
       const { root } = makeRoot();
       const before = rootTree(root);
       const input = openPipe();
       const run = start(root, input);
+      await settle();
 
-      input.write(text);
+      for (let sent = 0; sent < writes; sent += 1) {
+        input.write(chunk);
+        await settle(20);
+      }
 
       expect(await finished(run), `${label}: exit code`).toBe(1);
       expect(rootTree(root), `${label}: nothing is written`).toEqual(before);

@@ -107,16 +107,16 @@
 ## 9. Slice 9 · Show and patch
 
 <!-- bf:meta -->
-- **Status:** in progress
+- **Status:** accepted
 - **Delivers:** `parser` › «Show command»; `parser` › «Patch command»; `parser` › «Paths stay in the project»
 - **Depends on:** nothing
 - **Rewrites in red:** the tests that pin the exact usage line
 
 <!-- bf:steps -->
-- [ ] 9.1 Find the source range of a block by its id
-- [ ] 9.2 Add `bf show` and `bf patch` to the command line and the usage line
-- [ ] 9.3 Build the page after a patch
-- [ ] 9.4 Describe both commands in `README.md`
+- [x] 9.1 Find the source range of a block by its id
+- [x] 9.2 Add `bf show` and `bf patch` to the command line and the usage line
+- [x] 9.3 Build the page after a patch
+- [x] 9.4 Describe both commands in `README.md`
 
 ## 10. Slice 10 · Skills and hooks
 

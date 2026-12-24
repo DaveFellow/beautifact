@@ -125,7 +125,10 @@ function warnVariables(hint: Hint, template: { used: ReadonlySet<string>; writte
   }
 }
 
-function createBlock(hint: Hint, first: Node, ctx: Context, parent: Block | undefined): Block {
+const lastLine = (node: Node): number => node.end ?? node.line;
+
+/** `last` is the node the block ends with. A section starts at its heading, which is `first`; any other block at its hint. */
+function createBlock(hint: Hint, first: Node, last: Node, ctx: Context, parent: Block | undefined): Block {
   const type = hint.type as string;
   const title = titleOf(first) || type;
   const label = hint.id ?? `"${title}"`;
@@ -138,6 +141,8 @@ function createBlock(hint: Hint, first: Node, ctx: Context, parent: Block | unde
     cites: hint.cites,
     topLevel: parent === undefined,
     themeView: choice.template === undefined ? { variant: choice.variant } : { variant: choice.variant, template: choice.template },
+    start: Math.min(hint.line, first.line),
+    end: lastLine(last),
   };
   if (hint.id !== undefined) block.id = hint.id;
   if (choice.fix !== undefined) ctx.fixes.push({ label, from: choice.fix.from, to: choice.fix.to });
@@ -424,7 +429,7 @@ function structure(nodes: Node[], ctx: Context, parent: Block | undefined): Node
       }
       if (closeAt !== undefined) {
         const start = frame.i + 1;
-        const block = createBlock(hint, firstContent(frame.nodes, start, closeAt, hint), ctx, frame.parent);
+        const block = createBlock(hint, firstContent(frame.nodes, start, closeAt, hint), frame.nodes[closeAt] as Node, ctx, frame.parent);
         frame.i = afterClose(frame, closeAt);
         pushRange(frame, start, closeAt, block, { kind: 'block', block, out: frame.out }, []);
         continue;
@@ -436,12 +441,12 @@ function structure(nodes: Node[], ctx: Context, parent: Block | undefined): Node
       }
       if (next.kind === 'hint') {
         const nextClose = closedEnd(frame, nextAt) as number;
-        const block = createBlock(hint, next, ctx, frame.parent);
+        const block = createBlock(hint, next, frame.nodes[nextClose] as Node, ctx, frame.parent);
         frame.i = afterClose(frame, nextClose);
         pushRange(frame, nextAt, nextClose, block, { kind: 'block', block, out: frame.out }, []);
         continue;
       }
-      const block = createBlock(hint, next, ctx, frame.parent);
+      const block = createBlock(hint, next, next, ctx, frame.parent);
       block.children = [nest(next, ctx, block)];
       warnMissingSlots(block, ctx);
       frame.out.push({ kind: 'block', block, line: hint.line });
@@ -459,7 +464,7 @@ function structure(nodes: Node[], ctx: Context, parent: Block | undefined): Node
         const heading = node;
         const bodyStart = underAt + 1;
         const bodyEnd = underClose ?? sectionEnd(frame, frame.i, bodyStart);
-        const block = createBlock(under, heading, ctx, frame.parent);
+        const block = createBlock(under, heading, frame.nodes[underClose ?? bodyEnd - 1] as Node, ctx, frame.parent);
         frame.i = underClose !== undefined ? afterClose(frame, underClose) : bodyEnd;
         pushRange(frame, bodyStart, bodyEnd, block, { kind: 'block', block, heading, out: frame.out }, []);
         continue;

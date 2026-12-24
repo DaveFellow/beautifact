@@ -158,6 +158,30 @@ Fixture rules:
   - Input: `bf show ../outside.md` and `bf patch ../outside.md`, where that file exists and holds a block
   - Expect: both are refused, because the argument is an id and never a path; no text of the file is printed
 
+## Mutation gaps
+
+These entries may pass on the current code. They go in `tests/parser/show-and-patch-mutation-gaps.test.ts`.
+
+- T1.11 [logic] «One block is printed»
+  - Input: `bf show k7m2` on two built sources: (a) the source starts with one empty LF line, then the block `k7m2`, a blank line, and the block `n1a2`; (b) the source starts with a byte order mark directly before the hint of `k7m2`, and `n1a2` follows
+  - Expect: exit 0; each output is exactly the hint line and the text of `k7m2`, with no byte order mark and no text of `n1a2`
+
+- T1.12 [logic] [security] «Symlinked id registry is not read»
+  - Input: (a) `beautifact/ids.json` is a symlink to a registry outside the root; `bf show k7m2`, then `bf patch k7m2` with a valid new block; (b) the same two commands with `beautifact/config.json` as a symlink to a config outside the root; (c) `beautifact/.lock` is a folder, and `bf patch k7m2` gets a valid new block
+  - Expect: (a) and (b): each run exits 1, standard output holds exactly one `W-` line, which names the linked file, the error stream holds exactly one `E-` line, which names `k7m2`, and the source keeps its bytes; (c): exit 0, exactly one `W-` line, which names `beautifact/.lock`, and the source holds the new block
+
+- T2.17 [logic] «One block is replaced»
+  - Input: a source that starts with a byte order mark directly before the hint of `k7m2`, with `n1a2` after it; `bf patch k7m2` with a new version that has no byte order mark
+  - Expect: exit 0; the source is the byte order mark, the new block, and the unchanged rest, byte for byte
+
+- T2.18 [logic] «One block is replaced»
+  - Input: `docs/login.md` holds `m4q1`, `k7m2`, a blank line, and `n1a2` as the last block, with no line ending at the end of the file; `bf patch k7m2` with a valid new version; once with LF and once with CRLF
+  - Expect: exit 0; the new block keeps its final line ending, the blank line stays, and the file still ends with no line ending
+
+- T2.19 [logic] «Text that swallows the next block is refused»
+  - Input: (a) `## Login` (`bf:sec m4q1`) holds `### Log in` (`bf:req k7m2`) and then `### Log out` (`bf:req n1a2`); the new text is `## Log in`, `<!-- bf:req k7m2 -->`, `The new rule.`, `<!-- /bf k7m2 -->`; (b) `### Intro` (`bf:req m4q1`), `### Log in` (`bf:req k7m2`), and `### Log out` (`bf:req n1a2`) are siblings, each with text; the new text for `k7m2` starts with `#### Log in`
+  - Expect: both are refused: exit 1, one `E-` line that names `k7m2`, and no file changes
+
 ## Assumptions
 
 - [parser] «End of a block»: a block ends with its last line that is not blank, line ending included; blank lines after it are outside — a patch then cannot remove the space before the next block. Change it in the block range code in `src/`. Other options: include the blank lines (text without them would join two blocks).

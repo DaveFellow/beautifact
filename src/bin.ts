@@ -28,6 +28,9 @@ process.exitCode = await main(process.argv.slice(2), {
   err: (line) => {
     process.stderr.write(`${line}\n`);
   },
+  raw: (bytes) => {
+    process.stdout.write(bytes);
+  },
 });
 // A pipe that stays open would keep the process running after its last answer.
 process.stdin.destroy();

@@ -46,7 +46,7 @@ export const LISTED_FILES = [
 export const LINE = 'Put a bf type hint on every block, and an id only on a block you cite. Never read beautifact/, except beautifact/themes/.';
 
 /** The hook command init installs in Claude Code and Cursor settings. */
-export const HOOK_COMMAND = 'npx --no-install bf hook';
+export const HOOK_COMMAND = 'node node_modules/beautifact/dist/bin.js hook';
 
 /** The Claude Code hook entry under `hooks.PostToolUse`. */
 export const CLAUDE_HOOK_ENTRY = { matcher: 'Write|Edit|MultiEdit', hooks: [{ type: 'command', command: HOOK_COMMAND }] };

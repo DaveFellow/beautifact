@@ -1,0 +1,120 @@
+import { spawnSync } from 'node:child_process';
+import { chmodSync, cpSync, rmSync } from 'node:fs';
+import { delimiter, dirname, join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { freshWith } from '../support/agents.js';
+import { claudeCall } from '../support/hook.js';
+import { at, makeRoot, readJson } from '../support/install.js';
+import { pagePathFor, Project, SHARED_CONFIG } from '../support/project.js';
+import { buildBfCommand, runBf, type BuiltCommand, type CommandRun } from './support/bf-command.js';
+
+const CLAUDE_SETTINGS = '.claude/settings.json';
+/** A watched file that init does not see, so only the hook can build its page. */
+const SOURCE = 'openspec/changes/001-demo/design.md';
+const PAGE = pagePathFor(SOURCE);
+const DESIGN = '## Context\n<!-- bf:sec d7p2 -->\nAccounts lock after 5 failed attempts.\n';
+
+/** «A copy»: the whole built package, as `<folder>/node_modules/beautifact`. Returns its `dist/bin.js`. */
+function installCopy(command: BuiltCommand, folder: Project): string {
+  cpSync(dirname(dirname(command.bin)), folder.path('node_modules/beautifact'), { recursive: true });
+  return folder.path('node_modules/beautifact/dist/bin.js');
+}
+
+/** The command of the first `hooks.PostToolUse` entry in the Claude Code settings. */
+function writtenHook(root: Project): string {
+  const entries = at(readJson(root, CLAUDE_SETTINGS), 'hooks', 'PostToolUse');
+  const hooks: unknown = Array.isArray(entries) ? at(entries[0], 'hooks') : undefined;
+  const command = Array.isArray(hooks) ? at(hooks[0], 'command') : undefined;
+  return typeof command === 'string' ? command : '';
+}
+
+/**
+ * The environment of a plain shell: no `npm_` setting of the test run and no `node_modules` folder on `PATH`.
+ * `first` folders lead `PATH`, before the folder of this `node`.
+ */
+function shellEnv(first: string[] = [], extra: Record<string, string> = {}): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {};
+  let path = '';
+  for (const [name, value] of Object.entries(process.env)) {
+    if (name.toLowerCase() === 'path') path = value ?? '';
+    else if (!name.toLowerCase().startsWith('npm_')) env[name] = value;
+  }
+  const kept = path.split(delimiter).filter((entry) => !entry.includes('node_modules'));
+  return { ...env, PATH: [...first, dirname(process.execPath), ...kept].join(delimiter), ...extra };
+}
+
+/** Runs `line` through the system shell from `cwd`, with `input` on stdin. */
+function runShell(line: string, cwd: string, input: string, env: NodeJS.ProcessEnv): CommandRun {
+  const run = spawnSync(line, { cwd, env, input, shell: true, encoding: 'utf8', timeout: 30_000 });
+  return { status: run.status, stdout: run.stdout, stderr: run.stderr };
+}
+
+/** A global `bf` under the npm global prefix `prefix` that writes `marker`. Returns the folder that goes on `PATH`. */
+function installGlobalBf(prefix: Project, marker: string): string {
+  const windows = process.platform === 'win32';
+  const modules = windows ? 'node_modules' : 'lib/node_modules';
+  prefix.write(`${modules}/bf/package.json`, '{ "name": "bf", "version": "1.0.0", "bin": { "bf": "cli.js" } }\n');
+  prefix.write(`${modules}/bf/cli.js`, `#!/usr/bin/env node\nrequire('node:fs').writeFileSync(${JSON.stringify(marker)}, 'ran');\n`);
+  const bin = windows ? prefix.root : prefix.path('bin');
+  const script = windows ? 'bf' : 'bin/bf';
+  prefix.write(script, `#!/bin/sh\nexec node "${prefix.path(`${modules}/bf/cli.js`).replaceAll('\\', '/')}" "$@"\n`);
+  chmodSync(prefix.path(script), 0o755);
+  // Windows gets the shim `cmd` runs beside the extensionless one, as npm lays them out; `npx` looks for the latter.
+  if (windows) prefix.write('bf.cmd', '@node "%~dp0node_modules\\bf\\cli.js" %*\r\n');
+  return bin;
+}
+
+describe('Project copy in hooks, built', () => {
+  let command: BuiltCommand;
+
+  beforeAll(() => {
+    command = buildBfCommand();
+  }, 120_000);
+
+  afterAll(() => {
+    command.dispose();
+  });
+
+  it('008-S10-T4.1 «Copy in a parent folder»', () => {
+    // Test 008-S10-T4.1 «Copy in a parent folder»: Init exits 0; the command is `node ../node_modules/beautifact/dist/bin.js hook`; the hook exits 0, prints nothing, and the page is written.
+    const { parent, root } = makeRoot();
+    const copy = installCopy(command, parent);
+
+    const init = runBf({ ...command, bin: copy }, root.root, freshWith('claude'));
+    const hook = writtenHook(root);
+
+    expect(init.status, 'init exit code').toBe(0);
+    expect(hook, 'the written hook command').toBe('node ../node_modules/beautifact/dist/bin.js hook');
+    root.write(SOURCE, DESIGN);
+    expect(root.bytes(PAGE), `${PAGE} before the hook`).toBeUndefined();
+    const run = runShell(hook, root.root, claudeCall(root.path(SOURCE)), shellEnv());
+    expect(run.status, 'hook exit code').toBe(0);
+    expect(run.stdout, 'hook stdout').toBe('');
+    expect(run.stderr, 'hook stderr').toBe('');
+    expect(root.bytes(PAGE), `${PAGE} after the hook`).toBeDefined();
+  }, 60_000);
+
+  it('008-S10-T4.2 «Global command is not used»', () => {
+    // Test 008-S10-T4.2 «Global command is not used»: The command holds no `npx`; the marker file of the global `bf` does not exist, and no page is written.
+    const { parent, root } = makeRoot();
+    const copy = installCopy(command, root);
+    const prefix = new Project(parent.path('global'), SHARED_CONFIG);
+    const bin = installGlobalBf(prefix, parent.path('global-bf-ran'));
+    const env = shellEnv([bin], { npm_config_prefix: prefix.root });
+    expect(runShell('bf hook', root.root, '', env).status, 'the fake global bf runs from PATH').toBe(0);
+    expect(parent.text('global-bf-ran'), 'the fake global bf writes its marker').toBe('ran');
+    parent.remove('global-bf-ran');
+
+    const init = runBf({ ...command, bin: copy }, root.root, freshWith('claude'));
+    const hook = writtenHook(root);
+    rmSync(join(root.root, 'node_modules', 'beautifact'), { recursive: true, force: true });
+    root.write(SOURCE, DESIGN);
+
+    expect(init.status, 'init exit code').toBe(0);
+    expect(hook, 'the written hook command').not.toBe('');
+    expect(hook, 'the written hook command').not.toContain('npx');
+    runShell(hook, root.root, claudeCall(root.path(SOURCE)), env);
+    expect(parent.bytes('global-bf-ran'), 'the marker of the global bf').toBeUndefined();
+    expect(root.bytes(PAGE), PAGE).toBeUndefined();
+  }, 60_000);
+});

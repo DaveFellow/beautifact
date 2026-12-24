@@ -115,7 +115,7 @@ describe('Existing files are kept', () => {
   });
 
   it('001-S04-T5.2 «Init keeps what a settings file already holds»', async () => {
-    // Test 001-S04-T5.2 «Init keeps what a settings file already holds»: in each file, the old bytes all appear, in their old order (init only inserted text); `.claude/settings.json` parses with `allow` `["Bash(npm test)"]`, `deny` holding `Read(./.env)` and each of the five deny rules, and `PostToolUse` holding the `Bash` entry and the Claude Code hook entry; `.cursor/hooks.json` parses with `afterFileEdit` holding `{"command":"./format.sh"}` and `{"command":"npx --no-install bf hook"}`, and `postToolUse` holding the Cursor entry; `.cursorignore` holds `.env`, `beautifact/*`, and `!beautifact/themes/`, one per line
+    // Test 001-S04-T5.2 «Init keeps what a settings file already holds»: in each file, the old bytes all appear, in their old order (init only inserted text); `.claude/settings.json` parses with `allow` `["Bash(npm test)"]`, `deny` holding `Read(./.env)` and each of the five deny rules, and `PostToolUse` holding the `Bash` entry and the Claude Code hook entry; `.cursor/hooks.json` parses with `afterFileEdit` holding `{"command":"./format.sh"}` and `{"command":"node node_modules/beautifact/dist/bin.js hook"}`, and `postToolUse` holding the Cursor entry; `.cursorignore` holds `.env`, `beautifact/*`, and `!beautifact/themes/`, one per line
     const bashEntry = { matcher: 'Bash', hooks: [{ type: 'command', command: 'echo done' }] };
     const old = {
       [SETTINGS]: pretty({ permissions: { allow: ['Bash(npm test)'], deny: ['Read(./.env)'] }, hooks: { PostToolUse: [bashEntry] } }),

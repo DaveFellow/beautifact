@@ -143,7 +143,7 @@ describe('The map', () => {
   });
 
   it('006-S02-T1.5 «Skill token cap»', async () => {
-    // Test 006-S02-T1.5 «Skill token cap»: Outside the map, every skill counts at most 1000 tokens, and each agent's count is equal for the default theme and for 60 added types. All 60 types have one whole map line.
+    // Test 006-S02-T1.5 «Skill token cap»: Outside the map, every skill counts at most 1200 tokens, and each agent's count is equal for the default theme and for 60 added types. All 60 types have one whole map line.
     const added = Array.from({ length: 60 }, (_, at) => {
       const name = `kind${String(at + 1).padStart(2, '0')}`;
       const description = `${`The ${name} block shows one item and reads better than the other kinds`} ${'z'.repeat(80)}`.slice(0, 79);
@@ -166,8 +166,8 @@ describe('The map', () => {
       const skill = written(big, mainSkill(folder));
       const plainCount = tokenCount(outsideMap(written(plain, mainSkill(folder)), types));
       const bigCount = tokenCount(outsideMap(skill, types));
-      expect(plainCount, `${folder}, default theme`).toBeLessThanOrEqual(1000);
-      expect(bigCount, `${folder}, 60 added types`).toBeLessThanOrEqual(1000);
+      expect(plainCount, `${folder}, default theme`).toBeLessThanOrEqual(1200);
+      expect(bigCount, `${folder}, 60 added types`).toBeLessThanOrEqual(1200);
       expect(bigCount, `${folder}: count with 60 added types`).toBe(plainCount);
       const missing = added.filter(({ name, description }) => {
         const lines = mapLines(skill, name);

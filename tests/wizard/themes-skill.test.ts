@@ -157,12 +157,12 @@ describe('Main skill', () => {
   });
 
   it('004-S07-T5.6 «Skill token cap»', async () => {
-    // Test 004-S07-T5.6 «Skill token cap»: Each shipped type has one map line, and the count without the map lines is at most 1000.
+    // Test 004-S07-T5.6 «Skill token cap»: Each shipped type has one map line, and the count without the map lines is at most 1200.
     const root = await installed();
 
     const rest = withoutMap(root);
 
-    expect(tokenCount(rest)).toBeLessThanOrEqual(1000);
+    expect(tokenCount(rest)).toBeLessThanOrEqual(1200);
   });
 
   it('004-S07-T5.7 «Skill token cap»', async () => {

@@ -20,7 +20,7 @@ export const OPENCODE_RULES = [
 ] as const;
 
 /** The entry init adds under `beautifact` › `PreToolUse` in `.agents/hooks.json`. */
-export const GUARD_ENTRY = { matcher: 'read_file', hooks: [{ type: 'command', command: 'npx --no-install bf guard', timeout: 10 }] };
+export const GUARD_ENTRY = { matcher: 'read_file', hooks: [{ type: 'command', command: 'node ../node_modules/beautifact/dist/bin.js guard', timeout: 10 }] };
 
 /** The non-empty lines of a text. */
 export const filledLines = (text: string | undefined): string[] => linesOf(text).filter((line) => line !== '');

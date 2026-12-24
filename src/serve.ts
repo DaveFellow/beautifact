@@ -4,7 +4,9 @@ import { open, realpath, stat, type FileHandle } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { extname, join } from 'node:path';
 import type { Duplex } from 'node:stream';
+import { readRoute } from './config.js';
 import { insideRoot, linkedPart } from './files.js';
+import { addressOf, isFile, pageAt } from './route.js';
 
 const TOOL_DIR = 'beautifact';
 const ADDRESS = '127.0.0.1';
@@ -49,12 +51,21 @@ const CLOSED_FOLDERS = new Set(['history', 'features']);
 /** A file of one of these types at the top of the tool directory is an asset that a page loads. */
 const ASSET_TYPE = /^(?:image|font)\/|^text\/(?:css|javascript)|^application\/wasm$/;
 
-/** The file a request target names under the tool directory, or undefined when it may not be served. */
-async function servedFile(root: string, target: string): Promise<string | undefined> {
+/** The path a request target asks for, without its leading slash and its query. It throws for a bad escape. */
+function requestedPath(target: string): string | undefined {
   if (!target.startsWith('/')) return undefined;
   const [encoded = ''] = target.split('?', 1);
-  // It throws for a bad escape, which the caller answers as a missing file.
-  const path = decodeURIComponent(encoded).slice(1);
+  return decodeURIComponent(encoded).slice(1);
+}
+
+/** The query of a request target with its `?`, or nothing. */
+function queryOf(target: string): string {
+  const at = target.indexOf('?');
+  return at < 0 ? '' : target.slice(at);
+}
+
+/** The file a path names under the tool directory, or undefined when it may not be served. */
+async function servedFile(root: string, path: string): Promise<string | undefined> {
   // A trailing slash names a folder. On Windows a colon names a drive or a file stream, never a file.
   if (path.endsWith('/') || (process.platform === 'win32' && path.includes(':'))) return undefined;
   const inside = insideRoot(join(root, TOOL_DIR), path);
@@ -107,19 +118,35 @@ function refuse(response: ServerResponse, status: number, headers: Record<string
   response.writeHead(status, { ...headers, 'content-length': 0 }).end();
 }
 
-async function answer(root: string, port: number, request: IncomingMessage, response: ServerResponse): Promise<void> {
+async function answer(root: string, route: string | undefined, port: number, request: IncomingMessage, response: ServerResponse): Promise<void> {
   if (request.method !== 'GET' && request.method !== 'HEAD') return refuse(response, 405, { allow: ALLOWED });
   if (!isLocalHost(request, port)) return refuse(response, 404);
   let handle: FileHandle | undefined;
   try {
-    const file = await servedFile(root, request.url ?? '');
+    const target = request.url ?? '';
+    const path = requestedPath(target);
+    if (path === undefined) return refuse(response, 404);
+    let file = await servedFile(root, path);
+    /** True when the request is the clean address of the page it gets. */
+    let atAddress = false;
     // A folder or a device that is there from the start is never opened.
-    if (file === undefined || !(await stat(file)).isFile()) return refuse(response, 404);
+    if (file === undefined || !(await isFile(file))) {
+      const page = route === undefined ? undefined : await pageAt(root, route, path);
+      file = page === undefined ? undefined : await servedFile(root, page.file);
+      if (file === undefined) return refuse(response, 404);
+      atAddress = page?.clean === true;
+    }
     handle = await open(file, OPEN_FLAGS);
     const found = await openedFile(root, file, handle);
     if (found === undefined) return refuse(response, 404);
     const closed = isClosed(found.path);
     if (closed && !isOpening(request)) return refuse(response, 404);
+    // A page that was asked for by another path is at its clean address. The closed file rule above comes first.
+    const address = route === undefined || atAddress ? undefined : await addressOf(root, route, found.path);
+    if (address !== undefined) {
+      response.writeHead(302, { location: `${address}${queryOf(target)}`, 'content-length': 0 }).end();
+      return;
+    }
     const body = request.method === 'HEAD' ? undefined : await handle.readFile();
     response.writeHead(200, {
       'content-type': contentType(file),
@@ -145,10 +172,10 @@ function refuseSocket(socket: Duplex): void {
   socket.end(`HTTP/1.1 405 Method Not Allowed\r\nallow: ${ALLOWED}\r\n${safe}content-length: 0\r\nconnection: close\r\n\r\n`, () => socket.destroy());
 }
 
-function listen(root: string, port: number): Promise<void> {
+function listen(root: string, route: string | undefined, port: number): Promise<void> {
   const handle = (request: IncomingMessage, response: ServerResponse): void => {
     for (const [name, value] of Object.entries(SAFE_HEADERS)) response.setHeader(name, value);
-    void answer(root, port, request, response);
+    void answer(root, route, port, request, response);
   };
   // Node would answer 400 to a request with no `Host`; `isLocalHost` answers 404 instead.
   const server = createServer({ requireHostHeader: false }, handle);
@@ -166,21 +193,26 @@ function listen(root: string, port: number): Promise<void> {
   });
 }
 
-/** The one line `bf serve` prints: the URL it serves, or with `ok` false why it does not. */
+/** What `bf serve` prints: the URL it serves, or with `ok` false why it does not. */
 export interface ServeStart {
   ok: boolean;
   line: string;
+  /** The line that says why the config's `route` counts as none. */
+  warning?: string;
 }
 
 /** Starts the server, which keeps running until the process is stopped. `value` is the text given to `--port`. */
 export async function startServer(root: string, value: string = DEFAULT_PORT): Promise<ServeStart> {
   const port = /^\d+$/.test(value) ? Number(value) : 0;
   if (port < 1 || port > HIGHEST_PORT) return { ok: false, line: `E-port: "${value}" is not a port from 1 to ${HIGHEST_PORT}` };
+  // Read once, so an unusable `route` is reported once, at the start.
+  const { route, warning } = await readRoute(root);
   try {
-    await listen(root, port);
+    await listen(root, route, port);
   } catch (error) {
     const why = (error as NodeJS.ErrnoException).code === 'EADDRINUSE' ? 'is already in use' : 'cannot be used';
     return { ok: false, line: `E-port: port ${port} ${why}` };
   }
-  return { ok: true, line: `serving http://${ADDRESS}:${port}/ (press Ctrl+C to stop)` };
+  const line = `serving http://${ADDRESS}:${port}/ (press Ctrl+C to stop)`;
+  return { ok: true, line, ...(warning === undefined ? {} : { warning }) };
 }

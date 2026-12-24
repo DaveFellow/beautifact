@@ -206,6 +206,20 @@ function keyLines(text: string): Map<string, number> {
   return lines;
 }
 
+/** `/`, or `/` and one name. */
+const ROUTE = /^\/(?:[a-z0-9][a-z0-9-]*)?$/;
+
+/** The `route` under which `bf serve` gives pages clean addresses. An unusable one gives only the line that says so. */
+export async function readRoute(root: string): Promise<{ route?: string; warning?: string }> {
+  const loaded = await loadConfig(root);
+  // A project with no usable config is served as before.
+  if ('line' in loaded || !Object.hasOwn(loaded.config, 'route')) return {};
+  const { route } = loaded.config as { route?: unknown };
+  if (typeof route === 'string' && ROUTE.test(route)) return { route };
+  const where = `${CONFIG_PATH}:${keyLines(loaded.text).get('route') ?? 1}`;
+  return { warning: `W-route ${where} ${JSON.stringify(route)} is not "/" or "/" and one name, so there is no route` };
+}
+
 interface CheckedConfig {
   config: Config;
   issues: ConfigIssue[];

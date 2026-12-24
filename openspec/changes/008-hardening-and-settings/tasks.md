@@ -1,0 +1,133 @@
+# Tasks
+
+## 1. Slice 1 · Template reader
+
+<!-- bf:meta -->
+- **Status:** in progress
+- **Delivers:** `themes` › «Templates read as a browser reads them»; `install` › «Ready-built package»
+- **Depends on:** nothing
+- **Rewrites in red:** `tests/e2e/built-package-install.test.ts`, where it expects beautifact as the only package
+
+<!-- bf:steps -->
+- [ ] 1.1 Add `parse5` `8.1.1` to `dependencies`
+- [ ] 1.2 Replace the tag scanner in `src/template.ts`, and keep the page bytes of both shipped themes
+- [ ] 1.3 Update the package and install tests, `INSTALL.md`, and `README.md` where they say nothing else is installed
+
+## 2. Slice 2 · Value safety
+
+<!-- bf:meta -->
+- **Status:** pending
+- **Delivers:** `themes` › «Values inside CSS»; `themes` › «Fixed URL scheme»; `themes` › «Values stay values»
+- **Depends on:** slice 1
+
+<!-- bf:steps -->
+- [ ] 2.1 Check values inside `style` attributes and `style` elements
+- [ ] 2.2 Report a literal `:` after a placeholder that starts a URL
+- [ ] 2.3 Add the `fast-check` test, and fix what it finds
+
+## 3. Slice 3 · Page output
+
+<!-- bf:meta -->
+- **Status:** pending
+- **Delivers:** `parser` › «Page size limit»; `parser` › «Deep nesting builds in time»; `themes` › «Page shell»
+- **Depends on:** slice 1
+- **Rewrites in red:** the page shell tests that accept a shell script before the head items of the build
+
+<!-- bf:steps -->
+- [ ] 3.1 Collect the page in one array with a running size
+- [ ] 3.2 Stop at the page size limit
+- [ ] 3.3 Put the head items of the build before an early shell script
+
+## 4. Slice 4 · Asset policy
+
+<!-- bf:meta -->
+- **Status:** pending
+- **Delivers:** `config` › «Trusted sources»
+- **Depends on:** nothing
+- **Rewrites in red:** 003-S02 T6.1, T6.2, T6.4, T6.5, T6.6, and T8.7, which expect a policy with one directive
+
+<!-- bf:steps -->
+- [ ] 4.1 Check `imagesrcset` against `trustedSources`
+- [ ] 4.2 Add `form-action` and `base-uri` to the policy
+
+## 5. Slice 5 · History limit
+
+<!-- bf:meta -->
+- **Status:** pending
+- **Delivers:** `parser` › «History limit»
+- **Depends on:** nothing
+- **Rewrites in red:** the tests that pin the exact text of a new config
+
+<!-- bf:steps -->
+- [ ] 5.1 Read `history` from the config, and write 15 in a new one
+- [ ] 5.2 Delete the versions above the limit after a save
+- [ ] 5.3 Take the next number from the highest version, and sort versions by number
+
+## 6. Slice 6 · Server safety
+
+<!-- bf:meta -->
+- **Status:** pending
+- **Delivers:** `serve` › «Pages closed to scripts»; `serve` › «Safe file reads»; `parser` › «Failed link check»
+- **Depends on:** nothing
+
+<!-- bf:steps -->
+- [ ] 6.1 Refuse pages and tool files that a script or a frame asks for
+- [ ] 6.2 Check each file again after opening it
+- [ ] 6.3 Send the two headers on every response
+- [ ] 6.4 Treat a failed link check as blocked
+
+## 7. Slice 7 · Clean addresses
+
+<!-- bf:meta -->
+- **Status:** pending
+- **Delivers:** `serve` › «Clean addresses»; `themes` › «Distinct file names in the side menu»
+- **Depends on:** slice 6
+
+<!-- bf:steps -->
+- [ ] 7.1 Read `route` from the config
+- [ ] 7.2 Serve the clean addresses, redirect the old ones, and rename the taken ones
+- [ ] 7.3 Give files with the same short name distinct names in the `webawesome` side menu
+
+## 8. Slice 8 · Safe install
+
+<!-- bf:meta -->
+- **Status:** pending
+- **Delivers:** `wizard` › «Safe init writes»; `wizard` › «Limits on piped answers»; `agent` › «Unreadable lock»
+- **Depends on:** nothing
+
+<!-- bf:steps -->
+- [ ] 8.1 Check the real path after opening and before deleting
+- [ ] 8.2 Parse an edited settings file before writing it
+- [ ] 8.3 Add the junction test
+- [ ] 8.4 Read piped answers line by line, with both limits
+- [ ] 8.5 Run without a lock that cannot be read
+
+## 9. Slice 9 · Show and patch
+
+<!-- bf:meta -->
+- **Status:** pending
+- **Delivers:** `parser` › «Show command»; `parser` › «Patch command»; `parser` › «Paths stay in the project»
+- **Depends on:** nothing
+- **Rewrites in red:** the tests that pin the exact usage line
+
+<!-- bf:steps -->
+- [ ] 9.1 Find the source range of a block by its id
+- [ ] 9.2 Add `bf show` and `bf patch` to the command line and the usage line
+- [ ] 9.3 Build the page after a patch
+- [ ] 9.4 Describe both commands in `README.md`
+
+## 10. Slice 10 · Skills and hooks
+
+<!-- bf:meta -->
+- **Status:** pending
+- **Delivers:** `agent` › «Main skill»; `agent` › «Themes skill»; `agent` › «Theme descriptions»; `agent` › «Project copy in hooks»; `wizard` › «Leftover skills»
+- **Depends on:** slices 8 and 9
+- **Rewrites in red:** the skill cap tests 006-S02 T1.5 and 004-S07 T5.6, and the tests that pin `npx --no-install bf`
+
+<!-- bf:steps -->
+- [ ] 10.1 Add the standard shapes, the description rule, and the two commands to the main skill, and shorten what they repeat
+- [ ] 10.2 Add the handler rule to the themes skill
+- [ ] 10.3 Cut and clean the theme descriptions
+- [ ] 10.4 Write the hook command with the path of the project copy, and update old hooks
+- [ ] 10.5 Name the leftover skills
+- [ ] 10.6 Update `specs.md` for the whole change, and remove its items from `backlog/BACKLOG.md`

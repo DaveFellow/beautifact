@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { checkInstall } from '../support/check-install.js';
-import { npmSettings } from '../support/npm-env.js';
+import { localRegistry, npmSettings } from '../support/npm-env.js';
 import { copyRepository, isolatedEnv, runNode, tempFolder } from '../support/package-repo.js';
 import { buildBfCommand, type BuiltCommand } from './support/bf-command.js';
 
@@ -24,7 +24,7 @@ describe('Install check of the built package', { timeout: 600_000 }, () => {
     const build = runNode(copy, ['scripts/build-package.mjs', folder]);
     expect(build.status, build.stderr).toBe(0);
     // No git identity, and user settings that block git packages, as npm 12 does by default.
-    const npm = await npmSettings(isolatedEnv());
+    const npm = await npmSettings(isolatedEnv(), await localRegistry());
     writeFileSync(npm.userrc, 'allow-git=none\n');
 
     const run = checkInstall(folder, npm.env);

@@ -4,6 +4,7 @@ import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest';
+import { localRegistry } from '../support/npm-env.js';
 import { copyRepository, isolatedEnv, jsonFile, REPO, runNode, tempFolder } from '../support/package-repo.js';
 import { Origin } from '../support/release-remote.js';
 import { buildBfCommand, type BuiltCommand } from './support/bf-command.js';
@@ -66,8 +67,8 @@ function tarNames(path: string): string[] {
 }
 
 describe('Install of the built package', { timeout: 300_000 }, () => {
-  it('007-S01-T1.4 «Nothing to build or download»', async () => {
-    // Test 007-S01-T1.4 «Nothing to build or download»: exit 0; the project's lockfile lists `beautifact` as its only package; the installed `bf legend` exits 0 and lists `req`.
+  it('008-S01-T2.2 «Nothing to build or download»', async () => {
+    // Test 008-S01-T2.2 «Nothing to build or download»: exit 0; the lockfile lists exactly `beautifact`, `parse5` at `8.1.1`, and `entities`, none with `hasInstallScript`; `bf init`, then `bf legend`, exit 0 and list `req`.
     const copy = copyRepository(built);
     const folder = join(tempFolder('bf-built-'), 'package');
     const build = runNode(copy, ['scripts/build-package.mjs', folder]);
@@ -77,14 +78,19 @@ describe('Install of the built package', { timeout: 300_000 }, () => {
     expect(release.status, release.stderr).toBe(0);
     const project = tempFolder('bf-project-');
     // A build script of the package would run here, and would fail without the development tools.
-    const env = { ...(await npmEnv(origin.env)), npm_config_ignore_scripts: 'false' };
+    const env = { ...(await npmEnv(origin.env)), npm_config_registry: await localRegistry(), npm_config_ignore_scripts: 'false' };
 
     const install = shell(`npm install --allow-git=root "git+${origin.url}#dist"`, project, env);
 
     expect(install.status, install.stderr).toBe(0);
     const lock = jsonFile(join(project, 'package-lock.json'));
-    const packages = lock?.['packages'] as Record<string, unknown> | undefined;
-    expect(Object.keys(packages ?? {}).filter((name) => name !== '')).toEqual(['node_modules/beautifact']);
+    const packages = (lock?.['packages'] ?? {}) as Record<string, { version?: string; hasInstallScript?: boolean }>;
+    const added = Object.keys(packages)
+      .filter((name) => name !== '')
+      .sort();
+    expect(added).toEqual(['node_modules/beautifact', 'node_modules/entities', 'node_modules/parse5']);
+    expect(packages['node_modules/parse5']?.version).toBe('8.1.1');
+    expect(added.filter((name) => packages[name]?.hasInstallScript === true)).toEqual([]);
     // Without a project config, `bf legend` only reports that it is missing. `bf init` writes it from the package.
     const init = shell('npx --no-install bf init --framework none --mode auto --agents claude --yes', project, env);
     expect(init.status, init.stderr).toBe(0);
@@ -93,8 +99,8 @@ describe('Install of the built package', { timeout: 300_000 }, () => {
     expect(legend.stdout).toMatch(/\breq\b/);
   });
 
-  it('007-S01-T1.5 «Source install still works»', async () => {
-    // Test 007-S01-T1.5 «Source install still works»: exit 0; the tarball holds `package/dist/bin.js`.
+  it('008-S01-T2.3 «Source install still works»', async () => {
+    // Test 008-S01-T2.3 «Source install still works»: exit 0; the tarball holds `package/dist/bin.js`.
     const copy = copyRepository();
     const modules = join(copy, 'node_modules');
     symlinkSync(join(REPO, 'node_modules'), modules, 'junction');

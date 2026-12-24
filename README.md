@@ -74,7 +74,8 @@ npm install --save-dev git+https://github.com/DaveFellow/beautifact.git#v0.1.0
 
 Then continue with the quick start.
 
-The agent hooks run `npx --no-install bf`, so keep `bf` installed in the project like this.
+The agent hooks run the copy of `bf` in your project's `node_modules`, never a global one, so keep `bf` installed in the project like this.
+After an update from an earlier version, run `npx bf init` again. It updates the old hooks.
 
 ## Quick start
 

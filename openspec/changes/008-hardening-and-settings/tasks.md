@@ -132,4 +132,4 @@
 - [x] 10.3 Cut and clean the theme descriptions
 - [x] 10.4 Write the hook command with the path of the project copy, and update old hooks
 - [x] 10.5 Name the leftover skills
-- [ ] 10.6 Update `specs.md` for the whole change, and remove its items from `backlog/BACKLOG.md`
+- [x] 10.6 Update `specs.md` for the whole change, and remove its items from `backlog/BACKLOG.md`

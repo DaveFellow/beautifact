@@ -107,7 +107,7 @@
 ## 9. Slice 9 · Show and patch
 
 <!-- bf:meta -->
-- **Status:** pending
+- **Status:** in progress
 - **Delivers:** `parser` › «Show command»; `parser` › «Patch command»; `parser` › «Paths stay in the project»
 - **Depends on:** nothing
 - **Rewrites in red:** the tests that pin the exact usage line

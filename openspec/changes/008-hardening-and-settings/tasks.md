@@ -53,7 +53,7 @@
 ## 5. Slice 5 · History limit
 
 <!-- bf:meta -->
-- **Status:** pending
+- **Status:** in progress
 - **Delivers:** `parser` › «History limit»
 - **Depends on:** nothing
 - **Rewrites in red:** the tests that pin the exact text of a new config

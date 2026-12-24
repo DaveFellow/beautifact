@@ -98,11 +98,11 @@
 - **Depends on:** nothing
 
 <!-- bf:steps -->
-- [ ] 8.1 Check the real path after opening and before deleting
-- [ ] 8.2 Parse an edited settings file before writing it
-- [ ] 8.3 Add the junction test
-- [ ] 8.4 Read piped answers line by line, with both limits
-- [ ] 8.5 Run without a lock that cannot be read
+- [x] 8.1 Check the real path after opening and before deleting
+- [x] 8.2 Parse an edited settings file before writing it
+- [x] 8.3 Add the junction test
+- [x] 8.4 Read piped answers line by line, with both limits
+- [x] 8.5 Run without a lock that cannot be read
 
 ## 9. Slice 9 · Show and patch
 

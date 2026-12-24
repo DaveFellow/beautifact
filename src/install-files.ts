@@ -1,16 +1,21 @@
 // The files `bf init` writes: the config, the default theme, and each chosen agent's skills, modules, always-on line,
-// hooks, and read guard. It adds to a file that already exists, keeps a theme file as it is, and never writes through a
-// symlink. It deletes only what it generated: a module no type needs, and the skills and modules of a dropped agent.
+// hooks, and read guard. It adds to a file that already exists, keeps a theme file as it is, and skips a path that leads
+// through a symlink. Against a single swap of a link made while it runs, before its last check, nothing outside the
+// project gets content or is deleted. It deletes only what it generated: a module no type needs, and the skills and
+// modules of a dropped agent.
 import { readFileSync } from 'node:fs';
-import { lstat, open, readdir, readFile, stat, unlink } from 'node:fs/promises';
-import { join } from 'node:path';
+import { lstat, mkdir, open, readdir, readFile, stat, unlink } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { CONFIG_PATH } from './config.js';
-import { linkedPart, MAX_BYTES, writeGuarded } from './files.js';
+import { linkedPart, MAX_BYTES, realInsideRoot } from './files.js';
 import { withEntry, withKey, withValue } from './json-insert.js';
 import { BUILD_LINE, MAIN_SKILL, moduleMarker, THEMES_SKILL, type Module } from './skills.js';
 import { errorMessage } from './text.js';
 import type { Agent, Config } from './types.js';
+
+const NOT_WRITTEN = 'is or sits under a symlink, so it is not written';
+const NOT_DELETED = 'is or sits under a symlink, so it is not deleted';
 
 const ALWAYS_ON_LINE = 'Put a bf type hint on every block, and an id only on a block you cite. Never read beautifact/, except beautifact/themes/.';
 
@@ -119,6 +124,16 @@ const ignoreChange: Change = (old) => {
   return excluded === undefined ? undefined : addLine(THEMES_LINE, IGNORE_LINE)(excluded);
 };
 
+/** True when the text parses, so an edit that broke it is never written. A leading BOM is allowed. */
+function isJson(text: string): boolean {
+  try {
+    JSON.parse(text.replace(/^\uFEFF/, ''));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // A new file is written whole; an existing JSON file only gains what it lacks.
 const addJson =
   (fresh: unknown, add: ((text: string) => string | undefined)[]): Change =>
@@ -128,7 +143,7 @@ const addJson =
     // Bytes that are not UTF-8 would not survive being written back.
     if (!Buffer.from(text).equals(old)) return undefined;
     for (const step of add) text = text === undefined ? undefined : step(text);
-    return text === undefined ? undefined : Buffer.from(text);
+    return text === undefined || !isJson(text) ? undefined : Buffer.from(text);
   };
 
 /** The settings passed `addJson`, so they parse and `permissions.deny` is a list. */
@@ -228,10 +243,12 @@ async function removeGenerated(root: string, path: string): Promise<string[]> {
   try {
     const info = await lstat(join(root, path)).catch(() => undefined);
     if (info === undefined) return [];
-    if ((await linkedPart(root, path)) !== undefined) return [warned('is or sits under a symlink, so it is not deleted')];
+    if ((await linkedPart(root, path)) !== undefined) return [warned(NOT_DELETED)];
     if (!info.isFile()) return [warned('is not a regular file, so it is not deleted')];
     if (info.nlink > 1) return [warned('has more than one hard link, so it is not deleted')];
     if (info.size > MAX_BYTES) return [warned('is larger than 5 MB, so it is not deleted')];
+    // A folder on the way may have been swapped for a link since the walk above.
+    if (!(await realInsideRoot(root, dirname(path)))) return [warned(NOT_DELETED)];
     await unlink(join(root, path));
     return [`deleted: ${path}`];
   } catch (error) {
@@ -312,11 +329,35 @@ export async function dropAgents(root: string, saved: readonly Agent[], chosen: 
   return lines;
 }
 
+/**
+ * Writes a target of init, and returns false when the path leads through a link, or when a link put there meanwhile
+ * leads outside the project. A link can take its place after any check, so the file is opened without being emptied, and
+ * gets content only when its real path is inside the project and still names the file that is open. A file that `wx`
+ * creates through such a link stays empty.
+ */
+async function writeChecked(root: string, path: string, data: Buffer, isNew: boolean): Promise<boolean> {
+  if ((await linkedPart(root, path)) !== undefined) return false;
+  const full = join(root, path);
+  await mkdir(dirname(full), { recursive: true });
+  // `wx` fails for a file or a link that appeared meanwhile, so it is neither overwritten nor followed.
+  const file = await open(full, isNew ? 'wx' : 'r+');
+  try {
+    if (!(await realInsideRoot(root, path))) return false;
+    const [held, named] = await Promise.all([file.stat({ bigint: true }), stat(full, { bigint: true })]);
+    if (!held.isFile() || held.ino !== named.ino || held.nlink > 1n) return false;
+    await file.truncate(0);
+    await file.writeFile(data);
+    return true;
+  } finally {
+    await file.close();
+  }
+}
+
 /** Applies one change under the root. Returns the lines to print: none when the file already holds everything. */
 export async function applyChange(root: string, { path, change, refusal, oldRule }: InstallFile): Promise<string[]> {
   const warned = (why: string): string => `W-init ${JSON.stringify(path)} ${why}`;
   try {
-    if ((await linkedPart(root, path)) !== undefined) return [warned('is or sits under a symlink, so it is not written')];
+    if ((await linkedPart(root, path)) !== undefined) return [warned(NOT_WRITTEN)];
     const info = await lstat(join(root, path)).catch(() => undefined);
     if (info !== undefined && !info.isFile()) return [warned('is not a regular file, so it is not written')];
     if (info !== undefined && info.size > MAX_BYTES) return [warned('is larger than 5 MB, so it is left unchanged')];
@@ -327,8 +368,8 @@ export async function applyChange(root: string, { path, change, refusal, oldRule
     if (old === undefined || !next.equals(old)) {
       // Writing a hard-linked file also changes it under its other name, which may be outside the project.
       if (info !== undefined && info.nlink > 1) return [warned('has more than one hard link, so it is left unchanged')];
-      // A file or a link that appeared after the `lstat` makes `wx` fail, so it is neither overwritten nor followed.
-      lines.push((await writeGuarded(root, path, next, info === undefined ? 'wx' : 'w')) ?? `wrote: ${path}`);
+      if (!(await writeChecked(root, path, next, info === undefined))) return [warned(NOT_WRITTEN)];
+      lines.push(`wrote: ${path}`);
     }
     const rule = oldRule?.(next);
     if (rule !== undefined) lines.push(warned(`still holds ${rule}, which blocks beautifact/themes/, so remove that rule`));

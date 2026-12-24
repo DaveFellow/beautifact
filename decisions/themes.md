@@ -161,3 +161,5 @@ Choices the AI made without asking. To change one, name its id.
 - D101 «Value that adds a scheme»: the whole attribute is written empty, including the template's own text around the value. In renderAddress, src/template.ts. (change 008, slice 2)
 - D102 «Script URL the template writes in a list»: javascript:void(0);{{$x}} in values is accepted and a harmless value is written after it. In readChar, src/template-values.ts. (change 008, slice 2)
 - D103 «Repeated template scheme»: a value adding another URL with a scheme the template writes empties the attribute. In renderAddress, src/template.ts. (change 008, slice 2)
+- D104 «Theme template whose link check fails»: it is skipped with one `W-` line, and the page is still written — a blocked tool file never stops a build. Change it in `readType` in `src/theme.ts`. (change 008, slice 6)
+- D105 «Warning for theme.html whose link check fails»: `W-symlink "beautifact/themes/<theme>/theme.html" cannot be checked for a symlink, so it is skipped`, next to the `E-theme` line. Change it in `uncheckedIssue` in `src/theme.ts`. (change 008, slice 6)

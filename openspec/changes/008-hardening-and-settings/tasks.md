@@ -67,7 +67,7 @@
 ## 6. Slice 6 · Server safety
 
 <!-- bf:meta -->
-- **Status:** in progress
+- **Status:** accepted
 - **Delivers:** `serve` › «Pages closed to scripts»; `serve` › «Safe file reads»; `parser` › «Failed link check»
 - **Depends on:** nothing
 

@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { textOf } from '../support/html.js';
 import { makeProject, type Project } from '../support/project.js';
 import { ended, PAGE, SOURCE } from '../support/show-and-patch.js';
+import { namesWord } from '../support/split-run.js';
 import { buildBfCommand, runBf, type BuiltCommand } from './support/bf-command.js';
 
 interface Run {
@@ -52,6 +53,36 @@ describe('The built bf show and bf patch', () => {
       child.on('error', reject);
       child.on('close', (status) => resolve({ status, stderr }));
       child.stdin.end(input);
+    });
+  }
+
+  /**
+   * Starts `bf patch <id>` with a standard input that reports itself as a terminal and that nobody writes to or
+   * closes. A command that waits for text is killed after 20 seconds, and then `signal` is not null.
+   */
+  function patchAtTerminal(
+    project: Project,
+    id: string,
+  ): Promise<{ status: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string }> {
+    return new Promise((resolve, reject) => {
+      const terminal = 'data:text/javascript,process.stdin.isTTY=true';
+      const child = spawn(process.execPath, ['--import', terminal, command.bin, 'patch', id], { cwd: project.root });
+      const killer = setTimeout(() => child.kill('SIGKILL'), 20_000);
+      let stdout = '';
+      let stderr = '';
+      child.stdout.on('data', (chunk: Buffer) => {
+        stdout += chunk.toString('utf8');
+      });
+      child.stderr.on('data', (chunk: Buffer) => {
+        stderr += chunk.toString('utf8');
+      });
+      child.stdin.on('error', () => undefined);
+      child.on('error', reject);
+      child.on('close', (status, signal) => {
+        clearTimeout(killer);
+        child.stdin.destroy();
+        resolve({ status, signal, stdout, stderr });
+      });
     });
   }
 
@@ -128,4 +159,24 @@ describe('The built bf show and bf patch', () => {
       expect(page, `page in round ${round}`).toContain(right);
     }
   }, 120_000);
+
+  it('008-S09-T2.16 «Unknown or repeated id is refused»: the built command does not wait at a terminal', async () => {
+    // Test 008-S09-T2.16 «Unknown or repeated id is refused»: exit 1 before the timeout, empty stdout, one `E-` line on stderr that names `k7m2` and says to pipe the text; the source keeps its bytes
+    const project = makeProject({ [SOURCE]: ended(['<!-- bf:req k7m2 -->', 'The old rule.']) });
+    build(project);
+    const before = project.bytes(SOURCE);
+
+    const run = await patchAtTerminal(project, 'k7m2');
+
+    expect(run.signal, 'bf patch ended on its own, without waiting for typed text').toBeNull();
+    expect(run.status).toBe(1);
+    expect(run.stdout).toBe('');
+    const lines = run.stderr.replace(/\r?\n$/, '').split(/\r?\n/);
+    expect(lines).toHaveLength(1);
+    const line = lines[0] ?? '';
+    expect(line).toMatch(/^E-/);
+    expect(namesWord(line, 'k7m2'), `error line names k7m2: ${line}`).toBe(true);
+    expect(line).toMatch(/\bpipe\b/i);
+    expect(project.bytes(SOURCE)).toEqual(before);
+  }, 60_000);
 });

@@ -153,7 +153,7 @@ describe('Patch command', () => {
   });
 
   it('008-S09-T2.9 «Unknown or repeated id is refused»: a registry path that is not a watched source is not followed', async () => {
-    // Test 008-S09-T2.9 «Unknown or repeated id is refused»: each is refused, and the named file keeps its bytes
+    // Test 008-S09-T2.9 «Unknown or repeated id is refused»: `bf patch k7m2` and `bf show k7m2` are each refused, the named file keeps its bytes, and no output line holds its text
     const other = ended(['<!-- bf:req k7m2 -->', 'A rule elsewhere.']);
     const { parent, project } = makeNestedProject(
       { [SOURCE]: ended(['<!-- bf:req m4q1 -->', 'The first rule.']), 'notes/a.md': other },
@@ -173,7 +173,9 @@ describe('Patch command', () => {
       const before = tree(parent);
 
       await refused(project, ['patch', 'k7m2'], NEW_BLOCK);
+      const show = await refused(project, ['show', 'k7m2']);
 
+      for (const line of [...show.out, ...show.err]) expect(line, `bf show when the registry names ${target.path}`).not.toContain('A rule elsewhere.');
       expect(tree(parent), `files after the registry names ${target.path}`).toEqual(before);
     }
   });

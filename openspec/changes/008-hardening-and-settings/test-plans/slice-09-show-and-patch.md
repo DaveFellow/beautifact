@@ -89,8 +89,8 @@ Fixture rules:
   - Expect: each is refused
 
 - T2.9 [logic] [security] «Unknown or repeated id is refused»
-  - Input: `beautifact/ids.json` edited so that `k7m2` names `../outside.md`, an absolute path outside the root, and an unwatched `notes/a.md`; each file holds a block `k7m2`, and no watched source does
-  - Expect: each is refused, and the named file keeps its bytes
+  - Input: `beautifact/ids.json` edited so that `k7m2` names `../outside.md`, an absolute path outside the root, and an unwatched `notes/a.md`; each file holds a block `k7m2`, and no watched source does; for each, `bf patch k7m2` and then `bf show k7m2`
+  - Expect: each is refused, the named file keeps its bytes, and no output line holds its text
 
 - T2.10 [logic] «Unknown or repeated id is refused»
   - Input: `bf patch k7m2` in-process with no `input`, which is how a terminal with no pipe looks
@@ -115,6 +115,10 @@ Fixture rules:
 - T2.15 [logic] [security] «Line endings are kept»
   - Input: a CRLF source and LF text that make a source of exactly 5,000,000 bytes after the change to CRLF; then text that makes 5,000,001 bytes there, but fewer with LF
   - Expect: the first is written with exit 0; the second is refused
+
+- T2.16 [e2e] «Unknown or repeated id is refused»
+  - Input: `node --import "data:text/javascript,process.stdin.isTTY=true" dist/bin.js patch k7m2`, with stdin piped and left open, and a kill timeout
+  - Expect: exit 1 before the timeout; empty stdout; exactly one `E-` line on stderr that names `k7m2` and says to pipe the text; the source keeps its bytes
 
 ## Paths stay in the project
 

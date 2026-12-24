@@ -102,6 +102,7 @@ The stack, the layers, and the rules stay as `AGENTS.md` and `.claude/rules/` de
 
 - Hint values, theme descriptions, piped answers, and the text for `bf patch` are untrusted.
 - `bf patch` writes one source inside the project, with the same path and symlink rules as `bf identify`.
+- A template that puts a value inside its own `javascript:`, `vbscript:`, or `data:` URL is a template error, because HTML escaping does not protect code inside a URL. `data:image/` is allowed.
 - `parse5` only parses text. The parser still makes no network call.
 - `bf serve` still listens on `127.0.0.1` only. Other users of the same computer can reach it, and that stays accepted.
 
@@ -110,4 +111,6 @@ The stack, the layers, and the rules stay as `AGENTS.md` and `.claude/rules/` de
 
 - With `trustedSources` set to `["*"]`, a page has no policy.
 - A script can still send data to a trusted source, or in the address of a page it opens.
+- A `data:image/` SVG in `iframe`, `embed`, or `object` can run script from a value. It runs isolated, so it cannot read the page.
+- `theme.html` only escapes `{{page.title}}`. Use it there only as text or in a plain attribute.
 - On Windows, a network link swapped in between the link check and the open could still be opened. Whoever does that can already write in the project.

@@ -1,7 +1,7 @@
 // How a browser reads the HTML of a template, by parse5: where a tag ends, where its attribute names are, where raw
 // content ends, and which content is SVG or MathML. parse5 only reads text here. It sees a `{{ }}` part only in a
 // script, where the part is ordinary text.
-import { foreignContent, html, Tokenizer, TokenizerMode, type Token } from 'parse5';
+import { foreignContent, html, parseFragment, Tokenizer, TokenizerMode, type Token } from 'parse5';
 
 type Mode = (typeof TokenizerMode)[keyof typeof TokenizerMode];
 
@@ -97,6 +97,13 @@ export function readStartTag(source: string, from: number): { token?: Token.TagT
   const { token, names } = firstTag(source, from, TokenizerMode.DATA, '');
   const attributeEnds = new Map([...names].map(([start, end]) => [from + start, from + end]));
   return token === undefined ? { attributeEnds } : { token, attributeEnds };
+}
+
+/** `raw`, the text between the quotes of an attribute, as a browser reads it: character references are decoded. */
+export function decodeAttribute(raw: string): string {
+  if (!raw.includes('&')) return raw;
+  const element = parseFragment(`<a x="${raw.replace(/"/g, '&#34;')}"></a>`).childNodes[0];
+  return element !== undefined && 'attrs' in element ? (element.attrs[0]?.value ?? '') : '';
 }
 
 export function hasRawContent(tag: string): boolean {

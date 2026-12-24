@@ -43,5 +43,5 @@ Choices the AI made without asking. To change one, name its id.
 - D22 «Type with no default.html in the legend»: listed by name only, with its variations under it. Change it in the legend writer in src/. (change 004, slice 7)
 - D23 «Legend header and order»: header `Types, each with its other variations (write type/variation):`, sorted by name; a type folder with no template is listed by name; with no theme folder only the hint rule prints. Change it in legendLines in src/config.ts. (change 004, slice 7)
 
-- D87 «Unusable `history` line»: one `W-history` line with the config line and the value, once per built file; `null` counts as unusable — it follows D12 and D19. Change it in `historyLimitOf` in `src/config.ts`. (change 008, slice 5)
+- D111 «Unusable `history` line»: one `W-history` line with the config line and the value, once per built file; `null` counts as unusable — it follows D12 and D19. Change it in `historyLimitOf` in `src/config.ts`. (change 008, slice 5)
   - Other options: an `E-` line (D19 keeps `E-` for issue lines); one line per build (differs from the other config lines).

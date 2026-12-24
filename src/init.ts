@@ -227,7 +227,7 @@ export async function init(options: InitOptions): Promise<CommandOutput> {
   // A choice that cannot be saved deletes nothing.
   if (stored) {
     lines.push(...(await removeOldModules(options.root, modules, agents)));
-    lines.push(...(await dropAgents(options.root, saved ?? [], agents)));
+    lines.push(...(await dropAgents(options.root, saved ?? [], agents, commands)));
   }
   if (kept && saved === undefined) lines.push(...(await leftoverSkills(options.root, agents)));
   lines.push(...agents.flatMap((agent) => BLOCK_HINTS[agent] ?? []));

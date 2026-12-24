@@ -35,7 +35,7 @@ The hooks that init writes SHALL run the project's own copy of beautifact, and S
 - With no `installDir`, init SHALL use only `node_modules/beautifact` in the project root. It SHALL NOT search any other folder.
 - An `installDir` that is empty, is not text, starts with two slashes (a network share), names a drive with no slash after it, or holds a character other than letters, digits, spaces, `.`, `_`, `-`, `(`, `)`, `:`, `/` and `\`, SHALL be ignored with one warning line, and the project root is used.
 - A hook command that a shell reads SHALL put a path with a space or a bracket inside double quotes.
-- Running init again SHALL replace the hook commands that an earlier version wrote, and SHALL keep the rest of the file as it is.
+- Running init again SHALL replace the hook commands that an earlier version wrote, and SHALL keep the rest of the file as it is. A hook to a former `installDir` folder that is not named `beautifact` stays.
 - When no copy is found, init SHALL still write the hooks, and SHALL print one warning line that says to install beautifact in the project.
 - The Claude Code hook SHALL find the copy from the project root that Claude Code gives it, so it works when the agent's current folder is another one.
 - The Claude Code hook SHALL name the program and its arguments separately, so no shell reads the path.

@@ -241,7 +241,7 @@ export async function readRoute(root: string): Promise<{ route?: string | undefi
   return { route: value, warning };
 }
 
-/** The `installDir` whose `node_modules` holds the copy the hooks run. An unusable one gives only the line that says so. */
+/** The `installDir`: the beautifact folder the hooks run. An unusable one gives only the line that says so. */
 export async function readInstallDir(root: string): Promise<{ installDir?: string | undefined; warning?: string | undefined }> {
   const problem = 'is not a folder path that init can use, so the project root is used';
   const { value, warning } = await readTextKey(root, 'installDir', INSTALL_DIR, 'W-installDir', problem);

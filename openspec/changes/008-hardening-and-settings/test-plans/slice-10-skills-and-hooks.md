@@ -385,3 +385,21 @@ Assumptions:
 - T5.21 [logic] «Old hook is updated»
   - Input: `claude,cursor` is saved, `installDir` is `tools/bf` with `<bin>` there, `.cursor/hooks.json` holds only `node tools/bf/<bin> hook` in both events, and init runs with `--agents claude`
   - Expect: `.cursor/hooks.json` keeps its bytes, and one line reads `kept: .cursor/hooks.json still holds what init added for cursor`
+
+Mutation gaps of task 10.9 (all four pass on the current code):
+
+- T5.22 [logic] «Old hook is updated»
+  - Input: a copy in the root, no `installDir`, `--agents claude,cursor,antigravity`. Both Cursor lists hold your own `cd app && node node_modules/beautifact/dist/bin.js hook`, `node tools/beautifact/dist/cli.js hook`, and `node tools/beautifact/dist/bin.js guard`. `PreToolUse` holds `cd app && node ../node_modules/beautifact/dist/bin.js guard`, `node ../tools/beautifact/dist/cli.js guard`, and `node ../tools/beautifact/dist/bin.js hook`. `PostToolUse` holds `node` hooks with `args` `[<p>, 'hook']` for `<p>` = `${CLAUDE_PROJECT_DIR}/node_modules/beautifact/dist/bin.js~` and `${CLAUDE_PROJECT_DIR}/tools/beautifact/dist/cli.js`
+  - Expect: every own entry is unchanged and there once, and the root command is there once: 4 entries in each Cursor list and in `PreToolUse`, 3 in `PostToolUse`
+
+- T5.23 [logic] «Old hook is updated»
+  - Input: `<root>/dist/bin.js` exists; `installDir` is the absolute path of `<root>`; `--agents claude,cursor,antigravity`. Each hook list holds the hook init writes for `installDir` `.` (Claude arg `${CLAUDE_PROJECT_DIR}/dist/bin.js`; Cursor `node dist/bin.js hook`; Antigravity `node ../dist/bin.js guard`), then your own hook to `/dist/bin.js` (Claude arg `/dist/bin.js`; `node /dist/bin.js hook`; `node /dist/bin.js guard`)
+  - Expect: each list holds exactly two entries: your own, unchanged, and the new one with `<abs root>/dist/bin.js`, written with `/`, and quoted in the Cursor and Antigravity commands only when the path has a space or a bracket
+
+- T5.24 [logic] «A dropped agent loses its skills»
+  - Input: `claude,cursor,antigravity` is saved. `.claude/settings.json` and `.cursor/hooks.json` hold only your own `echo mine` hooks. `.agents/hooks.json` is the broken text `{"mine": "x`. There is no `CLAUDE.md` and no `.cursorignore`. Init runs with `--agents codex`
+  - Expect: no `kept:` line at all, the three files keep their bytes, exit 0
+
+- T5.25 [logic] «A dropped agent loses its skills»
+  - Input: `claude,cursor,gemini` is saved. `.cursor/hooks.json` `postToolUse` holds your own command `.\tools\fmt.cmd` (JSON-escaped in the file), then `node node_modules/beautifact/dist/bin.js hook`, and there is no other hook. `.geminiignore` holds only `beautifact/*`. Init runs with `--agents claude`
+  - Expect: both files keep their bytes; one line reads `kept: .cursor/hooks.json still holds what init added for cursor`, and one reads `kept: .geminiignore still holds what init added for gemini`

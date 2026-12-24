@@ -29,7 +29,8 @@ Ask these in one message. Suggest an answer for each from what you see in the pr
 
 ## 3. Install the package
 
-First, allow the project to install packages from git, because npm 12 refuses them by default. This command adds `allow-git=root` to the project's `.npmrc`:
+First, allow the project to install packages from git, because npm 12 refuses them by default. This command adds `allow-git=root` to the project's `.npmrc`.
+In a workspace, run it in the monorepo's top folder, because npm reads the `.npmrc` there:
 
 ```sh
 node -e "const fs=require('fs');const f='.npmrc';const t=fs.existsSync(f)?fs.readFileSync(f,'utf8'):'';if(/^\s*allow-git\s*=/m.test(t)===false)fs.appendFileSync(f,(t===''||t.endsWith('\n')?'':'\n')+'allow-git=root\n')"
@@ -50,6 +51,34 @@ Check that `bf` runs. It prints an `E-config` line, because the project is not s
 
 ```sh
 npx --no-install bf legend
+```
+
+### If beautifact is installed in another folder
+
+Skip this when `node_modules/beautifact` is in the project's root folder.
+
+In a workspace, npm puts beautifact in the `node_modules` of the monorepo's top folder.
+Unless the config names that copy, the hooks run only the one in the project's root folder, and `bf init` prints a `W-hook` line.
+The config key is `installDir`:
+
+```json
+"installDir": "../../node_modules/beautifact"
+```
+
+It names the folder that holds `dist/bin.js`, whatever it is called. The path is relative to the project's root folder, or absolute.
+The examples here use `../../node_modules/beautifact`. Your folder can differ in depth and name.
+
+In step 4, before your read guard exists:
+
+- Replace `node_modules/beautifact` with the relative path to your copy, in the copy commands and in the command that writes the config.
+- In the command that writes the config, also add `installDir:'../../node_modules/beautifact',` before `theme:'webawesome'`, with your path.
+
+If you skip step 4, or `beautifact/config.json` already exists, you cannot count on writing that file.
+Finish step 5, then ask the user to add the `installDir` line to it.
+Then run `bf init` again from that copy, with the same folder as in `installDir`:
+
+```sh
+node ../../node_modules/beautifact/dist/bin.js init --yes
 ```
 
 ## 4. Add the webawesome theme
@@ -102,23 +131,6 @@ Ask the user which other Markdown files their workflow uses. Then add one patter
 npx --no-install bf watch add "specs/**/*.md"
 ```
 
-### If beautifact is installed in another folder
-
-Skip this when `node_modules/beautifact` is in the project's root folder.
-
-The hooks run only the copy in the project's root folder. For a copy somewhere else, such as the top folder of a monorepo, `bf init` prints a `W-hook` line.
-Ask the user to add the folder of that copy to `beautifact/config.json`, because your read guard blocks that file:
-
-```json
-"installDir": "../../node_modules/beautifact"
-```
-
-The path is relative to the project's root folder, or absolute. Then run `bf init` again from that copy:
-
-```sh
-node ../../node_modules/beautifact/dist/bin.js init --yes
-```
-
 ## 6. Finish
 
 Tell the user:
@@ -131,7 +143,8 @@ From then on, do not read anything in `beautifact/` except `beautifact/themes/`.
 
 ## Update
 
-A project that was set up earlier may not allow git packages yet, so run the command of step 3 again:
+A project that was set up earlier may not allow git packages yet, so run the command of step 3 again.
+In a workspace, run it in the monorepo's top folder:
 
 ```sh
 node -e "const fs=require('fs');const f='.npmrc';const t=fs.existsSync(f)?fs.readFileSync(f,'utf8'):'';if(/^\s*allow-git\s*=/m.test(t)===false)fs.appendFileSync(f,(t===''||t.endsWith('\n')?'':'\n')+'allow-git=root\n')"

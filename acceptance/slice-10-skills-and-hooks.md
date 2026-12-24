@@ -2,7 +2,7 @@
 
 ## What to check
 
-- *«Project copy in hooks»*: `bf init` uses your project's copy, or the folder `installDir` names (S1, S3).
+- *«Project copy in hooks»*: `bf init` uses your project's copy, or the beautifact folder `installDir` names (S1, S3).
 - A network path in `installDir` is refused (S4).
 - Cursor and Antigravity keep their `node` commands.
 - *«Framework message»*: init says that *«builds»* never change your framework files (S1).
@@ -54,13 +54,13 @@ This slice writes no HTML, so there is no page snippet.
 
 ### S3 «Configured folder»
 
-👉 **Ran:** `node dist/bin.js init --agents claude,cursor --yes`, with `"installDir": "../shared tools"`.
+👉 **Ran:** `node dist/bin.js init --agents claude,cursor --yes`, with `"installDir": "../bf checkout"`, a folder that holds `dist/bin.js`.
 
 📄 **The written hooks:**
 
 ```text
-claude  "command":"node","args":["${CLAUDE_PROJECT_DIR}/../shared tools/node_modules/beautifact/dist/bin.js","hook"]
-cursor  node "../shared tools/node_modules/beautifact/dist/bin.js" hook
+claude  "command":"node","args":["${CLAUDE_PROJECT_DIR}/../bf checkout/dist/bin.js","hook"]
+cursor  node "../bf checkout/dist/bin.js" hook
 ```
 
 ### S4 «Network share is refused»
@@ -79,12 +79,12 @@ W-hook beautifact is not in a node_modules folder of this project, so the hooks 
 - Main skill: 008-S10-T1.1 to T1.5.
 - Themes skill: T2.1 and T2.2.
 - Theme descriptions: T3.1 to T3.5.
-- Project copy in hooks: T4.2, T4.4 to T4.19, T5.1 to T5.10 and T5.12 to T5.16.
+- Project copy in hooks: T4.2, T4.4 to T4.19, T4.20, T5.1 to T5.10 and T5.12 to T5.25.
 - Leftover skills: T6.1 to T6.3.
 - Framework message: 001-S04-T3.3 and T3.4.
 
 ```powershell
-npx.cmd vitest run tests/e2e/project-copy-hooks.test.ts tests/agent/hook-project-root.test.ts tests/wizard/claude-hook-root.test.ts tests/wizard/claude-hook-root-mutation-gaps.test.ts tests/wizard/install-dir-limits.test.ts tests/wizard/absolute-install-dir.test.ts tests/wizard/hook-commands.test.ts tests/wizard/leftover-skills.test.ts tests/wizard/skill-shapes.test.ts tests/wizard/theme-descriptions.test.ts tests/wizard/skills-hooks-mutation-gaps.test.ts tests/wizard/framework-detection.test.ts
+npx.cmd vitest run tests/e2e/project-copy-hooks.test.ts tests/agent/hook-project-root.test.ts tests/wizard/claude-hook-root.test.ts tests/wizard/claude-hook-root-mutation-gaps.test.ts tests/wizard/install-dir-limits.test.ts tests/wizard/absolute-install-dir.test.ts tests/wizard/install-dir-folder-name.test.ts tests/wizard/old-hook-and-dropped-agent-mutation-gaps.test.ts tests/wizard/hook-commands.test.ts tests/wizard/leftover-skills.test.ts tests/wizard/skill-shapes.test.ts tests/wizard/theme-descriptions.test.ts tests/wizard/skills-hooks-mutation-gaps.test.ts tests/wizard/framework-detection.test.ts
 ```
 
 ## Summary

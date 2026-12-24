@@ -76,15 +76,17 @@ Then continue with the quick start.
 
 The agent hooks run the copy of `bf` in your project's `node_modules`, never a global one, so keep `bf` installed in the project like this.
 
-If beautifact is installed somewhere else, such as the top folder of a monorepo, name its folder in `beautifact/config.json`:
+If beautifact is installed somewhere else, such as the top folder of a monorepo, name that beautifact folder in `beautifact/config.json`:
 
 ```json
 "installDir": "../../node_modules/beautifact"
 ```
 
+- It names the beautifact folder itself, the one that holds `dist/bin.js`. The folder can have any name, so a checkout works too.
 - The path is relative to the project folder, or absolute. An absolute path works only on computers that have that folder.
 - Network paths, such as `//host/share`, are refused.
 - Run `bf init` again after you change it, so that the hooks use the new path.
+
 After an update from an earlier version, run `npx bf init` again. It updates the old hooks.
 
 ## Quick start
@@ -249,7 +251,7 @@ The build reads them as text and never runs them.
 
 To use `webawesome`:
 
-1. Copy `node_modules/beautifact/themes/webawesome/` into your project's `beautifact/themes/`.
+1. Copy `node_modules/beautifact/themes/webawesome/`, or `themes/webawesome/` from the folder `installDir` names, into your project's `beautifact/themes/`.
 2. Set `"theme": "webawesome"` in `beautifact/config.json`, and add the Web Awesome files to `assets`:
 
    ```json

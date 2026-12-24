@@ -5,7 +5,7 @@
 // modules of a dropped agent.
 import { readFileSync } from 'node:fs';
 import { lstat, mkdir, open, readdir, readFile, stat, unlink } from 'node:fs/promises';
-import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { CONFIG_PATH } from './config.js';
 import { linkedPart, MAX_BYTES, realInsideRoot } from './files.js';
@@ -43,22 +43,20 @@ const SHIPPED_FILES = ['theme.html', ...['req', 'ac', 'sec', 'steps', 'diagram']
 /** Keeps a theme script's dependencies, when the project adds any, out of the project's own `package.json`. */
 const TOOL_PACKAGE = '{\n  "private": true\n}\n';
 
-/** A project's own copy of beautifact, from the folder that holds its `node_modules`. */
-const COPY = 'node_modules/beautifact/dist/bin.js';
+/** The program in a beautifact folder. */
+const BIN = 'dist/bin.js';
+/** The beautifact folder the hooks run when the config names none. */
+const DEFAULT_FOLDER = 'node_modules/beautifact';
+/** A hook that runs the program of a folder with this name is one init wrote. */
+const TOOL_FOLDER = 'beautifact';
 /** Claude Code puts the project root in place of this, in the `args` of a hook. */
 const CLAUDE_ROOT = '${CLAUDE_PROJECT_DIR}';
-/** `COPY` at the end of a path pattern. */
-const COPY_END = String.raw`node_modules\/beautifact\/dist\/bin\.js`;
-/** The folders before a copy, in a path that init writes with no quotes, and in one that may hold a space or a bracket. */
-const PLAIN_FOLDERS = String.raw`(?:[\p{L}\p{Nd}._:/-]*\/)?`;
-const ANY_FOLDERS = String.raw`(?:[\p{L}\p{Nd} ._():/-]*\/)?`;
-/** The path a Claude Code hook takes to a project copy: from the project root, or absolute. */
-const CLAUDE_HOOK_PATH = new RegExp(String.raw`^(?:\$\{CLAUDE_PROJECT_DIR\}\/|(?:[A-Za-z]:)?\/)${ANY_FOLDERS}${COPY_END}$`, 'u');
-/** The commands init could have written: the `npx` one of an earlier version, or a path to a project copy. */
-const oldCommand = (name: string): RegExp =>
-  new RegExp(String.raw`^(?:npx --no-install bf|node (?:${PLAIN_FOLDERS}${COPY_END}|"(?=[^"]*[ ()])${ANY_FOLDERS}${COPY_END}")) ${name}$`, 'u');
-const OLD_HOOK_COMMAND = oldCommand('hook');
-const OLD_GUARD_COMMAND = oldCommand('guard');
+/** `node <path> <name>`, as init writes it: quotes only around a path with a space or a bracket. */
+const NODE_COMMAND = /^node (?:([\p{L}\p{Nd}._:/-]+)|"(?=[^"]*[ ()])([\p{L}\p{Nd} ._():/-]+)") (hook|guard)$/u;
+/** The path a Claude Code hook takes to a copy: from the project root, which the group leaves out, or absolute. */
+const CLAUDE_HOOK_PATH = /^(?:\$\{CLAUDE_PROJECT_DIR\}\/|(?=(?:[A-Za-z]:)?\/))([\p{L}\p{Nd} ._():/-]+)$/u;
+/** One string of a JSON text. The closing quote is optional, so an unterminated string is scanned only once. */
+const JSON_STRING = /"[^"\\]*(?:\\.[^"\\]*)*"?/g;
 const CURSOR_HOOKS_VERSION = 1;
 
 /** OpenCode's read rules. The last match wins, so the themes are allowed after the deny. */
@@ -67,6 +65,9 @@ const OPENCODE_ALLOW = { action: 'read', resource: 'beautifact/themes/*', effect
 
 /** What the hooks run, and whether a copy of beautifact is there to run it. */
 export interface HookCommands {
+  /** The project root, and the beautifact folder `installDir` names in it. */
+  root: string;
+  folder: string;
   claude: Required<HookRun>;
   hook: string;
   guard: string;
@@ -74,26 +75,63 @@ export interface HookCommands {
 }
 
 /**
- * The hook commands for the copy under `installDir`, the project root when it is `.`. A relative path is written from the
- * folder each agent starts its hook in: Cursor in the project root, Antigravity in `.agents/`. Claude Code starts a hook
- * in its current folder, so its path starts at the root it names.
+ * The hook commands for the copy in `folder`. A relative path is written from the folder each agent starts its hook in:
+ * Cursor in the project root, Antigravity in `.agents/`. Claude Code starts a hook in its current folder, so its path
+ * starts at the root it names.
  */
-function commandsFor(installDir: string): Omit<HookCommands, 'found'> {
-  const absolute = isAbsolute(installDir);
-  const from = (up: string): string => join(absolute ? '' : up, installDir, COPY).split(sep).join('/');
+function commandsFor(root: string, folder: string): Omit<HookCommands, 'found'> {
+  const absolute = isAbsolute(folder);
+  const from = (up: string): string => join(absolute ? '' : up, folder, BIN).split(sep).join('/');
   const run = (path: string, name: string): string => `node ${/[ ()]/.test(path) ? `"${path}"` : path} ${name}`;
   const claude = { command: 'node', args: [absolute ? from('.') : `${CLAUDE_ROOT}/${from('.')}`, 'hook'] };
   // Node reads a path that starts with `-` as an option.
   const fromRoot = from('.').startsWith('-') ? `./${from('.')}` : from('.');
-  return { claude, hook: run(fromRoot, 'hook'), guard: run(from('..'), 'guard') };
+  return { root, folder, claude, hook: run(fromRoot, 'hook'), guard: run(from('..'), 'guard') };
 }
 
-/** With no copy under `installDir`, the commands still name it, so they work from the time it is installed. */
-export async function hookCommands(root: string, installDir = '.'): Promise<HookCommands> {
+/** With no copy in `installDir`, the commands still name it, so they work from the time it is installed. */
+export async function hookCommands(root: string, installDir = DEFAULT_FOLDER): Promise<HookCommands> {
   const folder = installDir.replaceAll('\\', '/');
-  const copy = await stat(resolve(root, folder, COPY)).catch(() => undefined);
-  return { ...commandsFor(folder), found: copy?.isFile() === true };
+  const copy = await stat(resolve(root, folder, BIN)).catch(() => undefined);
+  return { ...commandsFor(root, folder), found: copy?.isFile() === true };
 }
+
+/**
+ * Tells the hooks init wrote, in this or an earlier version, from the ones of another tool. A copy is in a folder named
+ * `beautifact`, or in the folder `installDir` names now, however its path is spelled. Paths are only compared as text.
+ */
+function initHooks({ root, folder }: Pick<HookCommands, 'root' | 'folder'>) {
+  const installed = resolve(root, folder);
+  const runsCopy = (path: string, start: string): boolean => {
+    if (path !== BIN && !path.endsWith(`/${BIN}`)) return false;
+    const held = path.slice(0, -BIN.length - 1) || (path === BIN ? '.' : '/');
+    return held.split('/').at(-1) === TOOL_FOLDER || relative(resolve(root, start, held), installed) === '';
+  };
+  /** A command line that runs `name`, started in the folder `start` of the project. */
+  const command =
+    (name: string, start: string) =>
+    (line: string): boolean => {
+      if (line === `npx --no-install bf ${name}`) return true;
+      const [, plain, quoted, ran] = NODE_COMMAND.exec(line) ?? [];
+      const path = plain ?? quoted;
+      return ran === name && path !== undefined && runsCopy(path, start);
+    };
+  const claudePath = (arg: string): boolean => {
+    const path = CLAUDE_HOOK_PATH.exec(arg)?.[1];
+    return path !== undefined && runsCopy(path, '.');
+  };
+  return { hook: command('hook', '.'), guard: command('guard', '.agents'), claudePath };
+}
+
+/** True when a string of the JSON text passes `found`. The text does not have to parse as a whole. */
+const someString = (text: string, found: (value: string) => boolean): boolean =>
+  [...text.matchAll(JSON_STRING)].some(([token]) => {
+    try {
+      return found(JSON.parse(token) as string);
+    } catch {
+      return false;
+    }
+  });
 
 /** The skills folder most agents read. They have no automatic rebuild. */
 const SHARED_SKILLS = '.agents/skills';
@@ -223,16 +261,18 @@ export function configFile(config: Config, agents: Agent[], saved: Agent[] | und
   return { path: CONFIG_PATH, change: (old) => (old !== undefined && isDeepStrictEqual(saved, agents) ? old : add(old)) };
 }
 
-/** An instruction or settings file, and the texts that show it holds something init added. */
-type SettingsFile = InstallFile & { marks: string[] };
+/** An instruction or settings file, and what shows that it holds something init added. */
+type SettingsFile = InstallFile & { added: (text: string) => boolean };
 
-function settingsFiles({ claude, hook, guard }: Omit<HookCommands, 'found'>): SettingsFile[] {
+function settingsFiles(commands: Omit<HookCommands, 'found'>): SettingsFile[] {
+  const { claude, hook, guard } = commands;
+  const wrote = initHooks(commands);
   const claudeHook = { matcher: 'Write|Edit|MultiEdit', hooks: [{ type: 'command', ...claude }] };
   const cursorToolHook = { matcher: 'Write|StrReplace|Edit', command: hook };
   const cursorEditHook = { command: hook };
   /** Antigravity's hook before a read. */
   const guardHook = { matcher: 'read_file', hooks: [{ type: 'command', command: guard, timeout: 10 }] };
-  const isOldCommand = (command: string, args: unknown): boolean => args === undefined && OLD_HOOK_COMMAND.test(command);
+  const isOldCommand = (command: string, args: unknown): boolean => args === undefined && wrote.hook(command);
   // A moved copy leaves an `args` hook with another path to it.
   const isOldClaude = (command: string, args: unknown): boolean =>
     isOldCommand(command, args) ||
@@ -240,9 +280,9 @@ function settingsFiles({ claude, hook, guard }: Omit<HookCommands, 'found'>): Se
       Array.isArray(args) &&
       args.length === 2 &&
       typeof args[0] === 'string' &&
-      CLAUDE_HOOK_PATH.test(args[0]) &&
+      wrote.claudePath(args[0]) &&
       args[1] === 'hook');
-  const isOldGuard = (command: string, args: unknown): boolean => args === undefined && OLD_GUARD_COMMAND.test(command);
+  const isOldGuard = (command: string, args: unknown): boolean => args === undefined && wrote.guard(command);
   const runsHook = (path: string[], entry: unknown, run: HookRun = { command: hook }, isOld = isOldCommand) => (text: string) =>
     withHook(text, path, entry, run, isOld);
   const claudeSettings = addJson({ permissions: { deny: DENY_RULES }, hooks: { PostToolUse: [claudeHook] } }, [
@@ -261,22 +301,27 @@ function settingsFiles({ claude, hook, guard }: Omit<HookCommands, 'found'>): Se
   const antigravityHooks = addJson({ beautifact: { PreToolUse: [guardHook] } }, [
     (text) => withHook(text, ['beautifact', 'PreToolUse'], guardHook, { command: guard }, isOldGuard),
   ]);
-  // Both the command of an earlier version and a path to a copy show that init added the hook.
-  // A quoted path is followed by an escaped quote in the file.
-  const hookMarks = (name: string): string[] => [`npx --no-install bf ${name}`, `${COPY} ${name}`, `${COPY}\\" ${name}`];
+  const holdsAny =
+    (...marks: string[]) =>
+    (text: string): boolean =>
+      marks.some((mark) => text.includes(mark));
+  // The command of an earlier version counts inside a longer line too.
+  const holdsHook = (name: 'hook' | 'guard') => (text: string): boolean =>
+    someString(text, (value) => value.includes(`npx --no-install bf ${name}`) || wrote[name](value));
   // The Claude Code hook holds the path to the copy as one whole value of its `args`.
-  const claudeMarks = [...hookMarks('hook'), `${COPY}"`, 'Read(./beautifact/'];
+  const claudeAdded = (text: string): boolean =>
+    holdsHook('hook')(text) || someString(text, (value) => wrote.claudePath(value) || value.startsWith('Read(./beautifact/'));
   const line = addLine(ALWAYS_ON_LINE);
   return [
-    { path: 'CLAUDE.md', change: line, marks: [ALWAYS_ON_LINE] },
-    { path: 'AGENTS.md', change: line, marks: [ALWAYS_ON_LINE] },
-    { path: 'GEMINI.md', change: line, marks: [ALWAYS_ON_LINE] },
-    { path: '.claude/settings.json', change: claudeSettings, oldRule: oldDenyRule, marks: claudeMarks },
-    { path: '.cursor/hooks.json', change: cursorHooks, marks: hookMarks('hook') },
-    { path: '.cursorignore', change: ignoreChange, oldRule: oldIgnoreLine, marks: [IGNORE_LINE, THEMES_LINE] },
-    { path: '.geminiignore', change: ignoreChange, oldRule: oldIgnoreLine, marks: [IGNORE_LINE, THEMES_LINE] },
-    { path: 'opencode.json', change: opencodeConfig, marks: [OPENCODE_DENY.resource, OPENCODE_ALLOW.resource] },
-    { path: '.agents/hooks.json', change: antigravityHooks, marks: hookMarks('guard') },
+    { path: 'CLAUDE.md', change: line, added: holdsAny(ALWAYS_ON_LINE) },
+    { path: 'AGENTS.md', change: line, added: holdsAny(ALWAYS_ON_LINE) },
+    { path: 'GEMINI.md', change: line, added: holdsAny(ALWAYS_ON_LINE) },
+    { path: '.claude/settings.json', change: claudeSettings, oldRule: oldDenyRule, added: claudeAdded },
+    { path: '.cursor/hooks.json', change: cursorHooks, added: holdsHook('hook') },
+    { path: '.cursorignore', change: ignoreChange, oldRule: oldIgnoreLine, added: holdsAny(IGNORE_LINE, THEMES_LINE) },
+    { path: '.geminiignore', change: ignoreChange, oldRule: oldIgnoreLine, added: holdsAny(IGNORE_LINE, THEMES_LINE) },
+    { path: 'opencode.json', change: opencodeConfig, added: holdsAny(OPENCODE_DENY.resource, OPENCODE_ALLOW.resource) },
+    { path: '.agents/hooks.json', change: antigravityHooks, added: holdsHook('guard') },
   ];
 }
 
@@ -365,20 +410,25 @@ export async function removeOldModules(root: string, modules: readonly Module[],
   return lines;
 }
 
-/** True when the file under the root is one init could have added to, and it holds one of `marks`. */
-async function holds(root: string, path: string, marks: string[]): Promise<boolean> {
+/** True when the file under the root is one init could have added to, and it holds what `added` looks for. */
+async function holds(root: string, path: string, added: SettingsFile['added']): Promise<boolean> {
   if ((await linkedPart(root, path)) !== undefined) return false;
   const info = await lstat(join(root, path)).catch(() => undefined);
   if (info === undefined || !info.isFile() || info.size > MAX_BYTES) return false;
   const text = await readFile(join(root, path), 'utf8').catch(() => '');
-  return marks.some((mark) => text.includes(mark));
+  return added(text);
 }
 
 /**
  * For the agents of `saved` that are not chosen: deletes the skills and modules no chosen agent reads, and names each
  * instruction or settings file no chosen agent uses that still holds what init added. Those files are left unchanged.
  */
-export async function dropAgents(root: string, saved: readonly Agent[], chosen: readonly Agent[]): Promise<string[]> {
+export async function dropAgents(
+  root: string,
+  saved: readonly Agent[],
+  chosen: readonly Agent[],
+  commands: HookCommands,
+): Promise<string[]> {
   const dropped = [...new Set(saved)].filter((agent) => !chosen.includes(agent));
   const lines: string[] = [];
   const usedFolders = skillFolders(chosen);
@@ -388,10 +438,9 @@ export async function dropAgents(root: string, saved: readonly Agent[], chosen: 
     lines.push(...(await removeModules(root, folder, new Set())));
   }
   const used = new Set(chosen.flatMap((agent) => AGENT_FILES[agent].settings));
-  // Only the paths and marks are read here, and neither depends on where the copy is.
-  for (const { path, marks } of settingsFiles(commandsFor('.'))) {
+  for (const { path, added } of settingsFiles(commands)) {
     const owners = dropped.filter((agent) => AGENT_FILES[agent].settings.includes(path));
-    if (owners.length === 0 || used.has(path) || !(await holds(root, path, marks))) continue;
+    if (owners.length === 0 || used.has(path) || !(await holds(root, path, added))) continue;
     lines.push(`kept: ${path} still holds what init added for ${owners.join(', ')}`);
   }
   return lines;

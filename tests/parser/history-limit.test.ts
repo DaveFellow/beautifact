@@ -104,28 +104,30 @@ describe('History limit', () => {
   });
 
   it('008-S05-T1.6 «Oldest version is deleted»', async () => {
-    // Test 008-S05-T1.6 «Oldest version is deleted»: the link, its target, and `v0001.html` stay; the pair `v0002` is gone; `v0003` and `v0004` stay; one `W-` line names `v0001.md`; exit 0
-    const { parent, project } = makeNestedProject({ [SOURCE]: LOGIN_SOURCE }, { 'outside.md': '# Outside\n' });
-    writeHistoryConfig(project, 2);
-    await seedVersions(project, [1, 2, 3]);
-    const linked = `${historyFolder()}/v0001.md`;
-    project.remove(linked);
-    link(project, linked, parent.path('outside.md'));
-    const target = linkTarget(project, linked);
-    const before = historyFiles(project);
-    project.write(SOURCE, EDITED);
+    // Test 008-S05-T1.6 «Oldest version is deleted»: the link, its target, and the other file of `v0001` stay; the pair `v0002` is gone; `v0003` and `v0004` stay; one `W-` line names the link; exit 0. Once with `v0001.md` as the link, once with `v0001.html`
+    for (const name of ['v0001.md', 'v0001.html']) {
+      const { parent, project } = makeNestedProject({ [SOURCE]: LOGIN_SOURCE }, { 'outside.md': '# Outside\n' });
+      writeHistoryConfig(project, 2);
+      await seedVersions(project, [1, 2, 3]);
+      const linked = `${historyFolder()}/${name}`;
+      project.remove(linked);
+      link(project, linked, parent.path('outside.md'));
+      const target = linkTarget(project, linked);
+      const before = historyFiles(project);
+      project.write(SOURCE, EDITED);
 
-    const run = await runCli(project, ['build', SOURCE]);
+      const run = await runCli(project, ['build', SOURCE]);
 
-    expect(historyNames(project)).toEqual(['v0001.html', 'v0001.md', ...pairs(3, 4)]);
-    expect(isSymlink(project, linked), 'v0001.md is still a symlink').toBe(true);
-    expect(linkTarget(project, linked)).toBe(target);
-    expect(parent.text('outside.md')).toBe('# Outside\n');
-    expectEarlierBytes(project, before);
-    const named = run.lines.filter((line) => line.includes('v0001.md'));
-    expect(named, 'lines naming v0001.md').toHaveLength(1);
-    expect(named[0]).toMatch(/^W-/);
-    expect(run.code).toBe(0);
+      expect(historyNames(project), `versions with ${name} linked`).toEqual(['v0001.html', 'v0001.md', ...pairs(3, 4)]);
+      expect(isSymlink(project, linked), `${name} is still a symlink`).toBe(true);
+      expect(linkTarget(project, linked), `target of ${name}`).toBe(target);
+      expect(parent.text('outside.md'), `file behind ${name}`).toBe('# Outside\n');
+      expectEarlierBytes(project, before);
+      const named = run.lines.filter((line) => line.includes(name));
+      expect(named, `lines naming ${name}`).toHaveLength(1);
+      expect(named[0], `line naming ${name}`).toMatch(/^W-/);
+      expect(run.code, `exit code with ${name} linked`).toBe(0);
+    }
   });
 
   it('008-S05-T1.7 «Oldest version is deleted»', async () => {
@@ -187,7 +189,7 @@ describe('History limit', () => {
   });
 
   it('008-S05-T4.1 «Unusable limit deletes nothing»', async () => {
-    // Test 008-S05-T4.1 «Unusable limit deletes nothing»: exactly one `W-` line names `beautifact/config.json`, `history`, and that line number; the pairs `v0001` to `v0004` are there; the page holds the edit; exit 0
+    // Test 008-S05-T4.1 «Unusable limit deletes nothing»: exactly one `W-` line names `beautifact/config.json`, `history`, and that line number; the pairs `v0001` to `v0021` are there; the page holds the edit; exit 0
     for (const value of ['0', '-1', '2.5', '"15"', 'null', 'true', '[5]']) {
       const project = makeProject({ [SOURCE]: LOGIN_SOURCE });
       // The `history` key is on line 7. The word also sits in a watch pattern on line 5.
@@ -195,7 +197,8 @@ describe('History limit', () => {
         'beautifact/config.json',
         `{\n  "mode": "auto",\n  "watch": [\n    "docs/*.md",\n    "history/*.md"\n  ],\n  "history": ${value}\n}\n`,
       );
-      await seedVersions(project, [1, 2, 3]);
+      await seedVersions(project, range(1, 20));
+      const before = historyFiles(project);
       project.write(SOURCE, EDITED);
 
       const run = await runCli(project, ['build', SOURCE]);
@@ -204,7 +207,8 @@ describe('History limit', () => {
       expect(warnings, `warning lines for ${value}`).toHaveLength(1);
       expect(warnings[0], `warning line for ${value}`).toContain('beautifact/config.json:7');
       expect(warnings[0], `warning line for ${value}`).toContain('history');
-      expect(historyNames(project), `versions for ${value}`).toEqual(pairs(1, 2, 3, 4));
+      expect(historyNames(project), `versions for ${value}`).toEqual(pairs(...range(1, 21)));
+      expectEarlierBytes(project, before);
       expect(project.text(PAGE), `page for ${value}`).toContain('30 min');
       expect(run.code, `exit code for ${value}`).toBe(0);
     }

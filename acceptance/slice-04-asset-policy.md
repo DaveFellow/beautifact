@@ -69,7 +69,7 @@ npm.cmd run build; if ($LASTEXITCODE -eq 0) { npx.cmd vitest run tests/e2e/asset
 
 ## Proven by locked tests
 
-- «Untrusted URL in imagesrcset»: T1.1 to T1.6 and T1.10. They cover later candidates, lookalike hosts, and other spellings.
+- «Untrusted URL in imagesrcset»: T1.1 to T1.6 and T1.10 to T1.12. They cover later candidates, lookalike hosts, and other spellings.
 - «Untrusted asset is skipped»: T1.7.
 - «Default trusts every source»: T1.8.
 - «Trusted sources that is not a list»: T1.9.
@@ -80,7 +80,7 @@ npm.cmd run build; if ($LASTEXITCODE -eq 0) { npx.cmd vitest run tests/e2e/asset
 All test IDs start with `008-S04-`.
 
 ```powershell
-npx.cmd vitest run tests/parser/asset-policy.test.ts tests/e2e/asset-policy.test.ts tests/parser/content-security-policy.test.ts
+npx.cmd vitest run tests/parser/asset-policy.test.ts tests/e2e/asset-policy.test.ts tests/parser/asset-policy-mutation-gaps.test.ts tests/parser/content-security-policy.test.ts
 ```
 
 ## Summary

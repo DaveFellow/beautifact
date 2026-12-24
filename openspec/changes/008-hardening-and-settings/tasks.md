@@ -42,7 +42,7 @@
 ## 4. Slice 4 · Asset policy
 
 <!-- bf:meta -->
-- **Status:** in progress
+- **Status:** accepted
 - **Delivers:** `config` › «Trusted sources»
 - **Depends on:** nothing
 - **Rewrites in red:** 003-S02 T6.1, T6.2, T6.4, T6.5, T6.6, and T8.7, and 004-S02 T3.1, T3.3, T3.4, and T3.5, which expect a policy with one directive

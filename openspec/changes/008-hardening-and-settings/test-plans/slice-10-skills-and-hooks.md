@@ -153,3 +153,11 @@ Rewrites in red, with the smallest edit:
 - T6.3 [logic] «Old skills are named»
   - Input: a config with no `agents`, both skills in `.claude/skills/`, `.cursor/skills` as a directory link (a junction on Windows) to `.claude/skills`, and `--agents claude`
   - Expect: no `leftover:` line, both `.claude/skills/` skill files still exist, exit 0
+
+## Framework message (gap G6, user decision 2026-12-24)
+
+Rewrites `frameworkMessage` in `tests/support/install.ts` and the tests 001-S04-T3.3 and T3.4 in `tests/wizard/framework-detection.test.ts`. No new test ID. These fail in red.
+
+- The first line is `beautifact builds never change <name> files, so its commands and validation keep working.`
+- The line right after it is `bf patch changes one block, only when you run it.`
+- T3.3 and T3.4 assert both lines, whole and in that order, for OpenSpec and for Spec Kit.

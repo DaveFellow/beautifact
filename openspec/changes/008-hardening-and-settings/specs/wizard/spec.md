@@ -91,3 +91,17 @@ When a project has a config with no saved agents, init SHALL name the skill fold
 
 - **WHEN** the same project has neither folder
 - **THEN** init prints no such line
+
+## MODIFIED Requirements
+
+### Requirement: Framework files unchanged
+<!-- bf:req $op:modified -->
+
+When a framework is found, init SHALL state that builds never change that framework's files, so its commands and validation keep working. The next line SHALL state that `bf patch` changes one block only when you run it.
+
+#### Scenario: Init states the files stay untouched
+<!-- bf:ac -->
+
+- **WHEN** init finds a framework
+- **THEN** its message says that builds never change the framework files
+- **AND** it says that `bf patch` changes one block only when you run it

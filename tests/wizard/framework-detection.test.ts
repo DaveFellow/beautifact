@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { frameworkMessage, FRESH_INSTALL, makeRoot, readJson, runBfIn, SPECKIT_QUESTION } from '../support/install.js';
+import { frameworkMessage, FRESH_INSTALL, makeRoot, PATCH_LINE, readJson, runBfIn, SPECKIT_QUESTION } from '../support/install.js';
 
 const SPECKIT_PROJECT = { '.specify/memory/constitution.md': '# Constitution\n' };
 
@@ -19,23 +19,23 @@ describe('Framework detection', () => {
   });
 
   it('001-S04-T3.3 «Init states the files stay untouched»', async () => {
-    // Test 001-S04-T3.3 «Init states the files stay untouched»: the output holds the line `beautifact never changes OpenSpec files, so its commands and validation keep working.`
+    // Test 001-S04-T3.3 «Init states the files stay untouched»: the output holds the line `beautifact builds never change OpenSpec files, so its commands and validation keep working.`, and the line right after it is `bf patch changes one block, only when you run it.`
     const { root } = makeRoot();
 
     const run = await runBfIn(root, ['init'], '\n\n\n\n');
 
-    expect(run.lines.some((line) => line.includes(frameworkMessage('OpenSpec'))), `output holds «${frameworkMessage('OpenSpec')}»`).toBe(true);
+    expect(`\n${run.lines.join('\n')}\n`, 'output').toContain(`\n${frameworkMessage('OpenSpec')}\n${PATCH_LINE}\n`);
   });
 
   it('001-S04-T3.4 «Init states the files stay untouched»', async () => {
-    // Test 001-S04-T3.4 «Init states the files stay untouched»: the T3.2 run prints `beautifact never changes Spec Kit files, so its commands and validation keep working.`; the fresh install prints `beautifact never changes OpenSpec files, so its commands and validation keep working.`
+    // Test 001-S04-T3.4 «Init states the files stay untouched»: the T3.2 run prints `beautifact builds never change Spec Kit files, so its commands and validation keep working.`; the fresh install prints `beautifact builds never change OpenSpec files, so its commands and validation keep working.`; in both, the line right after it is `bf patch changes one block, only when you run it.`
     const speckit = makeRoot(SPECKIT_PROJECT).root;
     const openspec = makeRoot().root;
 
     const found = await runBfIn(speckit, ['init'], '\n\n\n\n');
     const flagged = await runBfIn(openspec, FRESH_INSTALL);
 
-    expect(found.lines.some((line) => line.includes(frameworkMessage('Spec Kit'))), 'Spec Kit run prints the Spec Kit message').toBe(true);
-    expect(flagged.lines.some((line) => line.includes(frameworkMessage('OpenSpec'))), 'fresh install prints the OpenSpec message').toBe(true);
+    expect(`\n${found.lines.join('\n')}\n`, 'Spec Kit run').toContain(`\n${frameworkMessage('Spec Kit')}\n${PATCH_LINE}\n`);
+    expect(`\n${flagged.lines.join('\n')}\n`, 'fresh install').toContain(`\n${frameworkMessage('OpenSpec')}\n${PATCH_LINE}\n`);
   });
 });

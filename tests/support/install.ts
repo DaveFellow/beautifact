@@ -86,10 +86,13 @@ export const OPENSPEC_QUESTION = 'Use OpenSpec? [Y/n] ';
 export const SPECKIT_QUESTION = 'Use Spec Kit? [Y/n] ';
 export const MODE_QUESTION = 'Mode, auto or manual? [auto] ';
 
-/** The framework message, for OpenSpec or Spec Kit. */
+/** The first line of the framework message, for OpenSpec or Spec Kit. */
 export function frameworkMessage(name: 'OpenSpec' | 'Spec Kit'): string {
-  return `beautifact never changes ${name} files, so its commands and validation keep working.`;
+  return `beautifact builds never change ${name} files, so its commands and validation keep working.`;
 }
+
+/** The line init prints right after the framework message. */
+export const PATCH_LINE = 'bf patch changes one block, only when you run it.';
 
 export interface InstallLayout {
   /** The folder that holds `<root>`: `<root>/..`. */

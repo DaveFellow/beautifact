@@ -44,7 +44,7 @@ describe('Relative hooks', () => {
       env: { DEMO: '1' },
     };
     const old = `${JSON.stringify(settings, null, '\t')}\n`.replace(/\n/g, '\r\n');
-    const config = { framework: 'openspec', mode: 'auto', watch: OPENSPEC_WATCH, installDir: '../shared' };
+    const config = { framework: 'openspec', mode: 'auto', watch: OPENSPEC_WATCH, installDir: '../shared/node_modules/beautifact' };
     const { parent, root } = makeRoot({ ...OPENSPEC_PROJECT, 'beautifact/config.json': json(config), [CLAUDE_SETTINGS]: old });
     parent.write(`shared/${COPY}`, '');
 

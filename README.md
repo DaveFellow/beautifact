@@ -75,6 +75,16 @@ npm install --save-dev git+https://github.com/DaveFellow/beautifact.git#v0.1.0
 Then continue with the quick start.
 
 The agent hooks run the copy of `bf` in your project's `node_modules`, never a global one, so keep `bf` installed in the project like this.
+
+If beautifact is installed somewhere else, such as the top folder of a monorepo, name its folder in `beautifact/config.json`:
+
+```json
+"installDir": "../../node_modules/beautifact"
+```
+
+- The path is relative to the project folder, or absolute. An absolute path works only on computers that have that folder.
+- Network paths, such as `//host/share`, are refused.
+- Run `bf init` again after you change it, so that the hooks use the new path.
 After an update from an earlier version, run `npx bf init` again. It updates the old hooks.
 
 ## Quick start

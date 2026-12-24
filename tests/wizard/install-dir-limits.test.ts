@@ -92,7 +92,7 @@ describe('Project copy in hooks: what installDir may name', () => {
 
   it('008-S10-T4.18 «Configured folder»', async () => {
     // Test 008-S10-T4.18 «Configured folder»: Cursor `node ./-tools/node_modules/beautifact/dist/bin.js hook`; Claude arg and Antigravity as for any relative folder; no `W-hook` line.
-    const { root } = makeRoot({ ...OPENSPEC_PROJECT, [CONFIG]: configWith('-tools'), [`-tools/${COPY}`]: '' });
+    const { root } = makeRoot({ ...OPENSPEC_PROJECT, [CONFIG]: configWith('-tools/node_modules/beautifact'), [`-tools/${COPY}`]: '' });
 
     const run = await installAgents(root, THREE_AGENTS);
 

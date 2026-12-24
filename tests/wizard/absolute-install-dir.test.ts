@@ -11,8 +11,8 @@ const CONFIG = 'beautifact/config.json';
 const COPY = 'node_modules/beautifact/dist/bin.js';
 
 /** An absolute folder, on every platform, that holds no copy. */
-const INSTALL_DIR = '/bf-no-such-folder/tools';
-const TARGET = `${INSTALL_DIR}/${COPY}`;
+const INSTALL_DIR = '/bf-no-such-folder/tools/node_modules/beautifact';
+const TARGET = `${INSTALL_DIR}/dist/bin.js`;
 const MISSING_COPY_LINE =
   'W-hook beautifact is not in a node_modules folder of this project, so the hooks cannot run; install it in the project';
 

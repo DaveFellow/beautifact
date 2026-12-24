@@ -31,8 +31,8 @@ A description from a theme SHALL be cleaned and cut before it goes into a skill,
 <!-- bf:req $op:added -->
 
 The hooks that init writes SHALL run the project's own copy of beautifact, and SHALL NOT run a global `bf`.
-- The config key `installDir` SHALL name the folder whose `node_modules` holds the copy, as a path relative to the project root or an absolute one.
-- With no `installDir`, init SHALL use only the `node_modules` folder of the project root. It SHALL NOT search any other folder.
+- The config key `installDir` SHALL name the beautifact folder itself, the one that holds `dist/bin.js`, as a path relative to the project root or an absolute one. The folder MAY have any name.
+- With no `installDir`, init SHALL use only `node_modules/beautifact` in the project root. It SHALL NOT search any other folder.
 - An `installDir` that is empty, is not text, starts with two slashes (a network share), names a drive with no slash after it, or holds a character other than letters, digits, spaces, `.`, `_`, `-`, `(`, `)`, `:`, `/` and `\`, SHALL be ignored with one warning line, and the project root is used.
 - A hook command that a shell reads SHALL put a path with a space or a bracket inside double quotes.
 - Running init again SHALL replace the hook commands that an earlier version wrote, and SHALL keep the rest of the file as it is.
@@ -56,7 +56,7 @@ The hooks that init writes SHALL run the project's own copy of beautifact, and S
 #### Scenario: Configured folder
 <!-- bf:ac -->
 
-- **WHEN** `installDir` names another folder, by a relative or an absolute path, whose `node_modules` holds beautifact
+- **WHEN** `installDir` names another beautifact folder, such as `../../node_modules/beautifact`, by a relative or an absolute path
 - **THEN** the hooks run that copy
 
 #### Scenario: Copy in a parent folder is not used

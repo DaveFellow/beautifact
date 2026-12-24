@@ -102,6 +102,23 @@ Ask the user which other Markdown files their workflow uses. Then add one patter
 npx --no-install bf watch add "specs/**/*.md"
 ```
 
+### If beautifact is installed in another folder
+
+Skip this when `node_modules/beautifact` is in the project's root folder.
+
+The hooks run only the copy in the project's root folder. For a copy somewhere else, such as the top folder of a monorepo, `bf init` prints a `W-hook` line.
+Ask the user to add the folder of that copy to `beautifact/config.json`, because your read guard blocks that file:
+
+```json
+"installDir": "../../node_modules/beautifact"
+```
+
+The path is relative to the project's root folder, or absolute. Then run `bf init` again from that copy:
+
+```sh
+node ../../node_modules/beautifact/dist/bin.js init --yes
+```
+
 ## 6. Finish
 
 Tell the user:

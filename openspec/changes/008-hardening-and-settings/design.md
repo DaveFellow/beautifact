@@ -78,8 +78,9 @@ The stack, the layers, and the rules stay as `AGENTS.md` and `.claude/rules/` de
 <!-- bf:decision/card -->
 
 - 📌 **Decision:** `node <path to the project copy>/dist/bin.js hook`, with the path found when init runs and written from the folder each agent starts its hook in.
-- 📌 **Where the copy is:** `installDir` in the config names the folder whose `node_modules` holds it, relative or absolute. With no `installDir`, only the project root. There is no search, so nothing runs unless the project names it. Replaces the upward search.
+- 📌 **Where the copy is:** `installDir` in the config names the beautifact folder itself, relative or absolute, such as `../../node_modules/beautifact`. The folder can have any name, so a checkout works too. With no `installDir`, only the project root. There is no search, so nothing runs unless the project names it. Replaces the upward search.
 - 📌 **Trust:** `installDir` is trusted to name a local folder, inside or outside the project, whose copy the hooks run. A network path is refused before any file access. A mapped drive, a local link to a share, or an automount folder such as `/net` still works (known limit).
+- 📌 **Old hooks:** init replaces a hook that runs `dist/bin.js` in a folder named `beautifact`, or in the folder `installDir` names now. Known limit: after you change `installDir` away from a folder with another name, you remove its old hook yourself.
 - 📌 **Safe path:** the path lands in a shell command for Cursor and Antigravity, so only plain characters pass, and a path with a space or a bracket is quoted.
 - 📌 **Claude Code:** it runs hooks in the current folder, so its hook is `"command": "node"` with `"args": ["${CLAUDE_PROJECT_DIR}/<path to the copy>/dist/bin.js", "hook"]`, and `bf hook` takes `CLAUDE_PROJECT_DIR` as the project root. No shell reads the path.
 - 📌 **Known limit:** another agent that reads `.claude/settings.json` and ignores `args` starts plain `node` with the tool call as its program. It fails with a syntax error, runs nothing, and rebuilds nothing through that hook.

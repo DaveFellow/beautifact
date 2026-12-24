@@ -16,9 +16,11 @@ The brief gives you a change folder (`openspec/changes/<name>/`), the slice's te
 
 Read:
 - `AGENTS.md`, plus `.claude/rules/tests.md`, `.claude/rules/product.md`, and `.claude/rules/workflow.md`
-- the test plan
-- the spec scenarios it names in `specs/**/spec.md`
+- the spec scenarios under audit in `specs/**/spec.md`, **first**: list every promise of each scenario before you open the test plan or a test
+- the test plan, second
 - only the test files listed in the brief (and the skeleton if needed to understand imports)
+
+Judge the tests against the spec, then against the plan. The plan can miss a promise too: when a test matches its plan entry but not the scenario, that is a finding, and the plan entry needs the same fix.
 
 Edit nothing. Do not run the suite, typecheck, lint, or layer checks again, because the Red-Gate just ran them. You may run a single test file once to settle a specific doubt.
 

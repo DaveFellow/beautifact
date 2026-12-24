@@ -13,10 +13,10 @@ const SOURCE = 'openspec/changes/001-demo/design.md';
 const PAGE = pagePathFor(SOURCE);
 const DESIGN = '## Context\n<!-- bf:sec d7p2 -->\nAccounts lock after 5 failed attempts.\n';
 
-/** «A copy»: the whole built package, as `<folder>/node_modules/beautifact`. Returns its `dist/bin.js`. */
-function installCopy(command: BuiltCommand, folder: Project): string {
-  cpSync(dirname(dirname(command.bin)), folder.path('node_modules/beautifact'), { recursive: true });
-  return folder.path('node_modules/beautifact/dist/bin.js');
+/** «A copy»: the whole built package, as `<folder>/<target>`. Returns its `dist/bin.js`. */
+function installCopy(command: BuiltCommand, folder: Project, target = 'node_modules/beautifact'): string {
+  cpSync(dirname(dirname(command.bin)), folder.path(target), { recursive: true });
+  return folder.path(`${target}/dist/bin.js`);
 }
 
 /**
@@ -116,7 +116,7 @@ describe('Project copy in hooks, built', () => {
     // Test 008-S10-T4.10 «Configured folder»: Both inits and both hooks exit 0, the hooks print nothing, and each hook writes the page, starting with no page there.
     const { parent, root } = makeRoot();
     const shared = new Project(parent.path('shared tools'), SHARED_CONFIG);
-    const copy = installCopy(command, shared);
+    const copy = installCopy(command, shared, '.');
     const config = { framework: 'openspec', mode: 'auto', watch: OPENSPEC_WATCH, installDir: '../shared tools' };
     root.write('beautifact/config.json', `${JSON.stringify(config, null, 2)}\n`);
 

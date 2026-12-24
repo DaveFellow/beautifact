@@ -325,3 +325,63 @@ Mutation gap (passes on the current code):
 - T4.19 [logic] «Configured folder»
   - Input: `installDir` `/bf-no-such-folder/tools` on every platform, with no copy there; a copy in the root; `--agents claude,cursor,antigravity`
   - Expect: Claude arg `/bf-no-such-folder/tools/node_modules/beautifact/dist/bin.js`; Cursor `node /bf-no-such-folder/tools/node_modules/beautifact/dist/bin.js hook`; Antigravity the same with `guard`; the only `W-` line is the missing-copy `W-hook` line; exit 0
+
+## The beautifact folder itself (task 10.9, user decision 2026-12-24)
+
+`installDir` names the folder that holds `dist/bin.js`, with any name. Replaces the meaning in the task 10.8 section above.
+
+Fixture rules:
+
+- `<bin>` is `dist/bin.js`. `<tail>` stays `node_modules/beautifact/dist/bin.js`.
+- Every new entry and every rewritten test must fail in red.
+- New entries go in a new file, `tests/wizard/install-dir-folder-name.test.ts`.
+
+Rewrites in red, with the smallest edit. Expected hook commands, titles, and leading comments do not change:
+
+- `tests/e2e/project-copy-hooks.test.ts`, T4.10: put the package in `<parent>/shared tools` itself, so its bin is `<parent>/shared tools/<bin>`. Give `installCopy` an optional target folder, with today's path as the default. Both `installDir` values stay.
+- `tests/wizard/hook-commands.test.ts`:
+  - T4.11: `installDir` is `../shared(x86)/node_modules/beautifact`, in the fixture and in the check of the saved config.
+  - T4.12: `installDir` is the text `tools\bf\node_modules\beautifact`.
+  - T4.13: `installDir` ends with `\tools\node_modules\beautifact` on Windows and `/tools/node_modules/beautifact` elsewhere; `target` adds only `/<bin>` to it.
+  - T5.13: `installDir` is `tools/node_modules/beautifact`.
+- `tests/wizard/install-dir-limits.test.ts`, T4.18: `installDir` is `-tools/node_modules/beautifact`.
+- `tests/wizard/absolute-install-dir.test.ts`, T4.19: `INSTALL_DIR` is `/bf-no-such-folder/tools/node_modules/beautifact`; `TARGET` adds only `/<bin>` to it.
+- `tests/wizard/claude-hook-root-mutation-gaps.test.ts`, T5.15: `installDir` is `../shared/node_modules/beautifact`.
+
+Release these files: the five files above. Nothing is retired.
+
+No edit:
+
+- T4.14 to T4.17: no `installDir`, or one that is refused.
+- T5.1 to T5.10, T5.12, T5.14, and T5.16: their old hooks name a `beautifact` folder or the `npx` command, or are your own.
+- `tests/support/`: its hook helpers name only the root copy.
+
+Entries:
+
+- T4.20 [logic] «Configured folder»
+  - Input: a fresh project for each `installDir`, `tools/bf` and `../bf (dev)`, with `<bin>` directly in that folder and a copy in the root; `--agents claude,cursor,antigravity`; init runs twice
+  - Expect: Claude arg `${CLAUDE_PROJECT_DIR}/<installDir>/<bin>`; Cursor `node tools/bf/<bin> hook` and `node "../bf (dev)/<bin>" hook`; Antigravity the same with one more `../` and `guard`; each hook once; no `W-` line; the second run leaves the bytes of the three files
+
+- T5.17 [logic] «Old hook is updated»
+  - Input: the `../bf (dev)` project of T4.20 after one run; `installDir` becomes the absolute path of the same folder; init runs again for the same three agents
+  - Expect: each hook list holds exactly one entry, the one with the absolute path
+
+- T5.18 [logic] «Old hook is updated»
+  - Input: `installDir` `tools/bf` with `<bin>` there; the same three agents. Each hook list holds your own `node tools/other/<bin> hook` and `node tools/my-beautifact/<bin> hook` (Claude: the args form with `${CLAUDE_PROJECT_DIR}/`; Antigravity: `../tools/…` and `guard`)
+  - Expect: each list holds exactly three entries: your own two, unchanged, and the new one for `tools/bf`
+
+- T5.19 [logic] «Old hook is updated»
+  - Input: a copy in the root and no `installDir`; the same three agents. Each hook list holds only the hook of a checkout, `../beautifact/<bin>` from the root (`../../beautifact/<bin>` for Antigravity), in the form init writes
+  - Expect: the three files hold exactly the root commands, each once
+
+- T5.20 [logic] «Old hook is updated»
+  - Input: `claude,cursor` is saved, `.cursor/hooks.json` holds only `node ../beautifact/<bin> hook` in both events, and init runs with `--agents claude`
+  - Expect: `.cursor/hooks.json` keeps its bytes, and one line reads `kept: .cursor/hooks.json still holds what init added for cursor`
+
+Assumptions:
+
+- [agent] «Same folder, other spelling»: an old hook counts as naming the `installDir` folder when both paths lead to the same folder, relative or absolute — otherwise a new spelling adds a second hook. Change it in `src/install-files.ts`. Other options: compare the text only (leaves a duplicate).
+
+- T5.21 [logic] «Old hook is updated»
+  - Input: `claude,cursor` is saved, `installDir` is `tools/bf` with `<bin>` there, `.cursor/hooks.json` holds only `node tools/bf/<bin> hook` in both events, and init runs with `--agents claude`
+  - Expect: `.cursor/hooks.json` keeps its bytes, and one line reads `kept: .cursor/hooks.json still holds what init added for cursor`

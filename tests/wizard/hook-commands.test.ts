@@ -71,7 +71,7 @@ describe('Project copy in hooks', () => {
 
   it('008-S10-T4.11 «Configured folder»', async () => {
     // Test 008-S10-T4.11 «Configured folder»: Claude arg `${CLAUDE_PROJECT_DIR}/../shared(x86)/<tail>`, unquoted; Cursor `node "../shared(x86)/<tail>" hook`; Antigravity `node "../../shared(x86)/<tail>" guard`; no `W-hook` line; `installDir` is still in the config; the second run leaves the bytes of the three hook files.
-    const { parent, root } = makeRoot({ ...OPENSPEC_PROJECT, [CONFIG]: configWith('../shared(x86)'), [COPY]: '' });
+    const { parent, root } = makeRoot({ ...OPENSPEC_PROJECT, [CONFIG]: configWith('../shared(x86)/node_modules/beautifact'), [COPY]: '' });
     parent.write(`shared(x86)/${COPY}`, '');
 
     const run = await installAgents(root, THREE_AGENTS);
@@ -83,7 +83,7 @@ describe('Project copy in hooks', () => {
       `node "../../shared(x86)/${COPY}" guard`,
     );
     expect(hookWarnings(run), 'W-hook lines').toEqual([]);
-    expect(at(readJson(root, CONFIG), 'installDir'), 'installDir in the config').toBe('../shared(x86)');
+    expect(at(readJson(root, CONFIG), 'installDir'), 'installDir in the config').toBe('../shared(x86)/node_modules/beautifact');
     const files = [CLAUDE_SETTINGS, CURSOR_HOOKS, AGY_HOOKS];
     const first = files.map((path) => root.bytes(path));
 
@@ -94,7 +94,7 @@ describe('Project copy in hooks', () => {
 
   it('008-S10-T4.12 «Configured folder»', async () => {
     // Test 008-S10-T4.12 «Configured folder»: Claude arg `${CLAUDE_PROJECT_DIR}/tools/bf/<tail>`; Cursor `node tools/bf/<tail> hook`; Antigravity `node ../tools/bf/<tail> guard`; no quotes, and no `W-hook` line.
-    const { root } = makeRoot({ ...OPENSPEC_PROJECT, [CONFIG]: configWith('tools\\bf'), [`tools/bf/${COPY}`]: '' });
+    const { root } = makeRoot({ ...OPENSPEC_PROJECT, [CONFIG]: configWith('tools\\bf\\node_modules\\beautifact'), [`tools/bf/${COPY}`]: '' });
 
     const run = await installAgents(root, THREE_AGENTS);
 
@@ -104,8 +104,11 @@ describe('Project copy in hooks', () => {
 
   it('008-S10-T4.13 «Configured folder»', async () => {
     // Test 008-S10-T4.13 «Configured folder»: With `<abs>` as that path written with `/`, Claude arg `<abs>/<tail>`, unquoted; Cursor `node "<abs>/<tail>" hook`; Antigravity `node "<abs>/<tail>" guard`; exactly one `W-hook` line, the missing-copy line; exit 0.
-    const installDir = process.platform === 'win32' ? 'C:\\bf José (x86)\\tools' : '/bf José (x86)/tools';
-    const target = `${installDir.replaceAll('\\', '/')}/${COPY}`;
+    const installDir =
+      process.platform === 'win32'
+        ? 'C:\\bf José (x86)\\tools\\node_modules\\beautifact'
+        : '/bf José (x86)/tools/node_modules/beautifact';
+    const target = `${installDir.replaceAll('\\', '/')}/dist/bin.js`;
     const { root } = makeRoot({ ...OPENSPEC_PROJECT, [CONFIG]: configWith(installDir), [COPY]: '' });
 
     const run = await installAgents(root, THREE_AGENTS);
@@ -248,7 +251,7 @@ describe('Old hooks', () => {
     const antigravity = { beautifact: { PreToolUse: [...olds('guard', ROOT_GUARD), own('guard')].map(guardEntry) } };
     const { root } = makeRoot({
       ...OPENSPEC_PROJECT,
-      [CONFIG]: configWith('tools'),
+      [CONFIG]: configWith('tools/node_modules/beautifact'),
       [`tools/${COPY}`]: '',
       [CURSOR_HOOKS]: json(cursor),
       [AGY_HOOKS]: json(antigravity),

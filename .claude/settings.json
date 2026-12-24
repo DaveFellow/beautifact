@@ -66,7 +66,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "npx --no-install bf hook"
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/dist/bin.js", "hook"]
           }
         ]
       }

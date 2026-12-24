@@ -7,6 +7,7 @@ import { defineConfig } from 'vitest/config';
 // The serve command e2e test is out too: it binds the fixed port 9562, so parallel mutation workers would collide on it.
 // The tests with pinned page bytes are out too: Stryker adds `// @ts-nocheck` to the theme scripts in its sandbox, so the
 // pages differ there. One is a whole file, and `testNamePattern` leaves out the other.
+// It also leaves out the two random template tests, which would build hundreds of pages again for each mutant.
 export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
@@ -19,7 +20,7 @@ export default defineConfig({
       'tests/parser/large-sources.test.ts',
       'tests/parser/themes-closing-hints-perf.test.ts',
     ],
-    testNamePattern: /^(?!.*008-S01-T1\.2 )/,
+    testNamePattern: /^(?!.*(008-S01-T1\.2|008-S02-T3\.[34]) )/,
     allowOnly: false,
     passWithNoTests: true,
   },

@@ -16,14 +16,15 @@
 ## 2. Slice 2 · Value safety
 
 <!-- bf:meta -->
-- **Status:** pending
+- **Status:** accepted
 - **Delivers:** `themes` › «Values inside CSS»; `themes` › «Fixed URL scheme»; `themes` › «Values stay values»
 - **Depends on:** slice 1
 
 <!-- bf:steps -->
-- [ ] 2.1 Check values inside `style` attributes and `style` elements
-- [ ] 2.2 Report a literal `:` after a placeholder that starts a URL
-- [ ] 2.3 Add the `fast-check` test, and fix what it finds
+- [x] 2.1 Check values inside `style` attributes and `style` elements
+- [x] 2.2 Report a literal `:` after a placeholder that starts a URL
+- [x] 2.3 Add the `fast-check` test, and fix what it finds
+- [x] 2.4 Refuse a placeholder inside a script or data URL that the template writes
 
 ## 3. Slice 3 · Page output
 
@@ -53,15 +54,15 @@
 ## 5. Slice 5 · History limit
 
 <!-- bf:meta -->
-- **Status:** pending
+- **Status:** accepted
 - **Delivers:** `parser` › «History limit»
 - **Depends on:** nothing
 - **Rewrites in red:** the tests that pin the exact text of a new config
 
 <!-- bf:steps -->
-- [ ] 5.1 Read `history` from the config, and write 15 in a new one
-- [ ] 5.2 Delete the versions above the limit after a save
-- [ ] 5.3 Take the next number from the highest version, and sort versions by number
+- [x] 5.1 Read `history` from the config, and write 15 in a new one
+- [x] 5.2 Delete the versions above the limit after a save
+- [x] 5.3 Take the next number from the highest version, and sort versions by number
 
 ## 6. Slice 6 · Server safety
 

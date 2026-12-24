@@ -20,12 +20,16 @@ export function adapterWatchList(framework: Framework): string[] {
   return [...WATCH_LISTS[framework]];
 }
 
+/** The `history` of a new config: the versions each source keeps. */
+const NEW_HISTORY = 15;
+
 /** The config for a framework choice. With «none», the config has no `framework` key. */
 export function createConfig(choice: ConfigChoice): Config {
   return {
     ...(choice.framework === 'none' ? {} : { framework: choice.framework }),
     mode: choice.mode ?? 'auto',
     watch: choice.watch ?? [...WATCH_LISTS[choice.framework]],
+    history: NEW_HISTORY,
   };
 }
 
@@ -202,8 +206,17 @@ function keyLines(text: string): Map<string, number> {
   return lines;
 }
 
-/** Reads the config and checks its asset and theme keys. Each problem is an issue. The file on disk is never changed. */
-export async function readCheckedConfig(root: string): Promise<{ config: Config; issues: ConfigIssue[]; assets: AssetPlan; themeName: string } | { line: string }> {
+interface CheckedConfig {
+  config: Config;
+  issues: ConfigIssue[];
+  assets: AssetPlan;
+  themeName: string;
+  /** The versions each source keeps, or undefined when every version is kept. */
+  historyLimit: number | undefined;
+}
+
+/** Reads the config and checks its asset, theme, and history keys. Each problem is an issue. The file on disk is never changed. */
+export async function readCheckedConfig(root: string): Promise<CheckedConfig | { line: string }> {
   const loaded = await loadConfig(root);
   if ('line' in loaded) return loaded;
   const { config, text } = loaded;
@@ -212,7 +225,22 @@ export async function readCheckedConfig(root: string): Promise<{ config: Config;
   const where = (path: string[]): string => `${CONFIG_PATH}:${lines.get(path.join('\0')) ?? 1}`;
   const planned = planAssets(config.assets, config.trustedSources, where);
   issues.push(...planned.issues);
-  return { config, issues, assets: planned.plan, themeName: themeNameOf(config, lines, issues) };
+  const themeName = themeNameOf(config, lines, issues);
+  return { config, issues, assets: planned.plan, themeName, historyLimit: historyLimitOf(config, where, issues) };
+}
+
+/** The history limit. A `history` that is not a whole number of 1 or more is reported, and every version is kept. */
+function historyLimitOf(config: Config, where: (path: string[]) => string, issues: ConfigIssue[]): number | undefined {
+  if (!Object.hasOwn(config, 'history')) return undefined;
+  const { history } = config;
+  if (typeof history === 'number' && Number.isInteger(history) && history >= 1) return history;
+  issues.push({
+    code: 'history',
+    label: 'history',
+    message: `${where(['history'])} ${JSON.stringify(history)} is not a whole number of 1 or more, so every version is kept`,
+    warning: true,
+  });
+  return undefined;
 }
 
 /** The theme name the build will look up. An invalid `theme` is reported and the build uses `default` instead. The file is not changed. */

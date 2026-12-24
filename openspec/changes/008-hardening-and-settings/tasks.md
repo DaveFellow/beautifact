@@ -16,7 +16,7 @@
 ## 2. Slice 2 · Value safety
 
 <!-- bf:meta -->
-- **Status:** pending
+- **Status:** in progress
 - **Delivers:** `themes` › «Values inside CSS»; `themes` › «Fixed URL scheme»; `themes` › «Values stay values»
 - **Depends on:** slice 1
 

@@ -29,7 +29,7 @@ const LABEL_LIST =
 const URL_LINKS = [
   '<bf-req>',
   '<a href="{{#each items}}https://x.example/{{/each}}{{$url}}">1</a>',
-  '<a href="{{#each items}}{{item.name}}https://x.example/{{/each}}{{$url}}">2</a>',
+  '<a href="{{#each items}}{{item.name}}/x.example/{{/each}}{{$url}}">2</a>',
   '<a href="{{#if $a}}https://x.example/{{#each items}}y{{/each}}{{:else}}{{/if}}{{$url}}">3</a>',
   '<a download href="{{$url}}">4</a>',
   '<a/href="{{$url}}">5</a>',

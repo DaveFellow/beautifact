@@ -236,3 +236,68 @@ Mutation gaps (both pass on the current code):
 - T5.12 [logic] «Relative hook is updated»
   - Input: a copy in the root and `--agents claude,antigravity`. `<path>` is `${CLAUDE_PROJECT_DIR}/node_modules/beautifact/dist/bin.js`. `PostToolUse` holds one entry for each of these hooks of your own: `bun` with `[<path>, 'hook']`; `node` with `[<path>, 'hook', '--verbose']`; `node` with `[<path>, 'guard']`; `node` with `['./' + <path>, 'hook']`; `node` with `[<path> + '.bak', 'hook']`; `npx --no-install bf hook` with `['--mine']`. `.agents/hooks.json` `beautifact.PreToolUse` holds `npx --no-install bf guard` with `args` `['--mine']`
   - Expect: all six `PostToolUse` entries and the `PreToolUse` entry are unchanged; the Claude entry and the new guard are each there exactly once; `PostToolUse` has 7 entries and `PreToolUse` has 2
+
+## Configured folder (task 10.8, user decision 2026-12-24)
+
+Replaces the parent search in the sections above, and the «Nearest copy» assumption (D189).
+
+Fixture rules:
+
+- `installDir` goes in a `beautifact/config.json` that also holds `framework`, `mode`, and `watch`, written before init runs.
+- `<tail>` is `node_modules/beautifact/dist/bin.js`. «The root commands» are what T4.4 expects. «The missing-copy line» is the `W-hook` line of T4.4.
+- Every new entry must fail in red.
+
+Retires in red:
+
+- T4.1 in `tests/e2e/project-copy-hooks.test.ts`: it only promises the parent search. T4.10 and T4.14 replace it.
+- T4.3 in `tests/wizard/hook-commands.test.ts`: the same. T4.11 and T4.14 replace it.
+- T5.11 in `tests/wizard/claude-hook-root-mutation-gaps.test.ts`: its new path comes from the parent search. T5.15 keeps its byte check.
+
+Rewrites in red, with the smallest edit:
+
+- In those three files, remove only the imports and constants that no test uses after the retirements (such as `PARENT_PATH`).
+- No other edit. T5.3, T5.6, and T5.9 keep their `../` hooks, because init still replaces them. T4.4 and T4.5 keep their expected values. No shared helper depends on the search: the `../` in `GUARD_ENTRY` and `ROOT_GUARD` starts from `.agents/`.
+
+Entries:
+
+- T4.10 [e2e] «Configured folder»
+  - Input: the built package only in `<parent>/shared tools`; init for `claude,cursor` with `installDir` `../shared tools`, then the Cursor hook through the shell from `<root>`; init again with the absolute path, then the Claude hook run as Claude Code
+  - Expect: both inits and both hooks exit 0, the hooks print nothing, and each hook writes the page, starting with no page there
+
+- T4.11 [logic] «Configured folder»
+  - Input: `installDir` `../shared(x86)` (a bracket, no space), a copy there and another in the root; `--agents claude,cursor,antigravity`; init runs twice
+  - Expect: Claude arg `${CLAUDE_PROJECT_DIR}/../shared(x86)/<tail>`, unquoted; Cursor `node "../shared(x86)/<tail>" hook`; Antigravity `node "../../shared(x86)/<tail>" guard`; no `W-hook` line; `installDir` is still in the config; the second run leaves the bytes of the three hook files
+
+- T4.12 [logic] «Configured folder»
+  - Input: `installDir` is the text `tools\bf`, with a copy in `<root>/tools/bf`; the same three agents
+  - Expect: Claude arg `${CLAUDE_PROJECT_DIR}/tools/bf/<tail>`; Cursor `node tools/bf/<tail> hook`; Antigravity `node ../tools/bf/<tail> guard`; no quotes, and no `W-hook` line
+
+- T4.13 [logic] «Configured folder»
+  - Input: an absolute `installDir` with no copy: `C:\bf José (x86)\tools` on Windows, `/bf José (x86)/tools` elsewhere; a copy in the root; the same three agents
+  - Expect: with `<abs>` as that path written with `/`, Claude arg `<abs>/<tail>`, unquoted; Cursor `node "<abs>/<tail>" hook`; Antigravity `node "<abs>/<tail>" guard`; exactly one `W-hook` line, the missing-copy line; exit 0
+
+- T4.14 [logic] [security] «Copy in a parent folder is not used»
+  - Input: a copy only in `<parent>`, whose `bin.js` writes a marker file; no `installDir`; the same three agents; then the Claude hook runs as Claude Code from `<root>`
+  - Expect: the three files hold the root commands, exactly one `W-hook` line is the missing-copy line, and the marker does not exist
+
+- T4.15 [logic] [security] «Unusable configured folder»
+  - Input: a copy in the root and the same three agents, in a fresh project for each `installDir`: `tools; del x`, `tools"x`, `$HOME/x`, `%TEMP%`, `tools&x`, `tools` plus a newline, `''`, `42`, and `null`
+  - Expect: each run prints exactly one `W-` line, which names `installDir`; the three files hold exactly the root commands; exit 0
+
+- T5.13 [logic] «Old hook is updated»
+  - Input: `installDir` `tools` with a copy there; `--agents cursor,antigravity`. Each hook list holds the root command, `node "../../old (x86)/<tail>" hook`, `node "C:/old tools/<tail>" hook`, `node /opt/old/<tail> hook`, and your own `node "../old tools/<tail>" hook --verbose` (`guard` for Antigravity)
+  - Expect: each list holds exactly two entries: your own, unchanged, and the new one, `node tools/<tail> hook` or `node ../tools/<tail> guard`
+
+- T5.14 [logic] «Old hook is updated»
+  - Input: a copy in the root and no `installDir`; `--agents claude`. `PostToolUse` holds `node` hooks with `args` `[<p>, 'hook']` for `<p>` = `${CLAUDE_PROJECT_DIR}/../old (x86)/<tail>`, `C:/old tools/<tail>`, `/opt/old/<tail>`, and your own `C:/old tools/fmt.js`
+  - Expect: `PostToolUse` holds exactly two entries: your own, unchanged, and the Claude entry for the root copy
+
+- T5.15 [logic] «Relative hook is updated»
+  - Input: the `.claude/settings.json` of T5.11 (CRLF, tabs, `echo done`, the Claude entry for a root copy, `echo mine`); `installDir` `../shared` with a copy there; `--agents claude`
+  - Expect: the file equals its old text, byte for byte, with only that path value replaced by `${CLAUDE_PROJECT_DIR}/../shared/<tail>`
+
+Assumptions:
+
+- [agent] «Unusable installDir line»: `W-installDir beautifact/config.json:<line> <value> is not a folder path that init can use, so the project root is used`, from `bf init` only — it has the shape of `W-history` and `W-route`. Change it in the `installDir` reader in `src/config.ts`.
+- [agent] «Letters in installDir»: any Unicode letter, so a folder such as `José` works. T4.13 uses `José` in its path instead of `none`. Change it in the `installDir` reader in `src/config.ts`. Other options: `a` to `z` only (breaks such user names).
+- [agent] «Missing copy in a configured folder»: the `W-hook` line keeps its text — one line covers both cases. Change it in `src/init.ts`.

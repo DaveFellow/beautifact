@@ -3,9 +3,9 @@ import { chmodSync, cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { freshWith } from '../support/agents.js';
-import { claudeCall, runAsClaudeCode, writtenClaudeHook } from '../support/hook.js';
-import { makeRoot } from '../support/install.js';
-import { pagePathFor, Project, SHARED_CONFIG } from '../support/project.js';
+import { claudeCall, cursorEdit, runAsClaudeCode, writtenClaudeHook } from '../support/hook.js';
+import { at, isRecord, makeRoot, readJson } from '../support/install.js';
+import { OPENSPEC_WATCH, pagePathFor, Project, SHARED_CONFIG } from '../support/project.js';
 import { buildBfCommand, runBf, type BuiltCommand, type CommandRun } from './support/bf-command.js';
 
 /** A watched file that init does not see, so only the hook can build its page. */
@@ -67,28 +67,6 @@ describe('Project copy in hooks, built', () => {
     command.dispose();
   });
 
-  it('008-S10-T4.1 «Copy in a parent folder»', () => {
-    // Test 008-S10-T4.1 «Copy in a parent folder»: Init exits 0; the command is `node` with `${CLAUDE_PROJECT_DIR}/../node_modules/beautifact/dist/bin.js` and `hook`; the hook exits 0, prints nothing, and the page is written.
-    const { parent, root } = makeRoot();
-    const copy = installCopy(command, parent);
-
-    const init = runBf({ ...command, bin: copy }, root.root, freshWith('claude'));
-    const hook = writtenClaudeHook(root);
-
-    expect(init.status, 'init exit code').toBe(0);
-    expect(hook, 'the written hook').toEqual({
-      command: 'node',
-      args: ['${CLAUDE_PROJECT_DIR}/../node_modules/beautifact/dist/bin.js', 'hook'],
-    });
-    root.write(SOURCE, DESIGN);
-    expect(root.bytes(PAGE), `${PAGE} before the hook`).toBeUndefined();
-    const run = runAsClaudeCode(hook, root, root.root, claudeCall(root.path(SOURCE)), shellEnv());
-    expect(run.status, 'hook exit code').toBe(0);
-    expect(run.stdout, 'hook stdout').toBe('');
-    expect(run.stderr, 'hook stderr').toBe('');
-    expect(root.bytes(PAGE), `${PAGE} after the hook`).toBeDefined();
-  }, 60_000);
-
   it('008-S10-T4.2 «Global command is not used»', () => {
     // Test 008-S10-T4.2 «Global command is not used»: The command holds no `npx`; the marker file of the global `bf` does not exist, and no page is written.
     const { parent, root } = makeRoot();
@@ -132,5 +110,45 @@ describe('Project copy in hooks, built', () => {
     expect(run.stderr, 'hook stderr').toBe('');
     expect(root.bytes(PAGE), `${PAGE} after the hook`).toBeDefined();
     expect(existsSync(root.path('packages/app/beautifact')), '<root>/packages/app/beautifact').toBe(false);
+  }, 60_000);
+
+  it('008-S10-T4.10 «Configured folder»', () => {
+    // Test 008-S10-T4.10 «Configured folder»: Both inits and both hooks exit 0, the hooks print nothing, and each hook writes the page, starting with no page there.
+    const { parent, root } = makeRoot();
+    const shared = new Project(parent.path('shared tools'), SHARED_CONFIG);
+    const copy = installCopy(command, shared);
+    const config = { framework: 'openspec', mode: 'auto', watch: OPENSPEC_WATCH, installDir: '../shared tools' };
+    root.write('beautifact/config.json', `${JSON.stringify(config, null, 2)}\n`);
+
+    const relative = runBf({ ...command, bin: copy }, root.root, freshWith('claude,cursor'));
+
+    expect(relative.status, 'init exit code, relative installDir').toBe(0);
+    const edits = at(readJson(root, '.cursor/hooks.json'), 'hooks', 'afterFileEdit');
+    const first: unknown = Array.isArray(edits) ? edits[0] : undefined;
+    const line = isRecord(first) && typeof first.command === 'string' ? first.command : '';
+    expect(line, 'the written Cursor hook').not.toBe('');
+    root.write(SOURCE, DESIGN);
+    expect(root.bytes(PAGE), `${PAGE} before the Cursor hook`).toBeUndefined();
+    const cursor = runShell(line, root.root, cursorEdit(root.path(SOURCE)), shellEnv());
+    expect(cursor.status, 'Cursor hook exit code').toBe(0);
+    expect(cursor.stdout, 'Cursor hook stdout').toBe('');
+    expect(cursor.stderr, 'Cursor hook stderr').toBe('');
+    expect(root.bytes(PAGE), `${PAGE} after the Cursor hook`).toBeDefined();
+
+    const saved = readJson(root, 'beautifact/config.json');
+    expect(isRecord(saved), 'the saved config').toBe(true);
+    const absoluteConfig = { ...(isRecord(saved) ? saved : {}), installDir: shared.root };
+    root.write('beautifact/config.json', `${JSON.stringify(absoluteConfig, null, 2)}\n`);
+
+    const absolute = runBf({ ...command, bin: copy }, root.root, freshWith('claude,cursor'));
+
+    expect(absolute.status, 'init exit code, absolute installDir').toBe(0);
+    root.remove(PAGE);
+    expect(root.bytes(PAGE), `${PAGE} before the Claude hook`).toBeUndefined();
+    const run = runAsClaudeCode(writtenClaudeHook(root), root, root.root, claudeCall(root.path(SOURCE)), shellEnv());
+    expect(run.status, 'Claude hook exit code').toBe(0);
+    expect(run.stdout, 'Claude hook stdout').toBe('');
+    expect(run.stderr, 'Claude hook stderr').toBe('');
+    expect(root.bytes(PAGE), `${PAGE} after the Claude hook`).toBeDefined();
   }, 60_000);
 });

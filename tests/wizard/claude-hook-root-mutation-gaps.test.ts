@@ -10,6 +10,7 @@ import {
   OPENSPEC_PROJECT,
   readJson,
 } from '../support/install.js';
+import { OPENSPEC_WATCH } from '../support/project.js';
 import { ANTIGRAVITY_HOOKS, GUARD_ENTRY } from '../support/read-blocks.js';
 
 const CLAUDE_SETTINGS = '.claude/settings.json';
@@ -17,8 +18,8 @@ const CLAUDE_SETTINGS = '.claude/settings.json';
 const COPY = 'node_modules/beautifact/dist/bin.js';
 /** `<path>`: the root copy as a Claude Code hook names it. `${CLAUDE_PROJECT_DIR}` is literal text. */
 const ROOT_PATH = '${CLAUDE_PROJECT_DIR}/' + COPY;
-/** The same for a copy in the parent folder. */
-const PARENT_PATH = '${CLAUDE_PROJECT_DIR}/../' + COPY;
+/** The same for a copy in the configured folder `../shared`. */
+const SHARED_PATH = '${CLAUDE_PROJECT_DIR}/../shared/' + COPY;
 
 const doneEntry = { matcher: 'Bash', hooks: [{ type: 'command', command: 'echo done' }] };
 const mineEntry = { matcher: 'Bash', hooks: [{ type: 'command', command: 'echo mine' }] };
@@ -31,8 +32,8 @@ const ownEntry = (command: string, args: string[]) => ({
 });
 
 describe('Relative hooks', () => {
-  it('008-S10-T5.11 «Relative hook is updated»', async () => {
-    // Test 008-S10-T5.11 «Relative hook is updated»: The file equals its old text, byte for byte, with only that path value replaced by `${CLAUDE_PROJECT_DIR}/../node_modules/beautifact/dist/bin.js`.
+  it('008-S10-T5.15 «Relative hook is updated»', async () => {
+    // Test 008-S10-T5.15 «Relative hook is updated»: The file equals its old text, byte for byte, with only that path value replaced by `${CLAUDE_PROJECT_DIR}/../shared/<tail>`.
     const settings = {
       model: 'opus',
       permissions: { allow: ['Bash(npm test)'], deny: [...DENY_RULES] },
@@ -43,12 +44,13 @@ describe('Relative hooks', () => {
       env: { DEMO: '1' },
     };
     const old = `${JSON.stringify(settings, null, '\t')}\n`.replace(/\n/g, '\r\n');
-    const { parent, root } = makeRoot({ ...OPENSPEC_PROJECT, [CLAUDE_SETTINGS]: old });
-    parent.write(COPY, '');
+    const config = { framework: 'openspec', mode: 'auto', watch: OPENSPEC_WATCH, installDir: '../shared' };
+    const { parent, root } = makeRoot({ ...OPENSPEC_PROJECT, 'beautifact/config.json': json(config), [CLAUDE_SETTINGS]: old });
+    parent.write(`shared/${COPY}`, '');
 
     await installAgents(root, 'claude');
 
-    const expected = old.replace(JSON.stringify(ROOT_PATH), () => JSON.stringify(PARENT_PATH));
+    const expected = old.replace(JSON.stringify(ROOT_PATH), () => JSON.stringify(SHARED_PATH));
     expect(root.bytes(CLAUDE_SETTINGS)?.toString('utf8'), CLAUDE_SETTINGS).toBe(expected);
   });
 

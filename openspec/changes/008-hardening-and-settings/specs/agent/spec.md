@@ -31,7 +31,10 @@ A description from a theme SHALL be cleaned and cut before it goes into a skill,
 <!-- bf:req $op:added -->
 
 The hooks that init writes SHALL run the project's own copy of beautifact, and SHALL NOT run a global `bf`.
-- Init SHALL find the copy in the nearest `node_modules` folder, from the project root upward.
+- The config key `installDir` SHALL name the folder whose `node_modules` holds the copy, as a path relative to the project root or an absolute one.
+- With no `installDir`, init SHALL use only the `node_modules` folder of the project root. It SHALL NOT search any other folder.
+- An `installDir` that is not text, or holds a character other than letters, digits, spaces, `.`, `_`, `-`, `(`, `)`, `:`, `/` and `\`, SHALL be ignored with one warning line, and the project root is used.
+- A hook command that a shell reads SHALL put a path with a space or a bracket inside double quotes.
 - Running init again SHALL replace the hook commands that an earlier version wrote, and SHALL keep the rest of the file as it is.
 - When no copy is found, init SHALL still write the hooks, and SHALL print one warning line that says to install beautifact in the project.
 - The Claude Code hook SHALL find the copy from the project root that Claude Code gives it, so it works when the agent's current folder is another one.
@@ -50,11 +53,23 @@ The hooks that init writes SHALL run the project's own copy of beautifact, and S
 - **WHEN** `.claude/settings.json` holds the hook `npx --no-install bf hook` and other settings, and init runs again
 - **THEN** the file holds the new hook once, not the old one, and the other settings are unchanged
 
-#### Scenario: Copy in a parent folder
+#### Scenario: Configured folder
 <!-- bf:ac -->
 
-- **WHEN** beautifact is installed in the `node_modules` of a parent folder
-- **THEN** the hook runs that copy
+- **WHEN** `installDir` names another folder, by a relative or an absolute path, whose `node_modules` holds beautifact
+- **THEN** the hooks run that copy
+
+#### Scenario: Copy in a parent folder is not used
+<!-- bf:ac -->
+
+- **WHEN** beautifact is installed only in the `node_modules` of a parent folder, and the config has no `installDir`
+- **THEN** the hooks name the path in the project root, one warning line says to install beautifact in the project, and the parent's copy does not run
+
+#### Scenario: Unusable configured folder
+<!-- bf:ac -->
+
+- **WHEN** `installDir` holds `tools; del x`
+- **THEN** one warning line names `installDir`, no hook holds that text, and the hooks name the path in the project root
 
 #### Scenario: Hook run from a subfolder
 <!-- bf:ac -->

@@ -127,3 +127,29 @@ Rewrites in red, with the smallest edit:
 - [agent] «Nearest copy»: a `node_modules` folder without beautifact is passed over — a workspace often has one. Change it in `src/install-files.ts`. Other options: stop at the first `node_modules` (misses a copy in a parent folder).
 - [agent] «Which hooks count as old»: a command that is exactly the old `npx` one, or exactly a `node` path that init could have written — your own longer command stays. Change it in `src/install-files.ts`.
 - [wizard] «Leftover line»: it starts with `leftover:`, and names each `beautifact` and `beautifact-themes` skill folder that no chosen agent uses — `kept:` lines are for settings files. Change it in `src/init.ts`.
+
+## Mutation gap tests
+
+- T1.5 [logic] «Skill carries the hint rules and the map»
+  - Input: a fresh install for `claude,cursor,codex`
+  - Expect: each main skill holds `Shape the Markdown as that description asks`
+
+- T4.5 [logic] «Global command is not used»
+  - Input: no copy anywhere, and three fresh projects: `--agents claude,codex`, `--agents cursor`, and `--agents antigravity`
+  - Expect: each run prints exactly one `W-hook` line, equal to the missing-copy line, and exits 0
+
+- T5.5 [logic] «Old hook is updated»
+  - Input: a copy in the root and `--agents claude,antigravity`. `.claude/settings.json` `PostToolUse` holds the entry `echo start && npx --no-install bf hook`. `.agents/hooks.json` `beautifact.PreToolUse` holds `echo start && npx --no-install bf guard` and `npx --no-install bf guard && echo done`
+  - Expect: all three of your own entries are unchanged, and the new hook and the new guard are each there once
+
+- T5.6 [logic] «Old hook is updated»
+  - Input: a copy in the root and `--agents claude,antigravity`. `PostToolUse` holds, in order, the new hook entry, an entry with `node ../../node_modules/beautifact/dist/bin.js hook`, and an `echo mine` entry. `beautifact.PreToolUse` holds the same order with the new guard, `node ../../node_modules/beautifact/dist/bin.js guard`, and `echo mine`
+  - Expect: each list equals exactly the new entry then the `echo mine` entry, and no `W-init` line names either file
+
+- T5.7 [logic] «Old hook is updated»
+  - Input: a copy in the root and `--agents claude`. `.claude/settings.json` starts with a BOM and holds the deny rules. `PostToolUse` holds an entry whose command value is `"C:\Tools\fmt.exe" --only "[src"` (JSON-escaped in the file), then the old `npx --no-install bf hook` entry
+  - Expect: the file equals its old text, BOM included, with only the old command replaced by the hook command, byte for byte
+
+- T6.3 [logic] «Old skills are named»
+  - Input: a config with no `agents`, both skills in `.claude/skills/`, `.cursor/skills` as a directory link (a junction on Windows) to `.claude/skills`, and `--agents claude`
+  - Expect: no `leftover:` line, both `.claude/skills/` skill files still exist, exit 0

@@ -73,7 +73,7 @@ npm.cmd run build; if ($LASTEXITCODE -eq 0) { npx.cmd vitest run tests/e2e/serve
 - «Route at the root»: T1.1 to T1.6.
 - «Route with a name»: T2.1 and T2.2.
 - «Old address leads to the clean one»: T3.1 to T3.4.
-- «Taken address is renamed»: T4.1 to T4.4.
+- «Taken address is renamed»: T4.1 to T4.5.
 - «Unusable route»: T5.1 to T5.3.
 - «Clean address follows the same rule»: T6.1 and T6.2.
 - «Two spec files with the same folder name»: T7.1 and T7.3.
@@ -82,7 +82,7 @@ npm.cmd run build; if ($LASTEXITCODE -eq 0) { npx.cmd vitest run tests/e2e/serve
 All test IDs start with `008-S07-`.
 
 ```powershell
-npx.cmd vitest run tests/parser/serve-clean-addresses.test.ts tests/parser/serve-route-setting.test.ts tests/parser/themes-side-menu.test.ts tests/e2e/serve-clean-addresses.test.ts
+npx.cmd vitest run tests/parser/serve-clean-addresses.test.ts tests/parser/serve-route-setting.test.ts tests/parser/themes-side-menu.test.ts tests/e2e/serve-clean-addresses.test.ts tests/parser/serve-clean-addresses-mutation-gaps.test.ts
 ```
 
 ## Summary

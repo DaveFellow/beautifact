@@ -117,17 +117,20 @@ describe('Old hooks', () => {
   });
 
   it('008-S10-T5.3 «Old hook is updated»', async () => {
-    // Test 008-S10-T5.3 «Old hook is updated»: The new entry is there once; the old one and the one with the moved path are gone; your own `&& echo done` command stays.
+    // Test 008-S10-T5.3 «Old hook is updated»: The new entry is there once; the old one and the one with the moved path are gone; your own `&& echo done` command stays, and so does the `echo mine` command beside the old one.
     const own = claudeEntry(`${OLD_HOOK} && echo done`);
     const moved = claudeEntry('node ../node_modules/beautifact/dist/bin.js hook');
-    const settings = { hooks: { PostToolUse: [claudeEntry(OLD_HOOK), claudeEntry(ROOT_HOOK), own, moved] } };
+    const mine = claudeEntry('echo mine');
+    const old = claudeEntry(OLD_HOOK);
+    const shared = { ...old, hooks: [...old.hooks, ...mine.hooks] };
+    const settings = { hooks: { PostToolUse: [shared, claudeEntry(ROOT_HOOK), own, moved] } };
     const { root } = makeRoot({ ...OPENSPEC_PROJECT, [CLAUDE_SETTINGS]: json(settings), [COPY]: '' });
 
     await installAgents(root, 'claude');
 
     const entries = at(readJson(root, CLAUDE_SETTINGS), 'hooks', 'PostToolUse');
-    expect(entries, 'PostToolUse').toHaveLength(2);
-    expect(entries, 'PostToolUse').toEqual(expect.arrayContaining([claudeEntry(ROOT_HOOK), own]));
+    expect(entries, 'PostToolUse').toHaveLength(3);
+    expect(entries, 'PostToolUse').toEqual(expect.arrayContaining([claudeEntry(ROOT_HOOK), own, mine]));
   });
 
   it('008-S10-T5.4 «Old hook is updated»', async () => {

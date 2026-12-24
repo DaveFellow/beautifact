@@ -25,7 +25,7 @@ Rewrites in red, with the smallest edit:
 
 - T1.1 [logic] «Skill names the standard shapes and commands»
   - Input: a fresh install for `claude,cursor,codex`
-  - Expect: each skill holds `### Requirement:`, `#### Scenario:`, GIVEN, WHEN, THEN, AND, BUT, `- [ ]`, `- [x]`, bold label, table, `mermaid`, and the three sentences under Assumptions
+  - Expect: each skill holds `### Requirement:`, `#### Scenario:`, GIVEN, WHEN, THEN, AND, BUT, `- [ ]`, `- [x]`, bold label, a table for comparisons (both words on one line), `mermaid`, and the three sentences under Assumptions
 
 - T1.2 [logic] «Skill token cap»
   - Input: an install for `claude,codex` with the `webawesome` theme; the map types are the folder names of the theme
@@ -98,8 +98,8 @@ Rewrites in red, with the smallest edit:
   - Expect: each new command is there once per event, no old command is left, and the other hooks are unchanged
 
 - T5.3 [logic] «Old hook is updated»
-  - Input: `PostToolUse` holds the old entry, the new entry, `npx --no-install bf hook && echo done`, and `node ../node_modules/beautifact/dist/bin.js hook`; the copy is in the root
-  - Expect: the new entry is there once; the old one and the one with the moved path are gone; your own `&& echo done` command stays
+  - Input: `PostToolUse` holds the old entry, with your own `echo mine` command in the same `hooks` list, the new entry, `npx --no-install bf hook && echo done`, and `node ../node_modules/beautifact/dist/bin.js hook`; the copy is in the root
+  - Expect: the new entry is there once; the old one and the one with the moved path are gone; your own `&& echo done` and `echo mine` commands stay
 
 - T5.4 [logic] «Old hook is updated»
   - Input: `claude,cursor` is saved, `.cursor/hooks.json` holds only the old hooks, and init runs with `--agents claude`
@@ -109,7 +109,7 @@ Rewrites in red, with the smallest edit:
 
 - T6.1 [logic] «Old skills are named»
   - Input: a config with no `agents`, both skills in `.claude/skills/` and `.cursor/skills/`, and `--agents codex`; then the same project start with `--agents claude`
-  - Expect: first, one `leftover:` line names `.claude/skills/beautifact/` and `.cursor/skills/beautifact/` and says you can delete them, and every file in both keeps its bytes; second, the line names only the `.cursor/` folders
+  - Expect: first, one `leftover:` line names `.claude/skills/beautifact/` and `.cursor/skills/beautifact/` and says you can delete them, and every file in both keeps its bytes; second, the line names only the `.cursor/` folders, with no `.claude/` or `.agents/` path
 
 - T6.2 [logic] «Nothing left over»
   - Input: a config with no `agents` and neither folder; and, with both folders there, a config that has `agents` saved as `["codex"]`

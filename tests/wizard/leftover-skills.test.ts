@@ -52,6 +52,7 @@ describe('Leftover skills', () => {
     expect(named, 'leftover: lines with claude').toHaveLength(1);
     for (const folder of skillFolders('.cursor/skills')) expect(named[0], 'the leftover: line with claude').toContain(folder);
     expect(named[0], 'the leftover: line with claude').not.toContain('.claude/');
+    expect(named[0], 'the leftover: line with claude').not.toContain('.agents/');
     expectKept(claude, oldSkills('.cursor/skills'));
   });
 

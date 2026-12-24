@@ -63,6 +63,14 @@ In a URL attribute, a literal `:` after a placeholder that starts the value, wit
 - **WHEN** a template holds `<a href="https://{{$host}}:8080">` or `<a href="{{$url}}">`
 - **THEN** the build reports no template error
 
+In a URL attribute, a placeholder after a literal `javascript:`, `vbscript:`, or `data:` scheme SHALL be a template error. A `data:image/` URL is allowed.
+
+#### Scenario: Value inside a script URL is refused
+<!-- bf:ac -->
+
+- **WHEN** a template holds `<a href="javascript:f('{{$x}}')">`
+- **THEN** the build reports a template error for that file and line
+
 ### Requirement: Values stay values
 <!-- bf:req $op:added -->
 

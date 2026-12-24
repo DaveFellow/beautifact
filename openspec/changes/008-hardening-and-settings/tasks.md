@@ -21,9 +21,10 @@
 - **Depends on:** slice 1
 
 <!-- bf:steps -->
-- [ ] 2.1 Check values inside `style` attributes and `style` elements
-- [ ] 2.2 Report a literal `:` after a placeholder that starts a URL
-- [ ] 2.3 Add the `fast-check` test, and fix what it finds
+- [x] 2.1 Check values inside `style` attributes and `style` elements
+- [x] 2.2 Report a literal `:` after a placeholder that starts a URL
+- [x] 2.3 Add the `fast-check` test, and fix what it finds
+- [ ] 2.4 Refuse a placeholder inside a script or data URL that the template writes
 
 ## 3. Slice 3 · Page output
 

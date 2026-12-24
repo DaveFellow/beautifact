@@ -75,6 +75,14 @@ Fixture rules:
   - Input: `href="{{$p}}/a:b"`, `href="{{$p}}?t=1:2"`, `href="{{$p}}#a:b"`, `href="{{#if $q}}{{$p}}{{:else}}https://x.example/{{/if}}"` with and without `$q`, `title="{{$p}}: b"`, `style="{{$p}}: red"`; `$p:docs`
   - Expect: no template error, and each value is written in full
 
+- T2.6 [logic] [security] «Value inside a script URL is refused»
+  - Input: one template each, placeholder after the literal scheme: `<a href="javascript:f('{{$x}}')">`, `<a href="  JaVaScRiPt:{{$x}}">`, `<a href="java&#9;script:{{$x}}">`, `<a href="javascript&#58;{{$x}}">`, `<a href="vbscript:{{$x}}">`, `<script src="data:text/javascript,{{$x}}">`, `<a href="data:text/html,{{title}}">`, and `<svg><animate attributeName="href" values="#;javascript:f('{{$x}}')">`
+  - Expect: each template is refused
+
+- T2.7 [logic] «Value inside a script URL is refused»
+  - Input: `<img src="data:image/png;base64,{{$x}}">`, `<a href="https://x.example/?q=javascript:{{$x}}">`, `<a title="javascript:{{$x}}">`, and `<a href="javascript:void(0)" data-id="{{$x}}">`
+  - Expect: no template error, and each value is written. These pass before green.
+
 ## Values stay values
 
 - T3.1 [logic] [security] «Random templates and values»

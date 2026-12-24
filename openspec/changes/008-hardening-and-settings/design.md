@@ -102,6 +102,7 @@ The stack, the layers, and the rules stay as `AGENTS.md` and `.claude/rules/` de
 
 - Hint values, theme descriptions, piped answers, and the text for `bf patch` are untrusted.
 - `bf patch` writes one source inside the project, with the same path and symlink rules as `bf identify`.
+- A template that puts a value inside its own `javascript:`, `vbscript:`, or `data:` URL is a template error, because HTML escaping does not protect code inside a URL. `data:image/` is allowed.
 - `parse5` only parses text. The parser still makes no network call.
 - `bf serve` still listens on `127.0.0.1` only. Other users of the same computer can reach it, and that stays accepted.
 

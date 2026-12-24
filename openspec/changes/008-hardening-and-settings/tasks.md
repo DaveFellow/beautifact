@@ -93,7 +93,7 @@
 ## 8. Slice 8 · Safe install
 
 <!-- bf:meta -->
-- **Status:** pending
+- **Status:** in progress
 - **Delivers:** `wizard` › «Safe init writes»; `wizard` › «Limits on piped answers»; `agent` › «Unreadable lock»
 - **Depends on:** nothing
 

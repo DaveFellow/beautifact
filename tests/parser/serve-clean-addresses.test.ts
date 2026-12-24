@@ -233,28 +233,40 @@ describe('bf serve: a taken address', { timeout: 30_000 }, () => {
 
 describe('bf serve: a clean address and the closed pages', { timeout: 30_000 }, () => {
   it('008-S07-T6.1 «Clean address follows the same rule»', async () => {
-    // Test 008-S07-T6.1 «Clean address follows the same rule»: 404 with no `Location` and no page text for `/secret` and `/docs/secret.html` with `Sec-Fetch-Dest` `empty`, `iframe`, and `script`; with `document` or no such header, `/secret` gives 200 and the old address leads to it.
-    const project = routeProject('/', ['secret']);
-    const { port } = await startServe(project);
+    // Test 008-S07-T6.1 «Clean address follows the same rule»: for pages `secret`, `backlog/secret`, and `themes/secret` with `route` `/`, and `secret` with `route` `/specs`, 404 with no `Location` and no page text for the clean and the old address with `Sec-Fetch-Dest` `empty`, `iframe`, and `script`; with `document` or no such header, the clean address gives 200 and the old address leads to it.
+    const serve = servers();
 
-    for (const dest of ['empty', 'iframe', 'script']) {
-      for (const target of ['/secret', '/docs/secret.html']) {
-        const reply = await send(port, { target, headers: { 'Sec-Fetch-Dest': dest } });
-        const what = `${target} as ${dest}`;
+    for (const [route, prefix, names] of [
+      ['/', '', ['secret', 'backlog/secret', 'themes/secret']],
+      ['/specs', '/specs', ['secret']],
+    ] as const) {
+      const project = routeProject(route, [...names]);
+      const { port } = await serve(project);
 
-        expect({ status: reply.status, location: reply.headers.location }, what).toEqual({ status: 404, location: undefined });
-        expect(reply.body.toString('utf8'), what).not.toContain('PAGE-TEXT');
+      for (const name of names) {
+        const address = `${prefix}/${name}`;
+        const oldAddress = `/docs/${name}.html`;
+
+        for (const dest of ['empty', 'iframe', 'script']) {
+          for (const target of [address, oldAddress]) {
+            const reply = await send(port, { target, headers: { 'Sec-Fetch-Dest': dest } });
+            const what = `${route}: ${target} as ${dest}`;
+
+            expect({ status: reply.status, location: reply.headers.location }, what).toEqual({ status: 404, location: undefined });
+            expect(reply.body.toString('utf8'), what).not.toContain('PAGE-TEXT');
+          }
+        }
+        const opened: Record<string, string>[] = [{ 'Sec-Fetch-Dest': 'document' }, {}];
+        for (const headers of opened) {
+          const what = `${route}: ${name} ${JSON.stringify(headers)}`;
+          const clean = await send(port, { target: address, headers });
+          const old = await send(port, { target: oldAddress, headers });
+
+          expect(clean.status, what).toBe(200);
+          expect(clean.body, what).toEqual(project.bytes(pageFile(name)));
+          expect({ status: old.status, location: old.headers.location }, what).toEqual({ status: 302, location: address });
+        }
       }
-    }
-    const opened: Record<string, string>[] = [{ 'Sec-Fetch-Dest': 'document' }, {}];
-    for (const headers of opened) {
-      const what = JSON.stringify(headers);
-      const clean = await send(port, { target: '/secret', headers });
-      const old = await send(port, { target: '/docs/secret.html', headers });
-
-      expect(clean.status, what).toBe(200);
-      expect(clean.body, what).toEqual(project.bytes(pageFile('secret')));
-      expect({ status: old.status, location: old.headers.location }, what).toEqual({ status: 302, location: '/secret' });
     }
   });
 

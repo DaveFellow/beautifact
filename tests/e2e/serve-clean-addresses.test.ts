@@ -72,7 +72,7 @@ describe('The built bf serve: clean addresses', () => {
   });
 
   it('008-S07-T5.1 «Unusable route»', { timeout: 90_000 }, async () => {
-    // Test 008-S07-T5.1 «Unusable route»: with `route` `"specs"`, `"/a/b"`, and `7`, the start line and exactly one other stdout line, which names `beautifact/config.json` and line 4; stderr is empty; `/docs/a.html` gives 200, and `/a` and `/specs/a` give 404.
+    // Test 008-S07-T5.1 «Unusable route»: with `route` `"specs"`, `"/a/b"`, and `7`, the start line and exactly one other stdout line, which names `beautifact/config.json` and line 4; stderr is empty; `/docs/a.html` gives 200, and `/a` and `/specs/a` give 404; after those requests, stdout still holds two lines.
     for (const route of ['"specs"', '"/a/b"', '7']) {
       const project = routeProject(undefined, ['a']);
       project.write('beautifact/config.json', routeConfig(route));
@@ -90,6 +90,7 @@ describe('The built bf serve: clean addresses', () => {
       expect((await send(port, { target: '/docs/a.html' })).status, route).toBe(200);
       expect((await send(port, { target: '/a' })).status, route).toBe(404);
       expect((await send(port, { target: '/specs/a' })).status, route).toBe(404);
+      expect(lines(), route).toHaveLength(2);
     }
   });
 });

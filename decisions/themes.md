@@ -165,3 +165,5 @@ Choices the AI made without asking. To change one, name its id.
 - D123 «Late head tag»: when the head items go before an element that precedes `<head>`, a browser ignores the shell's own `<head>` tag and its attributes — the items must come first. Change it in `shellInsert` in `src/render.ts`. (change 008, slice 3)
 - D124 «Any link before the head»: the head items go before every `link` of a shell, `preload` and `icon` included — a `modulepreload` could load a script the policy never checks. Change it in `QUIET_HEAD_TAGS` in `src/render.ts`. (change 008, slice 3)
   - Other options: stylesheets only (other links would load before the policy).
+- D147 «Theme template whose link check fails»: it is skipped with one `W-` line, and the page is still written — a blocked tool file never stops a build. Change it in `readType` in `src/theme.ts`. (change 008, slice 6)
+- D148 «Warning for theme.html whose link check fails»: `W-symlink "beautifact/themes/<theme>/theme.html" cannot be checked for a symlink, so it is skipped`, next to the `E-theme` line. Change it in `uncheckedIssue` in `src/theme.ts`. (change 008, slice 6)

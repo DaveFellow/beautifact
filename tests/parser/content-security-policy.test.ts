@@ -40,7 +40,7 @@ const WRONG_SOURCES: unknown[] = [
 
 describe('Content-Security-Policy', () => {
   it('003-S02-T6.1 «Restrictive list becomes a policy»', async () => {
-    // Test 003-S02-T6.1 «Restrictive list becomes a policy»: on both pages, when parsed: the `head` holds exactly one policy, and the page has no other policy; its `content`, split at `;` with empty parts dropped, is one directive; that directive's first word is `default-src`; its other words, as a set, are exactly the base sources plus `https://cdn.jsdelivr.net`; the page holds the `script` for the Mermaid asset
+    // Test 003-S02-T6.1 «Restrictive list becomes a policy»: on both pages, when parsed: the `head` holds exactly one policy, and the page has no other policy; its `content`, split at `;` with empty parts dropped, is three directives: `form-action 'none'`, `base-uri 'self'`, and one whose first word is `default-src`; that directive's other words, as a set, are exactly the base sources plus `https://cdn.jsdelivr.net`; the page holds the `script` for the Mermaid asset
     const { project } = assetProject({ trustedSources: [JSDELIVR], assets: [MERMAID] });
 
     await buildAll(project);
@@ -53,7 +53,7 @@ describe('Content-Security-Policy', () => {
   });
 
   it('003-S02-T6.2 «Restrictive list becomes a policy»', async () => {
-    // Test 003-S02-T6.2 «Restrictive list becomes a policy»: on both pages, when parsed: the page has one policy with one `default-src` directive; its sources, as a set, are exactly the base sources plus `https://cdn.jsdelivr.net` and `https://unpkg.com`; the page has no asset tag
+    // Test 003-S02-T6.2 «Restrictive list becomes a policy»: on both pages, when parsed: the page has one policy with one `default-src` directive, next to `form-action 'none'` and `base-uri 'self'`; its sources, as a set, are exactly the base sources plus `https://cdn.jsdelivr.net` and `https://unpkg.com`; the page has no asset tag
     const { project } = assetProject({ trustedSources: [JSDELIVR, 'https://unpkg.com'] });
 
     await buildAll(project);
@@ -93,7 +93,7 @@ describe('Content-Security-Policy', () => {
   });
 
   it('003-S02-T6.4 «Untrusted asset is skipped»', async () => {
-    // Test 003-S02-T6.4 «Untrusted asset is skipped»: when the page is parsed, it has one policy with one `default-src` directive, whose sources, as a set, are exactly the base sources; the page holds the `script` with `src="../../assets/start.js"` and no element whose `src` holds `cdn.jsdelivr.net`; the output has exactly one more line than the fresh copy's output, and that line names `https://cdn.jsdelivr.net/x/lib.js`; the command exits with code 0
+    // Test 003-S02-T6.4 «Untrusted asset is skipped»: when the page is parsed, it has one policy with one `default-src` directive, next to `form-action 'none'` and `base-uri 'self'`, whose sources, as a set, are exactly the base sources; the page holds the `script` with `src="../../assets/start.js"` and no element whose `src` holds `cdn.jsdelivr.net`; the output has exactly one more line than the fresh copy's output, and that line names `https://cdn.jsdelivr.net/x/lib.js`; the command exits with code 0
     const { project } = assetProject({ trustedSources: [], assets: ['https://cdn.jsdelivr.net/x/lib.js', 'assets/start.js'] });
     const { project: fresh } = assetProject({ trustedSources: [], assets: ['assets/start.js'] });
 
@@ -111,7 +111,7 @@ describe('Content-Security-Policy', () => {
   });
 
   it('003-S02-T6.5 «Restrictive list becomes a policy»', async () => {
-    // Test 003-S02-T6.5 «Restrictive list becomes a policy»: one report line names `beautifact/config.json` and the line number of the bad item; when the page is parsed, it has one policy with one `default-src` directive; its sources, as a set, are exactly the base sources plus `https://cdn.jsdelivr.net`; the page is written, and the command exits with code 0
+    // Test 003-S02-T6.5 «Restrictive list becomes a policy»: one report line names `beautifact/config.json` and the line number of the bad item; when the page is parsed, it has one policy with one `default-src` directive, next to `form-action 'none'` and `base-uri 'self'`; its sources, as a set, are exactly the base sources plus `https://cdn.jsdelivr.net`; the page is written, and the command exits with code 0
     await fc.assert(
       fc.asyncProperty(fc.constantFrom(...WRONG_SOURCES), async (item) => {
         const { project, config } = assetProject({ trustedSources: [JSDELIVR, item] });

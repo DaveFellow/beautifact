@@ -56,7 +56,7 @@ The stack, the layers, and the rules stay as `AGENTS.md` and `.claude/rules/` de
 ### D8 «Closed pages»
 <!-- bf:decision/card -->
 
-- 📌 **Decision:** the server reads `Sec-Fetch-Dest`, which a script cannot set, and sends `Cross-Origin-Opener-Policy: noopener-allow-popups` with each page.
+- 📌 **Decision:** the server reads `Sec-Fetch-Dest`, which a script cannot set, and sends `Cross-Origin-Opener-Policy: noopener-allow-popups` with each page and each closed file. A closed file that a browser opens also gets `Cache-Control: no-store`.
 - ❌ **Rejected:** a `sandbox` policy, because it breaks module scripts.
 - 💡 **Why:** it stops the easy ways to read another page, and changes nothing for a person.
 
@@ -114,3 +114,5 @@ The stack, the layers, and the rules stay as `AGENTS.md` and `.claude/rules/` de
 - A `data:image/` SVG in `iframe`, `embed`, or `object` can run script from a value. It runs isolated, so it cannot read the page.
 - `theme.html` only escapes `{{page.title}}`. Use it there only as text or in a plain attribute.
 - On Windows, a network link swapped in between the link check and the open could still be opened. Whoever does that can already write in the project.
+- With a restrictive list, the policy still allows `file:`, which pages opened from disk need. Unchecked SVG in a diagram block can name a `file:` URL with a host, and Windows could then contact that network share.
+- With a restrictive list, every `file:` URL in `imagesrcset` counts as not listed, even a local one.

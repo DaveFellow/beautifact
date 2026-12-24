@@ -217,6 +217,8 @@ export interface Request {
   host?: string | null;
   version?: '1.0' | '1.1';
   body?: string;
+  /** More headers, sent after `Host` in the given order. An empty value sends the name alone. */
+  headers?: Record<string, string>;
 }
 
 export interface Reply {
@@ -258,9 +260,10 @@ function parseReply(data: Buffer): Reply {
 
 /** Sends one request on its own connection through a raw socket, so nothing rewrites the target or the headers. */
 export function send(port: number, request: Request): Promise<Reply> {
-  const { method = 'GET', target, host = `127.0.0.1:${port}`, version = '1.1', body } = request;
+  const { method = 'GET', target, host = `127.0.0.1:${port}`, version = '1.1', body, headers = {} } = request;
   const lines = [`${method} ${target} HTTP/${version}`];
   if (host !== null) lines.push(host === '' ? 'Host:' : `Host: ${host}`);
+  for (const [name, value] of Object.entries(headers)) lines.push(value === '' ? `${name}:` : `${name}: ${value}`);
   lines.push('Connection: close');
   if (body !== undefined) lines.push(`Content-Length: ${Buffer.byteLength(body)}`);
   const text = `${lines.join('\r\n')}\r\n\r\n${body ?? ''}`;

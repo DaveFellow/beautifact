@@ -39,16 +39,21 @@ export function restrictiveSources(origins: readonly string[]): string[] {
   return ["'self'", 'file:', "'unsafe-inline'", "'unsafe-eval'", 'data:', 'blob:', ...origins].sort();
 }
 
-/** Sources of the one `default-src` directive on `policy`, sorted. */
+/**
+ * Asserts `policy` has exactly three directives: one `default-src`, `form-action 'none'`, and `base-uri 'self'`.
+ * Returns the `default-src` sources, sorted.
+ */
 export function policySources(policy: HtmlElement): string[] {
   const directives = (attr(policy, 'content') ?? '')
     .split(';')
     .map((part) => part.trim())
     .filter((part) => part !== '');
-  expect(directives, 'policy directives').toHaveLength(1);
-  const words = (directives[0] ?? '').split(/\s+/).filter((word) => word !== '');
-  expect(words[0], 'policy directive').toBe('default-src');
-  return [...new Set(words.slice(1))].sort();
+  expect(directives, 'policy directives').toHaveLength(3);
+  expect(directives, 'the form-action directive').toContain("form-action 'none'");
+  expect(directives, 'the base-uri directive').toContain("base-uri 'self'");
+  const defaults = directives.map((directive) => directive.split(/\s+/)).filter((words) => words[0] === 'default-src');
+  expect(defaults, 'default-src directives').toHaveLength(1);
+  return [...new Set((defaults[0] ?? []).slice(1))].sort();
 }
 
 /** The index of the first item that passes `test`. Asserts there is one. */

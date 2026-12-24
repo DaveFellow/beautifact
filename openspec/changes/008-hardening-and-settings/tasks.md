@@ -42,14 +42,14 @@
 ## 4. Slice 4 · Asset policy
 
 <!-- bf:meta -->
-- **Status:** pending
+- **Status:** accepted
 - **Delivers:** `config` › «Trusted sources»
 - **Depends on:** nothing
 - **Rewrites in red:** 003-S02 T6.1, T6.2, T6.4, T6.5, T6.6, and T8.7, and 004-S02 T3.1, T3.3, T3.4, and T3.5, which expect a policy with one directive
 
 <!-- bf:steps -->
-- [ ] 4.1 Check `imagesrcset` against `trustedSources`
-- [ ] 4.2 Add `form-action` and `base-uri` to the policy
+- [x] 4.1 Check `imagesrcset` against `trustedSources`
+- [x] 4.2 Add `form-action` and `base-uri` to the policy
 
 ## 5. Slice 5 · History limit
 
@@ -67,15 +67,15 @@
 ## 6. Slice 6 · Server safety
 
 <!-- bf:meta -->
-- **Status:** pending
+- **Status:** accepted
 - **Delivers:** `serve` › «Pages closed to scripts»; `serve` › «Safe file reads»; `parser` › «Failed link check»
 - **Depends on:** nothing
 
 <!-- bf:steps -->
-- [ ] 6.1 Refuse pages and tool files that a script or a frame asks for
-- [ ] 6.2 Check each file again after opening it
-- [ ] 6.3 Send the two headers on every response
-- [ ] 6.4 Treat a failed link check as blocked
+- [x] 6.1 Refuse pages and tool files that a script or a frame asks for
+- [x] 6.2 Check each file again after opening it
+- [x] 6.3 Send the two headers on every response
+- [x] 6.4 Treat a failed link check as blocked
 
 ## 7. Slice 7 · Clean addresses
 

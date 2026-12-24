@@ -45,3 +45,11 @@ Choices the AI made without asking. To change one, name its id.
 
 - D111 «Unusable `history` line»: one `W-history` line with the config line and the value, once per built file; `null` counts as unusable — it follows D12 and D19. Change it in `historyLimitOf` in `src/config.ts`. (change 008, slice 5)
   - Other options: an `E-` line (D19 keeps `E-` for issue lines); one line per build (differs from the other config lines).
+- D149 «URL in imagesrcset without a plain scheme»: with a restrictive list, a URL that a browser reads as another host, such as `//host/b.png` or `https:\\host\b.png`, counts as not listed, even for a listed host — it follows D2 and leaves no way around the list. Change it in `isListed` in `src/assets.ts`. (change 008, slice 4)
+  - Other options: resolve it against `https:` (a page on `http` or on disk reads it differently).
+- D150 «`file:` URL in imagesrcset»: with a restrictive list, every `file:` URL counts as not listed, even a local one — `file://host/x` reaches another host. Change it in `HOST_SCHEMES` in `src/assets.ts`. (change 008, slice 4)
+  - Other options: trust it (a network share could load from a page on disk).
+- D151 «Several URLs that are not listed»: the one warning line names the `src` or `href` first, then the first unlisted URL of `imagesrcset` — one line per entry, as the spec says. Change it in `planAssets` in `src/assets.ts`. (change 008, slice 4)
+  - Other options: name them all (a long line).
+- D152 «Root-relative URL in imagesrcset»: `/images/b.png` is written with no warning, although the same path as a `src` or `href` is refused — it names no other host. Change it in `isListed` in `src/assets.ts`. (change 008, slice 4)
+  - Other options: refuse it (no other host is reached, so the list does not apply).

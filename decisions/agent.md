@@ -48,3 +48,7 @@ Choices the AI made without asking. To change one, name its id.
 - D38 «Continuation name taken»: when a type with variations is named `<type>-2`, the long list takes the next free number — otherwise one module replaces the other. Change it in src/skills.ts. (change 006, slice 2)
 - D39 «Map heading line»: `Types (write type, or type/variation). When a line ends with Variations, that file, beside this one, is its module. A type whose line has no Variations has no module:` — tells the agent where the named files are. Change it in `MAP_LINE` in src/skills.ts. (change 006, slice 2)
 - D40 «Module sentences»: open the modules in one go after planning, open the module of every type used more than once, and warn in the chat when one cannot be opened; older sentences now say «the map» or «the module» — short imperative lines, as in D28. Change them in `MAIN_SKILL` in src/skills.ts. (change 006, slice 2)
+- D133 «Wait for an unreadable lock»: 500 ms of continuous denial (`EACCES`, `EPERM`, or `EBUSY`), whatever the age of the lock — it reuses D24. Change it in `DENIED_MS` in `src/lock.ts`. (change 008, slice 8)
+  - Other options: take over an old one (deletes a lock whose owner cannot be read).
+- D134 «Unreadable lock breaker»: a `.lock.break` that cannot be read is treated like an unreadable `.lock`, with a `W-lock` line that names it — a stale lock beside it would otherwise make the command wait forever. Change it in `acquire` in `src/lock.ts`. (change 008, slice 8)
+  - Other options: cover only `.lock` (leaves that endless wait).

@@ -19,7 +19,8 @@ function ask(question: string): Promise<string | undefined> {
 process.exitCode = await main(process.argv.slice(2), {
   cwd: process.cwd(),
   stdin: () => text(process.stdin),
-  // A person at a terminal answers line by line; piped input is read through `stdin`.
+  // A person at a terminal answers line by line; `bf init` reads piped answers from `input`.
+  input: process.stdin,
   ...(process.stdin.isTTY ? { ask } : {}),
   out: (line) => {
     process.stdout.write(`${line}\n`);
@@ -28,3 +29,5 @@ process.exitCode = await main(process.argv.slice(2), {
     process.stderr.write(`${line}\n`);
   },
 });
+// A pipe that stays open would keep the process running after its last answer.
+process.stdin.destroy();

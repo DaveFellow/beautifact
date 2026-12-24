@@ -18,6 +18,7 @@ export default defineConfig({
       'tests/parser/bad-sources-still-build.test.ts',
       'tests/parser/huge-identify.test.ts',
       'tests/parser/large-sources.test.ts',
+      'tests/parser/page-output-timing.test.ts',
       'tests/parser/themes-closing-hints-perf.test.ts',
     ],
     testNamePattern: /^(?!.*(008-S01-T1\.2|008-S02-T3\.[34]) )/,

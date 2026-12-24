@@ -80,15 +80,15 @@
 ## 7. Slice 7 · Clean addresses
 
 <!-- bf:meta -->
-- **Status:** pending
+- **Status:** accepted
 - **Delivers:** `serve` › «Clean addresses»; `themes` › «Distinct file names in the side menu»
 - **Depends on:** slice 6
 - **Carries over:** from slice 6, «Clean address follows the same rule», which needs `route` (plan T6.1 and T6.2 of slice 7)
 
 <!-- bf:steps -->
-- [ ] 7.1 Read `route` from the config
-- [ ] 7.2 Serve the clean addresses, redirect the old ones, and rename the taken ones
-- [ ] 7.3 Give files with the same short name distinct names in the `webawesome` side menu
+- [x] 7.1 Read `route` from the config
+- [x] 7.2 Serve the clean addresses, redirect the old ones, and rename the taken ones
+- [x] 7.3 Give files with the same short name distinct names in the `webawesome` side menu
 
 ## 8. Slice 8 · Safe install
 

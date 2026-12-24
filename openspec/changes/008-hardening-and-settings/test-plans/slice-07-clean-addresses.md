@@ -88,11 +88,15 @@ Fixture rules:
   - Input: `route` `/`; page `Config.json`, beside `beautifact/config.json`
   - Expect: `/docs/Config.json.html`, followed through its redirect, gives 200 with that page's bytes, also where the file system ignores letter case
 
+- T4.5 [logic] «Taken address is renamed»
+  - Input: `route` `/`; pages `x`, `x.html`, and `z.html` (the files `docs/x.html`, `docs/x.html.html`, and `docs/z.html.html`), and no page `z`; GET `/docs/x.html.html`, `/x.html`, `/docs/z.html.html`, and `/x-2024`
+  - Expect: `/docs/x.html.html` leads to `/x.html-2`; `/x.html`, the target of a relative link to page `x`, leads to `/x` with the bytes of page `x`; `/docs/z.html.html` leads to `/z.html`, not renamed; `/x-2024` gives 404 with no `Location`
+
 ## Unusable route
 
 - T5.1 [e2e] «Unusable route»
   - Input: `node dist/bin.js serve --port <free>` with `route` on line 4 of the config, as `"specs"`, `"/a/b"`, and `7`
-  - Expect: the start line, and exactly one other stdout line, which names `beautifact/config.json` and line 4; stderr is empty; `/docs/a.html` gives 200, and `/a` and `/specs/a` give 404
+  - Expect: the start line, and exactly one other stdout line, which names `beautifact/config.json` and line 4; stderr is empty; `/docs/a.html` gives 200, and `/a` and `/specs/a` give 404; after those requests, stdout still holds two lines
 
 - T5.2 [logic] [security] «Unusable route»
   - Input: `route` as `""`, `"/A"`, `"/a/"`, `"//a"`, `"/-a"`, `"/a_b"`, `"/.."`, `"/a\n"`, `"/a\nserving http://evil.example/"`, `null`, and `["/"]`
@@ -105,8 +109,8 @@ Fixture rules:
 ## Rules of slice 6 at a clean address
 
 - T6.1 [logic] [security] «Clean address follows the same rule»
-  - Input: `route` `/`; GET `/secret` and `/docs/secret.html` with `Sec-Fetch-Dest` as `empty`, `iframe`, and `script`; then `document`; then no such header
-  - Expect: 404 with no `Location` and no page text for the first three; for the last two, `/secret` gives 200 and the old address leads to it
+  - Input: pages `secret`, `backlog/secret`, and `themes/secret` with `route` `/`, then page `secret` with `route` `/specs` (one server each); GET each page's clean address (`/secret`, `/backlog/secret`, `/themes/secret`, `/specs/secret`) and its `/docs/<name>.html` with `Sec-Fetch-Dest` as `empty`, `iframe`, and `script`; then `document`; then no such header
+  - Expect: 404 with no `Location` and no page text for the first three; for the last two, the clean address gives 200 and the old address leads to it
 
 - T6.2 [logic] [security] «Clean address follows the same rule»
   - Input: `route` `/`; the 200 of `/secret`, the 302 of `/docs/secret.html`, and the 404 of `/none`

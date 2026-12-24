@@ -167,3 +167,4 @@ Choices the AI made without asking. To change one, name its id.
   - Other options: stylesheets only (other links would load before the policy).
 - D147 «Theme template whose link check fails»: it is skipped with one `W-` line, and the page is still written — a blocked tool file never stops a build. Change it in `readType` in `src/theme.ts`. (change 008, slice 6)
 - D148 «Warning for theme.html whose link check fails»: `W-symlink "beautifact/themes/<theme>/theme.html" cannot be checked for a symlink, so it is skipped`, next to the `E-theme` line. Change it in `uncheckedIssue` in `src/theme.ts`. (change 008, slice 6)
+- D181 «How matching names grow»: files that share a short name all grow together, one folder at a time, until no two match. Change it in `themes/webawesome/_assets/js/navigation.js`. (change 008, slice 7)

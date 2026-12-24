@@ -94,8 +94,28 @@ function copyButton(id) {
   return button;
 }
 
-/** `specs/auth/spec.md` is shown with its folder, because every spec file has the same name. */
-const shortName = (file) => file.replace(/\.md$/, '').split('/').slice(-2).join(' / ');
+/** The last `parts` parts of a file's path, as the side menu shows them. */
+const nameOf = (file, parts) => file.replace(/\.md$/, '').split('/').slice(-parts).join(' / ');
+
+/**
+ * `specs/auth/spec.md` is shown with its folder, because every spec file has the same name. Files that would still show
+ * the same name all show one more folder, until the names differ.
+ */
+function shortNames(shown) {
+  const alike = new Map();
+  for (const file of shown) {
+    const name = nameOf(file, 2);
+    alike.set(name, [...(alike.get(name) ?? []), file]);
+  }
+  const names = new Map();
+  for (const group of alike.values()) {
+    const longest = Math.max(...group.map((file) => file.split('/').length));
+    let parts = 2;
+    while (parts < longest && new Set(group.map((file) => nameOf(file, parts))).size < group.length) parts += 1;
+    for (const file of group) names.set(file, nameOf(file, parts));
+  }
+  return names;
+}
 const entry = (link) => make('li', {}, link);
 
 function buildNavigation() {
@@ -129,7 +149,8 @@ function buildNavigation() {
 
   const others = files.filter((file) => file !== source);
   if (others.length > 0) {
-    const names = others.map((file) => entry(make('a', { href: pageOf(file) }, make('span', {}, shortName(file)))));
+    const shown = shortNames(others);
+    const names = others.map((file) => entry(make('a', { href: pageOf(file) }, make('span', {}, shown.get(file)))));
     nav.append(make('div', { class: 'bf-files' }, make('strong', {}, 'Other files'), make('ul', { class: 'bf-outline' }, ...names)));
   }
   followScroll(links);

@@ -115,6 +115,7 @@ export async function main(argv: readonly string[], io: CliIo): Promise<number> 
       // The listening server keeps the process running until it is stopped.
       const started = await startServer(root, args.length === 0 ? undefined : (args[1] ?? ''));
       (started.ok ? out : err)(started.line);
+      if (started.warning !== undefined) out(started.warning);
       return started.ok ? 0 : 1;
     }
     if (command === 'show' || command === 'patch') {

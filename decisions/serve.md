@@ -39,3 +39,23 @@ Choices the AI made without asking. To change one, name its id.
 - D140 «Which files at the top of the tool directory count as assets»: the ones the server already types as image, font, CSS, JavaScript or WebAssembly — these are what a page loads. Change it in `ASSET_TYPE` in `src/serve.ts`. (change 008, slice 6)
 - D141 «Caching of a closed file»: `cache-control: no-store` when the request has `Sec-Fetch-Dest`, and `no-cache` otherwise — a script could read a cached page without asking the server. Change it where `src/serve.ts` writes the headers. Updates D7. (change 008, slice 6)
 - D142 «Opener header on closed files that are not pages»: `config.json`, `ids.json`, `build.log`, `history/` and `features/` get it too — a script could read them through a window it opens. Change it where `src/serve.ts` writes the headers. (change 008, slice 6)
+- D169 «Redirect status»: 302, and the query is kept — a browser saves a 301, and `route` can change later. Change it in the redirect in `src/serve.ts`. (change 008, slice 7)
+  - Other options: 301 or 308 (an old redirect would stay in the browser).
+- D170 «When the route is read»: once, when `bf serve` starts, and the pages are looked up on each request — a new page works at once, and a bad route is reported at the start. Change it in `src/serve.ts`. (change 008, slice 7)
+  - Other options: read the config on each request (repeats the warning).
+- D171 «Unusable route line»: `W-route beautifact/config.json:<line> <value> is not "/" or "/" and one name, so there is no route`, on standard output, from `bf serve` only — it stops nothing, and no other command uses `route`. Change it in `readRoute` in `src/config.ts`. (change 008, slice 7)
+  - Other options: report it in `bf build` too (noise on each build).
+- D172 «Route set to null»: reported as unusable, not read as missing — the key is there with a wrong value. Change it in `readRoute` in `src/config.ts`. (change 008, slice 7)
+- D173 «Who keeps a shared address»: a page whose own address is free keeps it, and a renamed page takes the next free number — fewer addresses change. Change it in `addresses` in `src/route.ts`. (change 008, slice 7)
+  - Other options: alphabetical order only (renames a page that had no conflict).
+- D174 «Relative link to a page»: `<clean folder>/<name>.html` redirects to that page's clean address when no file has that path — the page bytes stay the same, so its relative links must still work. Change it in `pageAt` in `src/route.ts`. (change 008, slice 7)
+- D175 «Address of a relative link counts as taken»: when page `x` exists, `/x.html` leads to it, so page `x.html` is renamed to `x.html-2` — a relative link to `x.html` would otherwise open the wrong page. Change it in `addresses` in `src/route.ts`. (change 008, slice 7)
+  - Other options: keep `x.html` at its own address (that link opens the wrong page).
+- D176 «Link at a clean address»: a symlink at that path does not take the address — a link is never served, and this cannot loop under a linked folder. Change it in `isTaken` in `src/route.ts`. (change 008, slice 7)
+  - Other options: treat it as taken (every number under a linked folder would be taken).
+- D177 «Other files under docs/»: only relative links to pages are redirected, so a hand-added file there gets 404 from a clean address. Change it in `pageAt` in `src/route.ts`. (change 008, slice 7)
+  - Other options: redirect any file under `docs/` (wider than needed).
+- D178 «Known limit at route /»: a hand-written relative `.html` link opens the file or old address that already has that path, for example from `docs/usage.md` to `README.html`. A named route avoids the `docs/` case. (change 008, slice 7)
+- D179 «Root address»: `/` and `/<route>` stay 404 — the spec gives them no page. Change it in `src/serve.ts`. (change 008, slice 7)
+  - Other options: a list of pages (a new feature).
+- D180 «Page under /themes/»: a clean address that starts with `/themes/` follows the closed page rule like any other page. Change it in the closed file check in `src/serve.ts`. (change 008, slice 7)

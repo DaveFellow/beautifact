@@ -88,6 +88,10 @@ Fixture rules:
   - Input: `route` `/`; page `Config.json`, beside `beautifact/config.json`
   - Expect: `/docs/Config.json.html`, followed through its redirect, gives 200 with that page's bytes, also where the file system ignores letter case
 
+- T4.5 [logic] «Taken address is renamed»
+  - Input: `route` `/`; pages `x`, `x.html`, and `z.html` (the files `docs/x.html`, `docs/x.html.html`, and `docs/z.html.html`), and no page `z`; GET `/docs/x.html.html`, `/x.html`, `/docs/z.html.html`, and `/x-2024`
+  - Expect: `/docs/x.html.html` leads to `/x.html-2`; `/x.html`, the target of a relative link to page `x`, leads to `/x` with the bytes of page `x`; `/docs/z.html.html` leads to `/z.html`, not renamed; `/x-2024` gives 404 with no `Location`
+
 ## Unusable route
 
 - T5.1 [e2e] «Unusable route»

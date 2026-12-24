@@ -1,11 +1,11 @@
 # Workflow guide
 
-How a change goes from approved plan to working code with `/tdd` on **Claude Opus 5.6**. This guide is for you; the agent rules live in `AGENTS.md`, `.claude/rules/`, `.claude/tdd-config.json`, and `.agents/skills/tdd/SKILL.md`.
+How a change goes from approved plan to working code with `/tdd` on **Claude Sonnet 5.6**. This guide is for you; the agent rules live in `AGENTS.md`, `.claude/rules/`, `.claude/tdd-config.json`, and `.agents/skills/tdd/SKILL.md`.
 
 ## What to check
 
 - Greenfield work uses OpenSpec once; brownfield incremental features use `/feature`.
-- `/tdd` runs on **Claude Opus 5.6** without `openspec` CLI calls.
+- `/tdd` runs on **Claude Sonnet 5.6** without `openspec` CLI calls.
 - Anti-cheating stays mechanical (`tests_lock.py`, Red-Gate, cheat-only `test-auditor`, diff-scoped Stryker).
 - Hard-to-undo choices pause and ask you (`🟨 ***YOUR CALL***`) instead of auto-settling silently.
 
@@ -15,7 +15,7 @@ How a change goes from approved plan to working code with `/tdd` on **Claude Opu
  PLANNING (/feature or OpenSpec)
    │
    ▼
- PER SLICE (/tdd on Claude Opus 5.6, fresh subagent per step)
+ PER SLICE (/tdd on Claude Sonnet 5.6, fresh subagent per step)
    TEST PLAN ─► RED + Mechanical Red-Gate ─► Cheat-Only ORACLE ─► 🔒 LOCK
    ─► GREEN + VERIFY ─► [REFACTOR] ─► Parallel Scoped AUDITS
    ─► Diff-Scoped MUTATION ─► Lean ACCEPTANCE (🟨 gate) ─► 🟩 new chat for next slice
@@ -37,7 +37,7 @@ How a change goes from approved plan to working code with `/tdd` on **Claude Opu
 
 ## 3. Implementing (`/tdd`)
 
-Open a new chat on **Claude Opus 5.6** and run:
+Open a new chat on **Claude Sonnet 5.6** and run:
 
 ```text
 /tdd

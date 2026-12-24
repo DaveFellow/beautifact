@@ -1,4 +1,7 @@
 // Theme templates: `{{ }}` placeholders, conditions, loops, and one root element. The build reads them as text.
+// parse5 says where the tags are. This file reads the `{{ }}` parts and writes the page.
+import { html, type Token } from 'parse5';
+import { contentNamespace, hasRawContent, leavesForeignContent, rawContentEnd, readStartTag } from './template-html.js';
 import { escapeHtml } from './text.js';
 
 /** Where a placeholder is written. Attribute values are escaped. Text content keeps HTML for `title`, `body`, and `rest`. */
@@ -173,6 +176,11 @@ const HTML_SPACE = /[ \t\n\f\r]/;
 const TAG_NAME = /^<([A-Za-z][A-Za-z0-9-]*)/;
 const ATTR_NAME = /^[A-Za-z_:][A-Za-z0-9_.:-]*/;
 const DOCTYPE = /^<!doctype\b/i;
+/** What a browser reads as markup in a `<script>` inside SVG or MathML, apart from comments and CDATA. */
+const SCRIPT_MARKUP = /<[A-Za-z!?/]/;
+// A browser also ends a comment at `<!-->`, `<!--->`, and `--!>`.
+const SCRIPT_TEXT = /<!\[CDATA\[[\s\S]*?\]\]>|<!--(?:-?>|[\s\S]*?--!?>)/g;
+const SCRIPT_IN_FOREIGN = 'markup in a script inside svg or math';
 const EVENT_ATTR = /^on:/i;
 /** An event name, and a handler name. */
 const EVENT_NAME = /^[A-Za-z][A-Za-z0-9-]*$/;
@@ -192,6 +200,10 @@ interface ElFrame {
   open: Part[];
   children: Part[];
   line: number;
+  /** The namespace of the content, as written. A tag that leaves SVG or MathML does not change it. */
+  namespace: html.NS;
+  /** Where the content ends, when a browser can read it as text. No tag may pass this point. */
+  rawEnd?: number;
 }
 
 interface EachFrame {
@@ -214,6 +226,14 @@ interface State {
   error?: { line: number; message: string };
   wroteBuildAttr: boolean;
   events: Set<string>;
+  /** True once a tag such as `<p>` is written in SVG or MathML. A browser then closes elements early. */
+  leftForeign: boolean;
+  /** The line of a script with markup that is inside SVG or MathML but is read as HTML. */
+  foreignScript?: number;
+  /** The first tag that passes the closing tag of an open element, reported when nothing after it is wrong. */
+  passed?: { line: number; message: string };
+  /** The attribute names of the tag being read, as `start → end`. */
+  attributeEnds: ReadonlyMap<number, number>;
 }
 
 function note(file: string, line: number, message: string): TemplateNote {
@@ -439,14 +459,31 @@ function applyMustache(state: State, mustache: Mustache): void {
   }
 }
 
-function readScript(state: State, element: ElPart): void {
-  const closeAt = state.source.toLowerCase().indexOf('</script', state.i);
-  if (closeAt < 0) {
+/** True when a browser can still read SVG or MathML inside `frame`, though the namespaces here say HTML. */
+function staysForeign(frame: ElFrame): boolean {
+  const tag = frame.tag.toLowerCase();
+  if (tag === 'mglyph' || tag === 'malignmark') return true;
+  // A condition can drop the `encoding` that makes `annotation-xml` hold HTML.
+  return tag === 'annotation-xml' && frame.open.some((part) => part.kind === 'if');
+}
+
+function readScript(state: State, element: ElPart, parent: html.NS): void {
+  const closeAt = rawContentEnd(state.source, state.i, element.tag);
+  if (closeAt === undefined) {
     fail(state, element.line, 'unclosed script');
     state.i = state.source.length;
     return;
   }
   const raw = state.source.slice(state.i, closeAt);
+  // In SVG and MathML a script holds markup, so it could end somewhere else than it does here.
+  if (SCRIPT_MARKUP.test(raw.replace(SCRIPT_TEXT, ''))) {
+    const foreign = inForeign(state);
+    if (parent !== html.NS.HTML || (foreign && state.els.some(staysForeign))) {
+      stopTag(state, element.line, SCRIPT_IN_FOREIGN);
+      return;
+    }
+    if (foreign) state.foreignScript ??= element.line;
+  }
   for (const char of raw) if (char === '\n') state.line += 1;
   state.i = closeAt;
   const closer = /^<\/script\s*>/i.exec(state.source.slice(state.i));
@@ -455,10 +492,10 @@ function readScript(state: State, element: ElPart): void {
     return;
   }
   take(state, closer[0].length);
-  element.children.push({ kind: 'text', text: raw, line: element.line });
+  if (!stopPastRawEnd(state, state.i)) element.children.push({ kind: 'text', text: raw, line: element.line });
 }
 
-function finishTag(state: State, tag: string, open: Part[], line: number, selfClosing: boolean): void {
+function finishTag(state: State, tag: string, open: Part[], line: number, selfClosing: boolean, token: Token.TagToken): void {
   if (state.lists.at(-1) !== open) {
     const each = state.eachs.at(-1);
     fail(state, line, each !== undefined && state.lists.at(-1) === each.body ? 'unclosed each in a tag' : 'unclosed if in a tag');
@@ -466,16 +503,22 @@ function finishTag(state: State, tag: string, open: Part[], line: number, selfCl
   }
   state.lists.pop();
   const element: ElPart = { kind: 'element', tag, open, children: [], line };
+  const parent = state.els.at(-1)?.namespace ?? html.NS.HTML;
+  if (leavesForeignContent(parent, token)) state.leftForeign = true;
   if (selfClosing || VOID_TAGS.has(tag.toLowerCase())) {
     add(state, element);
     return;
   }
   if (tag.toLowerCase() === 'script') {
-    readScript(state, element);
+    readScript(state, element, parent);
     add(state, element);
     return;
   }
-  state.els.push({ tag, open, children: element.children, line });
+  const frame: ElFrame = { tag, open, children: element.children, line, namespace: contentNamespace(parent, token) };
+  // The content is read as markup here, with every check, because a browser can read it so: with scripts off, inside
+  // `select`, or inside the SVG of a parent template. `rawEnd` covers the browser that reads it as text.
+  if (hasRawContent(tag)) frame.rawEnd = rawContentEnd(state.source, state.i, tag) ?? state.source.length;
+  state.els.push(frame);
   state.lists.push(element.children);
 }
 
@@ -551,9 +594,57 @@ function inStyle(state: State): boolean {
   return state.els.at(-1)?.tag.toLowerCase() === 'style';
 }
 
+function inForeign(state: State): boolean {
+  return state.els.some((frame) => frame.namespace !== html.NS.HTML);
+}
+
+/** The open element that a browser can end before `end`, because it can read the content as text. */
+function endedBefore(state: State, end: number): ElFrame | undefined {
+  return state.els.find((frame) => frame.rawEnd !== undefined && end > frame.rawEnd);
+}
+
+function passedMessage(frame: ElFrame): string {
+  return `markup passes the closing tag of ${frame.tag}`;
+}
+
+/** Reports markup that ends at `end`, past the closing tag of an open element. */
+function stopPastRawEnd(state: State, end: number): boolean {
+  const frame = endedBefore(state, end);
+  if (frame !== undefined) stopTag(state, state.line, passedMessage(frame));
+  return frame !== undefined;
+}
+
+/**
+ * Reads the `<` of a tag that ends at `end` as text, when that is past the closing tag of an open element. A browser
+ * can read such a tag as markup, or as the text of that element, so the template is refused. Reading on as text
+ * reports a problem that comes after the closing tag.
+ */
+function readPassingTag(state: State, end: number): boolean {
+  const frame = endedBefore(state, end);
+  if (frame === undefined) return false;
+  state.passed ??= { line: state.line, message: passedMessage(frame) };
+  appendTag(state, '<');
+  take(state, 1);
+  return true;
+}
+
+/** True when a `{{ }}` part could complete a closing tag that starts with the `<` at `state.i`. */
+function splicesClosingTag(state: State): boolean {
+  return state.els.some((frame) => {
+    if (frame.rawEnd === undefined) return false;
+    const closing = `</${frame.tag.toLowerCase()}`;
+    for (let at = 1; at <= closing.length; at += 1) {
+      if (state.source.startsWith('{{', state.i + at)) return true;
+      if (state.source.charAt(state.i + at).toLowerCase() !== closing.charAt(at)) return false;
+    }
+    return false;
+  });
+}
+
 function readDoctype(state: State): boolean {
   if (!DOCTYPE.test(state.source.slice(state.i))) return false;
   const end = state.source.indexOf('>', state.i);
+  if (endedBefore(state, end < 0 ? state.source.length : end + 1) !== undefined) return false;
   const text = end < 0 ? state.source.slice(state.i) : state.source.slice(state.i, end + 1);
   appendTag(state, text);
   take(state, text.length);
@@ -627,6 +718,10 @@ function readQuotedValue(state: State, attribute: string): void {
       else if (state.ifs.length > quoteIfs) fail(state, state.line, 'unclosed if in a tag');
       return;
     }
+    if (char === '<' && splicesClosingTag(state)) {
+      stopTag(state, state.line, 'placeholder inside a closing tag');
+      return;
+    }
     appendTag(state, char);
     if (!/[\s\p{Cc}]/u.test(char)) valueStart = false;
     take(state, 1);
@@ -653,7 +748,8 @@ function checkHandler(state: State, name: string, line: number): void {
 
 /** Reads one complete attribute. Returns whether the next item needs HTML whitespace. */
 function readAttribute(state: State): boolean {
-  const name = ATTR_NAME.exec(state.source.slice(state.i))?.[0];
+  const end = state.attributeEnds.get(state.i);
+  const name = end === undefined ? undefined : ATTR_NAME.exec(state.source.slice(state.i, end))?.[0];
   if (name === undefined) {
     stopTag(state, state.line, 'bad character in a tag');
     return true;
@@ -880,13 +976,19 @@ function readTag(state: State): void {
     return;
   }
   const line = state.line;
+  const { token, attributeEnds } = readStartTag(state.source, state.i);
+  const end = token?.location?.endOffset;
+  // A tag that never closes reaches the end of the file.
+  if (readPassingTag(state, end === undefined ? state.source.length : state.i + end)) return;
+  state.attributeEnds = attributeEnds;
   take(state, opened[0].length);
   const open: Part[] = [];
   state.lists.push(open);
   const scanned = closeOpeningTag(state);
   flush(state);
-  if (!scanned.closed && state.error === undefined) fail(state, line, 'unclosed tag');
-  if (state.error === undefined) finishTag(state, tag, open, line, scanned.selfClosing);
+  if (state.error === undefined) stopPastRawEnd(state, state.i);
+  if ((!scanned.closed || token === undefined) && state.error === undefined) fail(state, line, 'unclosed tag');
+  if (state.error === undefined && token !== undefined) finishTag(state, tag, open, line, scanned.selfClosing, token);
 }
 
 interface Collected {
@@ -940,6 +1042,8 @@ export function parseTemplate(source: string, file: string): { compiled?: Compil
     notes: [],
     wroteBuildAttr: false,
     events: new Set(),
+    leftForeign: false,
+    attributeEnds: new Map(),
   };
   const description = readMeta(state);
   const meta = description === undefined ? {} : { description };
@@ -965,6 +1069,11 @@ export function parseTemplate(source: string, file: string): { compiled?: Compil
     }
   }
   flush(state);
+  // Checked at the end, because a loop repeats what comes before the tag that leaves.
+  if (state.error === undefined && state.leftForeign && state.foreignScript !== undefined) {
+    fail(state, state.foreignScript, SCRIPT_IN_FOREIGN);
+  }
+  if (state.error === undefined && state.passed !== undefined) fail(state, state.passed.line, state.passed.message);
   if (state.error === undefined && state.ifs.length > 0) fail(state, state.ifs[0]?.line ?? state.line, 'unclosed if');
   if (state.error === undefined && state.eachs.length > 0) fail(state, state.eachs[0]?.line ?? state.line, 'unclosed each');
   if (state.error === undefined && state.els.length > 0) fail(state, state.els[0]?.line ?? state.line, 'unclosed element');

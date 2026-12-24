@@ -62,7 +62,7 @@ Run this in your project folder:
 npm install --save-dev git+https://github.com/DaveFellow/beautifact.git#dist
 ```
 
-This installs the newest release. Nothing is built and nothing else is downloaded, so the install is short. Run the same command again to update.
+This installs the newest release. Nothing is built. npm downloads only `bf` and the two small packages it needs, `parse5` and `entities`, so the install is short. Run the same command again to update.
 
 npm 12 blocks packages from git by default. If you use it, first run the `.npmrc` command in [step 3 of `INSTALL.md`](INSTALL.md#3-install-the-package).
 

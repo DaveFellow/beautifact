@@ -13,4 +13,4 @@ This skill mirrors `.agents/skills/tdd/SKILL.md`. Read and follow `.agents/skill
 - If an agent is listed in `agent_targets` in `.claude/tdd-config.json`, invoke it through T3 Code's `delegate_task` using the mandatory brief template in `.agents/skills/tdd/SKILL.md`.
 - If an agent is not listed in `agent_targets`, invoke the matching Claude Code native subagent in `.claude/agents/<role>.md` (never `fork`).
 - Keep `.claude/tdd/state.json` updated at every step boundary so you can cancel mid-slice and resume cleanly in a new chat.
-- After accepting a slice, hand off the next slice with `🟩 ***NEXT · new chat***` and `/tdd`.
+- After accepting a slice, open the next slice's chat yourself, as «Working ahead across slices» in `.agents/skills/tdd/SKILL.md` describes.

@@ -5,7 +5,7 @@ beautifact turns Markdown SDD artifacts into readable HTML. Agents write the Mar
 > [!IMPORTANT]
 > **Model switch-back reminder (after Monday `2027-01-04`):** If the current date is **after `2027-01-04`** and `.claude/tdd-config.json` still uses the temporary Claude Sonnet 5.6 + Claude Opus 5.6 roster, **stop immediately on whatever the user asks** with `🟥 ***STOP***` and remind them to switch `agent_targets` back to the target roster in `.claude/tdd-models-history.md` (Gemini 4 Neon writing, Claude Opus 5.5 planning and auditing).
 
-The `/tdd` workflow runs primarily on **Claude Opus 5.6** from `.agents/skills/tdd/SKILL.md` (mirrored in `.claude/skills/tdd/SKILL.md`).
+The `/tdd` workflow runs primarily on **Claude Sonnet 5.6** from `.agents/skills/tdd/SKILL.md` (mirrored in `.claude/skills/tdd/SKILL.md`).
 
 ## Sources of truth
 
@@ -16,7 +16,7 @@ The `/tdd` workflow runs primarily on **Claude Opus 5.6** from `.agents/skills/t
 ## Rules that never break
 
 - npm is the only package manager. Node and TypeScript are the stack. Vitest runs the tests.
-- A `bf` command leaves source files byte-identical, except `bf identify`, which adds ids to hints only.
+- A `bf` command leaves source files byte-identical, except `bf identify`, which adds ids to hints only, and `bf patch`, which replaces the one block you name.
 - The parser makes no network call.
 - While `/tdd` is building a change, locked tests, `locked_config`, and `locked_tooling` are never edited or weakened.
   - Outside `/tdd` nothing is locked. If `python .claude/hooks/tests_lock.py status` says `locked` and there is no `.claude/tdd/state.json`, the lock is left over: run `python .claude/hooks/tests_lock.py unlock`.
@@ -65,7 +65,7 @@ Every reply in every chat, including `/feature` and `/tdd` runs:
 - **Process instructions start with a marker:** 🟦 ***NEXT · same chat*** · 🟩 ***NEXT · new chat*** · 🟧 ***YOU RUN*** (say where) · 🟨 ***YOUR CALL*** · 🟥 ***STOP*** (say what and why).
 - **Commands are copy-ready:** each alone in its own fenced block, under its marker, never inline. Always format commands for Windows PowerShell 5.1 (`powershell` blocks, using `npm.cmd`/`npx.cmd` and `;` with `$LASTEXITCODE` instead of `&&` or `||`).
 - **A reply that finishes a step ends with what comes next:** a marker plus the fenced command, or for 🟨 the exact question. Nothing after it.
-- **New chat when the role or slice changes:** after planning, `/tdd` starts in a new chat on **Claude Opus 5.6**. After accepting a slice, hand off the next slice with `🟩 ***NEXT · new chat***` and `/tdd` so thread context stays lean. Canceling mid-slice and running `/tdd` in a new chat resumes from `.claude/tdd/state.json`.
+- **New chat when the role or slice changes:** after planning, `/tdd` starts in a new chat on **Claude Sonnet 5.6**. After accepting a slice, `/tdd` opens the next slice's chat itself so thread context stays lean, and logs cross-slice gaps in the change's `gaps.md`. Canceling mid-slice and running `/tdd` in a new chat resumes from `.claude/tdd/state.json`.
 - **Acceptance is mandatory per slice.** Keep it terse when everything is clean.
 
 ## Commands
@@ -75,5 +75,5 @@ Every reply in every chat, including `/feature` and `/tdd` runs:
   - `npm test`, `npx vitest run --reporter=dot`, and `npx vitest run --reporter=junit --outputFile=.claude/tdd/junit.xml`
   - `npm run build`, `npm run verify`, `npx stryker run --reporters json,html --mutate ...`, and `node scripts/show-mutant.mjs ...`
   - `python .claude/hooks/tests_lock.py …`, `python .claude/hooks/spec_guard.py …`, and `python .claude/hooks/tdd_checks.py …`
-- **The user runs, from exact commands I hand over:** installs (for unapproved packages), dependency syncs, and git pushes or resets. During `/tdd`, the orchestrator creates local milestone commits only (tests locked, checkpoint before refactor, slice accepted, change archived) and installs packages that `architecture.md` already allows. Nothing is ever pushed. `start_command` is in `.claude/tdd-config.json`.
+- **The user runs, from exact commands I hand over:** installs (for unapproved packages), dependency syncs, and git pushes or resets. During `/tdd`, the orchestrator creates local milestone commits only (tests locked, checkpoint before refactor, slice accepted, change archived, plus red tests on local `<NNN>-s<NN>-red` branches) and installs packages that `architecture.md` already allows. Nothing is ever pushed. `start_command` is in `.claude/tdd-config.json`.
 - **Setup:** [`README.md`](README.md#working-on-beautifact).

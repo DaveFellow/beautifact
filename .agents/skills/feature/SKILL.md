@@ -175,7 +175,7 @@ Run these steps when the user has no other feature to add:
    - If the user asks for a change, update the artifacts, `interview.md`, and `decisions/`, and ask again only about what is still open.
    - Do not create mirrors and do not ask the user to open a file.
 5. Do not implement anything, and do not start `/tdd` in this chat.
-6. After the user approves, end with the new-chat handoff (open a new chat on **Claude Opus 5.6**):
+6. After the user approves, end with the new-chat handoff (open a new chat on **Claude Sonnet 5.6**):
 
 🟩 ***NEXT · new chat***
 

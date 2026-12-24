@@ -30,3 +30,5 @@ Choices the AI made without asking. To change one, name its id.
 - D26 «macOS Node versions»: `check-macos` runs Node 22, 24, and 26 — it matches `check`, and D4 names no versions for macOS. Change it in `.github/workflows/install.yml`. Other options: Node 24 only (less coverage). (change 007, slice 2)
 - D27 «Node for npm 12»: the two npm 12 runs, `package`, and `release` use Node 24 — it is inside the range the checks cover. Change it in `.github/workflows/install.yml`. Other options: Node 26 (newer, less widely used). (change 007, slice 2)
 - D28 «Exact release example»: `README.md` shows `#v0.1.0` — it is the first release, and it runs as copied. Change it in `README.md`. Other options: `#vX.Y.Z` (the reader has to edit it first). (change 007, slice 2)
+- D29 «Registry in the install tests»: a local one that serves only `parse5` and `entities` — the tests stay offline, and any other package fails the install. Change it in `tests/support/npm-env.ts`. (change 008, slice 1)
+  - Other options: the public registry (slow, and it fails without a network).

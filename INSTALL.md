@@ -43,7 +43,7 @@ Then install the package:
 npm install --save-dev git+https://github.com/DaveFellow/beautifact.git#dist
 ```
 
-This installs the newest release of `bf`. Nothing is built and nothing else is downloaded, so the install is short.
+This installs the newest release of `bf`. Nothing is built. npm downloads only `bf` and the two small packages it needs, `parse5` and `entities`, so the install is short.
 It creates a `package.json` if the project has none. Make sure `.gitignore` lists `node_modules/`.
 
 Check that `bf` runs. It prints an `E-config` line, because the project is not set up yet. That line means the install worked:

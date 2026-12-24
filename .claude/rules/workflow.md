@@ -13,12 +13,13 @@ paths:
 - **Brownfield incremental features:** Planned through the `/feature` interview skill (`.agents/skills/feature/SKILL.md`). You settle decisions in chat, never read planning files, and hand off the approved change folder to `/tdd`.
 - During `/feature`, keep the stack, the rules, and every behavior the user did not change. Slice split and build order are the agent's decision.
 
-## Implementation (`/tdd` on Claude Opus 5.6)
+## Implementation (`/tdd` on Claude Sonnet 5.6)
 
 - `/tdd` runs directly from the change folder (`openspec/changes/<NNN-slug>/`) without the `openspec` CLI.
 - Per slice: `test-planner` → `test-writer` + Mechanical Red-Gate → `test-auditor` (cheat-only) → cryptographic lock → `implementer` + `VERIFY` → optional `refactorer` → parallel scoped audits (`reviewer`, `security-auditor`, plus `design-auditor` whenever `design_mcp_server` is configured) → diff-scoped Stryker + `mutation-auditor` → lean acceptance written directly by the orchestrator.
 - Each step runs in its own fresh subagent via `delegate_task` across model families. Never write tests and production code in the same context.
-- **Mid-slice resume and slice handoffs:** `.claude/tdd/state.json` is updated after every step so you can cancel mid-slice and resume in a new chat. After you accept a slice, `/tdd` hands off the next slice with `🟩 ***NEXT · new chat***` and `/tdd` to keep context lean.
+- **Mid-slice resume and slice handoffs:** `.claude/tdd/state.json` is updated after every step so you can cancel mid-slice and resume in a new chat. After you accept a slice, `/tdd` opens a new chat for the next one to keep context lean.
+- **Working ahead:** all test plans are written early, and later slices' red tests wait on local `<NNN>-s<NN>-red` branches. Gaps that belong to another slice go in the change's `gaps.md`. Details: «Working ahead across slices» in `.agents/skills/tdd/SKILL.md`.
 
 ## 4-Layer Anti-Cheating Test Architecture
 

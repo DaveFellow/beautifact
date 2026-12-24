@@ -5,17 +5,21 @@ import { defineConfig } from 'vitest/config';
 // mutation runs leave those files out. `npm test` and `npm run verify` still run them
 // through vitest.config.ts. Keep `include` and `allowOnly` equal to that file.
 // The serve command e2e test is out too: it binds the fixed port 9562, so parallel mutation workers would collide on it.
+// The tests with pinned page bytes are out too: Stryker adds `// @ts-nocheck` to the theme scripts in its sandbox, so the
+// pages differ there. One is a whole file, and `testNamePattern` leaves out the other.
 export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
     exclude: [
       'node_modules/**',
       'tests/e2e/serve-command.test.ts',
+      'tests/e2e/shipped-themes-pages.test.ts',
       'tests/parser/bad-sources-still-build.test.ts',
       'tests/parser/huge-identify.test.ts',
       'tests/parser/large-sources.test.ts',
       'tests/parser/themes-closing-hints-perf.test.ts',
     ],
+    testNamePattern: /^(?!.*008-S01-T1\.2 )/,
     allowOnly: false,
     passWithNoTests: true,
   },

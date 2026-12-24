@@ -1,12 +1,12 @@
 # `/tdd` Model History & Presets
 
-Model assignments for the redesigned `/tdd` workflow on **Claude Opus 5.6** (`claude-opus-5-6` on `claudeAgent`).
+Model assignments for the redesigned `/tdd` workflow on **Claude Sonnet 5.6** (`claude-sonnet-5-6` on `claudeAgent`).
 
 (`spec-fixer` and `acceptance-writer` were retired into `Orchestrator (Neon)` directly. `design-auditor` stays in the kit for UI projects and only runs when `design_mcp_server` is set in `.claude/tdd-config.json`.)
 
 ## Switch-back reminder
 
-- **Temporary roster active until Monday `2027-01-04`:** Claude Sonnet 5.6 High on Claude Code (`claudeAgent`, `effort: "high"`) handles writing (`test-writer`, `implementer`, `refactorer`), and Claude Opus 5.6 on Claude Code (`claudeAgent`) handles orchestrating, planning, and auditing (switched from Orchestrator Neon + Grok 4.7 on `2026-12-22`). (Switched from Claude Sonnet 5.5 on Antigravity on 2026-12-19 due to third-party quota limit.)
+- **Temporary roster active until Monday `2027-01-04`:** Claude Sonnet 5.6 High on Claude Code (`claudeAgent`, `effort: "high"`) handles orchestrating and writing (`test-writer`, `implementer`, `refactorer`), and Claude Opus 5.6 on Claude Code (`claudeAgent`) handles planning and auditing (switched from Orchestrator Neon + Grok 4.7 on `2026-12-22`; the orchestrator moved from Claude Opus 5.6 to Claude Sonnet 5.6 on `2026-12-23`). (Switched from Claude Sonnet 5.5 on Antigravity on 2026-12-19 due to third-party quota limit.)
 - **After `2027-01-04`:** Any agent must stop immediately on whatever the user asks and remind them to switch `agent_targets` in `.claude/tdd-config.json` to the **Target preset** below (Gemini 4 Neon writing, Claude Opus 5.5 planning and auditing).
 
 ## Decision to revisit on 2026-12-28
@@ -22,9 +22,10 @@ Model assignments for the redesigned `/tdd` workflow on **Claude Opus 5.6** (`cl
 | Before 2026-12-18 | Claude Code (`claudeAgent`) | Claude Sonnet | `.claude/skills/tdd/SKILL.md` (old `tdd.py` engine) |
 | 2026-12-18 | Antigravity (`antigravity`) | Gemini Helium | `.agents/skills/tdd/SKILL.md` (old `tdd.py` engine) |
 | 2026-12-19 | Antigravity (`antigravity`) | Orchestrator (Neon) (`gemini-pro-orchestrator-neon`) | `.agents/skills/tdd/SKILL.md` (agent-orchestrated `/tdd`) |
-| 2026-12-22 (current) | Claude Code (`claudeAgent`) | **Claude Opus 5.6** (`claude-opus-5-6`) | `.claude/skills/tdd/SKILL.md` / `.agents/skills/tdd/SKILL.md` (agent-orchestrated `/tdd`) |
+| 2026-12-22 | Claude Code (`claudeAgent`) | Claude Opus 5.6 (`claude-opus-5-6`) | `.claude/skills/tdd/SKILL.md` / `.agents/skills/tdd/SKILL.md` (agent-orchestrated `/tdd`) |
+| 2026-12-23 (current) | Claude Code (`claudeAgent`) | **Claude Sonnet 5.6** (`claude-sonnet-5-6`) | `.claude/skills/tdd/SKILL.md` / `.agents/skills/tdd/SKILL.md` (agent-orchestrated `/tdd`) |
 
-## Preset: Temporary (Claude Sonnet 5.6 High writes + Claude Opus 5.6 orchestrates, plans, and audits — active until 2027-01-04)
+## Preset: Temporary (Claude Sonnet 5.6 High writes and orchestrates + Claude Opus 5.6 plans and audits — active until 2027-01-04)
 
 ```json
   "agent_targets": {

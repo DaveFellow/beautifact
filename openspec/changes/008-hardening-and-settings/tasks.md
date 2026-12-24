@@ -3,15 +3,15 @@
 ## 1. Slice 1 · Template reader
 
 <!-- bf:meta -->
-- **Status:** in progress
+- **Status:** accepted
 - **Delivers:** `themes` › «Templates read as a browser reads them»; `install` › «Ready-built package»
 - **Depends on:** nothing
 - **Rewrites in red:** `tests/e2e/built-package-install.test.ts`, where it expects beautifact as the only package
 
 <!-- bf:steps -->
-- [ ] 1.1 Add `parse5` `8.1.1` to `dependencies`
-- [ ] 1.2 Replace the tag scanner in `src/template.ts`, and keep the page bytes of both shipped themes
-- [ ] 1.3 Update the package and install tests, `INSTALL.md`, and `README.md` where they say nothing else is installed
+- [x] 1.1 Add `parse5` `8.1.1` to `dependencies`
+- [x] 1.2 Replace the tag scanner in `src/template.ts`, and keep the page bytes of both shipped themes
+- [x] 1.3 Update the package and install tests, `INSTALL.md`, and `README.md` where they say nothing else is installed
 
 ## 2. Slice 2 · Value safety
 
@@ -44,7 +44,7 @@
 - **Status:** pending
 - **Delivers:** `config` › «Trusted sources»
 - **Depends on:** nothing
-- **Rewrites in red:** 003-S02 T6.1, T6.2, T6.4, T6.5, T6.6, and T8.7, which expect a policy with one directive
+- **Rewrites in red:** 003-S02 T6.1, T6.2, T6.4, T6.5, T6.6, and T8.7, and 004-S02 T3.1, T3.3, T3.4, and T3.5, which expect a policy with one directive
 
 <!-- bf:steps -->
 - [ ] 4.1 Check `imagesrcset` against `trustedSources`
@@ -82,6 +82,7 @@
 - **Status:** pending
 - **Delivers:** `serve` › «Clean addresses»; `themes` › «Distinct file names in the side menu»
 - **Depends on:** slice 6
+- **Carries over:** from slice 6, «Clean address follows the same rule», which needs `route` (plan T6.1 and T6.2 of slice 7)
 
 <!-- bf:steps -->
 - [ ] 7.1 Read `route` from the config

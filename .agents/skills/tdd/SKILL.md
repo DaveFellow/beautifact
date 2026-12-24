@@ -2,16 +2,16 @@
 name: tdd
 description: >-
   Implement a planned change slice by slice through the redesigned strict TDD
-  workflow on Claude Opus 5.6: test plan, red with mechanical anti-cheat
+  workflow on Claude Sonnet 5.6: test plan, red with mechanical anti-cheat
   gate, cheat-only oracle, cryptographic test lock, green with VERIFY, parallel
   scoped audits, diff-scoped mutation, and lean built-tool acceptance. Use for
   /tdd, /tdd <change number or name>, or when the user asks to implement,
   continue, or resume a change.
 ---
 
-# /tdd — strict TDD workflow on Claude Opus 5.6
+# /tdd — strict TDD workflow on Claude Sonnet 5.6
 
-You are the **orchestrator** for `/tdd`, running on **Claude Opus 5.6** (`claude-opus-5-6` on `claudeAgent`) in T3 Code.
+You are the **orchestrator** for `/tdd`, running on **Claude Sonnet 5.6** (`claude-sonnet-5-6` on `claudeAgent`) in T3 Code.
 
 You keep every hard quality safeguard mechanical (test locking, spec guard, coverage, anti-cheat grep, `npm run verify`, scoped Stryker, fresh cross-model subagents) while using real engineering judgment so slices never get trapped in blind retry loops.
 
@@ -19,7 +19,7 @@ You keep every hard quality safeguard mechanical (test locking, spec guard, cove
 
 Before doing anything else, check the current local date and `.claude/tdd-config.json`.
 
-- If the current date is **after 2027-01-04** and `agent_targets` in `.claude/tdd-config.json` still uses the temporary Claude Sonnet 5.6 + Claude Opus 5.6 roster (Claude Sonnet 5.6 on `test-writer`/`implementer`/`refactorer`, Claude Opus 5.6 orchestrating, planning, and auditing), **stop immediately** with `🟥 ***STOP***` and remind the user to switch back to the target roster in `.claude/tdd-models-history.md` (Gemini 4 Neon writing, Claude Opus 5.5 planning and auditing). Do not start or continue `/tdd` until the user decides.
+- If the current date is **after 2027-01-04** and `agent_targets` in `.claude/tdd-config.json` still uses the temporary Claude Sonnet 5.6 + Claude Opus 5.6 roster (Claude Sonnet 5.6 on `test-writer`/`implementer`/`refactorer`, Claude Opus 5.6 planning and auditing), **stop immediately** with `🟥 ***STOP***` and remind the user to switch back to the target roster in `.claude/tdd-models-history.md` (Gemini 4 Neon writing, Claude Opus 5.5 planning and auditing). Do not start or continue `/tdd` until the user decides.
 
 ## Hard rules
 
@@ -82,6 +82,24 @@ Apply `.claude/rules/workflow.md` on every unsettled detail:
 - **Tier 1 (decide silently):** internal helpers, module layout, test-runner plumbing (like excluding a timing test from `vitest.stryker.config.mjs`).
 - **Tier 2 (assume and record):** easy-to-undo visible details (wording, named numeric constants, standard `security.md` escaping, retiring legacy tests explicitly removed by the approved change). Append a 1-line note to `state.json` `assumptions` and show it at acceptance.
 - **Tier 3 (pause with `🟨 ***YOUR CALL***`):** hard-to-undo choices (new public API, CLI flag, config key, hint grammar, or saved format not in `design.md`), unapproved dependencies, critical security choices, spec vs `design.md` contradictions, unplanned locked-test conflicts, or any step still blocked past its retry cap.
+
+## Working ahead across slices
+
+A change with several slices is planned ahead, and each slice runs in its own chat.
+
+1. **Plan every slice early.** While the first slice is built, delegate `test-planner` for all other slices in parallel. Run the coverage check on each plan and batch the Tier-3 questions into one.
+2. **Write red early, off the main branch.** After the first slice is committed, delegate each later slice's `test-writer` with `isolation: "worktree"`, at most two at a time. Each commits its tests to a local branch `<NNN>-s<NN>-red`. The current slice's own tests are written on the main branch as usual.
+3. **Revisit check, at the start of each slice and before green:**
+   - Read `openspec/changes/<change>/gaps.md`, and what earlier slices changed since the red branch's base commit (`src/`, `tests/`, specs, `decisions/`).
+   - Correct the test plan if it relies on something that changed.
+   - Bring the tests over from the red branch, and send `test-writer` only the tests that no longer fit.
+   - Run the full Mechanical Red-Gate on the main branch, then `test-auditor`, lock, and green. Tests written earlier never skip a gate.
+4. **Log every gap that belongs to another slice.** When any agent finds one, add an entry to `openspec/changes/<change>/gaps.md`:
+   - `- [ ] G<n> «<what>»: owned by slice <N>, blocked by <what must happen first>, found by <role and slice>. Where it stands: <what exists, and the next step>.`
+   - At every slice start and before green, start each entry whose blocker is cleared. An entry for an accepted slice is fixed in the current slice with its own red, then green.
+   - Check the entry off with the commit that fixed it. A change is archived only when every entry is checked.
+5. **One chat per slice.** After a slice is accepted and committed, open a new top-level chat with `t3_thread_launch` (the orchestrator model, this project root, no worktree) and the message `/tdd`. Put anything the next chat needs in `state.json` first: pre-approval, handoff notes, and red branches. Give the user the new chat's link.
+6. **Pre-approval.** Acceptance still stops for the user unless they pre-approve slices. When they do, every slice's final reply lists its Tier-2 decisions. Tier-3 choices and unfixed security exploits still stop.
 
 ## Step-by-step slice flow
 
@@ -205,14 +223,7 @@ Apply `.claude/rules/workflow.md` on every unsettled detail:
      1. Deep dive into `test-planner` / `test-writer` design (minimal AI-only `test-planner` vs. post-Red human-readable spec-proof list vs. relying on the oracle directly, and what TDD/AI experts recommend).
      2. Whether putting `test-auditor` after Red vs. after `test-writer` is the right placement.
      Note that they may defer it again; keep reminding after every accepted slice until they explicitly say it is settled, then remove this reminder from `SKILL.md`.
-   - If another slice remains in `tasks.md`: update `state.json` to `slice: N+1`, `step: "plan"` (clearing slice arrays) and end with:
-
-     🟩 ***NEXT · new chat***
-
-     ```text
-     /tdd
-     ```
-
+   - If another slice remains in `tasks.md`: update `state.json` to `slice: N+1`, `step: "plan"` (or `"red"` when its plan is already written), clear the slice arrays, keep the handoff keys, and open the next slice's chat (see «Working ahead across slices», rule 5).
    - If this was the final slice: archive the change folder to `openspec/changes/archive/<YYYY-MM-DD>-<change>/` (syncing any capability spec updates into `openspec/specs/`), remove `.claude/tdd/state.json`, run `python .claude/hooks/tests_lock.py unlock` so nothing stays locked outside `/tdd`, and create **Milestone Commit #4** (`Archive <change>`).
    - If the user answers `behavior: <request>`: run `python .claude/hooks/spec_guard.py open`, update the change's `specs/`, `design.md`, and `tasks.md` from their exact words, run `python .claude/hooks/spec_guard.py close`, and run Steps 1–8 for only the changed or added scenarios.
 

@@ -35,7 +35,7 @@ Rules:
 
 Anything not listed here: **stop and ask before adding it.**
 
-- **Runtime:** none yet. The setup slice adds what the parser needs.
+- **Runtime:** `parse5`, pinned at `8.1.1`, which reads theme templates. It brings its own package, `entities`. Nothing else.
 - **Tooling:** added by the setup slice:
   - `typescript` and `vitest`, plus their type packages
   - `@vitest/coverage-v8` and `fast-check`

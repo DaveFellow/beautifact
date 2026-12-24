@@ -67,3 +67,39 @@ Fixture rules:
 ## Checked at acceptance
 
 - «Source install still works»: T2.3 covers the build during packing. A real install from the repository link downloads the development tools, so it needs the network.
+
+## Audit gaps
+
+- T1.8 [logic] [security] «Unusual spelling is still checked»
+  - Input: `<svg>{{#if $wide}}<p>x</p>{{/if}}<style><p><a href="{{$url}}">x</a></p></style></svg>` with no `$wide`, and `<svg><desc><math><p></p></math></desc><style><p><a href="{{$url}}">x</a></p></style></svg>`; `$url:"javascript:alert(1)"`
+  - Expect: for both, the page does not hold `javascript:alert(1)` (the value is dropped or the template is refused)
+
+- T1.9 [logic] [security] «Unusual spelling is still checked»
+  - Input: `<svg>{{#if $a}}<p></p>{{/if}}<style><img src="x" onerror="{{$code}}"></style></svg>` with `$code:"alert(1)"`
+  - Expect: a template error; the page does not hold `alert(1)`
+
+- T1.10 [logic] [security] «Unusual spelling is still checked»
+  - Input: inside `<noscript>`: `<a href="{{$url}}">` with a `javascript:` value; `<a title={{$x}}>`; and `<a title="</noscript><img src=x onerror={{$x}}>">`
+  - Expect: an empty `href`; a template error for the unquoted value; a template error for markup that passes the closing tag
+
+- T1.11 [logic] «Shipped themes are unchanged»
+  - Input: an accepted `<noscript>` template with `<img src="{{$src}}" alt="{{title}}"/>`, a safe `$src`, and `on:` on an element
+  - Expect: the same block bytes as the code at commit `1a1c34b` writes
+
+## Mutation gaps
+
+- T1.12 [logic] [security] «Unusual spelling is still checked»
+  - Input: `$url:"javascript:alert(1)"`; S is `<script><a title="</script><g title='" href="{{$url}}">click'></g>`; cases `<svg>S</svg>`, `<math><annotation-xml {{#if $html}}encoding="text/html"{{/if}}>S</annotation-xml></math>` (no `$html`), `<math><mi><mglyph>S</mglyph></mi></math>`, the same with `malignmark`, `<svg><g><svg><desc><svg><p></p></svg>S</desc></svg></g></svg>`
+  - Expect: each case gives exactly one template error that names `req/default.html`; the page does not hold `javascript:alert(1)`
+
+- T1.13 [logic] «Shipped themes are unchanged»
+  - Input: inside `<div>…{{body}}</div>`, `$x:"hi"` (a URL in the last case): `<svg><script>let a = 1 < 2;</script></svg>`, `<script>let x = "<b>";</script>`, the same after `<svg><p></p></svg>`, in `<math><mi>`, and in `<math><annotation-xml encoding="text/html">`, `<a title="</di{{$x}}">y</a>`, `<noscript><a title="1 < 2 </b {{$x}}">y</a></noscript>`, `<textarea><!doctype html></textarea>`, `<a title="\{{" href="{{$x}}">y</a>`
+  - Expect: no template error; the block holds the bytes that the code at commit `1a1c34b` writes
+
+- T1.14 [logic] [security] «Unusual spelling is still checked»
+  - Input: `<div><noscript><a title="P{{$x}}">y</a></noscript>{{body}}</div>` with (P, `$x`) as (`</nos`, `cript>`), (`<`, `/noscript>`), (`</noscript`, `>`)
+  - Expect: each case gives exactly one template error that names `req/default.html`; the page does not hold `<a title="`
+
+- T1.15 [logic] [security] «Unusual spelling is still checked»
+  - Input: `<div><noscript><a title="</noscript><b title='" href="{{$url}}">click'></b>{{body}}</div>` with `$url:"javascript:alert(1)"`
+  - Expect: exactly one template error that names `req/default.html`; the page does not hold `javascript:alert(1)`

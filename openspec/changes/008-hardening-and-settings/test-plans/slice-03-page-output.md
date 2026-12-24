@@ -106,6 +106,30 @@ Rewrites in red:
   - Input: a shell with a script before `<head>` and no `{{page.content}}`, with a restrictive list
   - Expect: one `E-` line names the theme; the page uses the built-in shell, without that script, and its head holds the policy and the event script
 
+## Mutation and audit gaps
+
+These pin behavior that already exists, so they pass when written. Put them in a new file, `tests/parser/page-output-mutation-gaps.test.ts`.
+
+- T1.8 [logic] [security] «Theme that multiplies content»
+  - Input: `note/default.html` is `<div>` + `{{body}}` 30 times + `</div>`; `req/default.html` is `<div style="width: {{$size}}">{{body}}</div>`. The source holds two sibling `bf:note` blocks with 1,000,000 bytes of text each, closed, then `<!-- bf:req $size:"1px; color: red" -->` with a short body. Control: the same source with only one `note` block
+  - Expect: control: the page is written, no limit line, one warning line names `$size`. Two notes: exactly one limit line for the source, no page, no history file, and no line names `$size` (the third block was never rendered)
+
+- T3.9 [logic] [security] «Script before the head»
+  - Input: restrictive `trustedSources` and one asset. Shells, each starting `<!doctype html>` with a normal body: (a) `<!--><script>HANDLER</script><!-- x --><head>…</head>`; (b) `<!---><script>HANDLER</script><!-- x --><head>…</head>`; (c) `<!--!><head>--><head data-shell="1">…</head>`; (d) `<!---!><head>--><head data-shell="1">…</head>`
+  - Expect: in all four, the browser head holds the build head items in order. In (a) and (b) they come before the script. In (c) and (d) `<meta charset="utf-8">` directly follows `<head data-shell="1">` and the comment is unchanged
+
+- T3.10 [logic] [security] «Script before the head»
+  - Input: same config. Shells after `<!doctype html>`: (a) `</p title="><head>"><head data-shell="1">…</head>`; (b) `</br><head>…</head>`; (c) `</ x><script>HANDLER</script><head>…</head>`; (d) `</><script>HANDLER</script><head>…</head>`; (e) `<p></p><head>…</head>`; (f) `<3<head>…</head>`; (g) `<noframes><head></noframes><head data-shell="1">…</head>`; and, each before `<head>`, a `<link rel="preload" href="early.js" as="script">`, a `modulepreload` link, and an `icon` link
+  - Expect: every build ends and the browser head holds the build head items in order. In (a) and (g) the meta directly follows `<head data-shell="1">`. In (b) the items come before the `br`, in (c) and (d) before the script, in (e) before the `p`, and for each link before that `link`
+
+- T3.11 [logic] «Build head items come first»
+  - Input: two shells: `\uFEFF<!doctype html><html><head data-shell="1">…`, and `<?xml version="1.0"?><!doctype html><html><head data-shell="1">…`
+  - Expect: both builds end; the raw page holds the shell's own text up to and including `<head data-shell="1">` unchanged, and the charset meta follows directly. For the XML shell, parse5 reads mode `no-quirks`
+
+- T3.12 [logic] «Build attributes on the root»
+  - Input: `req/default.html` is `<br class="mark">`; source `<!-- bf:req k5my -->` with body `Body.`
+  - Expect: exactly one `br` element as parse5 reads it, with `class="mark"`, `id="k5my"`, `data-type="req"`; no `</br>` in the raw page
+
 ## Assumptions
 
 - [parser] «Page size line»: an `E-` line that names the source and says the page would be larger than `50,000,000 bytes`, so it is not written — it gives the reason and the number. Change it in the page writer in `src/`.

@@ -29,15 +29,15 @@
 ## 3. Slice 3 · Page output
 
 <!-- bf:meta -->
-- **Status:** pending
+- **Status:** accepted
 - **Delivers:** `parser` › «Page size limit»; `parser` › «Deep nesting builds in time»; `themes` › «Page shell»
 - **Depends on:** slice 1
 - **Rewrites in red:** the page shell tests that accept a shell script before the head items of the build
 
 <!-- bf:steps -->
-- [ ] 3.1 Collect the page in one array with a running size
-- [ ] 3.2 Stop at the page size limit
-- [ ] 3.3 Put the head items of the build before an early shell script
+- [x] 3.1 Collect the page in one array with a running size
+- [x] 3.2 Stop at the page size limit
+- [x] 3.3 Put the head items of the build before an early shell script
 
 ## 4. Slice 4 · Asset policy
 
@@ -54,15 +54,15 @@
 ## 5. Slice 5 · History limit
 
 <!-- bf:meta -->
-- **Status:** pending
+- **Status:** accepted
 - **Delivers:** `parser` › «History limit»
 - **Depends on:** nothing
 - **Rewrites in red:** the tests that pin the exact text of a new config
 
 <!-- bf:steps -->
-- [ ] 5.1 Read `history` from the config, and write 15 in a new one
-- [ ] 5.2 Delete the versions above the limit after a save
-- [ ] 5.3 Take the next number from the highest version, and sort versions by number
+- [x] 5.1 Read `history` from the config, and write 15 in a new one
+- [x] 5.2 Delete the versions above the limit after a save
+- [x] 5.3 Take the next number from the highest version, and sort versions by number
 
 ## 6. Slice 6 · Server safety
 

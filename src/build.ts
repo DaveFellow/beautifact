@@ -5,6 +5,7 @@ import { insideRoot, outsideLine, pagePathFor, pushOnce, readSource, writeGuarde
 import { saveVersion } from './history.js';
 import { assignIds } from './ids.js';
 import { withLock } from './lock.js';
+import { MAX_PAGE_BYTES, PageTooLarge } from './page-parts.js';
 import { readCheckedConfig } from './config.js';
 import { renderPage, type PageInput } from './render.js';
 import { openTheme, themeEvents, type ActiveTheme } from './theme.js';
@@ -12,6 +13,11 @@ import { cloneRegistry, loadRegistry, randomId, saveRegistry, type Registry } fr
 import { scanWatched } from './scan.js';
 import { cleanLine, errorMessage, sha256 } from './text.js';
 import type { BuildOptions, BuildResult, Config } from './types.js';
+
+function tooLargeLine(file: string): string {
+  const message = `its page would be larger than ${MAX_PAGE_BYTES.toLocaleString('en-US')} bytes, so it is not written`;
+  return issueLine({ code: 'page-size', label: JSON.stringify(file), message, warning: false });
+}
 
 async function buildFile(
   root: string,
@@ -22,6 +28,7 @@ async function buildFile(
   assets: AssetPlan,
   newId: () => string,
   theme: ActiveTheme,
+  historyLimit: number | undefined,
 ): Promise<BuildResult> {
   const source = await readSource(root, file);
   if ('line' in source) return { ok: true, report: [source.line] };
@@ -63,7 +70,17 @@ async function buildFile(
     }
     return renderPage(doc, input);
   };
-  const skipped = [await writeGuarded(root, pagePathFor(file), pageFor(pagePathFor(file))), ...(await saveVersion(root, file, bytes, pageFor))];
+  let page: string;
+  let historyPage: string;
+  try {
+    page = pageFor(pagePathFor(file));
+    // Rendered before any write. It differs from the docs page only in relative paths, which every version shares.
+    historyPage = pageFor(`beautifact/history/${file}/v0001.html`);
+  } catch (error) {
+    if (!(error instanceof PageTooLarge)) throw error;
+    return { ok: true, report: [...issues.map(issueLine), ...warnings.values(), tooLargeLine(file)] };
+  }
+  const skipped = [await writeGuarded(root, pagePathFor(file), page), ...(await saveVersion(root, file, bytes, () => historyPage, historyLimit))];
   registry.ids = draft.ids;
   registry.replacements = draft.replacements;
   skipped.push(await saveRegistry(root, registry));
@@ -79,7 +96,8 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
   if ('line' in checked) return { ok: true, report: [cleanLine(checked.line)] };
   const theme = await openTheme(options.root, checked.themeName);
   // The registry, the history, and the log are read and written by one command at a time.
-  const locked = (warning?: string): Promise<BuildResult> => buildLocked(options, files as string[], checked.config, checked.issues, checked.assets, warning, theme);
+  const locked = (warning?: string): Promise<BuildResult> =>
+    buildLocked(options, files as string[], checked.config, checked.issues, checked.assets, checked.historyLimit, warning, theme);
   return withLock(options.root, locked, options);
 }
 
@@ -89,6 +107,7 @@ async function buildLocked(
   config: Config,
   issues: Issue[],
   assets: AssetPlan,
+  historyLimit: number | undefined,
   lockWarning: string | undefined,
   theme: ActiveTheme,
 ): Promise<BuildResult> {
@@ -101,7 +120,7 @@ async function buildLocked(
   let ok = true;
   for (const file of files) {
     try {
-      const result = await buildFile(options.root, file, config, registry, issues, assets, options.newId ?? randomId, theme);
+      const result = await buildFile(options.root, file, config, registry, issues, assets, options.newId ?? randomId, theme, historyLimit);
       for (const line of result.report) {
         if (line.startsWith('W-symlink ')) pushOnce(report, line, seen);
         else report.push(line);

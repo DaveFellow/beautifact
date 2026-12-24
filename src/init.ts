@@ -1,6 +1,7 @@
 // `bf init`: finds the framework and the agents, settles the choices, and writes the config and the install files.
 import { lstat, stat } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { Readable } from 'node:stream';
 import { DEFAULT_AGENTS, isAgent, isAgentList, parseAgents, suggestedAgent } from './agents.js';
 import { CONFIG_PATH, createConfig, readCheckedConfig, typeEntries } from './config.js';
 import { linkedPart } from './files.js';
@@ -29,6 +30,79 @@ const agentQuestion = (suggested: Agent): string =>
 const OTHERS_QUESTION = 'Which others do you want? Names separated by commas [none] ';
 const NO_ANSWER_LINE = 'init stopped: no usable answer, so nothing is written';
 const BAD_AGENTS_LINE = `E-config ${JSON.stringify(CONFIG_PATH)} has an agents value that is not a list of agent names, so nothing is done`;
+
+/** The most bytes of piped input that init reads for its answers. */
+const MAX_ANSWER_BYTES = 64 * 1024;
+/** The longest wait for new piped input. */
+const SILENCE_MS = 30_000;
+const limitLine = (what: string): string => `E-init ${what}, so nothing is written; answer with --framework, --mode, --agents, or --yes`;
+const SILENT_LINE = limitLine(`no answer came for ${SILENCE_MS / 1000} seconds`);
+const LARGE_LINE = limitLine(`the answers are larger than ${MAX_ANSWER_BYTES / 1024} KB`);
+
+/** Piped input passed a limit. The message is the error line to print. */
+export class AnswerLimitError extends Error {}
+
+/**
+ * Takes answers from piped input, one line each, and reads no further than the question asked. A question past the last
+ * line has no answer. A person at a terminal has no limit.
+ */
+export function pipedAnswers(input: (Readable & { isTTY?: boolean }) | undefined): NonNullable<InitOptions['ask']> {
+  let pending = Buffer.alloc(0);
+  let taken = 0;
+  let listening = false;
+  let ended = input === undefined;
+  let wake = (): void => undefined;
+
+  const listen = (stream: Readable): void => {
+    if (listening) return;
+    listening = true;
+    const stop = (): void => {
+      ended = true;
+      wake();
+    };
+    stream.on('data', (chunk: Buffer | string) => {
+      pending = Buffer.concat([pending, Buffer.from(chunk)]);
+      // Paused between questions, so an open pipe never keeps the command running.
+      stream.pause();
+      wake();
+    });
+    stream.once('end', stop);
+    stream.once('error', stop);
+  };
+
+  const more = (stream: Readable & { isTTY?: boolean }): Promise<void> =>
+    new Promise((resolve, reject) => {
+      const timer =
+        stream.isTTY === true
+          ? undefined
+          : setTimeout(() => {
+              stream.pause();
+              reject(new AnswerLimitError(SILENT_LINE));
+            }, SILENCE_MS);
+      wake = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      listen(stream);
+      stream.resume();
+    });
+
+  return async () => {
+    for (;;) {
+      const lineEnd = pending.indexOf('\n');
+      const length = lineEnd < 0 ? pending.length : lineEnd + 1;
+      if (input?.isTTY !== true && taken + length > MAX_ANSWER_BYTES) throw new AnswerLimitError(LARGE_LINE);
+      if (lineEnd >= 0 || ended || input === undefined) {
+        if (length === 0) return undefined;
+        const line = pending.toString('utf8', 0, length).replace(/\r?\n?$/, '');
+        pending = pending.subarray(length);
+        taken += length;
+        return line;
+      }
+      await more(input);
+    }
+  };
+}
 
 /** The framework the person confirms among those found, or «none»; undefined without a usable answer. */
 async function chooseFramework(options: InitOptions): Promise<Framework | 'none' | undefined> {

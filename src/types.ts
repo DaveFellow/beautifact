@@ -19,6 +19,8 @@ export interface Config {
   trustedSources?: unknown;
   /** The saved agent choice. `bf init` checks the shape. */
   agents?: unknown;
+  /** How many history versions each source keeps. `readCheckedConfig` checks the shape. */
+  history?: unknown;
 }
 
 /** Every path is relative to `root`, the project folder that holds `beautifact/`. */
@@ -93,7 +95,7 @@ export interface DiffOptions {
 
 /** Block id → its class. An unchanged block is absent. */
 export interface DiffResult {
-  /** False when the command refuses its input, such as a `from` that is not `v` plus four digits. */
+  /** False when the command refuses its input, such as a `from` that is not a version name. */
   ok?: boolean;
   /** The error line, when `ok` is false. */
   error?: string;

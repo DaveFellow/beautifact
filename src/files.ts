@@ -148,23 +148,37 @@ export function symlinkLine(path: string, why: string): string {
   return `W-symlink ${JSON.stringify(path)} ${why}`;
 }
 
-/** The first part of `path`, from the root down, that is a symlink, or undefined when none is. */
-export async function linkedPart(root: string, path: string): Promise<string | undefined> {
+/** True for the error of a path that is not there. A link check that fails with any other error blocks the path. */
+export function isMissing(error: unknown): boolean {
+  return ['ENOENT', 'ENOTDIR'].includes((error as NodeJS.ErrnoException).code ?? '');
+}
+
+/** The first part of `path`, from the root down, that is a symlink or cannot be checked for one. `unchecked` says which. */
+async function blockedPart(root: string, path: string): Promise<{ part: string; unchecked: boolean } | undefined> {
   const parts = normalizePath(path).split('/');
-  if (parts.some((part) => part === '.' || part === '..')) return normalizePath(path);
+  if (parts.some((part) => part === '.' || part === '..')) return { part: normalizePath(path), unchecked: false };
   for (let count = 1; count <= parts.length; count += 1) {
     const part = parts.slice(0, count).join('/');
-    const stat = await lstat(join(root, part)).catch(() => undefined);
-    if (stat === undefined) return undefined;
-    if (stat.isSymbolicLink()) return part;
+    try {
+      if ((await lstat(join(root, part))).isSymbolicLink()) return { part, unchecked: false };
+    } catch (error) {
+      return isMissing(error) ? undefined : { part, unchecked: true };
+    }
   }
   return undefined;
+}
+
+/** The first part of `path` that is blocked: a symlink, or a part whose link check fails. Undefined when none is. */
+export async function linkedPart(root: string, path: string): Promise<string | undefined> {
+  return (await blockedPart(root, path))?.part;
 }
 
 /** The warning line for a write that would pass through a symlink, or undefined when every path is safe to write. */
 async function blockedWrite(root: string, ...paths: string[]): Promise<string | undefined> {
   for (const path of paths) {
-    if ((await linkedPart(root, path)) !== undefined) return symlinkLine(path, 'is or sits under a symlink, so it is not written');
+    const blocked = await blockedPart(root, path);
+    if (blocked === undefined) continue;
+    return symlinkLine(path, `${blocked.unchecked ? 'cannot be checked for a symlink' : 'is or sits under a symlink'}, so it is not written`);
   }
   return undefined;
 }
@@ -215,7 +229,11 @@ export const MAX_JSON_DEPTH = 64;
 export async function readSource(root: string, path: string): Promise<{ bytes: Buffer } | { line: string }> {
   const skipped = (why: string): { line: string } => ({ line: `W-source ${JSON.stringify(path)} ${why}` });
   const outside = { line: symlinkLine(path, 'resolves outside the project root, so it is skipped') };
-  if ((await lstat(join(root, path)).catch(() => undefined)) === undefined) return skipped('does not exist, so it is skipped');
+  try {
+    await lstat(join(root, path));
+  } catch (error) {
+    return skipped(isMissing(error) ? 'does not exist, so it is skipped' : 'cannot be checked for a symlink, so it is skipped');
+  }
   if (!(await realInsideRoot(root, path))) return outside;
   const info = await stat(join(root, path)).catch(() => undefined);
   if (info === undefined || !info.isFile()) return skipped('is not a regular file, so it is skipped');

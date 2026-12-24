@@ -11,7 +11,7 @@ Choices the AI made without asking. To change one, name its id.
 - D5 «Extra arguments»: `bf serve docs` prints the usage line and exits with code 1 — other commands treat an extra word as a usage mistake. Change it in `src/cli.ts`. (change 004, slice 8)
   - Other options: ignore it (looks as if only that folder is served).
 - D6 «Content types»: a small table in the code, and `application/octet-stream` for an unknown extension — it needs no dependency. Change it in the table in `src/serve.ts`. (change 004, slice 8)
-- D7 «Browser cache»: `cache-control: no-cache` on every file — a reload shows the page that was just rebuilt. Change it in `src/serve.ts`. (change 004, slice 8)
+- D7 «Browser cache»: `cache-control: no-cache` on every file — a reload shows the page that was just rebuilt. A closed file requested with `Sec-Fetch-Dest` gets `no-store`, so a script cannot read it from the cache (change 008, slice 6). Change it in `src/serve.ts`. (change 004, slice 8)
   - Other options: no header (the browser decides).
 - D8 «Malformed path»: status 404, as for any other path that names no file — task 8.2 allows only 404 or 405 here. Change it in `src/serve.ts`. (change 004, slice 8)
   - Other options: status 400 (more exact, but a third refusal status).
@@ -31,3 +31,11 @@ Choices the AI made without asking. To change one, name its id.
 - D16 «Two Host headers»: status 404, even when the first one is local — the request also names another host. Change it in `isLocalHost` in `src/serve.ts`. (change 004, slice 8)
 - D17 «Colon in a path on Windows»: status 404 — a colon names a drive or a file stream there. Change it in `servedFile` in `src/serve.ts`. (change 004, slice 8)
 - D18 «File path with a trailing slash»: `/docs/a.html/` gets 404 — a trailing slash names a folder. Change it in `servedFile` in `src/serve.ts`. (change 004, slice 8)
+- D135 «File swapped and put back during the open»: status 404 — the opened file is not the one at that path. Change it in the check after opening in `src/serve.ts`. (change 008, slice 6)
+- D136 «Opener header on history pages»: saved versions get `cross-origin-opener-policy: noopener-allow-popups` too — a saved version is also a page. Change it where `src/serve.ts` writes the headers. (change 008, slice 6)
+- D137 «Style, script, image, or font at the top of the tool directory»: sent as before, by its extension. Change it in the closed file check in `src/serve.ts`. (change 008, slice 6)
+- D138 «Closed files by folder»: every file under `history/` and `features/`, and only `.html` under `docs/`. Change it in the closed file check in `src/serve.ts`. (change 008, slice 6)
+- D139 «Empty or unknown `Sec-Fetch-Dest`»: counts as not opening a page. Change it in the closed file check in `src/serve.ts`. (change 008, slice 6)
+- D140 «Which files at the top of the tool directory count as assets»: the ones the server already types as image, font, CSS, JavaScript or WebAssembly — these are what a page loads. Change it in `ASSET_TYPE` in `src/serve.ts`. (change 008, slice 6)
+- D141 «Caching of a closed file»: `cache-control: no-store` when the request has `Sec-Fetch-Dest`, and `no-cache` otherwise — a script could read a cached page without asking the server. Change it where `src/serve.ts` writes the headers. Updates D7. (change 008, slice 6)
+- D142 «Opener header on closed files that are not pages»: `config.json`, `ids.json`, `build.log`, `history/` and `features/` get it too — a script could read them through a window it opens. Change it where `src/serve.ts` writes the headers. (change 008, slice 6)

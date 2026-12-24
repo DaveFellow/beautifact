@@ -94,6 +94,11 @@ export function chooseVariation(theme: ActiveTheme, typeName: string, requested:
   return choice;
 }
 
+/** The warning for a theme file whose link check fails. */
+function uncheckedIssue(label: string): ThemeIssue {
+  return { code: 'symlink', label, message: 'cannot be checked for a symlink, so it is skipped', warning: true };
+}
+
 async function readType(root: string, themeName: string, typeName: string, issues: ThemeIssue[]): Promise<ThemeType> {
   const folder = join(root, 'beautifact', 'themes', themeName, typeName);
   const variations = new Map<string, VariationFile>();
@@ -112,6 +117,11 @@ async function readType(root: string, themeName: string, typeName: string, issue
     const variation = entry.name.slice(0, -'.html'.length);
     if (!THEME_NAME.test(variation)) continue;
     const file = `${typeName}/${variation}.html`;
+    const path = `beautifact/themes/${themeName}/${file}`;
+    if ((await linkedPart(root, path)) !== undefined) {
+      issues.push(uncheckedIssue(path));
+      continue;
+    }
     let parsed: ReturnType<typeof parseTemplate>;
     try {
       parsed = parseTemplate(await readFile(join(folder, entry.name), 'utf8'), file);
@@ -154,6 +164,8 @@ function pageContentCount(text: string): number {
 async function readShell(root: string, themeName: string, issues: ThemeIssue[]): Promise<string | undefined> {
   const relative = `beautifact/themes/${themeName}/${SHELL_FILE}`;
   if ((await linkedPart(root, relative)) !== undefined) {
+    // A real symlink already has its line from the folder walk, so only a failed check adds one here.
+    if (!issues.some((found) => found.label === relative)) issues.push(uncheckedIssue(relative));
     issues.push(shellIssue(themeName, `has no ${SHELL_FILE}`));
     return undefined;
   }

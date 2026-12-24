@@ -121,7 +121,7 @@
 ## 10. Slice 10 · Skills and hooks
 
 <!-- bf:meta -->
-- **Status:** in progress
+- **Status:** accepted
 - **Delivers:** `agent` › «Main skill»; `agent` › «Themes skill»; `agent` › «Theme descriptions»; `agent` › «Project copy in hooks»; `wizard` › «Leftover skills»
 - **Depends on:** slices 8 and 9
 - **Rewrites in red:** the skill cap tests 006-S02 T1.5 and 004-S07 T5.6, and the tests that pin `npx --no-install bf`

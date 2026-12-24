@@ -2,12 +2,16 @@
 import { readdir, readFile, lstat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseTemplate, type Compiled, type TemplateNote } from './template.js';
-import { damerauDistance } from './text.js';
+import { cleanLine, damerauDistance, dataText } from './text.js';
 import { linkedPart, realInsideRoot } from './files.js';
 
 const THEME_NAME = /^[a-z][a-z0-9-]*$/;
 const SHELL_FILE = 'theme.html';
 const PAGE_CONTENT = '{{page.content}}';
+/** The most characters of a description that reach a skill, a module, or the legend. */
+const DESCRIPTION_LIMIT = 300;
+/** Hidden characters of a description that `dataText` leaves in. */
+const MORE_HIDDEN = /[\u{1bca0}-\u{1bca3}\u{fff0}-\u{fff8}]/gu;
 
 export interface ThemeIssue {
   code: string;
@@ -35,6 +39,8 @@ export interface ActiveTheme {
   name?: string;
   /** `theme.html` when it holds `{{page.content}}` exactly once. */
   shell?: string;
+  /** The template files whose description was cut at the limit. */
+  cutDescriptions?: string[];
 }
 
 /** What the block renders through. No `template` means a plain `div`. */
@@ -99,7 +105,13 @@ function uncheckedIssue(label: string): ThemeIssue {
   return { code: 'symlink', label, message: 'cannot be checked for a symlink, so it is skipped', warning: true };
 }
 
-async function readType(root: string, themeName: string, typeName: string, issues: ThemeIssue[]): Promise<ThemeType> {
+/** A description as an agent reads it: cleaned, then cut at the limit, counted in whole characters. */
+function readDescription(written: string): { text: string; cut: boolean } {
+  const characters = Array.from(cleanLine(dataText(written.replace(MORE_HIDDEN, ''))));
+  return { text: characters.slice(0, DESCRIPTION_LIMIT).join(''), cut: characters.length > DESCRIPTION_LIMIT };
+}
+
+async function readType(root: string, themeName: string, typeName: string, issues: ThemeIssue[], cut: string[]): Promise<ThemeType> {
   const folder = join(root, 'beautifact', 'themes', themeName, typeName);
   const variations = new Map<string, VariationFile>();
   const entries = await readdir(folder, { withFileTypes: true });
@@ -133,7 +145,11 @@ async function readType(root: string, themeName: string, typeName: string, issue
     for (const note of parsed.notes) issues.push(issue(note));
     const stored: VariationFile = {};
     if (parsed.compiled !== undefined) stored.compiled = parsed.compiled;
-    if (parsed.description !== undefined) stored.description = parsed.description;
+    if (parsed.description !== undefined) {
+      const description = readDescription(parsed.description);
+      stored.description = description.text;
+      if (description.cut) cut.push(path);
+    }
     variations.set(variation, stored);
   }
   return { variations };
@@ -190,6 +206,7 @@ async function readTheme(root: string, themeName: string): Promise<ActiveTheme> 
   const folder = join(root, 'beautifact', 'themes', themeName);
   const issues: ThemeIssue[] = [];
   const types = new Map<string, ThemeType>();
+  const cutDescriptions: string[] = [];
   const entries = await readdir(folder, { withFileTypes: true });
   for (const entry of entries) {
     if (entry.isSymbolicLink()) {
@@ -202,9 +219,9 @@ async function readTheme(root: string, themeName: string): Promise<ActiveTheme> 
       continue;
     }
     if (!entry.isDirectory() || !THEME_NAME.test(entry.name)) continue;
-    types.set(entry.name, await readType(root, themeName, entry.name, issues));
+    types.set(entry.name, await readType(root, themeName, entry.name, issues, cutDescriptions));
   }
-  const theme: ActiveTheme = { missing: false, name: themeName, types, issues };
+  const theme: ActiveTheme = { missing: false, name: themeName, types, issues, cutDescriptions };
   const shell = await readShell(root, themeName, issues);
   if (shell !== undefined) theme.shell = shell;
   return theme;

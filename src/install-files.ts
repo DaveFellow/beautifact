@@ -5,10 +5,11 @@
 // modules of a dropped agent.
 import { readFileSync } from 'node:fs';
 import { lstat, mkdir, open, readdir, readFile, stat, unlink } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { CONFIG_PATH } from './config.js';
 import { linkedPart, MAX_BYTES, realInsideRoot } from './files.js';
+import { withHook } from './json-hooks.js';
 import { withEntry, withKey, withValue } from './json-insert.js';
 import { BUILD_LINE, MAIN_SKILL, moduleMarker, THEMES_SKILL, type Module } from './skills.js';
 import { errorMessage } from './text.js';
@@ -42,20 +43,44 @@ const SHIPPED_FILES = ['theme.html', ...['req', 'ac', 'sec', 'steps', 'diagram']
 /** Keeps a theme script's dependencies, when the project adds any, out of the project's own `package.json`. */
 const TOOL_PACKAGE = '{\n  "private": true\n}\n';
 
-// `npx` finds a project install, and `--no-install` stops it from downloading another package named `bf`.
-const HOOK_COMMAND = 'npx --no-install bf hook';
-const CLAUDE_HOOK = { matcher: 'Write|Edit|MultiEdit', hooks: [{ type: 'command', command: HOOK_COMMAND }] };
-const CURSOR_TOOL_HOOK = { matcher: 'Write|StrReplace|Edit', command: HOOK_COMMAND };
-const CURSOR_EDIT_HOOK = { command: HOOK_COMMAND };
+/** A project's own copy of beautifact, from the folder that holds its `node_modules`. */
+const COPY = 'node_modules/beautifact/dist/bin.js';
+/** The commands init could have written: the `npx` one of an earlier version, or a path to a project copy. */
+const OLD_HOOK_COMMAND = /^(?:npx --no-install bf|node (?:\.\.\/)*node_modules\/beautifact\/dist\/bin\.js) hook$/;
+const OLD_GUARD_COMMAND = /^(?:npx --no-install bf|node (?:\.\.\/)*node_modules\/beautifact\/dist\/bin\.js) guard$/;
 const CURSOR_HOOKS_VERSION = 1;
 
 /** OpenCode's read rules. The last match wins, so the themes are allowed after the deny. */
 const OPENCODE_DENY = { action: 'read', resource: 'beautifact/*', effect: 'deny' };
 const OPENCODE_ALLOW = { action: 'read', resource: 'beautifact/themes/*', effect: 'allow' };
 
-/** Antigravity's hook before a read. */
-const GUARD_COMMAND = 'npx --no-install bf guard';
-const GUARD_HOOK = { matcher: 'read_file', hooks: [{ type: 'command', command: GUARD_COMMAND, timeout: 10 }] };
+/** The commands the hooks run, and whether a copy of beautifact is there to run them. */
+export interface HookCommands {
+  hook: string;
+  guard: string;
+  found: boolean;
+}
+
+/** The folder whose `node_modules` holds the nearest copy of beautifact, from `root` upward. */
+async function copyFolder(root: string): Promise<string | undefined> {
+  for (let folder = resolve(root); ; folder = dirname(folder)) {
+    if ((await stat(join(folder, COPY)).catch(() => undefined))?.isFile() === true) return folder;
+    if (folder === dirname(folder)) return undefined;
+  }
+}
+
+/**
+ * The hook commands of the project at `root`, each written from the folder its agent starts it in. With no copy in
+ * `folder`, they name the one an install in the project root would add, so they work from then on.
+ */
+function commandsFor(root: string, folder: string | undefined): HookCommands {
+  const copy = join(resolve(folder ?? root), COPY);
+  const run = (start: string, name: string): string => `node ${relative(start, copy).split(sep).join('/')} ${name}`;
+  // Antigravity starts its hooks in `.agents/`; the others start theirs in the project root.
+  return { hook: run(root, 'hook'), guard: run(join(root, '.agents'), 'guard'), found: folder !== undefined };
+}
+
+export const hookCommands = async (root: string): Promise<HookCommands> => commandsFor(root, await copyFolder(root));
 
 /** The skills folder most agents read. They have no automatic rebuild. */
 const SHARED_SKILLS = '.agents/skills';
@@ -188,42 +213,57 @@ export function configFile(config: Config, agents: Agent[], saved: Agent[] | und
 /** An instruction or settings file, and the texts that show it holds something init added. */
 type SettingsFile = InstallFile & { marks: string[] };
 
-function settingsFiles(): SettingsFile[] {
-  const claudeSettings = addJson({ permissions: { deny: DENY_RULES }, hooks: { PostToolUse: [CLAUDE_HOOK] } }, [
+function settingsFiles({ hook, guard }: HookCommands): SettingsFile[] {
+  const claudeHook = { matcher: 'Write|Edit|MultiEdit', hooks: [{ type: 'command', command: hook }] };
+  const cursorToolHook = { matcher: 'Write|StrReplace|Edit', command: hook };
+  const cursorEditHook = { command: hook };
+  /** Antigravity's hook before a read. */
+  const guardHook = { matcher: 'read_file', hooks: [{ type: 'command', command: guard, timeout: 10 }] };
+  const runsHook = (path: string[], entry: unknown) => (text: string) =>
+    withHook(text, path, entry, hook, (command) => OLD_HOOK_COMMAND.test(command));
+  const claudeSettings = addJson({ permissions: { deny: DENY_RULES }, hooks: { PostToolUse: [claudeHook] } }, [
     ...DENY_RULES.map((rule) => (text: string) => withEntry(text, ['permissions', 'deny'], rule)),
-    (text) => withEntry(text, ['hooks', 'PostToolUse'], CLAUDE_HOOK),
+    runsHook(['hooks', 'PostToolUse'], claudeHook),
   ]);
-  const cursorHooks = addJson({ version: CURSOR_HOOKS_VERSION, hooks: { postToolUse: [CURSOR_TOOL_HOOK], afterFileEdit: [CURSOR_EDIT_HOOK] } }, [
+  const cursorHooks = addJson({ version: CURSOR_HOOKS_VERSION, hooks: { postToolUse: [cursorToolHook], afterFileEdit: [cursorEditHook] } }, [
     (text) => withKey(text, 'version', CURSOR_HOOKS_VERSION),
-    (text) => withEntry(text, ['hooks', 'postToolUse'], CURSOR_TOOL_HOOK),
-    (text) => withEntry(text, ['hooks', 'afterFileEdit'], CURSOR_EDIT_HOOK),
+    runsHook(['hooks', 'postToolUse'], cursorToolHook),
+    runsHook(['hooks', 'afterFileEdit'], cursorEditHook),
   ]);
   const opencodeConfig = addJson({ permissions: [OPENCODE_DENY, OPENCODE_ALLOW] }, [
     (text) => withEntry(text, ['permissions'], OPENCODE_DENY),
     (text) => withEntry(text, ['permissions'], OPENCODE_ALLOW, OPENCODE_DENY),
   ]);
-  const antigravityHooks = addJson({ beautifact: { PreToolUse: [GUARD_HOOK] } }, [
-    (text) => withEntry(text, ['beautifact', 'PreToolUse'], GUARD_HOOK),
+  const antigravityHooks = addJson({ beautifact: { PreToolUse: [guardHook] } }, [
+    (text) => withHook(text, ['beautifact', 'PreToolUse'], guardHook, guard, (command) => OLD_GUARD_COMMAND.test(command)),
   ]);
+  // Both the command of an earlier version and a path to a copy show that init added the hook.
+  const hookMarks = (name: string): string[] => [`npx --no-install bf ${name}`, `${COPY} ${name}`];
   const line = addLine(ALWAYS_ON_LINE);
   return [
     { path: 'CLAUDE.md', change: line, marks: [ALWAYS_ON_LINE] },
     { path: 'AGENTS.md', change: line, marks: [ALWAYS_ON_LINE] },
     { path: 'GEMINI.md', change: line, marks: [ALWAYS_ON_LINE] },
-    { path: '.claude/settings.json', change: claudeSettings, oldRule: oldDenyRule, marks: [HOOK_COMMAND, 'Read(./beautifact/'] },
-    { path: '.cursor/hooks.json', change: cursorHooks, marks: [HOOK_COMMAND] },
+    { path: '.claude/settings.json', change: claudeSettings, oldRule: oldDenyRule, marks: [...hookMarks('hook'), 'Read(./beautifact/'] },
+    { path: '.cursor/hooks.json', change: cursorHooks, marks: hookMarks('hook') },
     { path: '.cursorignore', change: ignoreChange, oldRule: oldIgnoreLine, marks: [IGNORE_LINE, THEMES_LINE] },
     { path: '.geminiignore', change: ignoreChange, oldRule: oldIgnoreLine, marks: [IGNORE_LINE, THEMES_LINE] },
     { path: 'opencode.json', change: opencodeConfig, marks: [OPENCODE_DENY.resource, OPENCODE_ALLOW.resource] },
-    { path: '.agents/hooks.json', change: antigravityHooks, marks: [GUARD_COMMAND] },
+    { path: '.agents/hooks.json', change: antigravityHooks, marks: hookMarks('guard') },
   ];
 }
+
+/** The settings files that hold a hook. */
+const HOOK_FILES = new Set(['.claude/settings.json', '.cursor/hooks.json', '.agents/hooks.json']);
+
+export const writesHooks = (agents: readonly Agent[]): boolean =>
+  agents.some((agent) => AGENT_FILES[agent].settings.some((path) => HOOK_FILES.has(path)));
 
 /**
  * The files the chosen agents read: both skills, the modules, the always-on line, the hooks, and the read guard. `map`
  * ends the main skill.
  */
-export function agentFiles(map: readonly string[], modules: readonly Module[], agents: readonly Agent[]): InstallFile[] {
+export function agentFiles(map: readonly string[], modules: readonly Module[], agents: readonly Agent[], commands: HookCommands): InstallFile[] {
   const mainSkill = (folder: string): Change =>
     rewrite([...MAIN_SKILL, ...(folder === SHARED_SKILLS ? [BUILD_LINE] : []), '', ...map, ''].join('\n'));
   const themesSkill = rewrite([...THEMES_SKILL, ''].join('\n'));
@@ -233,7 +273,7 @@ export function agentFiles(map: readonly string[], modules: readonly Module[], a
     ...folders.map((folder) => ({ path: skillPath(folder, SKILL_NAMES.main), change: mainSkill(folder) })),
     ...folders.map((folder) => ({ path: skillPath(folder, SKILL_NAMES.themes), change: themesSkill })),
     ...folders.flatMap((folder) => modules.map((module) => moduleFile(folder, module))),
-    ...settingsFiles().filter(({ path }) => used.has(path)),
+    ...settingsFiles(commands).filter(({ path }) => used.has(path)),
   ];
 }
 
@@ -321,12 +361,33 @@ export async function dropAgents(root: string, saved: readonly Agent[], chosen: 
     lines.push(...(await removeModules(root, folder, new Set())));
   }
   const used = new Set(chosen.flatMap((agent) => AGENT_FILES[agent].settings));
-  for (const { path, marks } of settingsFiles()) {
+  // Only the paths and marks are read here, and neither depends on where the copy is.
+  for (const { path, marks } of settingsFiles(commandsFor(root, undefined))) {
     const owners = dropped.filter((agent) => AGENT_FILES[agent].settings.includes(path));
     if (owners.length === 0 || used.has(path) || !(await holds(root, path, marks))) continue;
     lines.push(`kept: ${path} still holds what init added for ${owners.join(', ')}`);
   }
   return lines;
+}
+
+/**
+ * For a project that saved no agents: one line that names the skill folders of an earlier version that no chosen agent
+ * uses. They stay as they are.
+ */
+export async function leftoverSkills(root: string, chosen: readonly Agent[]): Promise<string[]> {
+  const used = skillFolders(chosen);
+  const found: string[] = [];
+  for (const folder of new Set(Object.values(AGENT_FILES).map(({ skills }) => skills))) {
+    if (used.has(folder)) continue;
+    for (const name of Object.values(SKILL_NAMES)) {
+      const path = skillPath(folder, name);
+      // A folder behind a link can be one a chosen agent uses, so it is not offered for deletion.
+      if ((await linkedPart(root, path)) !== undefined) continue;
+      if ((await lstat(join(root, path)).catch(() => undefined))?.isFile() === true) found.push(`${folder}/${name}/`);
+    }
+  }
+  if (found.length === 0) return [];
+  return [`leftover: no chosen agent uses ${found.join(', ')}, so you can delete ${found.length === 1 ? 'it' : 'them'}`];
 }
 
 /**

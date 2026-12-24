@@ -127,9 +127,9 @@
 - **Rewrites in red:** the skill cap tests 006-S02 T1.5 and 004-S07 T5.6, and the tests that pin `npx --no-install bf`
 
 <!-- bf:steps -->
-- [ ] 10.1 Add the standard shapes, the description rule, and the two commands to the main skill, and shorten what they repeat
-- [ ] 10.2 Add the handler rule to the themes skill
-- [ ] 10.3 Cut and clean the theme descriptions
-- [ ] 10.4 Write the hook command with the path of the project copy, and update old hooks
-- [ ] 10.5 Name the leftover skills
+- [x] 10.1 Add the standard shapes, the description rule, and the two commands to the main skill, and shorten what they repeat
+- [x] 10.2 Add the handler rule to the themes skill
+- [x] 10.3 Cut and clean the theme descriptions
+- [x] 10.4 Write the hook command with the path of the project copy, and update old hooks
+- [x] 10.5 Name the leftover skills
 - [ ] 10.6 Update `specs.md` for the whole change, and remove its items from `backlog/BACKLOG.md`

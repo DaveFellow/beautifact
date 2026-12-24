@@ -15,7 +15,7 @@ paths:
 - One hint names the type, an optional variation, an optional id, optional citations, an optional slot, and optional variables.
 - A theme in `beautifact/themes/` renders every block. The build reads theme files as text and never runs them.
 - The parser does not infer a missing type or a missing id.
-- A `bf` command leaves every source file byte-identical, except `bf identify`, which adds ids to hints only.
+- A `bf` command leaves every source file byte-identical, except `bf identify`, which adds ids to hints only, and `bf patch`, which replaces the one block you name.
 
 ## «Ids»
 
@@ -25,4 +25,4 @@ paths:
 
 ## «Exit codes»
 
-- There is no strict mode. Every warning and issue exits success; only a refused path, a bad `--from`, a usage mistake, or a `bf serve` port that cannot be used exits 1.
+- There is no strict mode. Every warning and issue exits success; only a refused path, a bad `--from`, a usage mistake, a `bf serve` port that cannot be used, or a `bf show` or `bf patch` that cannot print or change its block exits 1.

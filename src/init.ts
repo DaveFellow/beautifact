@@ -5,7 +5,18 @@ import type { Readable } from 'node:stream';
 import { DEFAULT_AGENTS, isAgent, isAgentList, parseAgents, suggestedAgent } from './agents.js';
 import { CONFIG_PATH, createConfig, readCheckedConfig, typeEntries } from './config.js';
 import { linkedPart } from './files.js';
-import { agentFiles, applyChange, configFile, dropAgents, removeOldModules, themeFiles, type InstallFile } from './install-files.js';
+import {
+  agentFiles,
+  applyChange,
+  configFile,
+  dropAgents,
+  hookCommands,
+  leftoverSkills,
+  removeOldModules,
+  themeFiles,
+  writesHooks,
+  type InstallFile,
+} from './install-files.js';
 import { mapAndModules } from './skills.js';
 import { openTheme } from './theme.js';
 import type { Agent, CommandOutput, Config, Framework, InitOptions, Mode } from './types.js';
@@ -30,6 +41,9 @@ const agentQuestion = (suggested: Agent): string =>
 const OTHERS_QUESTION = 'Which others do you want? Names separated by commas [none] ';
 const NO_ANSWER_LINE = 'init stopped: no usable answer, so nothing is written';
 const BAD_AGENTS_LINE = `E-config ${JSON.stringify(CONFIG_PATH)} has an agents value that is not a list of agent names, so nothing is done`;
+const MISSING_COPY_LINE =
+  'W-hook beautifact is not in a node_modules folder of this project, so the hooks cannot run; install it in the project';
+const longDescriptionLine = (path: string): string => `W-init ${JSON.stringify(path)} has a description longer than 300 characters, so it is cut`;
 
 /** The most bytes of piped input that init reads for its answers. */
 const MAX_ANSWER_BYTES = 64 * 1024;
@@ -202,13 +216,18 @@ export async function init(options: InitOptions): Promise<CommandOutput> {
   const stored = configLines.every((line) => line === `wrote: ${CONFIG_PATH}`);
   await apply(themeFiles());
   // The theme is read after its files are written, so a first run maps the shipped types.
-  const { map, modules } = mapAndModules(typeEntries(await openTheme(options.root, themeName)));
-  await apply(agentFiles(map, modules, agents));
+  const theme = await openTheme(options.root, themeName);
+  lines.push(...(theme.cutDescriptions ?? []).map(longDescriptionLine));
+  const { map, modules } = mapAndModules(typeEntries(theme));
+  const commands = await hookCommands(options.root);
+  await apply(agentFiles(map, modules, agents, commands));
+  if (!commands.found && writesHooks(agents)) lines.push(MISSING_COPY_LINE);
   // A choice that cannot be saved deletes nothing.
   if (stored) {
     lines.push(...(await removeOldModules(options.root, modules, agents)));
     lines.push(...(await dropAgents(options.root, saved ?? [], agents)));
   }
+  if (kept && saved === undefined) lines.push(...(await leftoverSkills(options.root, agents)));
   lines.push(...agents.flatMap((agent) => BLOCK_HINTS[agent] ?? []));
   return { lines };
 }

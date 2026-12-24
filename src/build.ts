@@ -45,6 +45,8 @@ async function buildFile(
   const report = [...issues.map(issueLine), ...[...doc.fixes, ...replaced].map(fixLine)];
 
   const events = themeEvents(theme);
+  // The docs page and the history page find the same lines, so each is kept once.
+  const warnings = new Map<string, string>();
   const pageFor = (pagePath: string): string => {
     const input: PageInput = {
       source: file,
@@ -53,6 +55,7 @@ async function buildFile(
       pagePath,
       assets,
       events,
+      warnings,
     };
     if (theme.shell !== undefined && theme.name !== undefined) {
       input.shell = theme.shell;
@@ -64,7 +67,7 @@ async function buildFile(
   registry.ids = draft.ids;
   registry.replacements = draft.replacements;
   skipped.push(await saveRegistry(root, registry));
-  return { ok: true, report: [...report, ...skipped.filter((line) => line !== undefined)] };
+  return { ok: true, report: [...report, ...warnings.values(), ...skipped.filter((line) => line !== undefined)] };
 }
 
 /** `bf build <file…>`: writes `beautifact/docs/<source folders>/<name>.html` for each file. */

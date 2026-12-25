@@ -1,18 +1,4 @@
 {
-  "tdd-guards": {
-    "PreToolUse": [
-      {
-        "matcher": "write_file|edit_file",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python ./hooks/agy_hooks.py pre-tool-use",
-            "timeout": 10
-          }
-        ]
-      }
-    ]
-  },
   "tdd-preview": {
     "PostToolUse": [
       {
@@ -20,7 +6,21 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python ./hooks/agy_hooks.py post-tool-use",
+            "command": "python ../.claude/hooks/open_preview.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "kaseki-workshop": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"import os,runpy; d=[os.getenv('CLAUDE_PROJECT_DIR'),os.getenv('CURSOR_PROJECT_DIR'),'.','..']; f=[p for p in (os.path.join(x,'.workflow','bin','hook.py') for x in d if x) if os.path.isfile(p)]; f and runpy.run_path(f[0],run_name='__main__')\" antigravity",
             "timeout": 10
           }
         ]

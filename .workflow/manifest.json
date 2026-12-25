@@ -1,0 +1,31 @@
+{
+  "kit_version": "0.4.1",
+  "files": {
+    ".workflow/config.json": "b57b19465b1d2cdf2068ee4014eea08f70c99353facb270177e546dd6e09a12d",
+    ".workflow/GUIDE.md": "fc10dcb887b4c47bc9ed116fc585e8d01fa0338c4fb9e3bd7e44a6f5c7e4abf2",
+    ".workflow/bin/checks.py": "d6861da8343876acc3b50fb34e034acf73aba88b4336046a11c0bda52593b93a",
+    ".workflow/bin/common.py": "96c33be4b64d9a00d1e9039e19257926f0b278cbb56d9804df38201321793c97",
+    ".workflow/bin/hook.py": "04f211de8fad10ea4ec089470544045a41573a91d8480128519f9dbe658039db",
+    ".workflow/bin/spec_guard.py": "192330758cab17eddea359d2a0d2c5d894b3096a94df20b86fc862a3d9fbf633",
+    ".workflow/bin/tests_lock.py": "1b53fe3f2c03975cac3ff040d19899f2a6bc705dd7cd14a056df1b21821b11dc",
+    ".workflow/bin/verify.py": "24c6024ba653482699b88d108bc6ce288814143b3c1c91186bb3444d99dcfa46",
+    ".workflow/rules/chat-style.md": "723d07335e18c6784e31c0b589be0831b573c9c94a038c3854e8c4de92359988",
+    ".workflow/rules/workflow.md": "38c6855ef25017fa91312f5c8789573caf90c9f4ea6957441fab4d7258ce5164",
+    ".workflow/rules/writing.md": "871dbc53c97f0bdeb2496ee230f4b34cb6f0c560d83338be73e9352b8f8adb96",
+    ".agents/skills/tdd/reading-a-plan.md": "473485ef01779148d196ac8d74f70c9ceb2f68250c2ca73636064e6d34fee4d4",
+    ".agents/skills/tdd/SKILL.md": "29935ae165e0dfb8261660b90acb6ee2f0014fa7e0d4f7dc2d118dda951a3fa6",
+    ".agents/skills/tdd/working-ahead.md": "4d5063e825d4576a239cb047f9be92e3b7228a5a51e95ebe717e953cb87c76c0",
+    ".workflow/roles/design-auditor.md": "db5d13811525bf576da67826fdc8924a97f24caee70abe3482bb0bf891a5c7f2",
+    ".workflow/roles/implementer.md": "abbde3f486843263bb8d5e39bd1cdea4e74ebcafeb949f67e2bcf5f361315f14",
+    ".workflow/roles/mutation-auditor.md": "dc4aa0b50bd4c8534fc8f6452fbda29915b880a77921b19688b54353eda664b8",
+    ".workflow/roles/refactorer.md": "010b5f550daa5d114a19f67bec927408db5cdeb61d245fb71736abbda66dd7e2",
+    ".workflow/roles/reviewer.md": "312059acdfe5818762d6e028b2c807c1317498d8edb8c8ca2bc3945bb5605582",
+    ".workflow/roles/security-auditor.md": "ff9892793563b51386664e08c3904e26898ca7037e04f44d8f917eeaea0ebec2",
+    ".workflow/roles/test-arbiter.md": "4635b455c1d896996289ecb8179f7c191b605e48314b0b691ef85a18b206d0b9",
+    ".workflow/roles/test-auditor.md": "5958406b8900d4022eb8b2ea8a1d964fd0354a9c15541a078c6c2648ac89599e",
+    ".workflow/roles/test-planner.md": "3bcd78af45c8d358f4beb2b213a28cdcf94a552ccce3788d7bcaa85f05e826cf",
+    ".workflow/roles/test-writer.md": "d2135b01689b56fdf81ddb11ac5c0438b9ab278ea5a353ec60dc0138de0bd74b",
+    ".claude/skills/tdd/SKILL.md": "e0ebbd802d678e312da2ff9ead778ddab52d8ed4f216c4bc8f79a7abd6caa11a",
+    ".cursor/rules/kaseki-workshop-chat.mdc": "0cc44df60f6f3d9d1dc64f2decd96eceb81994b7dde0ec7d8195f53e7e49524e"
+  }
+}

@@ -328,10 +328,9 @@ npm run verify
 | `themes/webawesome/` | The larger theme that you can copy into a project |
 | [`demo/`](demo/) | The Markdown files and the viewer of the demo site |
 | [`docs/`](docs/) | The token and cost comparison |
-| [`specs.md`](specs.md) | What the tool does, requirement by requirement |
-| [`decisions/`](decisions/) | Choices made along the way, and why |
-| [`openspec/`](openspec/) | Capability specs and past changes |
-| [`WORKFLOW.md`](WORKFLOW.md) | How changes are planned and built with AI agents |
+| [`plans/`](plans/) | What the tool does and how it is organized now, and the open changes |
+| [`implementation/`](implementation/) | How each change was built, and the small choices made along the way |
+| [`.workflow/`](.workflow/GUIDE.md) | How changes are built with AI agents |
 
 ### Release a new version
 

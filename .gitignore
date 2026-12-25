@@ -18,3 +18,7 @@ __pycache__/
 
 # Local copy of the backlogs
 /backlog/
+
+# Local state of Kaseki Workshop
+.workflow/state/
+.workflow/bin/__pycache__/

@@ -3,12 +3,8 @@
   "hooks": {
     "preToolUse": [
       {
-        "command": "python3 .cursor/hooks/tests_lock_cursor.py",
-        "matcher": "Write|StrReplace|Edit"
-      },
-      {
-        "command": "python3 .cursor/hooks/spec_guard_cursor.py",
-        "matcher": "Write|StrReplace|Edit"
+        "command": "python -c \"import os,runpy; d=[os.getenv('CLAUDE_PROJECT_DIR'),os.getenv('CURSOR_PROJECT_DIR'),'.','..']; f=[p for p in (os.path.join(x,'.workflow','bin','hook.py') for x in d if x) if os.path.isfile(p)]; f and runpy.run_path(f[0],run_name='__main__')\" cursor",
+        "matcher": "Write|StrReplace|Edit|Delete"
       }
     ]
   }

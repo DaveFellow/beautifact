@@ -1,6 +1,5 @@
 {
   "workbench.editorAssociations": {
-    "**/openspec/**/*.md": "vscode.markdown.editor",
     "**/acceptance/*.md": "vscode.markdown.preview.editor"
   }
 }

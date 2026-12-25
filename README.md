@@ -332,6 +332,8 @@ npm run verify
 | [`implementation/`](implementation/) | How each change was built, and the small choices made along the way |
 | [`.workflow/`](.workflow/GUIDE.md) | How changes are built with AI agents |
 
+`plans/`, `implementation/`, and `.workflow/` come from my personal workflows, Senku Workbench for planning and Kaseki Workshop for building. They live in my private libraries, so you can't install them. You don't need them to use beautifact or to work on it.
+
 ### Release a new version
 
 1. Raise the version. This command changes `package.json` and `package-lock.json`:

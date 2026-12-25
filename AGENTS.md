@@ -22,7 +22,7 @@ beautifact turns Markdown SDD artifacts into readable HTML. Agents write the Mar
 
 ## How we work
 
-- **Senku Workbench plans** with `/feature`, and **Kaseki Workshop builds** with `/tdd`. Their own parts are below.
+- **Senku Workbench plans** with `/feature`, and **Kaseki Workshop builds** with `/tdd`. Their own parts are below. Both are the maintainer's personal workflows, in private libraries. Without access to them, work on the code with the commands in `README.md`.
 - **Two commands are different in this repository:**
   - Run Senku as `node ../senku-workbench/src/cli.js <command>` instead of `npx --no-install senku <command>`. It is not a dependency of this public package.
   - Run beautifact as `node dist/bin.js <command>` instead of `npx --no-install bf <command>`, because this is its own source.

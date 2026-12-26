@@ -267,39 +267,49 @@ The files in [`themes/webawesome/_examples/`](themes/webawesome/_examples/) show
 
 ## Token usage and cost
 
-We measured an agent that writes four planning files and then edits them, in three ways.
+We measured an agent that writes four planning files and then edits them three times, in four ways.
 
-- beautifact costs **41% less** than an agent that codes the HTML pages itself.
-- It costs **18% more** than plain Markdown, which gives you no pages. Most of that is the agent reading the guides to the hints.
+- beautifact costs **41% less** than an agent that writes the Markdown and also an HTML page for each file.
+- It costs **14% less** than an agent that writes only HTML, which leaves you no Markdown files.
+- It costs **20% more** than plain Markdown, which gives you no pages. Most of that is the agent reading the guides to the hints.
 
-### A normal workday
+### Average for one feature
 
-This is an estimate from the measured averages, for 2 features with 3 rounds of edits each. It covers the planning files only, not the code.
+| | Plain Markdown | With beautifact | HTML from scratch | Markdown + HTML |
+| --- | --- | --- | --- | --- |
+| Write 4 files | $0.35 | $0.52 | $0.57 | $0.79 |
+| One edit | $0.23 | $0.25 | $0.30 | $0.45 |
+| **One feature** | **$1.05** | **$1.26** | **$1.46** | **$2.14** |
+| **Agent time** | **4 min 55 s** | **5 min 26 s** | **6 min 10 s** | **9 min 9 s** |
 
-| | Plain Markdown | With beautifact | Agent codes the HTML too |
-| --- | --- | --- | --- |
-| **Cost** | **$1.13** | **$1.34** | **$2.28** |
-| New tokens read | 141,980 | 186,636 | 297,325 |
-| Cached tokens read | 536,199 | 818,101 | 940,232 |
-| Thinking tokens | 11,450 | 11,657 | 12,481 |
-| Tokens written, without thinking | 39,828 | 39,305 | 87,267 |
-| Agent time | 5.1 min | 5.2 min | 8.9 min |
+In the last two ways, the agent was asked for the same features that a beautifact page has. Simpler pages cost less: HTML from scratch with a simple design cost about the same as beautifact.
 
-### What beautifact saves
+### Reasons to use beautifact
 
-| | Against hand-coded HTML | Against plain Markdown |
-| --- | --- | --- |
-| **Cost** | **41% saved** | **18% more** |
-| New tokens read | 37% saved | 31% more |
-| Cached tokens read | 13% saved | 53% more |
-| Thinking tokens | 7% saved | 2% more |
-| Tokens written, without thinking | 55% saved | 1% saved |
-| Agent time | 42% saved | 2% more |
+- **Your framework keeps its Markdown.** [OpenSpec](https://github.com/Fission-AI/OpenSpec), [Spec Kit](https://github.github.io/spec-kit/), and [Kiro](https://kiro.dev/docs/specs/) work on files such as `proposal.md` and `tasks.md`, so HTML pages have to come on top of them.
+- **Pages add little to the cost.** They add $0.21 per feature with beautifact, and $1.09 when the agent also writes the HTML.
+- **Edits stay cheap.** An edit costs 6% more than in plain Markdown. It costs 28% more with HTML from scratch, and 94% more with Markdown + HTML.
+- **You get a page that is easier to take in.** An engineer on Anthropic's Claude Code team [prefers HTML over Markdown](https://claude.dev/blog/using-claude-code-the-unreasonable-effectiveness-of-html/) for this reason, and says that Markdown often uses fewer tokens.
 
-More edits improve the result. With 6 rounds of edits per feature, beautifact saves 45% against hand-coded HTML and costs 9% more than plain Markdown.
+Use something else when:
 
-The numbers come from three runs per way with Claude Sonnet 5.6, on one feature, so treat them as rough.
-See [the full analysis](docs/usage-analysis.md) for every run, the prompts, and the limits.
+- **Nobody reads the files as pages:** plain Markdown is the cheapest.
+- **You want a one-off page with its own design or controls,** and no Markdown to maintain: let the agent write the HTML.
+
+### What other people report
+
+| Source | HTML compared with Markdown |
+| --- | --- |
+| [Pasquale Pillitteri](https://pasqualepillitteri.it/en/news/2243/html-vs-markdown-claude-code-thariq-anthropic) (measured) | 2.4x to 4.8x the tokens |
+| [Beginners in AI](https://beginnersinai.org/claude-code-html-beats-markdown/) (estimate) | 1.5x to 3x the tokens |
+| [explainx.ai](https://explainx.ai/blog/unreasonable-effectiveness-html-claude-code-thariq-2026) (estimate) | 2x to 4x the tokens |
+| [htmd](https://github.com/xyzbuilds/htmd) (estimate) | 2.5x the tokens |
+| [Mixture of Experts](https://dev.to/mixture-of-experts/how-to-align-coding-agents-with-your-plans-better-than-markdown-without-burning-tokens-27ai) (estimate) | 4x to 6x the tokens |
+| [The AI Architects](https://theaiarchitects.com/blog/markdown-vs-html-claude-code) (estimate) | 4x to 8x the token cost |
+| Our test, first write | 2.0x the tokens |
+
+Our numbers come from three runs per way with Claude Sonnet 5.6, on one feature, so treat them as rough.
+See [the full analysis](docs/usage-analysis.md) for every run, the prompts, the sources, and the limits.
 
 ## Safety and limits
 

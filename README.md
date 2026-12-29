@@ -12,7 +12,7 @@ An offline parser, the `bf` command, turns them into pages.
 - It works with [OpenSpec](https://github.com/Fission-AI/OpenSpec), Spec Kit, or no framework at all. It is not an SDD framework.
 
 > [!NOTE]
-> beautifact is early work. It is at version `0.1.0` and is not published on npm, so you install it from this repository.
+> beautifact is early work. It is at version `0.1.0` and is not published on npm, so you install it from this repository. The `#dist` branch currently holds `v0.1.0`; newer changes on `master` (such as `bf show`, `bf patch`, `installDir`, and the `parse5` dependency) are not in a release yet.
 
 ## Demo
 
@@ -144,6 +144,7 @@ npx bf serve
 
 Then visit `http://127.0.0.1:9562/docs/specs/login.html`.
 You can also open the file from disk, but a browser does not load local module scripts that way.
+To serve pages at clean addresses without `docs/` and `.html`, set `"route"` in `beautifact/config.json` to `"/"` or a single segment such as `"/specs"`.
 
 ## Choose which files get pages
 
@@ -224,6 +225,9 @@ npx bf init --agents claude,codex
 `bf hook` and `bf guard` also exist. Your agent's hooks call them, so you do not.
 
 Run each command with `npx` in your project, such as `npx bf status`.
+
+Each new config keeps the newest 15 versions of each source in `beautifact/history/`.
+Set `"history"` in `beautifact/config.json` to another whole number of `1` or more to change that limit.
 
 ### Read or change one block
 
@@ -319,6 +323,7 @@ See [the full analysis](docs/usage-analysis.md) for every run, the prompts, the 
 - **Themes can run scripts in your browser.** Read a theme before you use one from somewhere else.
 - **The read block is not a security boundary.** A terminal command can still read `beautifact/`.
 - **The parser makes no network call.** A page can still load assets from the network, if its theme or your config asks for them.
+- **Asset origins are unrestricted by default.** Set `"trustedSources"` in `beautifact/config.json` to specific origins (instead of `["*"]`) to skip unlisted web assets and add a Content-Security-Policy to each page.
 - **Warnings do not fail a build.** `bf` exits with code 0 and prints them.
 
 
@@ -339,7 +344,7 @@ npm run verify
 | `themes/default/` | The theme that `bf init` copies |
 | `themes/webawesome/` | The larger theme that you can copy into a project |
 | [`demo/`](demo/) | The Markdown files and the viewer of the demo site |
-| [`docs/`](docs/) | The token and cost comparison |
+| [`docs/`](docs/) | The token and cost comparison, and the README logo |
 | [`plans/`](plans/) | What the tool does and how it is organized now, and the open changes |
 | [`implementation/`](implementation/) | How each change was built, and the small choices made along the way |
 | [`.workflow/`](.workflow/GUIDE.md) | How changes are built with AI agents |

@@ -1,4 +1,6 @@
-# beautifact
+<p>
+  <img alt="beautifact" src="docs/logo.svg" width="320">
+</p>
 
 beautifact turns the Markdown files of your spec-driven development (SDD) work into readable HTML pages.
 

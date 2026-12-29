@@ -1,8 +1,8 @@
-<p>
-  <img alt="beautifact" src="docs/logo.svg" width="320">
+<p align="center">
+  <img alt="beautifact" src="docs/logo.svg" width="420">
 </p>
 
-beautifact turns the Markdown files of your spec-driven development (SDD) work into readable HTML pages.
+Beautifact turns the Markdown files of your spec-driven development (SDD) work into readable HTML pages.
 
 Your AI agent writes plain Markdown with small hints, which are HTML comments that name what a block is.
 An offline parser, the `bf` command, turns them into pages.
